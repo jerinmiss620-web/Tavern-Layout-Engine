@@ -7303,6 +7303,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       }
       panel = hostDocument2.createElement("dialog");
       panel.id = DEBUGGER_ID;
+      panel.className = "popup left_aligned_dialogue_popup";
       panel.setAttribute("role", "dialog");
       panel.setAttribute("aria-modal", "true");
       panel.setAttribute("aria-label", "TLE \u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0");
@@ -7310,23 +7311,23 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         '<header class="tle-debug-head">',
         "<strong>TLE Debugger</strong>",
         "<span>\u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0</span>",
-        '<button type="button" data-debug-action="close" aria-label="\u5173\u95ED">\xD7</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="\u5173\u95ED">\xD7</button>',
         "</header>",
         '<div class="tle-debug-body">',
         '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u53EF\u4F7F\u7528 window\u3001document\uFF0C\u4EE5\u53CA TLE \u8F85\u52A9\u67E5\u8BE2\u5BF9\u8C61\u3002</p>',
-        '<textarea data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// \u793A\u4F8B\uFF1A&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
+        '<textarea class="text_pole interactable" data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// \u793A\u4F8B\uFF1A&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
         '<div class="tle-debug-actions">',
-        '<button type="button" data-debug-action="run">\u8FD0\u884C JS</button>',
-        '<button type="button" data-debug-action="copy">\u590D\u5236\u7ED3\u679C</button>',
-        '<button type="button" data-debug-action="clear">\u6E05\u7A7A</button>',
-        '<button type="button" data-debug-action="report">\u590D\u5236\u5B8C\u6574\u8BCA\u65AD</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="run">\u8FD0\u884C JS</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="copy">\u590D\u5236\u7ED3\u679C</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="clear">\u6E05\u7A7A</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="report">\u590D\u5236\u5B8C\u6574\u8BCA\u65AD</button>',
         "</div>",
         '<div class="tle-debug-label">\u6267\u884C\u7ED3\u679C / console \u8F93\u51FA</div>',
-        "<pre data-debug-output>\u7B49\u5F85\u6267\u884C\u3002\u53EF\u4F7F\u7528 TLE.inspect(selector)\u3001TLE.ancestors(selector)\u3001TLE.styles(selector)\u3002</pre>",
+        '<pre class="text_pole" data-debug-output>\u7B49\u5F85\u6267\u884C\u3002\u53EF\u4F7F\u7528 TLE.inspect(selector)\u3001TLE.ancestors(selector)\u3001TLE.styles(selector)\u3002</pre>',
         '<div class="tle-debug-label">\u5FEB\u6377\u67E5\u8BE2</div>',
         '<div class="tle-debug-actions">',
-        '<button type="button" data-debug-action="reasoning">\u68C0\u67E5\u63A8\u7406\u63A7\u4EF6</button>',
-        '<button type="button" data-debug-action="station">\u68C0\u67E5\u4FE1\u606F\u7AD9</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="reasoning">\u68C0\u67E5\u63A8\u7406\u63A7\u4EF6</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="station">\u68C0\u67E5\u4FE1\u606F\u7AD9</button>',
         "</div>",
         "</div>"
       ].join("");
@@ -7901,20 +7902,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;
       }
       #tle-mobile-debugger .tle-debug-head span { opacity: .7; }
-      #tle-mobile-debugger .tle-debug-head button { margin-left: auto; }
+      #tle-mobile-debugger .tle-debug-head > .menu_button { margin: 0 0 0 auto; width: auto; }
       #tle-mobile-debugger .tle-debug-body {
         display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;
         gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
       }
       #tle-mobile-debugger .tle-debug-hint { margin: 0; font-size: 12px; opacity: .75; }
-      #tle-mobile-debugger textarea { width: 100%; min-height: 150px; max-height: 34vh; resize: vertical; box-sizing: border-box; }
+      #tle-mobile-debugger textarea.text_pole { width: 100%; min-height: 150px; max-height: 34vh; margin: 0; resize: vertical; box-sizing: border-box; }
       #tle-mobile-debugger .tle-debug-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; }
+      #tle-mobile-debugger .tle-debug-actions > .menu_button { flex: 0 0 auto; width: auto; margin: 0; white-space: nowrap; }
       #tle-mobile-debugger .tle-debug-label { font-weight: 650; font-size: 12px; opacity: .85; }
       #tle-mobile-debugger pre {
         margin: 0; min-height: 100px; max-height: 34vh; overflow: auto;
-        white-space: pre-wrap; overflow-wrap: anywhere; background: #100f12;
-        border: 1px solid #40383e; border-radius: 8px; padding: 10px;
+        white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px;
         font: 11px/1.5 ui-monospace, monospace; user-select: text;
       }
       @media (max-width: 480px) {
@@ -16549,7 +16550,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.449";
+  var version = "0.3.450";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
