@@ -5691,7 +5691,8 @@
   var SHORTCUTS_EVENT = "tle-session-shortcuts-config-change";
   var BEFORE_TOGGLE_EVENT = "tle-chat-tools-before-toggle";
   var NATIVE_DRAWER_SELECTOR = "#top-settings-holder > .drawer > .drawer-content.openDrawer:not([data-tle-quick-panel]), #left-nav-panel.openDrawer, #right-nav-panel.openDrawer, #tle-control-panel.openDrawer, #tle-organizer-panel.openDrawer, #completion_prompt_manager_popup.openDrawer";
-  var MODAL_SELECTOR = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]';
+  var MODAL_SELECTOR = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"], [aria-modal="true"]';
+  var DEFAULT_PAGE_KEY = "tle.chatTools.defaultPage";
   var STYLE_TEXT = String.raw`
 #${RETURN_BUTTON_ID} {
   position: fixed;
@@ -6005,6 +6006,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let overlayObserver = null;
     let surfaceObserver = null;
     let ownsExternalSurfaceAttribute = false;
+    let ownsBlockingSurfaceAttribute = false;
     let lastVisibilityState = Object.freeze({
       visibilityReason: "not-refreshed",
       contextAvailable: false,
@@ -6013,6 +6015,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       blockingReasons: Object.freeze([]),
       activeSurfaceOwner: null,
       externalSurface: false,
+      nativeDrawer: false,
+      modal: false,
       tleOverlay: false,
       tleV3Overlay: false
     });
@@ -6024,11 +6028,36 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         return null;
       }
     }
-    function getVisiblePages() {
+    function getRegisteredPages() {
       try {
-        return sessionPages.list().filter((page) => page.visible);
+        return sessionPages.list().map((page) => Object.freeze({
+          id: String(page.id || ""),
+          label: String(page.label || page.id || ""),
+          visible: page.visible !== false
+        })).filter((page) => page.id);
       } catch {
         return [];
+      }
+    }
+    function getVisiblePages() {
+      return getRegisteredPages().filter((page) => page.visible);
+    }
+    function getStoredDefaultPage() {
+      try {
+        return String(hostWindow2.localStorage.getItem(DEFAULT_PAGE_KEY) || "recent");
+      } catch {
+        return "recent";
+      }
+    }
+    function setDefaultPage(value) {
+      if (destroyed || signal.aborted) return false;
+      const id = String(value || "").trim();
+      if (!id || !getVisiblePages().some((page) => page.id === id)) return false;
+      try {
+        hostWindow2.localStorage.setItem(DEFAULT_PAGE_KEY, id);
+        return id;
+      } catch {
+        return false;
       }
     }
     function getRecentIdentity(context) {
@@ -6363,7 +6392,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     }
     function getDefaultPage() {
       const pages = getVisiblePages();
-      return pages.find((page) => page.id === "recent")?.id || pages.find((page) => page.id === "session.floor")?.id || pages[0]?.id || "";
+      const preferred = getStoredDefaultPage();
+      return pages.find((page) => page.id === preferred)?.id || pages.find((page) => page.id === "recent")?.id || pages.find((page) => page.id === "session.floor")?.id || pages[0]?.id || "";
     }
     function getActiveSurfaceOwner() {
       try {
@@ -6775,9 +6805,17 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         blockingReasons: blockingState.reasons,
         activeSurfaceOwner: blockingState.activeSurfaceOwner,
         externalSurface: blockingState.externalSurface,
+        nativeDrawer: blockingState.nativeDrawer,
+        modal: blockingState.modal,
         tleOverlay: blockingState.tleOverlay,
         tleV3Overlay: blockingState.tleV3Overlay
       });
+      const body = hostDocument2.body;
+      if (body && body.hasAttribute("data-tle-chat-tools-blocked") !== blockingState.blocking) {
+        body.toggleAttribute("data-tle-chat-tools-blocked", blockingState.blocking);
+        ownsBlockingSurfaceAttribute = true;
+      }
+      button.dataset.tleChatToolsBlocked = String(blockingState.blocking);
       const ownedDrawer = ["engine-hub", "organizer"].includes(blockingState.activeSurfaceOwner);
       const showReturn = !blockingState.externalSurface && !blockingState.modal && (blockingState.nativeDrawer || ownedDrawer);
       if (returnButton.hidden === showReturn) returnButton.hidden = !showReturn;
@@ -6878,8 +6916,9 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
         if (!target) return false;
         if (target === hostDocument2.body || externalRoots.has(target)) return true;
+        if (target.matches?.(MODAL_SELECTOR) || target.closest?.(MODAL_SELECTOR)) return true;
         return Boolean(target.closest?.(
-          '#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]'
+          "#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup"
         ));
       });
       if (relevant) scheduleRefresh();
@@ -6897,8 +6936,27 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       externalObserver.disconnect();
       externalRoots = nextRoots;
       for (const root of externalRoots) {
-        externalObserver.observe(root, { attributes: true, attributeFilter: ["class", "style", "hidden", "open", "aria-hidden"] });
+        externalObserver.observe(root, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["class", "style", "hidden", "open", "aria-hidden"]
+        });
       }
+    }
+    function observeExternalMutations(records) {
+      const relevant = records.some((record) => {
+        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+        if (record.type === "attributes") {
+          return externalRoots.has(target) || Boolean(target?.matches?.(MODAL_SELECTOR) || target?.closest?.(MODAL_SELECTOR));
+        }
+        for (const node of [...record.addedNodes || [], ...record.removedNodes || []]) {
+          if (node?.nodeType !== 1) continue;
+          if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) return true;
+        }
+        return false;
+      });
+      if (relevant) scheduleRefresh();
     }
     if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
       overlayObserver = new hostWindow2.MutationObserver(observeOverlayChanges);
@@ -6907,7 +6965,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         attributes: true,
         attributeFilter: ["data-tle-v3-overlay", "data-tle-overlay", "data-tle-external-surface"]
       });
-      externalObserver = new hostWindow2.MutationObserver(scheduleRefresh);
+      externalObserver = new hostWindow2.MutationObserver(observeExternalMutations);
       observeExternalRoots();
       const nativeHolder = hostDocument2.getElementById("top-settings-holder");
       if (nativeHolder) overlayObserver.observe(nativeHolder, {
@@ -6999,6 +7057,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         hostDocument2.body?.removeAttribute("data-tle-external-surface");
       }
       ownsExternalSurfaceAttribute = false;
+      if (ownsBlockingSurfaceAttribute) {
+        hostDocument2.body?.removeAttribute("data-tle-chat-tools-blocked");
+      }
+      ownsBlockingSurfaceAttribute = false;
       surfaceObserver?.disconnect();
       surfaceObserver = null;
       hostDocument2.removeEventListener("touchstart", onProtectedDrawerPress, true);
@@ -7021,6 +7083,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       setEnabled,
       setQuickActionsEnabled,
       setChatShortcutDestination,
+      setDefaultPage,
       refresh: refreshNow,
       destroy,
       getStatus() {
@@ -7032,6 +7095,9 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
           visible: !button.hidden,
           chatShortcutVisible: !returnButton.hidden,
           chatShortcutDestination,
+          defaultPage: getStoredDefaultPage(),
+          resolvedDefaultPage: getDefaultPage(),
+          pages: Object.freeze(getRegisteredPages()),
           activePage: activePage || null,
           chatKey: activeChatKey || null,
           ...lastVisibilityState
@@ -7770,10 +7836,30 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "tle-muted",
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u505C\u7528\u4F1A\u8BDD\u4FA0\u9762\u677F\uFF1B\u82E5\u81EA\u5B9A\u4E49\u5FEB\u6377\u5165\u53E3\u542F\u7528\u4E86\u53CC\u51FB\u6216\u6ED1\u52A8\u6A21\u5F0F\uFF0C\u53F3\u4E0A\u89D2\u4ECD\u4FDD\u7559\u5BF9\u5E94\u89E6\u53D1\u5165\u53E3\u3002"
     );
+    const chatToolsDefaultPageField = makeNode(hostDocument2, "div", "tle-select-heading");
+    const chatToolsDefaultPageLabel = makeNode(hostDocument2, "label", "", "\u9ED8\u8BA4\u5C55\u5F00\u6807\u7B7E\u9875");
+    const chatToolsDefaultPage = hostDocument2.createElement("select");
+    chatToolsDefaultPage.id = "tle-engine-chat-tools-default-page";
+    chatToolsDefaultPage.classList.add("tle-section-select");
+    chatToolsDefaultPage.dataset.tleSetting = "chat-tools-default-page";
+    chatToolsDefaultPageLabel.htmlFor = chatToolsDefaultPage.id;
+    chatToolsDefaultPageField.append(chatToolsDefaultPageLabel, chatToolsDefaultPage);
+    const chatToolsDefaultPageHint = makeNode(
+      hostDocument2,
+      "p",
+      "tle-muted",
+      "\u4EC5\u5F71\u54CD\u4E0B\u6B21\u6253\u5F00\u4F1A\u8BDD\u4FA0\uFF1B\u6240\u9009\u9875\u9762\u6682\u4E0D\u53EF\u7528\u65F6\uFF0C\u4F1A\u81EA\u52A8\u56DE\u9000\u5230\u6700\u8FD1\u804A\u5929\u3002"
+    );
     const chatToolsStatus = makeNode(hostDocument2, "small", "tle-muted", "");
     chatToolsStatus.dataset.tleChatToolsStatus = "";
     chatToolsStatus.hidden = true;
-    chatSection.append(chatToolsSetting.label, chatToolsHint, chatToolsStatus);
+    chatSection.append(
+      chatToolsSetting.label,
+      chatToolsHint,
+      chatToolsDefaultPageField,
+      chatToolsDefaultPageHint,
+      chatToolsStatus
+    );
     const maskSetting = makeSetting("mask-hero-enabled", "\u542F\u7528\u4F2A\u88C5\u4FA0");
     const maskHint = makeNode(
       hostDocument2,
@@ -8636,10 +8722,34 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       navWidthInput.disabled = navigationMode.value === "icons";
       const chatToolsState = options.chatTools?.getStatus?.();
       chatShortcutDestination.value = chatToolsState?.chatShortcutDestination === "welcome" ? "welcome" : "chat";
+      const chatToolsPages = Array.isArray(chatToolsState?.pages) && chatToolsState.pages.length ? chatToolsState.pages : [{ id: "recent", label: "\u6700\u8FD1\u804A\u5929", visible: true }];
+      const savedDefaultPage = String(chatToolsState?.defaultPage || "recent");
+      chatToolsDefaultPage.replaceChildren();
+      for (const page of chatToolsPages) {
+        if (!page?.id) continue;
+        const option = hostDocument2.createElement("option");
+        option.value = String(page.id);
+        option.textContent = String(page.label || page.id) + (page.visible === false ? "\uFF08\u6682\u4E0D\u53EF\u7528\uFF09" : "");
+        option.disabled = page.visible === false;
+        chatToolsDefaultPage.appendChild(option);
+      }
+      if (!chatToolsPages.some((page) => String(page?.id || "") === savedDefaultPage)) {
+        const unavailable = hostDocument2.createElement("option");
+        unavailable.value = savedDefaultPage;
+        unavailable.textContent = "\u5DF2\u4FDD\u5B58\u7684\u9ED8\u8BA4\u9875\u9762\uFF08\u5F53\u524D\u4E0D\u53EF\u7528\uFF09";
+        unavailable.disabled = true;
+        chatToolsDefaultPage.appendChild(unavailable);
+      }
+      chatToolsDefaultPage.value = savedDefaultPage;
+      if (chatToolsDefaultPage.value !== savedDefaultPage) {
+        chatToolsDefaultPage.value = String(chatToolsState?.resolvedDefaultPage || "recent");
+      }
       const chatToolsVisibilityMessages = {
         "no-chat-context": "\u5165\u53E3\u672A\u663E\u793A\uFF1ACore \u5C1A\u672A\u8BC6\u522B\u5F53\u524D\u89D2\u8272\u6216\u7FA4\u804A\u4E0A\u4E0B\u6587\u3002",
         "no-visible-pages": "\u5165\u53E3\u672A\u663E\u793A\uFF1A\u4F1A\u8BDD\u4FA0\u5F53\u524D\u6CA1\u6709\u53EF\u663E\u793A\u9875\u9762\u3002",
         "external-surface": "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1A\u68C0\u6D4B\u5230\u5916\u90E8\u5168\u5C4F\u754C\u9762\u8986\u76D6\u53F3\u4E0A\u89D2\u3002",
+        modal: "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1A\u6709\u5F39\u7A97\u6B63\u5728\u663E\u793A\u3002",
+        "native-drawer": "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1A\u539F\u751F\u9762\u677F\u6B63\u5728\u663E\u793A\u3002",
         "tle-overlay": "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1ATLE \u8986\u76D6\u5C42\u6B63\u5728\u663E\u793A\u3002",
         "tle-v3-overlay": "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1ATLE \u8986\u76D6\u5C42\u6B63\u5728\u663E\u793A\u3002"
       };
@@ -8903,6 +9013,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           return;
         }
         status.textContent = "\u4FE1\u606F\u7AD9\u300C" + id + "\u300D\u7684" + ({ visible: "\u663E\u793A", quick: "\u5FEB\u5207", jump: "\u8DF3\u8F6C" }[key2] || key2) + "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+        return;
+      }
+      const defaultPage = event.target?.closest?.('[data-tle-setting="chat-tools-default-page"]');
+      if (defaultPage) {
+        const result = options.chatTools?.setDefaultPage?.(defaultPage.value);
+        if (result === false || result == null) {
+          refreshSettings();
+          status.textContent = "\u4F1A\u8BDD\u4FA0\u9ED8\u8BA4\u6807\u7B7E\u9875\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4\u8BE5\u9875\u9762\u5F53\u524D\u53EF\u7528\u3002";
+          return;
+        }
+        const label = defaultPage.selectedOptions?.[0]?.textContent || defaultPage.value;
+        status.textContent = "\u4F1A\u8BDD\u4FA0\u4E0B\u6B21\u6253\u5F00\u65F6\u5C06\u9ED8\u8BA4\u663E\u793A\u300C" + label + "\u300D\u3002";
         return;
       }
       const destination = event.target?.closest?.('[data-tle-setting="chat-shortcut-destination"]');
@@ -15110,7 +15232,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.437";
+  var version = "0.3.438";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
