@@ -214,5 +214,13 @@ assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '
 assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '\[release-package:'\)/);
 assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.core == 'true'/,
   'Core bundle synchronization runs only when the impact classifier detects a Core change.');
+assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.scopes != '' && needs\.detect-impact\.outputs\.full != 'true'/,
+  'Shared or unknown changes run one full suite instead of also running every package scope.');
+assert.match(rebuildWorkflow, /github\.event_name != 'pull_request' \|\| startsWith\(github\.base_ref, 'rebuild\/'\)/,
+  'PRs targeting the rebuild branch still run their full regression in this workflow.');
+assert.match(rebuildWorkflow, /github\.event_name != 'push' \|\| !contains\(github\.event\.head_commit\.message, '\[release-test\]'\)/,
+  'The guarded release workflow owns full Test release validation without duplicate rebuild CI.');
+assert.match(rebuildWorkflow, /ref: \$\{\{ github\.head_ref \|\| github\.ref_name \}\}/,
+  'The affected-runtime job checks out the latest branch head after generated Core bundle synchronization.');
 
 console.log('TLE Test release automation: manifest pinning, exact bytes, installer metadata and version ordering pass.');

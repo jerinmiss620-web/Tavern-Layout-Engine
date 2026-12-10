@@ -152,6 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -159,7 +160,10 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Regenerate Core API v3 bundles for a Core-impacting change
-        if: needs.detect-impact.outputs.core == 'true'
+        if: >-
+          needs.detect-impact.outputs.core == 'true' &&
+          (github.event_name == 'pull_request' || needs.sync-generated-bundle.result == 'skipped') &&
+          (github.event_name != 'push' || !contains(github.event.head_commit.message, '[release-test]'))
         run: |
           node scripts/build-core.mjs
           node scripts/build-core.mjs --output development/organizer/TLE.js
@@ -182,15 +186,19 @@ jobs:
           git -C "$RUNNER_TEMP/tle-resume-clone" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           node "$RUNNER_TEMP/tle-resume-clone/scripts/work-checkpoint.mjs" resume
       - name: Build and test only affected runtime packages
-        if: needs.detect-impact.outputs.scopes != ''
+        if: needs.detect-impact.outputs.scopes != '' && needs.detect-impact.outputs.full != 'true'
         env:
           TLE_BEFORE_SHA: ${{ github.event.before }}
         run: node scripts/test-runtime-affected.mjs
       - name: Verify the actual Core API v3 classic-script artifact
-        if: needs.detect-impact.outputs.core == 'true'
+        if: needs.detect-impact.outputs.core == 'true' &&
+          (github.event_name != 'push' || !contains(github.event.head_commit.message, '[release-test]'))
         run: |
           node scripts/build-core.mjs --check
           node tests/tle-core-v3-build.test.mjs
       - name: Run full regression suite for shared or unknown changes
-        if: needs.detect-impact.outputs.full == 'true'
+        if: >-
+          needs.detect-impact.outputs.full == 'true' &&
+          (github.event_name != 'pull_request' || startsWith(github.base_ref, 'rebuild/')) &&
+          (github.event_name != 'push' || !contains(github.event.head_commit.message, '[release-test]'))
         run: npm test
