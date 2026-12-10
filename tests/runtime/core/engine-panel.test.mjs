@@ -153,6 +153,12 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
   let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 260;
   let chatShortcutDestination = 'chat';
+  let chatToolsDefaultPage = 'recent';
+  const chatToolsPages = [
+    { id: 'recent', label: '最近聊天', visible: true },
+    { id: 'session.floor', label: '楼层侠', visible: true },
+    { id: 'session.companion', label: '配套侠', visible: true },
+  ];
   let galleryHomeEnabled = true;
   const workspaceStatus = { presetApplied: true, characterApplied: false, desktop: true };
   let foldEnabled = false;
@@ -316,7 +322,19 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
       setChatShortcutDestination(value) { chatShortcutDestination = value; return value; },
-      getStatus() { return { chatShortcutDestination }; },
+      setDefaultPage(value) {
+        if (!chatToolsPages.some(page => page.id === value && page.visible)) return false;
+        chatToolsDefaultPage = value;
+        return value;
+      },
+      getStatus() {
+        return {
+          chatShortcutDestination,
+          defaultPage: chatToolsDefaultPage,
+          resolvedDefaultPage: chatToolsDefaultPage,
+          pages: chatToolsPages.map(page => ({ ...page })),
+        };
+      },
     },
     getModuleAPI(id) {
       if (id === 'information-station' && !informationAvailable) return null;
@@ -916,7 +934,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
 
   for (const key of ['pc-hamburger', 'global-search', 'nav-edge-swipe', 'nav-width',
-    'chat-shortcut-destination', 'chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
+    'chat-shortcut-destination', 'chat-tools-default-page', 'chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
     'scroll-bottom-enabled', 'chat-fade-enabled', 'chat-fade-bottom-padding']) {
     assert.ok(engine.element.querySelector('[data-tle-setting="' + key + '"]'), 'legacy control restored: ' + key);
   }
@@ -993,6 +1011,22 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   shortcutDestination.value = 'chat';
   shortcutDestination.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(chatShortcutDestination, 'chat');
+
+  const defaultPageSelect = engine.element.querySelector('[data-tle-setting="chat-tools-default-page"]');
+  assert.ok(defaultPageSelect);
+  assert.equal(defaultPageSelect.value, 'recent');
+  assert.deepEqual([...defaultPageSelect.options].map(option => option.textContent), ['最近聊天', '楼层侠', '配套侠']);
+  defaultPageSelect.value = 'session.companion';
+  defaultPageSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(chatToolsDefaultPage, 'session.companion');
+  assert.match(engine.element.querySelector('[data-tle-engine-status]').textContent, /下次打开时将默认显示「配套侠」/);
+  chatToolsPages.find(page => page.id === 'session.companion').visible = false;
+  engine.refresh();
+  assert.equal([...defaultPageSelect.options].find(option => option.value === 'session.companion').disabled, true,
+    'an unavailable page remains visible as a disabled saved preference');
+  assert.equal(defaultPageSelect.value, 'session.companion');
+  chatToolsPages.find(page => page.id === 'session.companion').visible = true;
+  engine.refresh();
 
   const chatToolsToggle = engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]');
   chatToolsToggle.checked = false;

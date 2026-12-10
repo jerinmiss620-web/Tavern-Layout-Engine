@@ -56,6 +56,7 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     ], 'Recent Chats follows Floor in the fixed Session Tools tab order.');
     assert.equal(win.document.body.hasAttribute('data-tle-external-surface'), false,
       'a stale external-surface marker from an earlier Core instance is cleared when no fullscreen surface is detected');
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), false);
 
     win.document.body.dataset.tleOverlay = 'open';
     win.document.body.dataset.tleV3Overlay = 'open';
@@ -128,6 +129,8 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.returnButton.hidden, false, 'return-to-chat button appears while a native drawer is open');
     assert.equal(ui.button.hidden, true, 'chat-only ellipsis yields to the native drawer shortcut');
     assert.equal(ui.getStatus().visibilityReason, 'native-drawer');
+    assert.equal(win.document.body.getAttribute('data-tle-chat-tools-blocked'), 'true',
+      'the native drawer publishes the shared blocking signal for chat-corner shortcuts');
     assert.equal(ui.open(), false, 'a native drawer blocks opening Chat Tools');
     ui.returnButton.click();
     await new Promise(resolve => win.requestAnimationFrame(resolve));
@@ -150,6 +153,7 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     ui.refresh();
     assert.equal(ui.button.hidden, false, 'chat ellipsis returns after closing the drawer');
     assert.equal(ui.returnButton.hidden, true);
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), false);
 
     const fullscreen = win.document.createElement('div');
     fullscreen.style.cssText = 'position: fixed; inset: 0; visibility: visible; opacity: 1;';
@@ -160,10 +164,25 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.button.hidden, true, 'an external fullscreen app hides the chat-only ellipsis');
     assert.equal(ui.returnButton.hidden, true, 'an external fullscreen app owns its own controls');
     assert.equal(ui.getStatus().visibilityReason, 'external-surface');
+    assert.equal(win.document.body.getAttribute('data-tle-chat-tools-blocked'), 'true');
     fullscreen.remove();
     win.document.elementsFromPoint = () => [];
     ui.refresh();
     assert.equal(ui.button.hidden, false, 'closing the external app restores the chat ellipsis');
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), false);
+
+    const dialog = win.document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    dialog.getBoundingClientRect = () => ({ width: 320, height: 240, left: 20, top: 20, right: 340, bottom: 260 });
+    win.document.body.appendChild(dialog);
+    ui.refresh();
+    assert.equal(ui.button.hidden, true, 'an open dialog hides the chat-only ellipsis even when it does not cover the viewport');
+    assert.equal(ui.returnButton.hidden, true, 'an open dialog hides the return shortcut too');
+    assert.equal(win.document.body.getAttribute('data-tle-chat-tools-blocked'), 'true');
+    dialog.remove();
+    ui.refresh();
+    assert.equal(ui.button.hidden, false, 'closing the dialog restores the chat-only ellipsis');
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), false);
 
     ui.panel.hidden = false;
     for (const [action, key] of [['new', 'new'], ['close', 'close'], ['files', 'files']]) {
@@ -182,6 +201,8 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     ui.refresh();
     assert.equal(ui.getStatus().visible, true);
     assert.equal(ui.returnButton.isConnected, true);
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), false,
+      'destroy releases the shared blocking signal');
   } finally {
     ui.destroy();
     dom.window.close();
@@ -426,5 +447,62 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
   } finally {
     ui.destroy();
     dom.window.close();
+  }
+});
+
+
+test('Chat Tools opens the configured default tab and safely falls back when it is unavailable', () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const pages = [
+    { id: 'recent', label: '最近聊天', visible: true },
+    { id: 'session.floor', label: '楼层侠', visible: true },
+    { id: 'session.companion', label: '配套侠', visible: true },
+  ];
+  let activePage = '';
+  const sessionPages = {
+    list: () => pages.map(page => ({ ...page })),
+    register: () => () => true,
+    mountUI: () => ({
+      setActive(id) { activePage = id; return true; },
+      destroy() { return true; },
+    }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getActive: () => ({ chatKey: 'chat-1', characterId: 0 }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  const ui = createChatToolsUI({ hostWindow: win, hostDocument: win.document, sessionPages, chatContextService });
+  try {
+    assert.deepEqual(ui.getStatus().pages.map(page => page.id), ['recent', 'session.floor', 'session.companion']);
+    assert.equal(ui.getStatus().defaultPage, 'recent');
+    assert.equal(ui.setDefaultPage('session.companion'), 'session.companion');
+    assert.equal(win.localStorage.getItem('tle.chatTools.defaultPage'), 'session.companion');
+    assert.equal(ui.open(), true);
+    assert.equal(activePage, 'session.companion');
+    assert.equal(ui.getStatus().activePage, 'session.companion');
+    ui.close();
+
+    pages.find(page => page.id === 'session.companion').visible = false;
+    assert.equal(ui.setDefaultPage('session.companion'), false,
+      'an unavailable page cannot be newly selected as the default');
+    assert.equal(ui.getStatus().defaultPage, 'session.companion',
+      'the previously saved preference is retained while its page is unavailable');
+    assert.equal(ui.getStatus().resolvedDefaultPage, 'recent');
+    assert.equal(ui.open(), true);
+    assert.equal(activePage, 'recent', 'Chat Tools falls back to Recent Chats while the saved page is unavailable');
+    ui.close();
+    pages.find(page => page.id === 'session.companion').visible = true;
+    assert.equal(ui.open(), true);
+    assert.equal(activePage, 'session.companion', 'the saved default becomes active again when the page returns');
+  } finally {
+    ui.destroy();
+    win.close();
   }
 });

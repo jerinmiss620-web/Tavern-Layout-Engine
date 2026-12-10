@@ -264,7 +264,9 @@ test('Information Station restores its built-in providers, visibility and native
       'the streaming mode remains the first Information Station row even when Current Preset is hidden');
     const streamingModeButton = streamingModeRow.querySelector('.tle-info-stream-state');
     assert.ok(streamingModeButton);
+    assert.equal(streamingModeRow.querySelector('.tle-info-title').textContent, '当前传输模式');
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '流式');
+    assert.equal(streamingModeButton.getAttribute('aria-label'), '当前传输模式 流式，点击切换为非流式');
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot'), null);
     assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'true');
     assert.equal(streamingModeButton.disabled, false);
@@ -273,6 +275,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(nativeStreamControl.checked, false);
     assert.equal(nativeStreamChanges, 1);
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '非流式');
+    assert.equal(streamingModeButton.getAttribute('aria-label'), '当前传输模式 非流式，点击切换为流式');
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot'), null);
     assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'false');
     streamingModeButton.click();

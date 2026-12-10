@@ -189,6 +189,10 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(mobileDrawerStyle.includes('> :not(.drawer:has(> .drawer-content.openDrawer))'));
   assert.match(mobileDrawerStyle, /display: none !important;\s*pointer-events: none !important;/);
   assert.match(mobileDrawerStyle, /width: 100vw !important;[\s\S]*height: 100dvh !important;[\s\S]*visibility: visible !important;[\s\S]*pointer-events: auto !important;/);
+  assert.ok(navigationStyle.includes('--tle-rail-width: min(80dvw, calc(100vw - 44px));'),
+    'the non-icon mobile navigation rail uses the requested 80dvw default width');
+  assert.equal(navigationStyle.includes('min(85dvw'), false,
+    'the previous 85dvw mobile width is removed');
   assert.equal(navigationStyle.includes('#tle-chat-shortcut {'), false, 'Core exclusively owns the return shortcut CSS');
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);

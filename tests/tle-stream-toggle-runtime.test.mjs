@@ -9,7 +9,8 @@ const hostServiceTest = readFileSync(new URL('./runtime/core/host-service.test.m
 // The streaming mode is an independent first row, not a control attached to Current Preset.
 assert.ok(source.includes("station.append(streamingModeRow, rows)"),
   'the Information Station mounts the streaming mode before provider rows.');
-assert.ok(source.includes("streamingModeTitle.textContent = '当前传输模式：'"));
+assert.ok(source.includes("streamingModeTitle.textContent = '当前传输模式'"));
+assert.doesNotMatch(source, /当前传输模式：/);
 assert.ok(source.includes("streamingModeButton.className = 'tle-info-stream-state'"));
 assert.doesNotMatch(source, /streamingModeDot|tle-info-stream-dot/, 'The streaming label has no decorative dot.');
 assert.ok(source.includes("streamingModeValue.className = 'tle-info-stream-state-label'"));

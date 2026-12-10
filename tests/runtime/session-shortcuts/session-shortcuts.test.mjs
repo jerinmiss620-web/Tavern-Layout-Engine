@@ -8,7 +8,7 @@ import { definition as sessionShortcuts } from '../../../runtime/features/sessio
 
 assert.equal(sessionShortcuts.id, 'session.shortcuts');
 assert.equal(sessionShortcuts.apiVersion, 3);
-assert.equal(sessionShortcuts.version, '1.0.3');
+assert.equal(sessionShortcuts.version, '1.0.4');
 assert.equal(sessionShortcuts.dependencies, undefined);
 
 function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0 } = {}) {
@@ -342,13 +342,20 @@ f.api.setConfig({ enabled: true, desktop: { mode: 'direct', targets: ['tavern-he
   ellipsis.dataset.tleChatContextAvailable = 'true';
   ellipsis.dataset.tleChatToolsEnabled = 'false';
   await wait(0);
-  assert.equal(rail.hidden, false);
+  assert.equal(rail.hidden, false, 'disabling Session Hero alone does not remove direct shortcuts');
+  ellipsis.dataset.tleChatToolsBlocked = 'true';
+  await wait(0);
+  assert.equal(rail.hidden, true, 'direct shortcuts hide when a fullscreen app, dialog or Drawer blocks the chat controls');
+  ellipsis.dataset.tleChatToolsBlocked = 'false';
+  await wait(0);
+  assert.equal(rail.hidden, false, 'direct shortcuts return when the blocking surface closes');
   assert.equal(buttons[0].querySelector('i')?.classList.contains('fa-toolbox'),true,'Tavern Helper must use the toolbox glyph f552.');
   assert.equal(buttons[1].querySelector('i')?.classList.contains('fa-table-list'),true,'Regex must use the distinct list glyph f00b.');
   assert.equal(buttons[2].querySelector('i')?.classList.contains('fa-book-tanakh'),true,'World Book must use the f827 glyph.');
   assert.equal(buttons[3].querySelector('i')?.classList.contains('fa-sliders'),true,'The fourth slot must retain the selected native glyph.');
   const css=f.document.getElementById('tle-session-shortcuts-style').textContent;
   assert.match(css,/white-space:nowrap/);
+  assert.match(css,/body\[data-tle-chat-tools-blocked="true"\] \.tle-session-shortcuts-rail/);
   assert.match(css,/grid-template-columns:4\.6em minmax\(0,1fr\)/);
   assert.ok(css.includes('#tle-control-panel .tle-shortcuts-profile{margin-top:12px;padding:0;border:0;'));
   buttons[1].click(); await wait(40);
