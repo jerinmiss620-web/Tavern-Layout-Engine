@@ -896,10 +896,26 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(diagnosticReports, 1);
   assert.match(diagnosticOutput.value, /test-diagnostic/);
-  const debuggerDrawer = engine.element.querySelector('.tle-diagnostics-debugger');
+  const debuggerDrawer = engine.element.querySelector('.tle-diagnostics-report-output');
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-content').style.display, 'block',
     'copy fallback exposes the report in the debugger textarea when Clipboard API is unavailable');
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
+
+  const advancedFormattingDrawer = window.document.createElement('section');
+  advancedFormattingDrawer.id = 'AdvancedFormatting';
+  advancedFormattingDrawer.className = 'openDrawer';
+  window.document.body.appendChild(advancedFormattingDrawer);
+  engine.element.querySelector('[data-tle-diagnostics-action="open-debugger"]').click();
+  const mobileDebugger = window.document.getElementById('tle-mobile-debugger');
+  assert.ok(mobileDebugger, 'Open Debugger launches the dedicated mobile JavaScript dialog');
+  assert.equal(mobileDebugger.parentElement, advancedFormattingDrawer,
+    'the mobile debugger mounts inside TT Advanced Formatting when that native drawer is open');
+  assert.ok(mobileDebugger.querySelector('[data-debug-code]'), 'the mobile debugger restores an editable code input');
+  assert.ok(mobileDebugger.querySelector('[data-debug-action="run"]'), 'the mobile debugger restores the Run JS action');
+  assert.equal(mobileDebugger.querySelector('[data-debug-code]').readOnly, false);
+  mobileDebugger.querySelector('[data-debug-action="close"]').click();
+  assert.equal(mobileDebugger.hasAttribute('open'), false);
+  advancedFormattingDrawer.remove();
   engine.element.querySelector('[data-tle-diagnostics-action="start-performance-sample"]').click();
   assert.equal(sampleActive, true);
   assert.equal(engine.element.querySelector('[data-tle-diagnostics-action="stop-performance-sample"]').disabled, false);
@@ -1300,7 +1316,7 @@ test('diagnostic report is privacy-filtered and contains only bounded module hea
   const report = service.collectReport();
   const serialized = JSON.stringify(report);
   assert.equal(report.reportType, 'Tavern Layout Engine Diagnostics');
-  assert.equal(report.reportVersion, 1);
+  assert.equal(report.reportVersion, 2);
   assert.equal(report.core.version, '0.3.395');
   assert.equal(report.core.modules[0].id, 'navigation');
   assert.equal(report.core.modules[0].error, undefined);

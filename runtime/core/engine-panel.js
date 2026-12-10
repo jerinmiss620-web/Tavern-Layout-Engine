@@ -1,3 +1,5 @@
+import { createMobileDebugger } from './mobile-debugger.js';
+
 const STYLE_ID = 'tle-engine-panel-style';
 
 const STYLE = '';
@@ -880,8 +882,8 @@ export function createEnginePanelUI(options = {}) {
   diagnosticErrorList.dataset.tleDiagnosticsErrors = '';
   diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
 
-  const diagnosticDebuggerSummary = makeNode(hostDocument, 'b', '', '报告输出 / 调试台');
-  const diagnosticDebuggerDrawer = makeInlineDrawer(hostDocument, 'tle-diagnostics-debugger', diagnosticDebuggerSummary, false);
+  const diagnosticReportOutputSummary = makeNode(hostDocument, 'b', '', '报告输出');
+  const diagnosticReportOutputDrawer = makeInlineDrawer(hostDocument, 'tle-diagnostics-report-output', diagnosticReportOutputSummary, false);
   const diagnosticOutput = hostDocument.createElement('textarea');
   diagnosticOutput.readOnly = true;
   diagnosticOutput.rows = 8;
@@ -889,7 +891,7 @@ export function createEnginePanelUI(options = {}) {
   diagnosticOutput.className = 'text_pole textarea_compact tle-diagnostics-output';
   diagnosticOutput.dataset.tleDiagnosticsOutput = '';
   diagnosticOutput.placeholder = '诊断报告或性能报告会在此处提供；如果浏览器不允许自动复制，可在这里手动选择复制。';
-  diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
+  diagnosticReportOutputDrawer.content.appendChild(diagnosticOutput);
 
   const hostEnvironmentHeading = makeNode(hostDocument, 'strong', '', '宿主环境');
   const iframeHostRow = makeNode(hostDocument, 'div', 'tle-row');
@@ -912,7 +914,7 @@ export function createEnginePanelUI(options = {}) {
     diagnosticsActions,
     diagnosticsRetentionHint,
     diagnosticErrorDrawer.drawer,
-    diagnosticDebuggerDrawer.drawer,
+    diagnosticReportOutputDrawer.drawer,
     hostEnvironmentHeading,
     iframeHostRow,
     mainDocumentRow,
@@ -1454,8 +1456,8 @@ export function createEnginePanelUI(options = {}) {
       diagnosticsStatus.textContent = label + '已复制。';
       return true;
     }
-    diagnosticDebuggerDrawer.setOpen(true);
-    diagnosticsStatus.textContent = '浏览器未允许自动复制；' + label + '已放入调试台文本框，可手动选择复制。';
+    diagnosticReportOutputDrawer.setOpen(true);
+    diagnosticsStatus.textContent = '浏览器未允许自动复制；' + label + '已放入报告输出文本框，可手动选择复制。';
     return false;
   }
 
@@ -1472,6 +1474,8 @@ export function createEnginePanelUI(options = {}) {
       return false;
     }
   }
+
+  const mobileDebugger = createMobileDebugger({ hostWindow, hostDocument, onReport: copyDiagnosticsReport });
 
   async function performCoreSafetyAction(action) {
     if (destroyed) return false;
@@ -1874,8 +1878,7 @@ export function createEnginePanelUI(options = {}) {
       if (diagnosticsAction === 'copy-diagnostic') {
         void copyDiagnosticsReport();
       } else if (diagnosticsAction === 'open-debugger') {
-        diagnosticDebuggerDrawer.setOpen(true);
-        diagnosticOutput.scrollIntoView?.({ block: 'nearest' });
+        mobileDebugger.open();
       } else if (diagnosticsAction === 'clear-diagnostic-errors') {
         const cleared = options.diagnostics?.clearErrors?.();
         refreshDiagnosticsUI();
@@ -1937,6 +1940,7 @@ export function createEnginePanelUI(options = {}) {
     if (destroyed) return false;
     close();
     destroyed = true;
+    try { mobileDebugger.destroy(); } catch {}
     drawerObserver?.disconnect();
     panel.removeEventListener('click', onClick);
     panel.removeEventListener('change', onPanelChange);

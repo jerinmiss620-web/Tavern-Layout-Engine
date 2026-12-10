@@ -7252,6 +7252,289 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     });
   }
 
+  // runtime/core/mobile-debugger.js
+  var DEBUGGER_ID = "tle-mobile-debugger";
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === "function") {
+      try {
+        if (dialog.open) dialog.close();
+        else dialog.removeAttribute("open");
+        return;
+      } catch {
+      }
+    }
+    dialog.removeAttribute("open");
+  }
+  function formatConsoleValue(value) {
+    if (typeof value === "string") return value;
+    try {
+      const json = JSON.stringify(value);
+      return json === void 0 ? String(value) : json;
+    } catch {
+      return String(value);
+    }
+  }
+  function createMobileDebugger(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const onReport = typeof options.onReport === "function" ? options.onReport : null;
+    if (!hostWindow2 || !hostDocument2?.createElement) {
+      throw new Error("[TLE Mobile Debugger] \u7F3A\u5C11\u5BBF\u4E3B window/document\u3002");
+    }
+    let panel = null;
+    let destroyed = false;
+    let executionActive = false;
+    function open() {
+      if (destroyed) return null;
+      const existing = hostDocument2.getElementById(DEBUGGER_ID);
+      if (existing) {
+        panel = existing;
+        if (typeof panel.showModal === "function" && !panel.open) {
+          try {
+            panel.showModal();
+          } catch {
+            panel.setAttribute("open", "");
+          }
+        } else if (!panel.open) {
+          panel.setAttribute("open", "");
+        }
+        return panel;
+      }
+      panel = hostDocument2.createElement("dialog");
+      panel.id = DEBUGGER_ID;
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-modal", "true");
+      panel.setAttribute("aria-label", "TLE \u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0");
+      panel.innerHTML = [
+        '<header class="tle-debug-head">',
+        "<strong>TLE Debugger</strong>",
+        "<span>\u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0</span>",
+        '<button type="button" data-debug-action="close" aria-label="\u5173\u95ED">\xD7</button>',
+        "</header>",
+        '<div class="tle-debug-body">',
+        '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u53EF\u4F7F\u7528 window\u3001document\uFF0C\u4EE5\u53CA TLE \u8F85\u52A9\u67E5\u8BE2\u5BF9\u8C61\u3002</p>',
+        '<textarea data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// \u793A\u4F8B\uFF1A&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
+        '<div class="tle-debug-actions">',
+        '<button type="button" data-debug-action="run">\u8FD0\u884C JS</button>',
+        '<button type="button" data-debug-action="copy">\u590D\u5236\u7ED3\u679C</button>',
+        '<button type="button" data-debug-action="clear">\u6E05\u7A7A</button>',
+        '<button type="button" data-debug-action="report">\u590D\u5236\u5B8C\u6574\u8BCA\u65AD</button>',
+        "</div>",
+        '<div class="tle-debug-label">\u6267\u884C\u7ED3\u679C / console \u8F93\u51FA</div>',
+        "<pre data-debug-output>\u7B49\u5F85\u6267\u884C\u3002\u53EF\u4F7F\u7528 TLE.inspect(selector)\u3001TLE.ancestors(selector)\u3001TLE.styles(selector)\u3002</pre>",
+        '<div class="tle-debug-label">\u5FEB\u6377\u67E5\u8BE2</div>',
+        '<div class="tle-debug-actions">',
+        '<button type="button" data-debug-action="reasoning">\u68C0\u67E5\u63A8\u7406\u63A7\u4EF6</button>',
+        '<button type="button" data-debug-action="station">\u68C0\u67E5\u4FE1\u606F\u7AD9</button>',
+        "</div>",
+        "</div>"
+      ].join("");
+      const nativeDrawerHost = hostDocument2.querySelector(
+        "#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer"
+      );
+      const mount = nativeDrawerHost || hostDocument2.body || hostDocument2.documentElement;
+      mount.appendChild(panel);
+      panel.dataset.tleMount = nativeDrawerHost ? "advanced-formatting" : "body-fallback";
+      panel.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeDialog(panel);
+      });
+      panel.addEventListener("click", async (event) => {
+        const button = event.target?.closest?.("[data-debug-action]");
+        if (!button || !panel.contains(button)) return;
+        const action = button.dataset.debugAction;
+        const output = panel.querySelector("[data-debug-output]");
+        const code = panel.querySelector("[data-debug-code]");
+        if (action === "close") {
+          closeDialog(panel);
+          return;
+        }
+        if (action === "clear") {
+          output.textContent = "";
+          return;
+        }
+        if (action === "copy") {
+          try {
+            if (!hostWindow2.navigator?.clipboard?.writeText) {
+              throw new Error("\u5F53\u524D\u73AF\u5883\u672A\u5F00\u653E\u526A\u8D34\u677F API\uFF1B\u53EF\u957F\u6309\u7ED3\u679C\u6587\u672C\u624B\u52A8\u590D\u5236\u3002");
+            }
+            await hostWindow2.navigator.clipboard.writeText(output.textContent);
+            output.textContent += "\n\n[\u5DF2\u590D\u5236]";
+          } catch (error) {
+            output.textContent += "\n\u590D\u5236\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+          return;
+        }
+        if (action === "report") {
+          try {
+            await onReport?.();
+          } catch (error) {
+            output.textContent = "\u8BCA\u65AD\u62A5\u544A\u751F\u6210\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+          return;
+        }
+        if (action === "reasoning") {
+          code.value = "return [...document.querySelectorAll('#reasoning_select, #AdvancedFormatting select, #openai_reasoning_effort')].map(el => ({tag:el.tagName,id:el.id,value:el.value,selectedText:el.selectedOptions?.[0]?.textContent?.trim(),options:[...(el.options||[])].map(o=>({value:o.value,text:o.textContent.trim(),selected:o.selected})),html:el.outerHTML.slice(0,3000)}));";
+        } else if (action === "station") {
+          code.value = "return [...document.querySelectorAll('.tle-sidebar-info, .tle-sidebar-info *')].slice(0,100).map(el => {const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',text:el.children.length?'':el.textContent?.trim().slice(0,120),display:s.display,visibility:s.visibility,opacity:s.opacity,color:s.color,rect:{x:r.x,y:r.y,width:r.width,height:r.height}}});";
+        }
+        if (action === "run" || action === "reasoning" || action === "station") {
+          if (executionActive) {
+            output.textContent = "\u4E0A\u4E00\u6BB5 JavaScript \u5C1A\u672A\u6267\u884C\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8FD0\u884C\u3002";
+            return;
+          }
+          executionActive = true;
+          const executionControls = panel.querySelectorAll(
+            '[data-debug-action="run"], [data-debug-action="reasoning"], [data-debug-action="station"]'
+          );
+          executionControls.forEach((control) => {
+            control.disabled = true;
+          });
+          const logs = [];
+          const methods = ["log", "info", "warn", "error", "debug"];
+          const consoleObject = hostWindow2.console;
+          const original = /* @__PURE__ */ Object.create(null);
+          for (const method of methods) {
+            original[method] = consoleObject?.[method];
+            try {
+              if (consoleObject) {
+                consoleObject[method] = (...args) => {
+                  logs.push("[console." + method + "] " + args.map(formatConsoleValue).join(" "));
+                  if (logs.length > 100) logs.shift();
+                };
+              }
+            } catch {
+            }
+          }
+          try {
+            if (typeof hostWindow2.Function !== "function") {
+              throw new Error("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301 JavaScript \u52A8\u6001\u6267\u884C\u3002");
+            }
+            const runner = hostWindow2.Function(
+              "TLE",
+              "window",
+              "document",
+              "return (async()=>{" + code.value + "\n})()"
+            );
+            const TLE = {
+              inspect(selector, root = hostDocument2) {
+                return [...root.querySelectorAll(selector)].slice(0, 100).map((el) => ({
+                  tag: el.tagName,
+                  id: el.id,
+                  className: typeof el.className === "string" ? el.className : "",
+                  text: el.children.length ? "" : (el.textContent || "").trim().slice(0, 200),
+                  html: el.outerHTML?.slice(0, 4e3),
+                  value: "value" in el ? el.value : void 0,
+                  rect: ((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }))(el.getBoundingClientRect())
+                }));
+              },
+              styles(selector, root = hostDocument2) {
+                return [...root.querySelectorAll(selector)].slice(0, 100).map((el) => {
+                  const style = hostWindow2.getComputedStyle(el);
+                  const rect = el.getBoundingClientRect();
+                  return {
+                    selector,
+                    tag: el.tagName,
+                    id: el.id,
+                    className: typeof el.className === "string" ? el.className : "",
+                    display: style.display,
+                    visibility: style.visibility,
+                    opacity: style.opacity,
+                    color: style.color,
+                    background: style.backgroundColor,
+                    position: style.position,
+                    zIndex: style.zIndex,
+                    overflow: style.overflow,
+                    pointerEvents: style.pointerEvents,
+                    rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+                  };
+                });
+              },
+              ancestors(selector) {
+                const element = hostDocument2.querySelector(selector);
+                if (!element) return [];
+                const rows = [];
+                let current = element;
+                while (current && rows.length < 20) {
+                  const style = hostWindow2.getComputedStyle(current);
+                  const rect = current.getBoundingClientRect();
+                  rows.push({
+                    tag: current.tagName,
+                    id: current.id,
+                    className: typeof current.className === "string" ? current.className : "",
+                    display: style.display,
+                    visibility: style.visibility,
+                    opacity: style.opacity,
+                    position: style.position,
+                    zIndex: style.zIndex,
+                    overflow: style.overflow,
+                    rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+                  });
+                  current = current.parentElement;
+                }
+                return rows;
+              }
+            };
+            const result = await runner(TLE, hostWindow2, hostDocument2);
+            let rendered;
+            try {
+              rendered = JSON.stringify(result, null, 2);
+            } catch {
+              rendered = String(result);
+            }
+            output.textContent = [rendered ?? String(result), ...logs].filter(Boolean).join("\n\n") || "\u6267\u884C\u5B8C\u6210\uFF08\u65E0\u8FD4\u56DE\u503C\uFF09\u3002";
+          } catch (error) {
+            output.textContent = (error?.name || "Error") + ": " + (error?.message || error) + "\n" + (error?.stack || "");
+          } finally {
+            for (const method of methods) {
+              try {
+                consoleObject[method] = original[method];
+              } catch {
+              }
+            }
+            executionActive = false;
+            executionControls.forEach((control) => {
+              control.disabled = false;
+            });
+          }
+        }
+      });
+      try {
+        if (typeof panel.showModal === "function") {
+          panel.showModal();
+          panel.dataset.tleTopLayer = "native-dialog";
+        } else {
+          panel.setAttribute("open", "");
+          panel.dataset.tleTopLayer = "open-attribute-fallback";
+        }
+      } catch (error) {
+        panel.setAttribute("open", "");
+        panel.dataset.tleTopLayer = "open-attribute-fallback";
+      }
+      return panel;
+    }
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      const current = panel || hostDocument2.getElementById(DEBUGGER_ID);
+      closeDialog(current);
+      try {
+        current?.remove();
+      } catch {
+      }
+      panel = null;
+      return true;
+    }
+    return Object.freeze({
+      open,
+      destroy,
+      get panel() {
+        return panel;
+      }
+    });
+  }
+
   // runtime/core/engine-panel.js
   var STYLE_ID3 = "tle-engine-panel-style";
   var STYLE2 = "";
@@ -8570,8 +8853,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-diagnostics-errors");
     diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
     diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
-    const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
-    const diagnosticDebuggerDrawer = makeInlineDrawer(hostDocument2, "tle-diagnostics-debugger", diagnosticDebuggerSummary, false);
+    const diagnosticReportOutputSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA");
+    const diagnosticReportOutputDrawer = makeInlineDrawer(hostDocument2, "tle-diagnostics-report-output", diagnosticReportOutputSummary, false);
     const diagnosticOutput = hostDocument2.createElement("textarea");
     diagnosticOutput.readOnly = true;
     diagnosticOutput.rows = 8;
@@ -8579,7 +8862,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     diagnosticOutput.className = "text_pole textarea_compact tle-diagnostics-output";
     diagnosticOutput.dataset.tleDiagnosticsOutput = "";
     diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
-    diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
+    diagnosticReportOutputDrawer.content.appendChild(diagnosticOutput);
     const hostEnvironmentHeading = makeNode(hostDocument2, "strong", "", "\u5BBF\u4E3B\u73AF\u5883");
     const iframeHostRow = makeNode(hostDocument2, "div", "tle-row");
     iframeHostRow.append(makeNode(hostDocument2, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
@@ -8600,7 +8883,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       diagnosticsActions,
       diagnosticsRetentionHint,
       diagnosticErrorDrawer.drawer,
-      diagnosticDebuggerDrawer.drawer,
+      diagnosticReportOutputDrawer.drawer,
       hostEnvironmentHeading,
       iframeHostRow,
       mainDocumentRow
@@ -9081,8 +9364,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         diagnosticsStatus.textContent = label + "\u5DF2\u590D\u5236\u3002";
         return true;
       }
-      diagnosticDebuggerDrawer.setOpen(true);
-      diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u8C03\u8BD5\u53F0\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
+      diagnosticReportOutputDrawer.setOpen(true);
+      diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u62A5\u544A\u8F93\u51FA\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
       return false;
     }
     async function copyDiagnosticsReport() {
@@ -9098,6 +9381,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return false;
       }
     }
+    const mobileDebugger = createMobileDebugger({ hostWindow: hostWindow2, hostDocument: hostDocument2, onReport: copyDiagnosticsReport });
     async function performCoreSafetyAction(action) {
       if (destroyed) return false;
       if (action === "emergency-restore") {
@@ -9472,8 +9756,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         if (diagnosticsAction === "copy-diagnostic") {
           void copyDiagnosticsReport();
         } else if (diagnosticsAction === "open-debugger") {
-          diagnosticDebuggerDrawer.setOpen(true);
-          diagnosticOutput.scrollIntoView?.({ block: "nearest" });
+          mobileDebugger.open();
         } else if (diagnosticsAction === "clear-diagnostic-errors") {
           const cleared = options.diagnostics?.clearErrors?.();
           refreshDiagnosticsUI();
@@ -9535,6 +9818,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (destroyed) return false;
       close();
       destroyed = true;
+      try {
+        mobileDebugger.destroy();
+      } catch {
+      }
       drawerObserver?.disconnect();
       panel.removeEventListener("click", onClick);
       panel.removeEventListener("change", onPanelChange);
@@ -12096,6 +12383,754 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return api;
   }
 
+  // runtime/core/host-diagnostics.js
+  var KEY_SELECTORS = [
+    "body",
+    "#chat",
+    "#sheld",
+    "#form_sheld",
+    "#send_form",
+    "#send_textarea",
+    "#send_but",
+    "#top-bar",
+    "#top-settings-holder",
+    "#left-nav-panel",
+    ".fillRight",
+    "#right-nav-panel",
+    ".drawer-content",
+    "#tle-control-panel",
+    "#tle-nav-entry",
+    "#tle-mobile-hamburger",
+    "#tle-chat-shortcut",
+    "#tle-chat-tools-toggle",
+    "#tle-chat-tools-panel",
+    "#tle-scroll-bottom",
+    "#tle-diagnostic-float",
+    "#tle-global-search-panel",
+    "#tle-organizer-panel",
+    "#tle-quick-picker",
+    "#WorldInfo",
+    "#completion_prompt_manager_popup",
+    "#character_popup",
+    "#user-settings-block",
+    "#rm_api_block",
+    "#advanced_formatting",
+    "#AdvancedFormatting",
+    "#reasoning_select",
+    "#themes"
+  ];
+  var STYLE_FIELDS = [
+    "display",
+    "visibility",
+    "opacity",
+    "position",
+    "zIndex",
+    "isolation",
+    "overflow",
+    "overflowX",
+    "overflowY",
+    "pointerEvents",
+    "boxSizing",
+    "width",
+    "height",
+    "minWidth",
+    "minHeight",
+    "maxWidth",
+    "maxHeight",
+    "margin",
+    "padding",
+    "flex",
+    "flexDirection",
+    "flexWrap",
+    "alignItems",
+    "alignContent",
+    "justifyContent",
+    "gap",
+    "rowGap",
+    "columnGap",
+    "gridTemplateColumns",
+    "gridTemplateRows",
+    "transform",
+    "translate",
+    "filter",
+    "backdropFilter",
+    "perspective",
+    "contain",
+    "willChange"
+  ];
+  function safeLabel(value, limit = 160) {
+    return String(value ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, limit);
+  }
+  function diagnosticSafe(fn, fallback = null) {
+    try {
+      return fn();
+    } catch {
+      return fallback;
+    }
+  }
+  function rectOf(element) {
+    if (!element) return null;
+    try {
+      const rect = element.getBoundingClientRect();
+      return {
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        top: Math.round(rect.top),
+        right: Math.round(rect.right),
+        bottom: Math.round(rect.bottom),
+        left: Math.round(rect.left),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      };
+    } catch {
+      return null;
+    }
+  }
+  function versionFrom(objects) {
+    for (const [label, object] of objects) {
+      if (!object) continue;
+      for (const key of ["version", "appVersion", "buildVersion", "versionString", "VERSION"]) {
+        const value = diagnosticSafe(() => object[key], null);
+        if ((typeof value === "string" || typeof value === "number") && String(value).trim() && /^[0-9a-z][0-9a-z.+_-]{0,60}$/i.test(String(value).trim())) {
+          return { value: String(value).trim(), source: label + "." + key, status: "detected" };
+        }
+      }
+    }
+    return { value: null, source: null, status: "not-exposed-by-host" };
+  }
+  function parseBrowser(userAgent, clientHints) {
+    const tests = [
+      ["Microsoft Edge", /EdgA?\/([\d.]+)/],
+      ["Opera", /OPR\/([\d.]+)/],
+      ["Samsung Internet", /SamsungBrowser\/([\d.]+)/],
+      ["Firefox", /(?:Firefox|FxiOS)\/([\d.]+)/],
+      ["Chrome", /(?:Chrome|CriOS)\/([\d.]+)/],
+      ["Safari", /Version\/([\d.]+).*Safari/]
+    ];
+    let parsed = { name: "Unknown", version: null, source: "unparsed userAgent" };
+    for (const [name, regex] of tests) {
+      const match = userAgent.match(regex);
+      if (match) {
+        parsed = { name, version: match[1], source: "userAgent" };
+        break;
+      }
+    }
+    const preferred = clientHints.fullVersionList?.find((item) => item.brand && item.version) || clientHints.brands?.find((item) => item.brand && item.version && !/chromium/i.test(item.brand));
+    if (preferred) parsed = { name: preferred.brand, version: preferred.version, source: "User-Agent Client Hints" };
+    let engine = { name: "Unknown", version: null };
+    if (/Firefox|FxiOS/i.test(userAgent)) {
+      engine = { name: "Gecko", version: (userAgent.match(/rv:([\d.]+)/i) || [])[1] || null };
+    } else if (/AppleWebKit\/([\d.]+)/i.test(userAgent)) {
+      engine = {
+        name: /Chrome|CriOS|Edg|OPR/i.test(userAgent) ? "Blink" : "WebKit",
+        version: (userAgent.match(/AppleWebKit\/([\d.]+)/i) || [])[1] || null
+      };
+    }
+    return { ...parsed, engine };
+  }
+  function parseOperatingSystem(userAgent, nav) {
+    let match;
+    if (match = userAgent.match(/Android\s+([\d.]+)/i)) {
+      return { name: "Android", version: match[1], source: "userAgent", confidence: "medium" };
+    }
+    if ((match = userAgent.match(/(?:iPhone|iPad|iPod).*?OS\s([\d_]+)/i)) || (match = userAgent.match(/CPU(?: iPhone)? OS\s([\d_]+)/i))) {
+      return { name: "iOS/iPadOS", version: match[1].replace(/_/g, "."), source: "userAgent", confidence: "medium" };
+    }
+    if (match = userAgent.match(/Windows NT\s([\d.]+)/i)) {
+      const versions = { "10.0": "10/11 family", "6.3": "8.1", "6.2": "8", "6.1": "7" };
+      return { name: "Windows", version: versions[match[1]] || match[1], source: "userAgent", confidence: "medium" };
+    }
+    if (/Macintosh/i.test(userAgent) && Number(nav.maxTouchPoints || 0) > 1) {
+      return { name: "iPadOS/macOS touch-capable UA (ambiguous)", version: null, source: "userAgent + maxTouchPoints", confidence: "low" };
+    }
+    if (match = userAgent.match(/Mac OS X\s([\d_]+)/i)) {
+      return { name: "macOS", version: match[1].replace(/_/g, "."), source: "userAgent", confidence: "medium" };
+    }
+    if (/CrOS/i.test(userAgent)) return { name: "ChromeOS", version: null, source: "userAgent", confidence: "low" };
+    if (/Linux/i.test(userAgent)) return { name: "Linux", version: null, source: "userAgent", confidence: "low" };
+    return { name: "Unknown", version: null, source: "unavailable", confidence: "none" };
+  }
+  function collectSafeArea(hostWindow2, hostDocument2) {
+    const body = hostDocument2?.body;
+    if (!body) return { status: "unavailable" };
+    let probe = null;
+    try {
+      probe = hostDocument2.createElement("div");
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = [
+        "position:fixed",
+        "left:-10000px",
+        "top:0",
+        "width:0",
+        "height:0",
+        "visibility:hidden",
+        "pointer-events:none",
+        "contain:strict",
+        "padding-top:env(safe-area-inset-top, 0px)",
+        "padding-right:env(safe-area-inset-right, 0px)",
+        "padding-bottom:env(safe-area-inset-bottom, 0px)",
+        "padding-left:env(safe-area-inset-left, 0px)"
+      ].join(";");
+      body.appendChild(probe);
+      const style = hostWindow2.getComputedStyle(probe);
+      return { top: style.paddingTop, right: style.paddingRight, bottom: style.paddingBottom, left: style.paddingLeft };
+    } catch {
+      return { status: "unavailable" };
+    } finally {
+      try {
+        probe?.remove();
+      } catch {
+      }
+    }
+  }
+  function collectHostDiagnosticsSnapshot(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    if (!hostWindow2 || !hostDocument2?.documentElement) {
+      return {
+        environment: { host: { name: "unknown" }, status: "host window/document unavailable" },
+        slashCommands: { status: "unavailable" },
+        moduleRuntime: { status: "unavailable", modules: [] },
+        engine: { lifecycle: { active: false, destroyed: true } },
+        drawers: [],
+        keyElements: [],
+        ancestorChains: [],
+        occlusion: [],
+        visualCandidates: { scannedNodes: 0, capturedCandidates: 0, candidates: [] },
+        performance: { longTaskApiAvailable: false, longTaskCount: null, longTaskDurationMs: null, memory: null },
+        notes: ["\u5BBF\u4E3B window/document \u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u91C7\u96C6\u9875\u9762\u8BCA\u65AD\u3002"]
+      };
+    }
+    const body = hostDocument2.body;
+    const html = hostDocument2.documentElement;
+    const nav = hostWindow2.navigator || {};
+    const userAgent = String(nav.userAgent || "");
+    const context = diagnosticSafe(() => hostWindow2.SillyTavern?.getContext?.(), null);
+    const ttRuntime = diagnosticSafe(() => hostWindow2.__TAURITAVERN_PANEL_RUNTIME__ || hostWindow2.__TAURITAVERN__ || null, null);
+    const stApi = diagnosticSafe(() => hostWindow2.SillyTavern || null, null);
+    const userAgentData = diagnosticSafe(() => nav.userAgentData || null, null);
+    const clientHints = {
+      available: Boolean(userAgentData),
+      mobile: typeof userAgentData?.mobile === "boolean" ? userAgentData.mobile : null,
+      platform: safeLabel(userAgentData?.platform || "", 80) || null,
+      brands: Array.isArray(userAgentData?.brands) ? userAgentData.brands.slice(0, 8).map((item) => ({
+        brand: safeLabel(item?.brand || "", 80),
+        version: safeLabel(item?.version || "", 40)
+      })) : [],
+      highEntropyValuesRequested: false
+    };
+    const hostName = ttRuntime ? "TauriTavern" : stApi ? "SillyTavern" : "unknown";
+    const hostVersion = versionFrom([
+      ["TauriTavern runtime", ttRuntime],
+      ["SillyTavern API", stApi],
+      ["SillyTavern context", context]
+    ]);
+    const helperGlobals = diagnosticSafe(
+      () => Object.getOwnPropertyNames(hostWindow2).filter((name) => /tavern.*helper|helper.*tavern/i.test(name)).slice(0, 20),
+      []
+    );
+    const helperObject = diagnosticSafe(
+      () => hostWindow2.TavernHelper || hostWindow2.tavernHelper || hostWindow2.TAVERN_HELPER || null,
+      null
+    );
+    const helperVersion = versionFrom([["TavernHelper", helperObject]]);
+    const browser = parseBrowser(userAgent, clientHints);
+    const osFromUA = parseOperatingSystem(userAgent, nav);
+    const operatingSystem = clientHints.platform ? {
+      name: clientHints.platform,
+      version: osFromUA.version,
+      source: "User-Agent Client Hints platform",
+      confidence: "high"
+    } : osFromUA;
+    const touchPoints = Number(nav.maxTouchPoints || 0);
+    const deviceClass = clientHints.mobile === true || /Android|iPhone|iPod|Mobile/i.test(userAgent) ? /iPad|Tablet/i.test(userAgent) || /Android/i.test(userAgent) && !/Mobile/i.test(userAgent) ? "tablet" : "mobile" : clientHints.mobile === false ? "desktop" : touchPoints > 0 && /MacIntel/i.test(String(nav.platform || "")) ? "touch-capable desktop/tablet-class" : "desktop/unknown";
+    const visualViewport = hostWindow2.visualViewport || null;
+    const active = hostDocument2.activeElement;
+    const activeTag = active?.tagName || "";
+    const activeType = active?.getAttribute?.("type") || "";
+    const activeIsTextEntry = Boolean(active && (activeTag === "TEXTAREA" || activeTag === "INPUT" && !/^(button|submit|reset|checkbox|radio|range|color|file|hidden)$/i.test(activeType) || active.isContentEditable));
+    const keyboardDelta = visualViewport ? Math.max(0, Math.round(hostWindow2.innerHeight - visualViewport.height - Math.max(0, visualViewport.offsetTop))) : null;
+    const keyboardLikelyOpen = Boolean(activeIsTextEntry && keyboardDelta !== null && keyboardDelta > 100);
+    const orientation = diagnosticSafe(() => ({
+      type: hostWindow2.screen?.orientation?.type || null,
+      angle: hostWindow2.screen?.orientation?.angle ?? null
+    }), { type: null, angle: null });
+    const safeAreaInsets = collectSafeArea(hostWindow2, hostDocument2);
+    const screen = hostWindow2.screen || {};
+    const pointer = {
+      coarse: diagnosticSafe(() => hostWindow2.matchMedia("(pointer: coarse)").matches, null),
+      fine: diagnosticSafe(() => hostWindow2.matchMedia("(pointer: fine)").matches, null),
+      hover: diagnosticSafe(() => hostWindow2.matchMedia("(hover: hover)").matches, null),
+      reducedMotion: diagnosticSafe(() => hostWindow2.matchMedia("(prefers-reduced-motion: reduce)").matches, null),
+      portrait: diagnosticSafe(() => hostWindow2.matchMedia("(orientation: portrait)").matches, null)
+    };
+    const themeControl = hostDocument2.querySelector("#themes");
+    const currentTheme = themeControl?.selectedOptions?.[0]?.textContent?.trim().slice(0, 120) || null;
+    const storageReadable = diagnosticSafe(() => {
+      hostWindow2.localStorage.getItem("tle.diagnosticMode");
+      return true;
+    }, false);
+    const viewport = {
+      window: {
+        innerWidth: hostWindow2.innerWidth,
+        innerHeight: hostWindow2.innerHeight,
+        outerWidth: hostWindow2.outerWidth,
+        outerHeight: hostWindow2.outerHeight,
+        devicePixelRatio: hostWindow2.devicePixelRatio || 1
+      },
+      document: {
+        clientWidth: html.clientWidth,
+        clientHeight: html.clientHeight,
+        scrollWidth: html.scrollWidth,
+        scrollHeight: html.scrollHeight,
+        scrollX: hostWindow2.scrollX || 0,
+        scrollY: hostWindow2.scrollY || 0
+      },
+      screen: {
+        width: screen.width ?? null,
+        height: screen.height ?? null,
+        availWidth: screen.availWidth ?? null,
+        availHeight: screen.availHeight ?? null,
+        colorDepth: screen.colorDepth ?? null,
+        pixelDepth: screen.pixelDepth ?? null
+      },
+      visualViewport: visualViewport ? {
+        width: visualViewport.width,
+        height: visualViewport.height,
+        offsetTop: visualViewport.offsetTop,
+        offsetLeft: visualViewport.offsetLeft,
+        pageTop: visualViewport.pageTop,
+        pageLeft: visualViewport.pageLeft,
+        scale: visualViewport.scale
+      } : null,
+      orientation,
+      pointer,
+      focusedElement: active ? {
+        tag: active.tagName,
+        id: active.id || "",
+        className: typeof active.className === "string" ? active.className.slice(0, 120) : "",
+        type: activeType || "",
+        contentEditable: Boolean(active.isContentEditable),
+        rect: rectOf(active)
+      } : null,
+      fullscreen: Boolean(hostDocument2.fullscreenElement),
+      safeAreaInsets,
+      keyboard: {
+        focusedElementIsTextEntry: activeIsTextEntry,
+        likelyOpen: keyboardLikelyOpen,
+        estimatedViewportDeltaPx: keyboardDelta,
+        estimateMethod: "innerHeight - visualViewport.height - visualViewport.offsetTop; heuristic only"
+      }
+    };
+    const styleFields = STYLE_FIELDS;
+    const describeElement = (element, selector) => {
+      try {
+        const style = hostWindow2.getComputedStyle(element);
+        const rect = rectOf(element);
+        const computed = {};
+        for (const field of styleFields) computed[field] = style[field] || "";
+        return {
+          selector,
+          tag: element.tagName,
+          id: element.id || "",
+          className: typeof element.className === "string" ? element.className.slice(0, 220) : "",
+          connected: element.isConnected,
+          visible: Boolean(element.getClientRects().length && rect?.width > 0 && rect?.height > 0),
+          rect,
+          computed,
+          scroll: {
+            scrollTop: element.scrollTop,
+            scrollLeft: element.scrollLeft,
+            scrollWidth: element.scrollWidth,
+            scrollHeight: element.scrollHeight,
+            clientWidth: element.clientWidth,
+            clientHeight: element.clientHeight
+          }
+        };
+      } catch (error) {
+        return { selector, error: safeLabel(error?.message || error, 160) };
+      }
+    };
+    const keyElements = [];
+    for (const selector of KEY_SELECTORS) {
+      try {
+        const nodes = [...hostDocument2.querySelectorAll(selector)].slice(0, selector === ".drawer-content" ? 30 : 12);
+        for (const node of nodes) keyElements.push(describeElement(node, selector));
+      } catch {
+      }
+    }
+    const ancestorChains = [];
+    for (const selector of [
+      "#sheld",
+      "#chat",
+      "#form_sheld",
+      "#send_form",
+      "#send_textarea",
+      "#top-settings-holder",
+      "#left-nav-panel",
+      ".fillRight"
+    ]) {
+      try {
+        const target = hostDocument2.querySelector(selector);
+        if (!target) {
+          ancestorChains.push({ selector, found: false });
+          continue;
+        }
+        const chain = [];
+        for (let node = target; node && node !== hostDocument2 && chain.length < 12; node = node.parentElement) {
+          const style = hostWindow2.getComputedStyle(node);
+          const rect = rectOf(node);
+          const createsStackingContext = style.position !== "static" && style.zIndex !== "auto" || Number(style.opacity) < 1 || style.transform !== "none" || style.filter !== "none" || style.backdropFilter && style.backdropFilter !== "none" || style.isolation === "isolate" || style.perspective !== "none" || /paint|layout|strict|content/.test(style.contain);
+          chain.push({
+            tag: node.tagName,
+            id: node.id || "",
+            className: typeof node.className === "string" ? node.className.slice(0, 180) : "",
+            position: style.position,
+            zIndex: style.zIndex,
+            display: style.display,
+            overflow: [style.overflow, style.overflowX, style.overflowY].join("/"),
+            transform: style.transform,
+            filter: style.filter,
+            backdropFilter: style.backdropFilter || style.webkitBackdropFilter || "none",
+            opacity: style.opacity,
+            isolation: style.isolation,
+            contain: style.contain,
+            createsStackingContext: Boolean(createsStackingContext),
+            rect
+          });
+        }
+        ancestorChains.push({ selector, found: true, chain });
+      } catch (error) {
+        ancestorChains.push({ selector, error: safeLabel(error?.message || error, 160) });
+      }
+    }
+    const occlusion = [];
+    if (typeof hostDocument2.elementsFromPoint === "function") {
+      for (const selector of ["#send_form", "#form_sheld", "#chat", "#top-settings-holder", "#tle-control-panel"]) {
+        const element = hostDocument2.querySelector(selector);
+        const rect = rectOf(element);
+        if (!element || !rect || rect.width <= 0 || rect.height <= 0) {
+          occlusion.push({ selector, found: Boolean(element), status: "not-visible" });
+          continue;
+        }
+        const x = Math.max(0, Math.min((hostWindow2.innerWidth || 1) - 1, Math.round(rect.left + rect.width / 2)));
+        const y = Math.max(0, Math.min((hostWindow2.innerHeight || 1) - 1, Math.round(rect.top + rect.height / 2)));
+        const stack = hostDocument2.elementsFromPoint(x, y).slice(0, 6).map((node) => {
+          const style = hostWindow2.getComputedStyle(node);
+          return {
+            tag: node.tagName,
+            id: node.id || "",
+            className: typeof node.className === "string" ? node.className.slice(0, 140) : "",
+            position: style.position,
+            zIndex: style.zIndex,
+            pointerEvents: style.pointerEvents
+          };
+        });
+        occlusion.push({
+          selector,
+          sample: { x, y },
+          stack,
+          targetInStack: stack.some((item) => item.id === element.id || element.id === "" && item.tag === element.tagName)
+        });
+      }
+    } else {
+      occlusion.push({ status: "elementsFromPoint-unavailable" });
+    }
+    const visualCandidates = [];
+    let visualNodesScanned = 0;
+    try {
+      for (const element of hostDocument2.querySelectorAll("body *")) {
+        visualNodesScanned++;
+        if (visualNodesScanned > 3500 || visualCandidates.length >= 180) break;
+        let style;
+        try {
+          style = hostWindow2.getComputedStyle(element);
+        } catch {
+          continue;
+        }
+        const opacity = Number.parseFloat(style.opacity);
+        const backdrop = style.backdropFilter || style.webkitBackdropFilter || "none";
+        const hasEffect = style.filter !== "none" || backdrop && backdrop !== "none" || Number.isFinite(opacity) && opacity < 0.99 || style.transform !== "none" || style.perspective !== "none" || /paint|layout|strict|content/.test(style.contain) || style.isolation === "isolate" || style.position !== "static" && style.zIndex !== "auto";
+        if (!hasEffect) continue;
+        const rect = rectOf(element);
+        if (!rect || !rect.width && !rect.height && style.display === "none") continue;
+        visualCandidates.push({
+          tag: element.tagName,
+          id: element.id || "",
+          className: typeof element.className === "string" ? element.className.slice(0, 180) : "",
+          display: style.display,
+          visibility: style.visibility,
+          opacity: style.opacity,
+          filter: style.filter,
+          backdropFilter: backdrop,
+          transform: style.transform,
+          perspective: style.perspective,
+          contain: style.contain,
+          isolation: style.isolation,
+          position: style.position,
+          zIndex: style.zIndex,
+          overflow: [style.overflow, style.overflowX, style.overflowY].join("/"),
+          willChange: style.willChange,
+          rect
+        });
+      }
+    } catch {
+    }
+    const drawers = [...hostDocument2.querySelectorAll(".drawer-content")].slice(0, 80).map((element) => ({
+      id: element.id || "",
+      className: typeof element.className === "string" ? element.className.slice(0, 160) : "",
+      open: element.classList.contains("openDrawer"),
+      display: diagnosticSafe(() => hostWindow2.getComputedStyle(element).display, null),
+      visibility: diagnosticSafe(() => hostWindow2.getComputedStyle(element).visibility, null),
+      zIndex: diagnosticSafe(() => hostWindow2.getComputedStyle(element).zIndex, null),
+      rect: rectOf(element)
+    }));
+    const modules = Array.isArray(options.modules) ? options.modules : [];
+    const moduleById = (id) => modules.find((item) => item.id === id) || null;
+    const diagnosticsButton = hostDocument2.getElementById("tle-diagnostic-float");
+    const debuggerPanel = hostDocument2.getElementById("tle-mobile-debugger");
+    const navRoot = hostDocument2.getElementById("top-settings-holder");
+    const informationStation = hostDocument2.querySelector(".tle-sidebar-info");
+    const chatRoot = hostDocument2.getElementById("chat");
+    const requiredSelectors = [
+      "#chat",
+      "#send_form",
+      "#send_textarea",
+      "#top-settings-holder",
+      "#left-nav-panel",
+      "#right-nav-panel",
+      "#tle-control-panel"
+    ];
+    const requiredNodes = Object.fromEntries(requiredSelectors.map((selector) => [
+      selector,
+      Boolean(hostDocument2.querySelector(selector))
+    ]));
+    const missingRequiredNodes = Object.entries(requiredNodes).filter(([, exists]) => !exists).map(([selector]) => selector);
+    const slashCommands = {
+      contextAvailable: Boolean(context),
+      getRequestHeadersAvailable: typeof context?.getRequestHeaders === "function",
+      executeSlashCommandsWithOptions: typeof context?.executeSlashCommandsWithOptions === "function",
+      executeSlashCommands: typeof context?.executeSlashCommands === "function",
+      executeSlashCommand: typeof context?.executeSlashCommand === "function",
+      commandsExecuted: false
+    };
+    const performance = {
+      longTaskApiAvailable: false,
+      longTaskCount: null,
+      longTaskDurationMs: null,
+      memory: null,
+      supportedEntryTypes: []
+    };
+    try {
+      if (typeof hostWindow2.performance?.getEntriesByType === "function") {
+        const entries = hostWindow2.performance.getEntriesByType("longtask");
+        performance.longTaskApiAvailable = true;
+        performance.longTaskCount = entries.length;
+        performance.longTaskDurationMs = Math.round(entries.reduce((sum, entry) => sum + (Number(entry.duration) || 0), 0));
+      }
+    } catch {
+    }
+    try {
+      const memory = hostWindow2.performance?.memory;
+      if (memory) {
+        performance.memory = {
+          usedJSHeapSize: memory.usedJSHeapSize,
+          totalJSHeapSize: memory.totalJSHeapSize,
+          jsHeapSizeLimit: memory.jsHeapSizeLimit
+        };
+      }
+    } catch {
+    }
+    try {
+      performance.supportedEntryTypes = Array.isArray(hostWindow2.PerformanceObserver?.supportedEntryTypes) ? hostWindow2.PerformanceObserver.supportedEntryTypes.filter((value) => ["longtask", "long-animation-frame"].includes(value)) : [];
+    } catch {
+    }
+    const engine = {
+      version: safeLabel(options.coreVersion || "unknown", 40),
+      apiVersion: 3,
+      lifecycle: {
+        active: options.started === true && options.destroyed !== true,
+        destroyed: options.destroyed === true,
+        diagnosticsStarted: options.started === true,
+        hostWindowReferenceValid: Boolean(hostWindow2),
+        hostDocumentReferenceValid: Boolean(hostDocument2?.documentElement)
+      },
+      modules,
+      navigation: {
+        mode: body?.getAttribute("data-tle-nav") || "native",
+        docked: Boolean(hostDocument2.querySelector("#tle-navigation-dock, [data-tle-navigation-docked]")),
+        navRootPresent: Boolean(navRoot),
+        navEntryPresent: Boolean(hostDocument2.getElementById("tle-nav-entry")),
+        mobileHamburgerPresent: Boolean(hostDocument2.getElementById("tle-mobile-hamburger")),
+        globalSearchPresent: Boolean(hostDocument2.getElementById("tle-global-search-panel")),
+        moduleStatus: moduleById("navigation")
+      },
+      workspace: {
+        moduleStatus: moduleById("host.workspaces"),
+        organizerPanelPresent: Boolean(hostDocument2.getElementById("tle-organizer-panel"))
+      },
+      informationStation: {
+        present: Boolean(informationStation),
+        itemCount: informationStation?.querySelectorAll("*").length || 0
+      },
+      quickSwitch: {
+        pickerOpen: Boolean(hostDocument2.getElementById("tle-quick-picker")),
+        quickPanelPresent: Boolean(hostDocument2.querySelector("[data-tle-quick-panel]")),
+        groupManagerPresent: Boolean(hostDocument2.querySelector("[data-tle-group-manager]"))
+      },
+      optionalFolds: {
+        activeFoldCount: hostDocument2.querySelectorAll("[data-tle-fold-wrapper]").length,
+        moduleStatus: moduleById("native-folds")
+      },
+      chatTools: {
+        enabledButtonPresent: Boolean(hostDocument2.getElementById("tle-chat-tools-toggle")),
+        panelPresent: Boolean(hostDocument2.getElementById("tle-chat-tools-panel")),
+        moduleStatus: moduleById("session.floor")
+      },
+      maskHero: moduleById("session.mask") || { status: "not-exposed" },
+      chatShortcut: {
+        present: Boolean(hostDocument2.getElementById("tle-chat-shortcut")),
+        destination: hostDocument2.getElementById("tle-chat-shortcut")?.dataset?.destination || null
+      },
+      chatFade: moduleById("chat.fade") || { status: "not-exposed" },
+      chatSurface: {
+        apiPresent: Boolean(hostWindow2.__TAURITAVERN__?.api?.chatSurface),
+        directChildCount: chatRoot?.children.length ?? 0,
+        directChildren: chatRoot ? [...chatRoot.children].slice(0, 30).map((child) => ({
+          tag: child.tagName.toLowerCase(),
+          id: child.id || "",
+          className: typeof child.className === "string" ? child.className.slice(0, 120) : "",
+          isMessageRoot: child.matches(".mes")
+        })) : []
+      },
+      scrollBottom: {
+        buttonPresent: Boolean(hostDocument2.getElementById("tle-scroll-bottom")),
+        moduleStatus: moduleById("chat.scroll-bottom")
+      },
+      compatibility: {
+        layerRepair: body?.getAttribute("data-tle-compat-layer-repair") || null,
+        navigationRepair: body?.getAttribute("data-tle-compat-navigation-repair") || null,
+        structureRepair: body?.getAttribute("data-tle-compat-structure-repair") || null,
+        moduleStatus: moduleById("host.compatibility")
+      },
+      diagnostics: {
+        enabled: options.enabled === true,
+        floatingButtonPresent: Boolean(diagnosticsButton?.isConnected),
+        recentErrorCount: Number(options.errorCount) || 0,
+        debuggerPanel: {
+          present: Boolean(debuggerPanel?.isConnected),
+          tag: debuggerPanel?.tagName || null,
+          nativeDialog: Boolean(debuggerPanel && typeof debuggerPanel.showModal === "function"),
+          open: Boolean(debuggerPanel?.open),
+          topLayerMode: debuggerPanel?.dataset?.tleTopLayer || null,
+          mount: debuggerPanel?.dataset?.tleMount || null
+        }
+      },
+      observers: { status: "not-exposed-through-public-Core-v3-diagnostics-api" },
+      requiredNodes,
+      missingRequiredNodes
+    };
+    return {
+      environment: {
+        host: {
+          name: hostName,
+          signals: {
+            tauriTavernRuntimePresent: Boolean(ttRuntime),
+            sillyTavernApiPresent: Boolean(stApi),
+            sillyTavernGetContextPresent: typeof stApi?.getContext === "function"
+          },
+          version: hostVersion,
+          tavernHelper: {
+            scriptType: "Tavern Helper script (package type=script)",
+            version: helperVersion,
+            matchingGlobalNames: helperGlobals
+          }
+        },
+        device: {
+          class: deviceClass,
+          model: null,
+          modelSource: "not-exposed; not inferred",
+          touchSupported: "ontouchstart" in hostWindow2 || touchPoints > 0,
+          maxTouchPoints: touchPoints,
+          platform: safeLabel(nav.platform || "", 80) || null
+        },
+        operatingSystem,
+        browser: { ...browser, userAgent: userAgent.slice(0, 260), clientHints },
+        locale: {
+          language: safeLabel(nav.language || "", 40) || null,
+          languages: Array.isArray(nav.languages) ? nav.languages.slice(0, 10).map((value) => safeLabel(value, 40)) : [],
+          online: typeof nav.onLine === "boolean" ? nav.onLine : null,
+          cookieEnabled: typeof nav.cookieEnabled === "boolean" ? nav.cookieEnabled : null,
+          isSecureContext: typeof hostWindow2.isSecureContext === "boolean" ? hostWindow2.isSecureContext : null
+        },
+        hardware: {
+          hardwareConcurrency: nav.hardwareConcurrency ?? null,
+          deviceMemoryGB: nav.deviceMemory ?? null,
+          connection: diagnosticSafe(() => ({
+            effectiveType: nav.connection?.effectiveType || null,
+            rtt: nav.connection?.rtt ?? null,
+            downlinkMbps: nav.connection?.downlink ?? null,
+            saveData: nav.connection?.saveData ?? null
+          }), null)
+        },
+        capabilities: {
+          visualViewport: Boolean(visualViewport),
+          userAgentClientHints: Boolean(userAgentData),
+          clipboardWrite: typeof nav.clipboard?.writeText === "function",
+          mutationObserver: typeof hostWindow2.MutationObserver === "function",
+          resizeObserver: typeof hostWindow2.ResizeObserver === "function",
+          intersectionObserver: typeof hostWindow2.IntersectionObserver === "function",
+          elementsFromPoint: typeof hostDocument2.elementsFromPoint === "function",
+          css: diagnosticSafe(() => ({
+            maskImage: hostWindow2.CSS?.supports?.("mask-image", "linear-gradient(to bottom, black, transparent)") || false,
+            webkitMaskImage: hostWindow2.CSS?.supports?.("-webkit-mask-image", "linear-gradient(to bottom, black, transparent)") || false,
+            backdropFilter: hostWindow2.CSS?.supports?.("backdrop-filter", "blur(2px)") || false,
+            dynamicViewportUnit: hostWindow2.CSS?.supports?.("height", "100dvh") || false,
+            hasSelector: hostWindow2.CSS?.supports?.("selector(:has(*))") || false
+          }), null)
+        },
+        document: {
+          readyState: hostDocument2.readyState,
+          compatMode: hostDocument2.compatMode,
+          visibilityState: hostDocument2.visibilityState,
+          hasFocus: diagnosticSafe(() => hostDocument2.hasFocus(), null),
+          htmlClass: safeLabel(html.className || "", 180),
+          bodyClass: safeLabel(body?.className || "", 180),
+          htmlOverflow: diagnosticSafe(() => hostWindow2.getComputedStyle(html).overflow, null),
+          bodyOverflow: diagnosticSafe(() => body ? hostWindow2.getComputedStyle(body).overflow : null, null)
+        },
+        viewport,
+        theme: { activeTheme: null, themeSelectCatalogLabel: currentTheme, themeSelectPresent: Boolean(themeControl) },
+        storage: { localStorageReadable: storageReadable, rawStorageCollected: false }
+      },
+      slashCommands,
+      moduleRuntime: {
+        source: "Core API v3 public module status registry",
+        count: modules.length,
+        modules
+      },
+      engine,
+      drawers,
+      keyElements,
+      ancestorChains,
+      occlusion,
+      visualCandidates: {
+        scannedNodes: visualNodesScanned,
+        capturedCandidates: visualCandidates.length,
+        candidates: visualCandidates
+      },
+      performance,
+      notes: [
+        "\u952E\u76D8\u9AD8\u5EA6\u4E3A visualViewport \u5DEE\u503C\u4F30\u7B97\uFF0C\u4E0D\u662F\u76F4\u63A5\u8BFB\u53D6\u64CD\u4F5C\u7CFB\u7EDF\u8F93\u5165\u6CD5\u9AD8\u5EA6\u3002",
+        "Slash command \u68C0\u6D4B\u53EA\u68C0\u67E5\u6267\u884C\u63A5\u53E3\uFF0C\u4E0D\u6267\u884C\u4EFB\u4F55\u659C\u6760\u547D\u4EE4\u3002",
+        "\u5BBF\u4E3B\u3001\u6D4F\u89C8\u5668\u4E0E Helper \u7248\u672C\u53EA\u5728\u8FD0\u884C\u65F6\u660E\u786E\u516C\u5F00\u65F6\u586B\u5199\uFF0C\u4E0D\u4ECE\u6587\u4EF6\u540D\u6216 UA \u731C\u6D4B\u3002",
+        "\u89C6\u89C9\u5019\u9009\u6700\u591A 180 \u4E2A\uFF0C\u6700\u591A\u626B\u63CF 3500 \u4E2A DOM \u8282\u70B9\uFF1B\u590D\u6742\u9875\u9762\u53EF\u80FD\u622A\u65AD\u3002",
+        "FPS \u672A\u8FDB\u884C\u4E3B\u52A8\u91C7\u6837\uFF0C\u907F\u514D\u8BCA\u65AD\u52A8\u4F5C\u81EA\u8EAB\u589E\u52A0\u8D1F\u8F7D\u3002",
+        "DOM \u8BCA\u65AD\u53EA\u91C7\u96C6\u5143\u7D20\u6807\u8BC6\u3001\u51E0\u4F55\u548C\u8BA1\u7B97\u6837\u5F0F\uFF0C\u4E0D\u8BFB\u53D6\u804A\u5929\u6B63\u6587\u3001\u8F93\u5165\u503C\u6216\u4EFB\u610F HTML\u3002"
+      ]
+    };
+  }
+
   // runtime/core/engine-diagnostics.js
   var STORAGE_KEY2 = "tle.diagnosticMode";
   var ERROR_LIMIT = 30;
@@ -12396,11 +13431,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       });
     }
     function collectReport() {
-      const nav = hostWindow2?.navigator || {};
-      const screen = hostWindow2?.screen || {};
-      const doc = hostDocument2?.documentElement;
-      const isTT = Boolean(hostWindow2?.__TAURITAVERN_PANEL_RUNTIME__ || hostWindow2?.__TAURITAVERN__ || hostWindow2?.__TAURI_RUNNING__);
-      const isST = Boolean(hostWindow2?.SillyTavern);
       let modules = [];
       try {
         modules = safeModuleSnapshot(options.getCoreStatus?.());
@@ -12411,62 +13441,52 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         sampleStatus = performanceSampler?.snapshot?.() || sampleStatus;
       } catch {
       }
-      let memoryAvailable = false;
-      try {
-        memoryAvailable = Boolean(hostWindow2?.performance?.memory);
-      } catch {
-      }
-      let supportedEntryTypes = [];
-      try {
-        supportedEntryTypes = Array.isArray(hostWindow2?.PerformanceObserver?.supportedEntryTypes) ? hostWindow2.PerformanceObserver.supportedEntryTypes.filter((value) => ["longtask", "long-animation-frame"].includes(value)) : [];
-      } catch {
-      }
+      const hostSnapshot = collectHostDiagnosticsSnapshot({
+        hostWindow: hostWindow2,
+        hostDocument: hostDocument2,
+        coreVersion: options.getCoreVersion?.() || "unknown",
+        modules,
+        enabled,
+        started,
+        destroyed,
+        errorCount: errors.length
+      });
       return {
         reportType: "Tavern Layout Engine Diagnostics",
-        reportVersion: 1,
+        reportVersion: 2,
         generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        captureMode: "manual host snapshot; captured on explicit report request",
         core: {
           version: safeText(options.getCoreVersion?.() || "unknown", 40),
           apiVersion: 3,
           modules
         },
-        environment: {
-          host: isTT ? "TauriTavern" : isST ? "SillyTavern" : "unknown",
-          userAgent: safeText(nav.userAgent || "", 260),
-          platform: safeText(nav.platform || "", 80),
-          language: safeText(nav.language || "", 40),
-          online: typeof nav.onLine === "boolean" ? nav.onLine : null,
-          viewport: {
-            width: Number(doc?.clientWidth || hostWindow2?.innerWidth) || null,
-            height: Number(doc?.clientHeight || hostWindow2?.innerHeight) || null,
-            devicePixelRatio: Number(hostWindow2?.devicePixelRatio) || 1,
-            screenWidth: Number(screen.width) || null,
-            screenHeight: Number(screen.height) || null
-          },
-          performance: {
-            performanceObserverAvailable: typeof hostWindow2?.PerformanceObserver === "function",
-            supportedEntryTypes,
-            memoryAvailable
-          }
-        },
+        ...hostSnapshot,
         diagnostics: {
           modeEnabled: enabled,
           errorCount: errors.length,
           errors: getErrors()
         },
         performanceSampling: sampleStatus,
+        recentErrors: getErrors(),
         privacy: {
           collected: [
-            "\u6D4F\u89C8\u5668\u4E0E\u5BBF\u4E3B\u7C7B\u578B\u7684\u53EF\u7528\u6807\u8BC6\u3001\u89C6\u53E3\u5C3A\u5BF8\u3001TLE Core \u7248\u672C\u53CA\u529F\u80FD\u5305\u72B6\u6001",
-            "\u7528\u6237\u4E3B\u52A8\u5F00\u542F\u8BCA\u65AD\u6A21\u5F0F\u540E\uFF0C\u672C\u9875\u9762\u751F\u547D\u5468\u671F\u5185\u6700\u8FD1 30 \u6761\u8131\u654F\u9519\u8BEF\u8BB0\u5F55",
+            "\u8BBE\u5907\u4E0E\u6D4F\u89C8\u5668\u8BC6\u522B\u4FE1\u606F\uFF08UA/\u53EF\u7528 Client Hints\uFF09\u3001\u5BBF\u4E3B\u7C7B\u578B\u4E0E\u5B9E\u9645\u516C\u5F00\u7684\u7248\u672C\u5B57\u6BB5",
+            "\u5C4F\u5E55\u3001\u89C6\u53E3\u3001\u5B89\u5168\u533A\u3001\u7126\u70B9\u4E0E\u952E\u76D8\u9AD8\u5EA6\u4F30\u7B97",
+            "TLE Core \u7248\u672C\u3001\u529F\u80FD\u5305\u72B6\u6001\u3001\u5BFC\u822A/\u4FE1\u606F\u7AD9/\u5FEB\u5207/\u804A\u5929\u5DE5\u5177\u7684\u53EF\u89C1\u8FD0\u884C\u72B6\u6001",
+            "\u5173\u952E DOM \u51E0\u4F55\u3001\u8BA1\u7B97\u6837\u5F0F\u3001\u7956\u5148\u5C42\u53E0\u4E0A\u4E0B\u6587\u4E0E\u906E\u6321\u547D\u4E2D",
+            "\u6D4F\u89C8\u5668\u80FD\u529B\u3001\u53EF\u7528\u7684\u6027\u80FD\u6458\u8981\u53CA Long Task \u7EDF\u8BA1",
+            "\u8BCA\u65AD\u6A21\u5F0F\u5F00\u542F\u540E\uFF0C\u672C\u9875\u9762\u751F\u547D\u5468\u671F\u5185\u6700\u8FD1 30 \u6761\u8131\u654F JS \u9519\u8BEF",
             "\u7528\u6237\u4E3B\u52A8\u5F00\u59CB\u6027\u80FD\u91C7\u6837\u65F6\u4EA7\u751F\u7684\u6027\u80FD\u62A5\u544A\u6458\u8981"
           ],
           excluded: [
             "\u804A\u5929\u6B63\u6587\u3001\u6D88\u606F\u5185\u5BB9\u3001\u89D2\u8272\u5361\u3001\u4E16\u754C\u4E66\u6B63\u6587\u3001\u63D0\u793A\u8BCD",
-            "\u8F93\u5165\u6846\u5185\u5BB9\u3001\u8868\u5355\u503C\u3001API Key\u3001\u8BBF\u95EE\u4EE4\u724C\u3001Cookie\u3001\u5BC6\u7801",
+            ,
+            "input/textarea \u5185\u5BB9\u3001\u8868\u5355\u503C\u3001API Key\u3001\u8BBF\u95EE\u4EE4\u724C\u3001Cookie\u3001\u5BC6\u7801",
             "localStorage/sessionStorage \u539F\u59CB\u6570\u636E\u53CA\u4EFB\u610F DOM \u6587\u672C/HTML",
             "\u5B8C\u6574\u9875\u9762 URL\u3001\u8D44\u6E90\u67E5\u8BE2\u53C2\u6570\u3001\u7247\u6BB5\u3001\u6D4F\u89C8\u5668\u6269\u5C55 ID\u3001\u672C\u5730\u6587\u4EF6\u5B8C\u6574\u8DEF\u5F84"
-          ]
+          ],
+          note: "\u8BBE\u5907\u578B\u53F7\u3001\u7CFB\u7EDF\u7248\u672C\u4E0E\u5BBF\u4E3B\u7248\u672C\u53EA\u5728\u6D4F\u89C8\u5668\u6216\u5BBF\u4E3B\u660E\u786E\u66B4\u9732\u65F6\u586B\u5199\uFF1BUA \u89E3\u6790\u503C\u4F1A\u6807\u6CE8\u6765\u6E90\uFF0C\u4E0D\u4F1A\u4ECE\u7F3A\u5931\u4FE1\u606F\u63A8\u65AD\u3002"
         }
       };
     }
@@ -13090,19 +14110,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const performance = Object.freeze({
         measure(label, callback) {
           if (typeof callback !== "function") throw makeError("performance.measure \u9700\u8981\u51FD\u6570\u3002");
-          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "operation";
-          return measurePerformance("module." + moduleId + "." + safeLabel, callback);
+          const safeLabel2 = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "operation";
+          return measurePerformance("module." + moduleId + "." + safeLabel2, callback);
         },
         wrapObserver(label, callback) {
           if (typeof callback !== "function") throw makeError("performance.wrapObserver \u9700\u8981\u51FD\u6570\u3002");
-          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "observer";
-          const wrapped = performanceSampler?.wrapObserver?.("module." + moduleId + "." + safeLabel, callback);
+          const safeLabel2 = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "observer";
+          const wrapped = performanceSampler?.wrapObserver?.("module." + moduleId + "." + safeLabel2, callback);
           return typeof wrapped === "function" ? wrapped : callback;
         },
         wrapCallback(label, callback) {
           if (typeof callback !== "function") throw makeError("performance.wrapCallback \u9700\u8981\u51FD\u6570\u3002");
-          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "callback";
-          const wrapped = performanceSampler?.wrapCallback?.("module." + moduleId + "." + safeLabel, callback);
+          const safeLabel2 = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "callback";
+          const wrapped = performanceSampler?.wrapCallback?.("module." + moduleId + "." + safeLabel2, callback);
           return typeof wrapped === "function" ? wrapped : callback;
         }
       });
