@@ -896,7 +896,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(diagnosticReports, 1);
   assert.match(diagnosticOutput.value, /test-diagnostic/);
-  const debuggerDrawer = engine.element.querySelector('.tle-diagnostics-debugger');
+  const debuggerDrawer = engine.element.querySelector('.tle-diagnostics-report-output');
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-content').style.display, 'block',
     'copy fallback exposes the report in the debugger textarea when Clipboard API is unavailable');
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
