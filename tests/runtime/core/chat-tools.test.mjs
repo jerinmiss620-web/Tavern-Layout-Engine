@@ -78,8 +78,8 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     const chatIcon = ui.returnButton.querySelector('svg');
     assert.ok(chatIcon, 'Return to Chat renders the approved TLE outline independently of host fonts');
     assert.equal(chatIcon.getAttribute('viewBox'), '0 0 24 24');
-    assert.equal(chatIcon.getAttribute('width'), '1em');
-    assert.equal(chatIcon.getAttribute('height'), '1em');
+    assert.equal(chatIcon.getAttribute('width'), '18px');
+    assert.equal(chatIcon.getAttribute('height'), '18px');
     const chatOutline = chatIcon.querySelector('path');
     assert.equal(chatOutline.getAttribute('fill'), 'none');
     assert.equal(chatOutline.getAttribute('stroke'), 'currentColor');
