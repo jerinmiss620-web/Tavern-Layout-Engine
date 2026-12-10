@@ -30,9 +30,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
-  let confirmResult = true;
   const confirmMessages = [];
-  win.confirm = message => { confirmMessages.push(String(message || '')); return confirmResult; };
+  win.confirm = message => { confirmMessages.push(String(message || '')); return true; };
   const deletedBackgrounds = [];
   const backgroundRenameCalls = [];
   let backgroundRefreshes = 0;
