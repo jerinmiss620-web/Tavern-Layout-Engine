@@ -732,22 +732,30 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(backgroundRenameInput);
     assert.equal(backgroundRenameInput.value, 'sky-alt',
       'the editor exposes the filename stem and keeps the extension separate');
-    confirmResult = false;
+    const renameHints = [...skyAltForRename.querySelectorAll('.tle-quick-item-detail')]
+      .map(element => element.textContent).join(' ');
+    assert.match(renameHints, /扩展名保持为 \.jpg/,
+      'the inline editor keeps the original extension visible');
+    assert.match(renameHints, /其他聊天的锁定背景/,
+      'the inline editor warns that other-chat lock references are not rewritten');
+    assert.match(renameHints, /第三方「主题绑定壁纸」/,
+      'the inline editor warns that third-party filename bindings need manual updates');
+    const confirmCountBeforeCancel = confirmMessages.length;
     backgroundRenameInput.value = 'sky-cancelled';
-    panel.querySelector('[data-action="confirm-background-rename"]').click();
-    assert.equal(backgroundRenameCalls.length, 0, 'canceling the warning must not call the native endpoint');
+    panel.querySelector('[data-action="cancel-background-rename"]').click();
+    assert.equal(backgroundRenameCalls.length, 0, 'canceling the inline editor must not call the native endpoint');
     assert.ok(backgroundNames.includes('sky-alt.jpg'));
-    assert.match(confirmMessages.at(-1), /第三方「主题绑定壁纸」脚本/,
-      'the confirmation explains that third-party filename bindings need manual updates');
-    assert.match(confirmMessages.at(-1), /其他聊天的自定义背景/,
-      'the confirmation warns that other chat lock references are not rewritten');
-    confirmResult = true;
+    assert.equal(confirmMessages.length, confirmCountBeforeCancel,
+      'canceling the inline editor does not open a blocking confirmation dialog');
     const skyAltRowAgain = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky-alt.jpg'));
     skyAltRowAgain.querySelector('[data-action="rename-background"]').click();
     backgroundRenameInput = panel.querySelector('[data-role="background-rename-name"]');
     backgroundRenameInput.value = 'sky-renamed';
+    const confirmCountBeforeSubmit = confirmMessages.length;
     panel.querySelector('[data-action="confirm-background-rename"]').click();
+    assert.equal(confirmMessages.length, confirmCountBeforeSubmit,
+      'submitting the inline rename editor must not open a second confirmation dialog');
     for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('背景已重命名'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
