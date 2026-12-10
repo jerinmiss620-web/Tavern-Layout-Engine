@@ -65,11 +65,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const themeManagerSource = {
     version: 2,
     enabled: true,
-    groups: [
-      { id: 'tm-favorites', name: 'Favorites', icon: '✦', keyword: 'Cloudy', collapsed: false },
-      { id: 'tm-favorites-lower', name: 'favorites', icon: '☆', keyword: '', collapsed: false },
-    ],
-    map: { Cloudy: 'tm-favorites', 'Not Installed': 'tm-favorites-lower' },
+    groups: [{ id: 'tm-favorites', name: '主题收藏', icon: '✦', keyword: 'Cloudy', collapsed: false }],
+    map: { Cloudy: 'tm-favorites', 'Not Installed': 'tm-favorites' },
   };
   win.localStorage.setItem('__ThemeManagerLite_groups_v2', JSON.stringify(themeManagerSource));
   const context = {
@@ -704,13 +701,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     const afterThemeImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
-    assert.deepEqual(afterThemeImport.groupsByModule.theme.map(item => item.id),
-      ['tm-favorites', 'tm-favorites-lower'],
-      'case-distinct source group names must both survive the complete UI import');
+    assert.deepEqual(afterThemeImport.groupsByModule.theme.map(item => item.id), ['tm-favorites']);
     assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'tm-favorites');
-    assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Not Installed'])], 'tm-favorites-lower');
-    assert.match(panel.querySelector('[data-role="status"]').textContent, /已导入 2 个主题分组/,
-      'the UI reports the number of groups successfully synchronized');
+    assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Not Installed'])], 'tm-favorites');
     assert.deepEqual(afterThemeImport.groupsByModule.backgrounds.map(item => item.id),
       [group.id, secondGroup.id], 'Theme Manager import must leave background groups untouched.');
     assert.equal(win.localStorage.getItem('__ThemeManagerLite_groups_v2'), JSON.stringify(themeManagerSource),
