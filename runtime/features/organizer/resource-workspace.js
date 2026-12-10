@@ -60,6 +60,7 @@ export function createOrganizerResourceView(options = {}) {
       typeof resourceCatalog?.readGroups !== 'function' ||
       typeof resourceCatalog?.deleteGroups !== 'function' ||
       typeof resourceCatalog?.readThemeManagerSource !== 'function' ||
+      typeof resourceCatalog?.readThemeWallpaperBindings !== 'function' ||
       typeof deleteThemes !== 'function' || !signal || signal.aborted) {
     throw new Error('Organizer Resources 缺少已验证的宿主、资源目录或分组服务。');
   }
@@ -261,6 +262,7 @@ export function createOrganizerResourceView(options = {}) {
   let worldInfoScanProgress = '';
   let groups = resourceCatalog.readGroups();
   let resources = [];
+  let themeWallpaperData = { available: false, themes: [], staleCount: 0, ambiguousCount: 0 };
   let chatFailures = [];
   let selected = new Set();
   let busy = false;
@@ -278,6 +280,22 @@ export function createOrganizerResourceView(options = {}) {
   function moduleId() {
     if (category === 'chats') return '';
     return category === 'themes' ? 'theme' : category;
+  }
+
+  function themeBindingGroupId(name) {
+    return 'theme-binding:' + encodeURIComponent(String(name || ''));
+  }
+
+  function parseThemeBindingGroupId(id) {
+    const value = String(id || '');
+    if (!value.startsWith('theme-binding:')) return '';
+    try { return decodeURIComponent(value.slice('theme-binding:'.length)); }
+    catch { return ''; }
+  }
+
+  function isThemeBindingGroupFilter(id = groupFilter) {
+    return category === 'backgrounds' &&
+      (id === 'theme-bound' || String(id || '').startsWith('theme-binding:'));
   }
 
   function contentScopeState(inventory) {
@@ -369,14 +387,20 @@ export function createOrganizerResourceView(options = {}) {
     return resources.filter(item => {
       if (category === 'worldInfo' && !matchesWorldInfoFilter(item)) return false;
       if (category === 'chats' && characterFilter !== 'all' && item.avatar !== characterFilter) return false;
-      if (groupModule && groupFilter !== 'all') {
+      const themeVirtualFilter = isThemeBindingGroupFilter();
+      if (groupModule && groupFilter !== 'all' && !themeVirtualFilter) {
         const assignment = resourceCatalog.assignmentFor(groups, groupModule, item.key);
         if (groupFilter === 'ungrouped' ? Boolean(assignment) : assignment !== groupFilter) return false;
       }
+      if (category === 'backgrounds' && groupFilter === 'theme-bound' &&
+          !(item.themeBindings?.length)) return false;
+      const selectedTheme = parseThemeBindingGroupId(groupFilter);
+      if (selectedTheme && !item.themeBindings?.includes(selectedTheme)) return false;
       if (!query) return true;
       const haystack = [
         item.label, item.value, item.detail, item.search, item.chatName,
-        item.characterName, item.fileName,
+        item.characterName, item.fileName, ...(item.themeBindings || []),
+        item.themeBindingAmbiguous ? '主题绑定文件名不唯一' : '',
       ].filter(Boolean).join(' ').toLocaleLowerCase();
       return haystack.includes(query);
     });
@@ -422,13 +446,17 @@ export function createOrganizerResourceView(options = {}) {
       choose.classList.toggle('active', selectedState);
       const accessibleMeta = category === 'chats' ? meta : (meta ? meta + ' 项' : '');
       choose.setAttribute('aria-label', label + (accessibleMeta ? '，' + accessibleMeta : ''));
-      choose.title = group
-        ? (managingGroups
-          ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
-          : '查看「' + group.name + '」；点击「管理分组」可重命名或批量删除。')
-        : id === 'ungrouped'
-          ? '查看尚未归组的项目；系统目录不可重命名或删除。'
-          : '查看全部项目；系统目录不可重命名或删除。';
+      choose.title = id === 'theme-bound'
+        ? '只显示至少被一个主题绑定且能在当前背景目录中唯一匹配的文件；来源数据只读。'
+        : String(id).startsWith('theme-binding:')
+          ? '只显示绑定到该主题的背景；文件名重名或旧引用不会被猜测匹配。'
+          : group
+            ? (managingGroups
+              ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
+              : '查看「' + group.name + '」；点击「管理分组」可重命名或批量删除。')
+            : id === 'ungrouped'
+              ? '查看尚未归组的项目；系统目录不可重命名或删除。'
+              : '查看全部项目；系统目录不可重命名或删除。';
       const labelNode = doc.createElement('span');
       labelNode.className = 'tle-quick-filter-label';
       labelNode.textContent = label;
@@ -493,13 +521,20 @@ export function createOrganizerResourceView(options = {}) {
     const groupsForModule = resourceCatalog.groupsFor(groups, module);
     selectedGroupIds = new Set([...selectedGroupIds].filter(id => groupsForModule.some(group => group.id === id)));
     const activeGroup = groupsForModule.find(group => group.id === groupFilter);
-    selectedGroupName.textContent = activeGroup?.name || (groupFilter === 'all' ? '全部项目' : '未分组');
+    const selectedTheme = parseThemeBindingGroupId(groupFilter);
+    const isThemeVirtual = isThemeBindingGroupFilter();
+    selectedGroupName.textContent = activeGroup?.name ||
+      (groupFilter === 'all' ? '全部项目' :
+        groupFilter === 'ungrouped' ? '未分组' :
+          groupFilter === 'theme-bound' ? '已绑定主题' :
+            selectedTheme || '虚拟分组');
     const activeGroupResourceCount = activeGroup
       ? resources.filter(item => resourceCatalog.assignmentFor(groups, module, item.key) === activeGroup.id).length
       : 0;
     selectedGroupCount.textContent = activeGroup
       ? activeGroupResourceCount + ' 项资源 · 已勾选 ' + selectedGroupIds.size + ' 个分组'
-      : '系统目录视图 · 已勾选 ' + selectedGroupIds.size + ' 个自定义分组';
+      : (isThemeVirtual ? '只读虚拟分组 · 已勾选 ' : '系统目录视图 · 已勾选 ') +
+        selectedGroupIds.size + ' 个自定义分组';
     renameSelectedGroupButton.hidden = !managingGroups;
     deleteSelectedGroupsButton.hidden = !managingGroups;
     renameSelectedGroupButton.disabled = busy || selectedGroupIds.size !== 1;
@@ -522,6 +557,14 @@ export function createOrganizerResourceView(options = {}) {
       !resourceCatalog.assignmentFor(groups, module, item.key)).length;
     makeRow('all', '全部项目', String(resources.length), groupFilter === 'all');
     makeRow('ungrouped', '未分组', String(ungroupedCount), groupFilter === 'ungrouped');
+    if (category === 'backgrounds' && themeWallpaperData.available && themeWallpaperData.themes.length) {
+      const themeBoundCount = resources.filter(item => item.themeBindings?.length).length;
+      makeRow('theme-bound', '已绑定主题', String(themeBoundCount), groupFilter === 'theme-bound');
+      for (const theme of themeWallpaperData.themes) {
+        makeRow(themeBindingGroupId(theme.name), theme.name, String(theme.matchedCount),
+          groupFilter === themeBindingGroupId(theme.name));
+      }
+    }
     for (const group of groupsForModule) {
       makeRow(group.id, (group.icon ? group.icon + ' ' : '') + group.name,
         String(assignedCount(group.id)), groupFilter === group.id, group);
@@ -586,6 +629,12 @@ export function createOrganizerResourceView(options = {}) {
         ].filter(Boolean).join(' · ');
       } else {
         detail.textContent = item.detail || item.search || '';
+      }
+      if (category === 'backgrounds') {
+        const themeDetails = [];
+        if (item.themeBindings?.length) themeDetails.push('绑定主题：' + item.themeBindings.join('、'));
+        if (item.themeBindingAmbiguous) themeDetails.push('主题绑定文件名不唯一，未自动关联');
+        detail.textContent = [detail.textContent, ...themeDetails].filter(Boolean).join(' · ');
       }
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
       if (statusLabel) {
@@ -892,10 +941,52 @@ export function createOrganizerResourceView(options = {}) {
         if (requestedCategory === 'worldInfo') worldInfoMeta = resourceCatalog.getWorldInfoMeta?.() || worldInfoMeta;
         chatFailures = [];
       } else if (requestedCategory === 'backgrounds') {
-        const result = await resourceManagement.listBackgrounds({ signal });
+        const [result, bindingSnapshot] = await Promise.all([
+          resourceManagement.listBackgrounds({ signal }),
+          Promise.resolve().then(() => resourceCatalog.readThemeWallpaperBindings()),
+        ]);
         if (signal.aborted) return false;
         if (category !== requestedCategory) { refreshQueued = true; return false; }
-        resources = [...result];
+        const byFilename = new Map();
+        for (const item of result) {
+          const list = byFilename.get(item.value) || [];
+          list.push(item);
+          byFilename.set(item.value, list);
+        }
+        const themesByFilename = new Map();
+        const ambiguousFilenames = new Set();
+        const staleFilenames = new Set();
+        const themeEntries = [];
+        for (const theme of bindingSnapshot?.themes || []) {
+          let matchedCount = 0;
+          for (const filename of theme.filenames || []) {
+            const matches = byFilename.get(filename) || [];
+            if (matches.length === 1) {
+              const names = themesByFilename.get(filename) || [];
+              if (!names.includes(theme.name)) names.push(theme.name);
+              themesByFilename.set(filename, names);
+              matchedCount++;
+            } else if (matches.length > 1) {
+              ambiguousFilenames.add(filename);
+            } else {
+              staleFilenames.add(filename);
+            }
+          }
+          themeEntries.push({ name: theme.name, matchedCount });
+        }
+        themeWallpaperData = {
+          available: bindingSnapshot?.available === true,
+          themes: bindingSnapshot?.available === true ? themeEntries : [],
+          staleCount: staleFilenames.size,
+          ambiguousCount: ambiguousFilenames.size,
+        };
+        resources = result.map(item => ({
+          ...item,
+          themeBindings: themesByFilename.get(item.value) || [],
+          themeBindingAmbiguous: ambiguousFilenames.has(item.value),
+        }));
+        if (isThemeBindingGroupFilter(groupFilter) &&
+            (!themeWallpaperData.available || !themeWallpaperData.themes.length)) groupFilter = 'all';
         chatFailures = [];
       } else {
         const result = await resourceManagement.listCharacterChatFiles({ signal });
