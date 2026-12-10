@@ -60,7 +60,7 @@ export function createMobileDebugger(options = {}) {
       '</header>',
       '<div class="tle-debug-body">',
       '<p class="tle-debug-hint">在宿主酒馆页面执行 JavaScript。可使用 window、document，以及 TLE 辅助查询对象。</p>',
-      '<textarea data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// 示例：&#10;return [...document.querySelectorAll(\\'#reasoning_select\\')].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
+      '<textarea data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// 示例：&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
       '<div class="tle-debug-actions">',
       '<button type="button" data-debug-action="run">运行 JS</button>',
       '<button type="button" data-debug-action="copy">复制结果</button>',
