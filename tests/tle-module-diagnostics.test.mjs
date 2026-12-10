@@ -76,7 +76,7 @@ if (isV3) {
   assert.match(enginePanel, /mobileDebugger\.open\(\)/);
   assert.match(enginePanel, /mobileDebugger\.destroy\(\)/);
   assert.match(mobileDebugger, /hostWindow\.Function/);
-  for (const feature of ['TLE Debugger', 'data-debug-code', 'data-debug-action="run"', 'data-debug-action="reasoning"', 'data-debug-action="station"', 'inspect(selector', 'styles(selector', 'ancestors(selector')]) {
+  for (const feature of ['TLE Debugger', 'data-debug-code', 'data-debug-action="run"', 'data-debug-action="reasoning"', 'data-debug-action="station"', 'inspect(selector', 'styles(selector', 'ancestors(selector)']) {
     assert.ok(mobileDebugger.includes(feature), 'mobile debugger retains Stable 0.3.369 feature: ' + feature);
   }
   assert.match(diagnostics, /function getStatus\(\)/);
