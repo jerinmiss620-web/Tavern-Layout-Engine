@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.449",
+  "latest_version": "0.3.450",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.449",
-    "source_path": "test-releases/v0.3.449/TLE.js",
-    "source_commit": "7a11011f9d5264dc52047a3f295a418d2ba09f06",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7a11011f9d5264dc52047a3f295a418d2ba09f06/test-releases/v0.3.449/TLE.js",
-    "changelog_path": "test-releases/v0.3.449/CHANGELOG.md",
-    "sha256": "803a2a2cb200211f29ae487355b2383eb32d5d1f5d825cf9aa958ba9c760bbb1",
-    "size_bytes": 804824
+    "version": "0.3.450",
+    "source_path": "test-releases/v0.3.450/TLE.js",
+    "source_commit": "27b735e15e6134c5bcf410fe1b87084891706283",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/27b735e15e6134c5bcf410fe1b87084891706283/test-releases/v0.3.450/TLE.js",
+    "changelog_path": "test-releases/v0.3.450/CHANGELOG.md",
+    "sha256": "150a0db9dcfdfc095b77b740619ede2925201682fd332fe8ff59c511f6067b59",
+    "size_bytes": 805258
   },
-  "status": "TEST Core v0.3.449 · # TLE Core 0.3.449 · Test candidate ## 调试台与体检 - 恢复独立的移动端 JavaScript 调试台，可直接在酒馆宿主页面运行代码，不再只是只读报告文本框。 ",
+  "status": "TEST Core v0.3.450 · # TLE Core 0.3.450 · Test candidate ## 主题适配修复 - 移动端调试台改用酒馆原生弹窗样式，面板背景、文字、边框和圆角跟随当前 UI 主题。 - JavaScri",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "df5f2141affc5c07cd364a6f37471912c5e456dd",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/df5f2141affc5c07cd364a6f37471912c5e456dd/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "7b3157492b14bffe3261bd8f5d4d3c184629dc73",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7b3157492b14bffe3261bd8f5d4d3c184629dc73/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "df5f2141affc5c07cd364a6f37471912c5e456dd",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/df5f2141affc5c07cd364a6f37471912c5e456dd/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "7b3157492b14bffe3261bd8f5d4d3c184629dc73",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7b3157492b14bffe3261bd8f5d4d3c184629dc73/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.449：# TLE Core 0.3.449 · Test candidate ## 调试台与体检 - 恢复独立的移动端 JavaScript 调试台，可直接在酒馆宿主页面运行代码，不再只是只读报告文本框。 - 恢复运行结果、异常堆栈和 Console 输出捕获，并在执行结束后恢复宿主 Console。 - 恢复 `TLE.inspect()`、`TLE.styles()`、`TLE.ancestors()` 辅助查询，以及推理控件和信息站快捷检查。 - 兼容 TT 原生抽屉：高级格式化面板已打开时，将调试台挂载在该原生抽屉内；否则回退到宿主页面。 - 扩展体检报告：包含设备与浏览器、视口与安全区、键盘高度估算、关键 DOM 样式与尺寸、祖先层叠上下文、遮挡检测、功能包状态和性能摘要。 - 体检报告明确排除聊天正文、提示词、输入框内容、API 密钥、Cookie 和原始本地存储数据。 - 将可执行调试台与只读体检报告输出分开，避免两者再 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.450：# TLE Core 0.3.450 · Test candidate ## 主题适配修复 - 移动端调试台改用酒馆原生弹窗样式，面板背景、文字、边框和圆角跟随当前 UI 主题。 - JavaScript 编辑区与执行结果区改用酒馆原生输入框样式，不再固定使用粉灰色或黑色背景。 - 调试台按钮改用酒馆原生按钮与焦点样式，日间和夜间主题保持一致。 - 移除调试台结果区写死的黑色背景与边框颜色。 ## 整理侠世界书筛选 - 「全部」「已绑定」「未绑定」「疑似孤儿」「全局启用」筛选按钮改用酒馆原生按钮样式。 - 选中状态使用当前 UI 主题的强调色标识，不再叠加刺眼的白色高亮。 - 保留原有筛选逻辑、数量统计、布局和按钮位置。 ## 版本与验收 - Core：0.3.450 - 整理侠：1.0.34 - 调试台主题继承、世界书筛选按钮主题继承、Core API v3 构建和全量回归均已通过。 本版本为 Test 候选。Stable C Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
