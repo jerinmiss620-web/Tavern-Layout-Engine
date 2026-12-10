@@ -14302,6 +14302,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           "/scripts/personas.js",
           "/scripts/power-user.js",
           "/scripts/preset-manager.js",
+          "/scripts/openai.js",
           "/scripts/slash-commands.js",
           "/scripts/group-chats.js"
         ]);
@@ -14315,8 +14316,28 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       withThemeControl(action) {
         if (typeof action !== "function") throw new Error("\u4E3B\u9898\u63A7\u4EF6\u56DE\u8C03\u5FC5\u987B\u662F\u51FD\u6570\u3002");
-        const select = hostDocument2.getElementById("themes");
-        return action(select?.tagName === "SELECT" && select.isConnected ? select : null);
+        const getSelect = () => {
+          const select = hostDocument2.getElementById("themes");
+          return select?.tagName === "SELECT" && select.isConnected ? select : null;
+        };
+        const connected = getSelect();
+        if (connected) return action(connected);
+        if (id !== "tt") return action(null);
+        const panel = hostDocument2.getElementById("user-settings-block");
+        const runtime = hostWindow2.__TAURITAVERN_PANEL_RUNTIME__;
+        const slot = panel?.dataset?.ttRuntimeSlotId;
+        if (!slot || typeof runtime?.setVisible !== "function" || typeof runtime?.reconcile !== "function") {
+          return action(null);
+        }
+        const restoreVisible = panel.classList.contains("openDrawer");
+        try {
+          runtime.setVisible(slot, true);
+          runtime.reconcile();
+          return action(getSelect());
+        } finally {
+          runtime.setVisible(slot, restoreVisible);
+          runtime.reconcile();
+        }
       },
       getThemeSelect() {
         return adapter.withThemeControl((select) => select);
@@ -14448,7 +14469,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             const remove = source?.removeListener || source?.off;
             return Boolean(source && typeof source.on === "function" && typeof remove === "function" && types && Object.values(types).some((type) => typeof type === "string" && type));
           })(),
-          themeControlAvailable: hostDocument2.getElementById("themes")?.tagName === "SELECT",
+          themeControlAvailable: Boolean(
+            hostDocument2.getElementById("themes")?.tagName === "SELECT" || id === "tt" && (() => {
+              const panel = hostDocument2.getElementById("user-settings-block");
+              const runtime = hostWindow2.__TAURITAVERN_PANEL_RUNTIME__;
+              return Boolean(panel?.dataset?.ttRuntimeSlotId && typeof runtime?.setVisible === "function" && typeof runtime?.reconcile === "function");
+            })()
+          ),
           extensionStoreAvailable: id === "tt" && (() => {
             const store = hostWindow2.__TAURITAVERN__?.api?.extension?.store;
             return ["tryGetJson", "getJson", "setJson", "listKeys", "getBlob", "setBlob"].every((method) => typeof store?.[method] === "function");
