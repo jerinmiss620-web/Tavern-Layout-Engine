@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.439",
+  "latest_version": "0.3.440",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.439",
-    "source_path": "test-releases/v0.3.439/TLE.js",
-    "source_commit": "740a1c77e048f1e953cfa3a2c0c2fede3351fe8b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/740a1c77e048f1e953cfa3a2c0c2fede3351fe8b/test-releases/v0.3.439/TLE.js",
-    "changelog_path": "test-releases/v0.3.439/CHANGELOG.md",
-    "sha256": "907ecff1c10ade6d223b612db032805208f4307fa58563bd9d92b4f5c834a332",
-    "size_bytes": 747001
+    "version": "0.3.440",
+    "source_path": "test-releases/v0.3.440/TLE.js",
+    "source_commit": "15fa65b75fc6bce3c6768e98135dd55157b77b92",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/15fa65b75fc6bce3c6768e98135dd55157b77b92/test-releases/v0.3.440/TLE.js",
+    "changelog_path": "test-releases/v0.3.440/CHANGELOG.md",
+    "sha256": "4e613399f8d51679cf55dd0c08ba62056508d9680a1e91acdfb46ae71458ccfc",
+    "size_bytes": 747729
   },
-  "status": "TEST Core v0.3.439 · # TLE Core 0.3.439 ## 用户可见更新 - 「版本与更新」新增查看更新内容按钮，可阅读当前通道最近五轮更新。 - 独立功能包更新也会纳入更新记录，不再只显示 Core 版本变化。 -",
+  "status": "TEST Core v0.3.440 · # TLE Core 0.3.440 ## 用户可见更新 - 返回聊天按钮直接使用 Font Awesome 官方空心 Message 图标（Regular，f27a），不受酒馆图标字重替换影响。 -",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "654206773d09e0a5d557530271245b7a81abed21",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/654206773d09e0a5d557530271245b7a81abed21/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "a419021a225a1bbba5162538940d9db3d0d87237",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a419021a225a1bbba5162538940d9db3d0d87237/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "654206773d09e0a5d557530271245b7a81abed21",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/654206773d09e0a5d557530271245b7a81abed21/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "a419021a225a1bbba5162538940d9db3d0d87237",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/a419021a225a1bbba5162538940d9db3d0d87237/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.439：# TLE Core 0.3.439 ## 用户可见更新 - 「版本与更新」新增查看更新内容按钮，可阅读当前通道最近五轮更新。 - 独立功能包更新也会纳入更新记录，不再只显示 Core 版本变化。 - 最新更新默认展开，其余可按需查看。 ## 工程记录 - 更新说明按需读取；不影响原有更新检查与安装。仅 Test 候选，Stable / Bootstrap 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.440：# TLE Core 0.3.440 ## 用户可见更新 - 返回聊天按钮直接使用 Font Awesome 官方空心 Message 图标（Regular，f27a），不受酒馆图标字重替换影响。 - 移动端返回侧边导航按钮改为 f053（chevron-left），圆形底色、阴影、尺寸、图标字号与原有返回聊天按钮一致。 ## 工程记录 - Core 所属聊天快捷入口与 Navigation 1.0.34 同轮候选；不改变操作行为，不改变 Bootstrap、Loader 和 Stable。 - 图标 SVG 来自 Font Awesome Free 6.7.2，CC BY 4.0；保留原始版权说明。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
