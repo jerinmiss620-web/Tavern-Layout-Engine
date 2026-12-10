@@ -5690,6 +5690,8 @@
   var CHAT_SHORTCUT_DESTINATION_KEY = "tle.chatShortcutDestination";
   var SHORTCUTS_EVENT = "tle-session-shortcuts-config-change";
   var BEFORE_TOGGLE_EVENT = "tle-chat-tools-before-toggle";
+  var NATIVE_DRAWER_SELECTOR = "#top-settings-holder > .drawer > .drawer-content.openDrawer:not([data-tle-quick-panel]), #left-nav-panel.openDrawer, #right-nav-panel.openDrawer, #tle-control-panel.openDrawer, #tle-organizer-panel.openDrawer, #completion_prompt_manager_popup.openDrawer";
+  var MODAL_SELECTOR = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]';
   var STYLE_TEXT = String.raw`
 #${RETURN_BUTTON_ID} {
   position: fixed;
@@ -6411,7 +6413,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       return Boolean(element?.matches?.("#sheld, #chat, #form_sheld, #top-bar"));
     }
     function isViewportCoveringFixedSurface(element, viewportWidth, viewportHeight) {
-      if (!element || element.id === "bg1" || element.closest?.("#bg1") || isHostChatSurfaceElement(element) || isTleOwnedOverlayElement(element)) return false;
+      if (!element || element.id === "bg1" || element.closest?.("#bg1") || element.matches?.(NATIVE_DRAWER_SELECTOR) || isHostChatSurfaceElement(element) || isTleOwnedOverlayElement(element)) return false;
       const style2 = hostWindow2.getComputedStyle(element);
       if (style2.position !== "fixed" || style2.display === "none" || style2.visibility === "hidden" || Number(style2.opacity || 1) <= 0.01) return false;
       const rect = element.getBoundingClientRect();
@@ -6512,8 +6514,12 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const tleV3Overlay = body?.dataset?.tleV3Overlay === "open";
       const externalSurface = body?.hasAttribute("data-tle-external-surface") === true;
       const activeSurfaceOwner = getActiveSurfaceOwner();
+      const nativeDrawer = hasOpenNativeDrawer();
+      const modal = hasOpenModal();
       const reasons = [];
       if (externalSurface) reasons.push("external-surface");
+      if (modal) reasons.push("modal");
+      if (nativeDrawer) reasons.push("native-drawer");
       if (activeSurfaceOwner) reasons.push("surface-owner:" + activeSurfaceOwner);
       return Object.freeze({
         blocking: reasons.length > 0,
@@ -6521,6 +6527,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         reasons: Object.freeze(reasons),
         activeSurfaceOwner: activeSurfaceOwner || null,
         externalSurface,
+        nativeDrawer,
+        modal,
         tleOverlay,
         tleV3Overlay
       });
@@ -6537,20 +6545,18 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       }
       return !style2 || style2.display !== "none" && style2.visibility !== "hidden" && style2.contentVisibility !== "hidden";
     }
-    function hasOpenChatOverlay(blockingSurface = null) {
-      if (blockingSurface === null ? isBlockingSurface() : blockingSurface) return true;
-      const selectors = [
-        "#top-settings-holder > .drawer > .drawer-content.openDrawer",
-        "#left-nav-panel.openDrawer",
-        "#right-nav-panel.openDrawer",
-        "dialog[open]",
-        ".popup.openDrawer",
-        "#completion_prompt_manager_popup:not([hidden])"
-      ];
-      for (const selector of selectors) {
-        for (const element of hostDocument2.querySelectorAll(selector)) {
-          if (element.closest?.("#" + PANEL_ID2)) continue;
-          if (isVisibleOverlay(element)) return true;
+    function hasOpenNativeDrawer() {
+      for (const element of hostDocument2.querySelectorAll(NATIVE_DRAWER_SELECTOR)) {
+        if (!element.closest?.("#" + PANEL_ID2) && isVisibleOverlay(element)) return true;
+      }
+      return false;
+    }
+    function hasOpenModal() {
+      for (const element of hostDocument2.querySelectorAll(MODAL_SELECTOR)) {
+        if (element.closest?.("#" + PANEL_ID2) || element.matches?.(NATIVE_DRAWER_SELECTOR)) continue;
+        try {
+          if (isActuallyVisible(element)) return true;
+        } catch {
         }
       }
       return false;
@@ -6772,7 +6778,9 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         tleOverlay: blockingState.tleOverlay,
         tleV3Overlay: blockingState.tleV3Overlay
       });
-      returnButton.hidden = !hasOpenChatOverlay(blockingState.blocking);
+      const ownedDrawer = ["engine-hub", "organizer"].includes(blockingState.activeSurfaceOwner);
+      const showReturn = !blockingState.externalSurface && !blockingState.modal && (blockingState.nativeDrawer || ownedDrawer);
+      if (returnButton.hidden === showReturn) returnButton.hidden = !showReturn;
       button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
       button.dataset.tleChatToolsEnabled = String(enabled);
       button.dataset.tleChatToolsVisibilityReason = lastVisibilityState.visibilityReason;
@@ -6865,16 +6873,26 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     hostDocument2.addEventListener(SHORTCUTS_EVENT, scheduleRefresh);
     hostWindow2.addEventListener("resize", scheduleRefresh);
     const observeOverlayChanges = (records) => {
+      if (records.some((record) => record.target === hostDocument2.body && record.type === "childList")) observeExternalRoots();
       const relevant = records.some((record) => {
         const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
         if (!target) return false;
-        if (target === hostDocument2.body) return true;
+        if (target === hostDocument2.body || externalRoots.has(target)) return true;
         return Boolean(target.closest?.(
-          "#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup"
+          '#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]'
         ));
       });
       if (relevant) scheduleRefresh();
     };
+    const externalRoots = /* @__PURE__ */ new WeakSet();
+    function observeExternalRoots() {
+      if (!overlayObserver) return;
+      for (const root of hostDocument2.body.children) {
+        if (externalRoots.has(root) || root.matches("#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]") || isTleOwnedOverlayElement(root)) continue;
+        externalRoots.add(root);
+        overlayObserver.observe(root, { attributes: true, attributeFilter: ["class", "style", "hidden", "open", "aria-hidden"] });
+      }
+    }
     if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
       overlayObserver = new hostWindow2.MutationObserver(observeOverlayChanges);
       overlayObserver.observe(hostDocument2.body, {
@@ -6882,6 +6900,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         attributes: true,
         attributeFilter: ["data-tle-v3-overlay", "data-tle-overlay", "data-tle-external-surface"]
       });
+      observeExternalRoots();
       const nativeHolder = hostDocument2.getElementById("top-settings-holder");
       if (nativeHolder) overlayObserver.observe(nativeHolder, {
         childList: true,
@@ -15080,7 +15099,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.435";
+  var version = "0.3.436";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
