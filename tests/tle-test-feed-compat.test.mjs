@@ -66,6 +66,20 @@ const makeManifest = (version, sha = 'a'.repeat(64), commitChar = 'a') => ({
     size_bytes: 123,
   },
 });
+const withLoader = (manifest, version, commitChar, shaChar, minimum = '0.3.11') => ({
+  ...manifest,
+  minimum_loader_version: minimum,
+  recommended_loader_version: version,
+  loader_release: {
+    version,
+    source_path: 'loader/TLE-Remote-Loader-Test-' + version + '.js',
+    source_commit: commitChar.repeat(40),
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+      + commitChar.repeat(40) + '/loader/TLE-Remote-Loader-Test-' + version + '.js',
+    sha256: shaChar.repeat(64),
+    size_bytes: 123,
+  },
+});
 const older = makeManifest('0.3.371');
 const newer = makeManifest('0.3.372', 'b'.repeat(64), 'b');
 assert.equal(chooseTestManifest(older, newer), newer,
@@ -78,6 +92,19 @@ assert.equal(chooseTestManifest(older, sameVersionRepin), sameVersionRepin,
 assert.throws(() => chooseTestManifest(older, makeManifest('0.3.371', 'b'.repeat(64), 'b')),
   /different source bytes/,
   'A same-version byte mismatch must stop synchronization.');
+
+
+const sameCoreOldLoader = withLoader(older, '0.3.11', 'd', 'd');
+const sameCoreNewLoader = withLoader(older, '0.3.12', 'c', 'c');
+assert.equal(chooseTestManifest(sameCoreNewLoader, sameCoreOldLoader), sameCoreNewLoader,
+  'A newer Test Loader pin must survive a main merge when the Core version and bytes are unchanged.');
+assert.equal(chooseTestManifest(sameCoreOldLoader, sameCoreNewLoader), sameCoreNewLoader,
+  'A newer Test Loader pin on main must replace an older compatibility pin.');
+assert.throws(
+  () => chooseTestManifest(sameCoreNewLoader, withLoader(older, '0.3.12', 'd', 'd')),
+  /same Test Loader version points to different source bytes/,
+  'A same-version Test Loader byte conflict must stop synchronization.',
+);
 
 function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -209,5 +236,46 @@ function runtimeIntegrationScenario(compatVersion, mainVersion, expectedVersion)
 }
 runtimeIntegrationScenario('0.3.381', '0.3.380', '0.3.381');
 runtimeIntegrationScenario('0.3.380', '0.3.381', '0.3.381');
+
+function loaderIntegrationScenario() {
+  const temp = mkdtempSync(join(tmpdir(), 'tle-loader-feed-merge-test-'));
+  try {
+    git(temp, 'init', '-b', 'main');
+    git(temp, 'config', 'user.name', 'TLE test');
+    git(temp, 'config', 'user.email', 'tle-test@example.invalid');
+    mkdirSync(join(temp, 'channels'), { recursive: true });
+    const sameCore = makeManifest('0.3.369');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(sameCore, null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'base\n');
+    git(temp, 'add', '.');
+    git(temp, 'commit', '-m', 'base');
+    git(temp, 'branch', 'compat');
+    git(temp, 'checkout', 'compat');
+    const compatibilityManifest = withLoader(sameCore, '0.3.12', 'c', 'c');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(compatibilityManifest, null, 2) + '\n');
+    git(temp, 'add', 'channels/test.json');
+    git(temp, 'commit', '-m', 'advance compatibility Loader');
+    git(temp, 'checkout', 'main');
+    const mainManifest = withLoader(sameCore, '0.3.11', 'd', 'd');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(mainManifest, null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'main update\n');
+    git(temp, 'add', '.');
+    git(temp, 'commit', '-m', 'advance main');
+    git(temp, 'checkout', 'compat');
+    const selected = syncTestFeedCompat({ cwd: temp, mainRef: 'main' });
+    const actual = JSON.parse(readFileSync(join(temp, 'channels/test.json'), 'utf8'));
+    assert.equal(actual.latest_version, '0.3.369');
+    assert.equal(actual.loader_release.version, '0.3.12');
+    assert.equal(selected.loader_release.version, '0.3.12');
+    assert.equal(readFileSync(join(temp, 'README.md'), 'utf8'), 'main update\n');
+    git(temp, 'merge-base', '--is-ancestor', 'main', 'HEAD');
+    assert.equal(git(temp, 'status', '--porcelain'), '');
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+loaderIntegrationScenario();
+
+
 
 console.log('TLE Test Loader 0.3.8 compatibility feed: legacy and Runtime package feed arbitration, merge preservation and Git integration pass.');

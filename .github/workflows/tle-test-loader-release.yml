@@ -1,0 +1,39 @@
+name: TLE guarded Test Loader-only release
+
+on:
+  push:
+    branches:
+      - 'rebuild/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tle-test-core-release
+  cancel-in-progress: false
+
+jobs:
+  release-test-loader:
+    if: >-
+      startsWith(github.ref, 'refs/heads/rebuild/') &&
+      (github.event_name == 'workflow_dispatch' ||
+       contains(github.event.head_commit.message, '[release-test-loader]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Configure release commit identity
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Publish only the guarded Test Loader candidate
+        run: node scripts/release-test.mjs loader
