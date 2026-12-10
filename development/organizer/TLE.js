@@ -6000,8 +6000,18 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let pageUI = null;
     let overlayObserver = null;
     let surfaceObserver = null;
-    const initialExternalSurfaceAttribute = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true;
     let ownsExternalSurfaceAttribute = false;
+    let lastVisibilityState = Object.freeze({
+      visibilityReason: "not-refreshed",
+      contextAvailable: false,
+      visiblePageCount: 0,
+      blockingSurface: false,
+      blockingReasons: Object.freeze([]),
+      activeSurfaceOwner: null,
+      externalSurface: false,
+      tleOverlay: false,
+      tleV3Overlay: false
+    });
     function getSnapshot() {
       try {
         if (typeof chatContext.getIdentity === "function") return chatContext.getIdentity() || null;
@@ -6359,6 +6369,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       }
     }
     const TLE_OWNED_OVERLAY_SELECTOR = [
+      '[data-tle-runtime-root="3"]',
       "#tle-chat-tools-toggle",
       "#tle-chat-tools-return",
       "#tle-chat-tools-panel",
@@ -6394,8 +6405,11 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const rect = elementRect || element.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     }
+    function isHostChatSurfaceElement(element) {
+      return Boolean(element?.matches?.("#sheld, #chat, #form_sheld, #top-bar"));
+    }
     function isViewportCoveringFixedSurface(element, viewportWidth, viewportHeight) {
-      if (!element || element.id === "bg1" || element.closest?.("#bg1") || isTleOwnedOverlayElement(element)) return false;
+      if (!element || element.id === "bg1" || element.closest?.("#bg1") || isHostChatSurfaceElement(element) || isTleOwnedOverlayElement(element)) return false;
       const style2 = hostWindow2.getComputedStyle(element);
       if (style2.position !== "fixed" || style2.display === "none" || style2.visibility === "hidden" || Number(style2.opacity || 1) <= 0.01) return false;
       const rect = element.getBoundingClientRect();
@@ -6482,22 +6496,35 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     function syncExternalSurfaceAttribute() {
       const body = hostDocument2.body;
       if (!body) return false;
-      if (initialExternalSurfaceAttribute) return true;
-      const current = body.hasAttribute("data-tle-external-surface");
       const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
-      if (current && !ownsExternalSurfaceAttribute && !detected) return true;
-      if (current !== detected) {
+      if (body.hasAttribute("data-tle-external-surface") !== detected) {
         body.toggleAttribute("data-tle-external-surface", detected);
-        ownsExternalSurfaceAttribute = detected;
-      } else if (!current) {
-        ownsExternalSurfaceAttribute = false;
       }
-      return detected || body.hasAttribute("data-tle-external-surface");
+      ownsExternalSurfaceAttribute = detected;
+      return detected;
     }
-    function isBlockingSurface() {
+    function getBlockingSurfaceState() {
       syncExternalSurfaceAttribute();
       const body = hostDocument2.body;
-      return body?.dataset?.tleOverlay === "open" || body?.dataset?.tleV3Overlay === "open" || body?.hasAttribute("data-tle-external-surface") === true || Boolean(getActiveSurfaceOwner());
+      const tleOverlay = body?.dataset?.tleOverlay === "open";
+      const tleV3Overlay = body?.dataset?.tleV3Overlay === "open";
+      const externalSurface = body?.hasAttribute("data-tle-external-surface") === true;
+      const activeSurfaceOwner = getActiveSurfaceOwner();
+      const reasons = [];
+      if (externalSurface) reasons.push("external-surface");
+      if (activeSurfaceOwner) reasons.push("surface-owner:" + activeSurfaceOwner);
+      return Object.freeze({
+        blocking: reasons.length > 0,
+        reason: reasons[0] || "",
+        reasons: Object.freeze(reasons),
+        activeSurfaceOwner: activeSurfaceOwner || null,
+        externalSurface,
+        tleOverlay,
+        tleV3Overlay
+      });
+    }
+    function isBlockingSurface() {
+      return getBlockingSurfaceState().blocking;
     }
     function isVisibleOverlay(element) {
       if (!element?.isConnected || element.hidden) return false;
@@ -6727,14 +6754,28 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     function refreshNow() {
       if (destroyed || signal.aborted) return false;
       const snapshot = getSnapshot();
-      const available = Boolean(snapshot && getVisiblePages().length);
-      const blockingSurface = isBlockingSurface();
-      const hidden = !enabled || !available || blockingSurface;
-      returnButton.hidden = !hasOpenChatOverlay(blockingSurface);
+      const visiblePages = getVisiblePages();
+      const blockingState = getBlockingSurfaceState();
+      const available = Boolean(snapshot && visiblePages.length);
+      const hidden = !enabled || !available || blockingState.blocking;
+      const visibilityReason = !enabled ? "disabled" : !snapshot ? "no-chat-context" : !visiblePages.length ? "no-visible-pages" : blockingState.reason || "";
+      lastVisibilityState = Object.freeze({
+        visibilityReason: visibilityReason || "visible",
+        contextAvailable: Boolean(snapshot),
+        visiblePageCount: visiblePages.length,
+        blockingSurface: blockingState.blocking,
+        blockingReasons: blockingState.reasons,
+        activeSurfaceOwner: blockingState.activeSurfaceOwner,
+        externalSurface: blockingState.externalSurface,
+        tleOverlay: blockingState.tleOverlay,
+        tleV3Overlay: blockingState.tleV3Overlay
+      });
+      returnButton.hidden = !hasOpenChatOverlay(blockingState.blocking);
       button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
       button.dataset.tleChatToolsEnabled = String(enabled);
+      button.dataset.tleChatToolsVisibilityReason = lastVisibilityState.visibilityReason;
       if (button.hidden !== hidden) button.hidden = hidden;
-      if (!panel.hidden && (!snapshot || blockingSurface || activeChatKey && String(snapshot.chatKey || "") !== activeChatKey)) {
+      if (!panel.hidden && (!snapshot || blockingState.blocking || activeChatKey && String(snapshot.chatKey || "") !== activeChatKey)) {
         close(false);
       }
       return !hidden;
@@ -6922,7 +6963,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       hostDocument2.removeEventListener("keydown", onEscape);
       overlayObserver?.disconnect();
       overlayObserver = null;
-      if (ownsExternalSurfaceAttribute && !initialExternalSurfaceAttribute) {
+      if (ownsExternalSurfaceAttribute) {
         hostDocument2.body?.removeAttribute("data-tle-external-surface");
       }
       ownsExternalSurfaceAttribute = false;
@@ -6960,7 +7001,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
           chatShortcutVisible: !returnButton.hidden,
           chatShortcutDestination,
           activePage: activePage || null,
-          chatKey: activeChatKey || null
+          chatKey: activeChatKey || null,
+          ...lastVisibilityState
         });
       }
     });
@@ -7691,7 +7733,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "tle-muted",
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u505C\u7528\u4F1A\u8BDD\u4FA0\u9762\u677F\uFF1B\u82E5\u81EA\u5B9A\u4E49\u5FEB\u6377\u5165\u53E3\u542F\u7528\u4E86\u53CC\u51FB\u6216\u6ED1\u52A8\u6A21\u5F0F\uFF0C\u53F3\u4E0A\u89D2\u4ECD\u4FDD\u7559\u5BF9\u5E94\u89E6\u53D1\u5165\u53E3\u3002"
     );
-    chatSection.append(chatToolsSetting.label, chatToolsHint);
+    const chatToolsStatus = makeNode(hostDocument2, "small", "tle-muted", "");
+    chatToolsStatus.dataset.tleChatToolsStatus = "";
+    chatToolsStatus.hidden = true;
+    chatSection.append(chatToolsSetting.label, chatToolsHint, chatToolsStatus);
     const maskSetting = makeSetting("mask-hero-enabled", "\u542F\u7528\u4F2A\u88C5\u4FA0");
     const maskHint = makeNode(
       hostDocument2,
@@ -8550,6 +8595,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       navWidthInput.disabled = navigationMode.value === "icons";
       const chatToolsState = options.chatTools?.getStatus?.();
       chatShortcutDestination.value = chatToolsState?.chatShortcutDestination === "welcome" ? "welcome" : "chat";
+      const chatToolsVisibilityMessages = {
+        "no-chat-context": "\u5165\u53E3\u672A\u663E\u793A\uFF1ACore \u5C1A\u672A\u8BC6\u522B\u5F53\u524D\u89D2\u8272\u6216\u7FA4\u804A\u4E0A\u4E0B\u6587\u3002",
+        "no-visible-pages": "\u5165\u53E3\u672A\u663E\u793A\uFF1A\u4F1A\u8BDD\u4FA0\u5F53\u524D\u6CA1\u6709\u53EF\u663E\u793A\u9875\u9762\u3002",
+        "external-surface": "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1A\u68C0\u6D4B\u5230\u5916\u90E8\u5168\u5C4F\u754C\u9762\u8986\u76D6\u53F3\u4E0A\u89D2\u3002",
+        "tle-overlay": "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1ATLE \u8986\u76D6\u5C42\u6B63\u5728\u663E\u793A\u3002",
+        "tle-v3-overlay": "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1ATLE \u8986\u76D6\u5C42\u6B63\u5728\u663E\u793A\u3002"
+      };
+      const chatToolsReason = String(chatToolsState?.visibilityReason || "");
+      const chatToolsStatusText = chatToolsState?.enabled && chatToolsState.visible === false ? chatToolsVisibilityMessages[chatToolsReason] || (chatToolsReason.startsWith("surface-owner:") ? "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1A\u53E6\u4E00\u4E2A TLE \u5DE5\u4F5C\u533A\u6B63\u5728\u5360\u7528\u754C\u9762\u3002" : "\u5165\u53E3\u6682\u4E0D\u53EF\u89C1\uFF1B\u539F\u56E0\uFF1A" + (chatToolsReason || "\u5C1A\u672A\u53D6\u5F97\u8BCA\u65AD\u4FE1\u606F") + "\u3002") : "";
+      chatToolsStatus.textContent = chatToolsStatusText;
+      chatToolsStatus.hidden = !chatToolsStatusText;
       chatToolsSetting.input.checked = readLegacyBoolean("tle.chatTools.enabled", true);
       maskSetting.input.checked = readLegacyBoolean("tle.maskHero.enabled", false);
       quickActionsSetting.input.checked = readLegacyBoolean("tle.chatQuickActions.enabled", true);
@@ -13645,12 +13701,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const characterId = Number(context.characterId);
     const characterActive = context.characterId !== void 0 && context.characterId !== null && context.characterId !== "" && Number.isInteger(characterId) && characterId >= 0 && (Boolean(context.characters?.[characterId]) || Boolean(context.name2));
     const chat = Array.isArray(context.chat) ? context.chat : null;
-    if (!groupActive && !characterActive || !chat) return null;
     let currentChatId = context.chatId;
     try {
       if (typeof context.getCurrentChatId === "function") currentChatId = context.getCurrentChatId();
     } catch {
     }
+    const hasActiveChat = Boolean(String(currentChatId ?? "").trim()) || (chat?.length ?? 0) > 0;
+    if (!groupActive && !characterActive || !hasActiveChat) return null;
     const ownerType = groupActive ? "group" : "character";
     const ownerId = String(groupActive ? context.groupId : context.characterId);
     return Object.freeze({
@@ -13658,7 +13715,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       ownerType,
       ownerId,
       currentChatId: currentChatId == null ? "" : String(currentChatId),
-      lastMessageId: chat.length - 1
+      lastMessageId: chat ? chat.length - 1 : -1
     });
   }
   function createAdapter(id, hostWindow2, hostDocument2, extra = {}) {
@@ -13688,23 +13745,24 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const context = adapter.getContext();
         const identity = readChatIdentity(context);
         if (!identity) return null;
+        const chat = Array.isArray(context.chat) ? context.chat : [];
         const hiddenMessageIds = [];
-        for (let index = 0; index < context.chat.length; index++) {
-          const message = context.chat[index];
+        for (let index = 0; index < chat.length; index++) {
+          const message = chat[index];
           if (message?.is_system === true || message?.is_system === "true" || message?.is_system === 1) {
             hiddenMessageIds.push(index);
           }
         }
         return Object.freeze({
           ...identity,
-          messageCount: context.chat.length,
+          messageCount: chat.length,
           hiddenMessageIds: Object.freeze(hiddenMessageIds)
         });
       },
       getChatSnapshot() {
         const context = adapter.getContext();
         const identity = readChatIdentity(context);
-        if (!identity) return null;
+        if (!identity || !Array.isArray(context.chat)) return null;
         const messages = context.chat.map((message) => {
           const extra2 = message?.extra && typeof message.extra === "object" ? message.extra : {};
           const genId = extra2.gen_id ?? message?.gen_id ?? "";
@@ -15010,7 +15068,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.429";
+  var version = "0.3.432";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
