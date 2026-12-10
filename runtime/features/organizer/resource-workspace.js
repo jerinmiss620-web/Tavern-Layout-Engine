@@ -30,6 +30,14 @@ function cloneGroups(data) {
   };
 }
 
+function splitBackgroundFilename(filename) {
+  const value = String(filename || '');
+  const dot = value.lastIndexOf('.');
+  return dot > 0
+    ? { stem: value.slice(0, dot), extension: value.slice(dot) }
+    : { stem: value, extension: '' };
+}
+
 function makeGroupId(win) {
   try {
     if (typeof win?.crypto?.randomUUID === 'function') return 'g-' + win.crypto.randomUUID();
@@ -260,6 +268,7 @@ export function createOrganizerResourceView(options = {}) {
   let statusMessage = '';
   let refreshQueued = false;
   let editingGroupId = null;
+  let editingBackground = null;
   let managingGroups = false;
   let selectedGroupIds = new Set();
   let deletingGroupIds = [];
@@ -599,6 +608,48 @@ export function createOrganizerResourceView(options = {}) {
         copy.appendChild(name);
       }
       if (detail.textContent) copy.appendChild(detail);
+      if (category === 'backgrounds' && editingBackground?.key === item.key) {
+        const editor = doc.createElement('div');
+        editor.className = 'tle-quick-group-rename-row';
+        editor.dataset.role = 'background-rename-editor';
+        const input = doc.createElement('input');
+        input.type = 'text';
+        input.className = 'text_pole';
+        input.dataset.role = 'background-rename-name';
+        input.maxLength = Math.max(1, 240 - editingBackground.extension.length);
+        input.value = editingBackground.stem;
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.setAttribute('aria-label', '新背景文件名（不含扩展名）');
+        const confirm = doc.createElement('button');
+        confirm.type = 'button';
+        confirm.className = 'menu_button menu_button_icon tle-quick-icon-action';
+        confirm.dataset.action = 'confirm-background-rename';
+        confirm.title = '确认重命名';
+        confirm.setAttribute('aria-label', '确认重命名背景文件');
+        const confirmIcon = doc.createElement('i');
+        confirmIcon.className = 'fa-solid fa-check';
+        confirmIcon.setAttribute('aria-hidden', 'true');
+        confirm.appendChild(confirmIcon);
+        const cancel = doc.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'menu_button menu_button_icon tle-quick-icon-action';
+        cancel.dataset.action = 'cancel-background-rename';
+        cancel.title = '取消重命名';
+        cancel.setAttribute('aria-label', '取消重命名背景文件');
+        const cancelIcon = doc.createElement('i');
+        cancelIcon.className = 'fa-solid fa-xmark';
+        cancelIcon.setAttribute('aria-hidden', 'true');
+        cancel.appendChild(cancelIcon);
+        editor.append(input, confirm, cancel);
+        copy.appendChild(editor);
+        const extensionHint = doc.createElement('small');
+        extensionHint.className = 'tle-quick-item-detail';
+        extensionHint.textContent = editingBackground.extension
+          ? '扩展名保持为 ' + editingBackground.extension
+          : '此文件没有扩展名';
+        copy.appendChild(extensionHint);
+      }
       row.append(checkbox);
       if (category === 'backgrounds' && item.previewUrl) {
         const preview = doc.createElement('img');
@@ -653,6 +704,21 @@ export function createOrganizerResourceView(options = {}) {
         groupTag.setAttribute('aria-label', '筛选分组：' + (assignedGroup?.name || '未分组'));
         row.appendChild(groupTag);
       }
+      if (category === 'backgrounds' && !editingBackground &&
+          !item.active && !item.disabled && typeof resourceManagement.renameBackground === 'function') {
+        const renameButton = doc.createElement('button');
+        renameButton.type = 'button';
+        renameButton.className = 'menu_button menu_button_icon tle-quick-icon-action';
+        renameButton.dataset.action = 'rename-background';
+        renameButton.dataset.resourceKey = item.key;
+        renameButton.title = '重命名背景文件';
+        renameButton.setAttribute('aria-label', '重命名背景文件：' + item.value);
+        const renameIcon = doc.createElement('i');
+        renameIcon.className = 'fa-solid fa-pen-to-square';
+        renameIcon.setAttribute('aria-hidden', 'true');
+        renameButton.appendChild(renameIcon);
+        row.appendChild(renameButton);
+      }
       fragment.appendChild(row);
     }
     list.replaceChildren(fragment);
@@ -695,6 +761,113 @@ export function createOrganizerResourceView(options = {}) {
   function setStatus(message) {
     statusMessage = String(message || '');
     status.textContent = [listSummary, statusMessage].filter(Boolean).join(' · ');
+  }
+
+  function beginRenameBackground(key) {
+    if (category !== 'backgrounds' || busy || signal.aborted) return false;
+    if (typeof resourceManagement.renameBackground !== 'function') {
+      setStatus('当前 Core 尚未提供背景重命名接口；请先更新 Test Core。');
+      return false;
+    }
+    const item = resources.find(candidate => candidate.key === String(key || ''));
+    if (!item) {
+      setStatus('背景文件已不在当前列表中，请刷新后重试。');
+      return false;
+    }
+    if (item.active || item.disabled) {
+      setStatus('当前正在使用的背景不可重命名；请先切换到其他背景。');
+      return false;
+    }
+    const { stem, extension } = splitBackgroundFilename(item.value);
+    editingBackground = { key: item.key, value: item.value, stem, extension };
+    renderResources();
+    const input = list.querySelector('[data-role="background-rename-name"]');
+    input?.focus();
+    input?.select();
+    return true;
+  }
+
+  function cancelBackgroundRename() {
+    if (!editingBackground) return false;
+    editingBackground = null;
+    renderResources();
+    setStatus('已取消重命名，文件未修改。');
+    return true;
+  }
+
+  async function confirmBackgroundRename() {
+    const editing = editingBackground;
+    if (!editing || busy || signal.aborted) return false;
+    const input = list.querySelector('[data-role="background-rename-name"]');
+    const stem = String(input?.value ?? '').trim();
+    if (!stem) {
+      setStatus('文件名不能为空。');
+      input?.focus();
+      return false;
+    }
+    const nextName = stem + editing.extension;
+    if (nextName === editing.value) {
+      editingBackground = null;
+      renderResources();
+      setStatus('文件名没有变化，未执行重命名。');
+      return false;
+    }
+    const item = resources.find(candidate => candidate.key === editing.key);
+    if (!item || item.active || item.disabled) {
+      editingBackground = null;
+      renderResources();
+      setStatus('背景状态已变化或文件已不存在；未执行重命名，请刷新列表。');
+      return false;
+    }
+    const warning = [
+      '确认将背景文件重命名为：',
+      editing.value + ' → ' + nextName,
+      '',
+      '文件扩展名会保持不变。',
+      '注意：如果第三方「主题绑定壁纸」脚本引用了旧文件名，重命名后需要在该脚本中同步更新绑定。',
+      'TLE 不会擅自修改第三方脚本的设置。',
+      '',
+      '继续吗？',
+    ].join('\n');
+    if (!host.confirm(warning)) {
+      editingBackground = null;
+      renderResources();
+      setStatus('已取消重命名，文件未修改。');
+      return false;
+    }
+
+    editingBackground = null;
+    busy = true;
+    render();
+    setStatus('正在重命名背景文件…');
+    let summary = '';
+    try {
+      const result = await resourceManagement.renameBackground(item, nextName, { signal });
+      const module = moduleId();
+      if (module) {
+        const assignment = resourceCatalog.assignmentFor(groups, module, item.key);
+        const next = cloneGroups(groups);
+        const assignments = next.assignments[module] || {};
+        delete assignments[item.key];
+        if (assignment) assignments[result.newKey] = assignment;
+        next.assignments[module] = assignments;
+        try {
+          saveGroups(next);
+        } catch (error) {
+          summary += '背景已重命名，但分组归属迁移失败：' + (error?.message || error) + '。';
+        }
+      }
+      selected.delete(item.key);
+      summary += '背景已重命名：' + editing.value + ' → ' + result.newName + '。';
+      if (result.selectorRefreshFailed) summary += '酒馆原生背景选择器刷新失败，请手动刷新背景列表。';
+    } catch (error) {
+      if (error?.name !== 'AbortError') summary = '背景重命名失败：' + (error?.message || error);
+    } finally {
+      busy = false;
+      await refresh();
+      if (summary) setStatus(summary);
+    }
+    return true;
   }
 
   async function refresh() {
@@ -1249,6 +1422,7 @@ export function createOrganizerResourceView(options = {}) {
     if (button.dataset.category) {
       if (busy || category === button.dataset.category) return;
       category = button.dataset.category;
+      editingBackground = null;
       managingGroups = false;
       selectedGroupIds.clear();
       editingGroupId = null;
@@ -1274,6 +1448,9 @@ export function createOrganizerResourceView(options = {}) {
     const action = button.dataset.action;
     if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
+    else if (action === 'rename-background') beginRenameBackground(button.dataset.resourceKey);
+    else if (action === 'confirm-background-rename') void confirmBackgroundRename();
+    else if (action === 'cancel-background-rename') cancelBackgroundRename();
     else if (action === 'delete') beginDeleteSelected();
     else if (action === 'confirm-delete') void deleteSelected();
     else if (action === 'cancel-delete') cancelDeleteSelected();
@@ -1341,6 +1518,17 @@ export function createOrganizerResourceView(options = {}) {
 
   element.addEventListener('input', event => {
     if (event.target === searchInput) renderResources();
+  }, { signal });
+
+  element.addEventListener('keydown', event => {
+    if (event.target?.dataset?.role !== 'background-rename-name') return;
+    if (event.key === 'Enter' && !event.repeat) {
+      event.preventDefault();
+      void confirmBackgroundRename();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      cancelBackgroundRename();
+    }
   }, { signal });
 
   groupName.addEventListener('keydown', event => {
