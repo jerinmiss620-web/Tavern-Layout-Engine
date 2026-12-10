@@ -24,7 +24,7 @@ test('Scroll Bottom uses the same borderless surface colors and shadow as the fl
   // The return-to-chat shortcut is owned by Core Chat Tools now, not Navigation.
   // Keep each reference tied to the module that actually supplies its style.
   const chatTools = read('../../../runtime/core/chat-tools.js')
-    .replace('#${RETURN_BUTTON_ID} {', '#tle-chat-shortcut {');
+  const rule = source.match(/#tle-scroll-bottom\s*\{([^}]+)\}/)?.[1] || '';
   const rule = source.match(/#tle-scroll-bottom\\s*\\{([^}]+)\\}/)?.[1] || '';
   for (const [selector, owner] of [
     ['#tle-mobile-hamburger', nav],
@@ -32,7 +32,7 @@ test('Scroll Bottom uses the same borderless surface colors and shadow as the fl
   ]) {
     // The floating hamburger also has a header-specific rule. Select its
     // standalone rule, not the workspace-header variant.
-    const start = owner.indexOf('\\n' + selector + ' {');
+    const start = owner.indexOf('\n' + selector + ' {');
     assert.ok(start >= 0, 'missing floating button style ' + selector);
     const reference = owner.slice(start, owner.indexOf('}', start));
     for (const declaration of [
