@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
 
 function response(data, ok = true, status = ok ? 200 : 500) {
   return { ok, status, async json() { return data; } };
@@ -194,6 +195,68 @@ test('resource management exposes only same-origin verified native background pr
       'https://st.test/backgrounds/unused-bg.png');
     assert.equal(entries.find(item => item.value === 'chat-bg.png').previewUrl, '');
     assert.equal(entries.find(item => item.value === 'global-bg.png').previewUrl, '');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management uses TT native thumbnails and static previews for animated backgrounds', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tt.test/', pretendToBeVisual: true,
+  });
+  const { context } = makeContext();
+  context.getRequestHeaders = () => ({ 'X-Test': 'tt' });
+  dom.window.SillyTavern = { getContext: () => context };
+  const thumbnailCalls = [];
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 2,
+    ready: Promise.resolve(true),
+    assets: {
+      thumbnailUrl(type, file) {
+        thumbnailCalls.push([type, file]);
+        if (file === 'chat-bg.png') return 'https://evil.example/thumbnail?type=bg';
+        return '/thumbnail?type=' + encodeURIComponent(type) + '&file=' + encodeURIComponent(file);
+      },
+    },
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  dom.window.fetch = async path => {
+    if (String(path).includes('/api/backgrounds/all')) {
+      return response({ images: [
+        { filename: 'global-bg.png' },
+        { filename: 'chat-bg.png' },
+        { filename: 'unused-bg.gif', isAnimated: true },
+      ] });
+    }
+    throw new Error('unexpected TT API request: ' + path);
+  };
+  dom.window.Function = () => () => Promise.resolve({
+    background_settings: { name: 'global-bg.png' },
+    getBackgroundPath: name => '/backgrounds/' + name,
+  });
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  assert.equal(adapter.getThumbnailUrl('bg', 'chat-bg.png'), '',
+    'the TT Host Adapter rejects cross-origin thumbnail URLs');
+  const { core, resources } = await createService(dom, adapter);
+  try {
+    const entries = await resources.listBackgrounds();
+    assert.equal(entries.find(item => item.value === 'global-bg.png').previewUrl,
+      'https://tt.test/thumbnail?type=bg&file=global-bg.png');
+    assert.equal(entries.find(item => item.value === 'chat-bg.png').previewUrl,
+      'https://tt.test/backgrounds/chat-bg.png',
+      'a rejected thumbnail URL falls back only to the verified same-origin native path');
+    const animated = new URL(entries.find(item => item.value === 'unused-bg.gif').previewUrl);
+    assert.equal(animated.pathname, '/thumbnail');
+    assert.equal(animated.searchParams.get('type'), 'bg');
+    assert.equal(animated.searchParams.get('file'), 'unused-bg.gif');
+    assert.equal(animated.searchParams.get('static'), 'true',
+      'animated backgrounds use TT static-preview mode');
+    assert.deepEqual(thumbnailCalls.slice(1), [
+      ['bg', 'global-bg.png'],
+      ['bg', 'chat-bg.png'],
+      ['bg', 'unused-bg.gif'],
+    ]);
   } finally {
     await core.destroy();
     dom.window.close();

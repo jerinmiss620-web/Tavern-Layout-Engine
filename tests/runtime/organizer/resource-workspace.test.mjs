@@ -289,6 +289,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'tablet grid cards use a smaller responsive minimum width');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?tle-quick-list\[data-view="grid"\][\s\S]*?130px/,
       'phone grid cards use a compact but readable minimum width');
+    assert.match(organizerStyle,
+      /tle-quick-background-actions\s*\{\s*display:\s*flex;[\s\S]*?justify-content:\s*space-between;/,
+      'background group and rename controls share a dedicated footer row');
     assert.ok(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import > button')?.classList.contains('tle-quick-icon-action'),
       'the theme import action retains the Stable 0.3.369 icon-action class');
     assert.equal(panel.querySelector('[data-action="close"]'), null,
@@ -750,6 +753,14 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'missing preview paths render a clear placeholder');
     const gridSkyRow = [...backgroundList.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky.jpg'));
+    assert.equal(gridSkyRow.querySelectorAll('.tle-quick-item-detail').length, 0,
+      'background grid cards omit the redundant background-type description');
+    const backgroundActions = gridSkyRow.querySelector('.tle-quick-background-actions');
+    assert.ok(backgroundActions, 'background grid cards render one shared action footer');
+    assert.equal(backgroundActions.querySelector('.tle-quick-group-tag')?.parentElement, backgroundActions,
+      'the group tag stays inside the shared footer');
+    assert.equal(backgroundActions.querySelector('[data-action="rename-background"]')?.parentElement, backgroundActions,
+      'the rename icon stays beside the group tag instead of occupying a separate row');
     const gridSkyCheckbox = gridSkyRow.querySelector('input');
     gridSkyCheckbox.checked = true;
     gridSkyCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));

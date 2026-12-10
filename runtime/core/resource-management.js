@@ -131,11 +131,15 @@ export function createResourceManagementService(options = {}) {
       const active = globalActive || chatActive;
       let previewUrl = '';
       try {
-        const nativePath = String(native.getBackgroundPath(filename) || '').trim();
-        if (nativePath) {
-          const resolved = new URL(nativePath, hostWindow.location.href);
+        const ttThumbnailPath = hostAdapter.id === 'tt' && typeof hostAdapter.getThumbnailUrl === 'function'
+          ? String(hostAdapter.getThumbnailUrl('bg', filename, current) || '').trim()
+          : '';
+        const previewPath = ttThumbnailPath || String(native.getBackgroundPath(filename) || '').trim();
+        if (previewPath) {
+          const resolved = new URL(previewPath, hostWindow.location.href);
           if (resolved.origin === hostWindow.location.origin &&
               (resolved.protocol === 'http:' || resolved.protocol === 'https:')) {
+            if (ttThumbnailPath && isAnimated) resolved.searchParams.set('static', 'true');
             previewUrl = resolved.href;
           }
         }

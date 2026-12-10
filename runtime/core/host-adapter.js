@@ -313,9 +313,23 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     },
     getThumbnailUrl(type, file, context = null) {
       try {
+        if (!file) return '';
+        if (id === 'tt') {
+          const assets = hostWindow.__TAURITAVERN__?.assets;
+          const helper = typeof assets?.thumbnailUrl === 'function'
+            ? assets.thumbnailUrl
+            : hostWindow.__TAURITAVERN_THUMBNAIL__;
+          if (typeof helper !== 'function') return '';
+          const source = String(helper.call(assets, type, file) || '').trim();
+          if (!source) return '';
+          const resolved = new URL(source, hostWindow.location.href);
+          if (resolved.origin !== hostWindow.location.origin ||
+              !['http:', 'https:'].includes(resolved.protocol)) return '';
+          return resolved.href;
+        }
         const hostContext = context || adapter.getContext();
         const helper = hostContext?.getThumbnailUrl || hostWindow.getThumbnailUrl;
-        return typeof helper === 'function' && file ? String(helper(type, file) || '') : '';
+        return typeof helper === 'function' ? String(helper(type, file) || '') : '';
       } catch { return ''; }
     },
 

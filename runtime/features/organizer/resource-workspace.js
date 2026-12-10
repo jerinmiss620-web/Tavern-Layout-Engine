@@ -559,6 +559,7 @@ export function createOrganizerResourceView(options = {}) {
   function renderResources() {
     const filtered = visibleResources();
     const isBackgrounds = category === 'backgrounds';
+    const isBackgroundGrid = isBackgrounds && backgroundView === 'grid';
     backgroundViewSwitch.hidden = !isBackgrounds;
     list.dataset.view = isBackgrounds ? backgroundView : 'list';
     for (const button of backgroundViewSwitch.querySelectorAll('button[data-view]')) {
@@ -584,7 +585,9 @@ export function createOrganizerResourceView(options = {}) {
       checkbox.disabled = disabled;
       const copy = doc.createElement('div');
       copy.className = 'tle-quick-item-copy';
-      copy.title = item.detail || item.label || item.chatName || '';
+      copy.title = category === 'backgrounds'
+        ? item.label || item.value || ''
+        : item.detail || item.label || item.chatName || '';
       const name = doc.createElement('span');
       name.className = 'tle-quick-item-title';
       name.textContent = (item.section ? String(item.section) + ' · ' : '') +
@@ -598,7 +601,7 @@ export function createOrganizerResourceView(options = {}) {
           item.fileSize,
           item.timestamp ? new Date(item.timestamp).toLocaleString() : '',
         ].filter(Boolean).join(' · ');
-      } else {
+      } else if (category !== 'backgrounds') {
         detail.textContent = item.detail || item.search || '';
       }
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
@@ -713,6 +716,8 @@ export function createOrganizerResourceView(options = {}) {
         row.appendChild(avatarWrap);
       }
       row.appendChild(copy);
+      const backgroundActions = isBackgroundGrid ? doc.createElement('div') : null;
+      if (backgroundActions) backgroundActions.className = 'tle-quick-background-actions';
       const module = moduleId();
       if (module) {
         const assignment = resourceCatalog.assignmentFor(groups, module, item.key);
@@ -728,7 +733,7 @@ export function createOrganizerResourceView(options = {}) {
         groupTag.textContent = groupLabel;
         groupTag.title = '点击查看该分组中的全部项目';
         groupTag.setAttribute('aria-label', '筛选分组：' + (assignedGroup?.name || '未分组'));
-        row.appendChild(groupTag);
+        (backgroundActions || row).appendChild(groupTag);
       }
       if (category === 'backgrounds' && !editingBackground &&
           !item.active && !item.disabled && typeof resourceManagement.renameBackground === 'function') {
@@ -743,8 +748,9 @@ export function createOrganizerResourceView(options = {}) {
         renameIcon.className = 'fa-solid fa-pen-to-square';
         renameIcon.setAttribute('aria-hidden', 'true');
         renameButton.appendChild(renameIcon);
-        row.appendChild(renameButton);
+        (backgroundActions || row).appendChild(renameButton);
       }
+      if (backgroundActions?.childElementCount) row.appendChild(backgroundActions);
       fragment.appendChild(row);
     }
     list.replaceChildren(fragment);
