@@ -290,6 +290,22 @@ test('real Loader restores the previous verified Core when the downloaded candid
   await loader.destroy({ preserveAutoRestore: true });
 });
 
+test('real Loader preserves the current Core and verified cache when the source endpoint returns HTTP 503', async () => {
+  const h = makeHarness({ failSourceFetch: true });
+  await seedLastKnownGood(h);
+  const loader = h.boot();
+  await loader.ready;
+
+  assert.equal(h.active()?.version, '0.3.441');
+  assert.equal(h.active()?.state.destroyed, false);
+  assert.equal(loader.diagnostics.lastStatus.kind, 'error');
+  assert.match(loader.diagnostics.lastStatus.message, /HTTP 503 Unavailable/);
+  assert.equal(h.notifications.success.length, 0);
+  assert.equal((await readSlot(h.dbName, 'lkg')).version, '0.3.441');
+  assert.equal(h.fetches.some(url => url.startsWith(h.release.source_url)), true);
+  await loader.destroy({ preserveAutoRestore: true });
+});
+
 test('real Loader rejects a source integrity mismatch without touching the running Core or its LKG cache', async () => {
   const h = makeHarness({ tamperSource: true });
   await seedLastKnownGood(h);
