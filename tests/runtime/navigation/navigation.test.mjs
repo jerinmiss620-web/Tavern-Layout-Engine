@@ -160,6 +160,29 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   initialHamburger.click();
   assert.equal(body.dataset.tleOverlay, 'open', 'the user can still open the navigation');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
+  const drawerBack = win.document.getElementById('tle-drawer-back');
+  assert.ok(drawerBack);
+  assert.equal(drawerBack.getAttribute('aria-label'), '返回侧边导航');
+  // Native close uses the actual toggle, without changing the current chat.
+  core.getModuleAPI('navigation').setOverlayOpen(false);
+  personaDrawerPanel.classList.add('openDrawer');
+  drawerBack.click();
+  assert.equal(personaDrawerPanel.classList.contains('openDrawer'), false);
+  assert.equal(body.dataset.tleOverlay, 'open');
+  core.getModuleAPI('navigation').setOverlayOpen(false);
+  assert.equal(core.enginePanel.open(), true);
+  drawerBack.click();
+  assert.equal(core.enginePanel.isOpen, false);
+  assert.equal(body.dataset.tleOverlay, 'open', 'Engine Hub returns directly to the navigation');
+  core.getModuleAPI('navigation').setOverlayOpen(false);
+  personaDrawerPanel.classList.add('openDrawer');
+  body.setAttribute('data-tle-external-surface', '');
+  drawerBack.click();
+  assert.equal(personaDrawerPanel.classList.contains('openDrawer'), true);
+  assert.equal(body.dataset.tleOverlay, 'closed');
+  body.removeAttribute('data-tle-external-surface');
+  personaDrawerPanel.classList.remove('openDrawer');
+  core.getModuleAPI('navigation').setOverlayOpen(true);
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
   const stagingSelector = 'body[data-tle-nav]:has(> [data-tle-runtime-root="3"][hidden])';
   assert.ok(navigationStyle.includes(stagingSelector + ' :is(#top-bar#top-bar#top-bar, #top-settings-holder#top-settings-holder#top-settings-holder) {\n  display: none !important;\n  pointer-events: none !important;'));
@@ -206,6 +229,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(mobileDrawerStyle.includes('> :not(.drawer:has(> .drawer-content.openDrawer))'));
   assert.match(mobileDrawerStyle, /display: none !important;\s*pointer-events: none !important;/);
   assert.match(mobileDrawerStyle, /width: 100vw !important;[\s\S]*height: 100dvh !important;[\s\S]*visibility: visible !important;[\s\S]*pointer-events: auto !important;/);
+  assert.ok(mobileDrawerStyle.includes('#tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {\n    inset: 0 auto auto 0 !important;\n    width: 100vw !important;\n    height: 100dvh !important;'));
+  assert.ok(mobileDrawerStyle.includes('#tle-drawer-back {\n    display: inline-flex !important;'));
   assert.ok(navigationStyle.includes('--tle-rail-width: min(80dvw, calc(100vw - 44px));'),
     'the non-icon mobile navigation rail uses the requested 80dvw default width');
   assert.equal(navigationStyle.includes('min(85dvw'), false,
@@ -587,6 +612,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.hasAttribute('data-tle-v3-nav'), false);
   assert.equal(body.hasAttribute('data-tle-nav'), false);
   assert.equal(win.document.getElementById('tle-v3-navigation-style'), null);
+  assert.equal(win.document.getElementById('tle-drawer-back'), null);
   assert.equal(holder.querySelector('.tle-v3-nav-items'), null);
   assert.equal(holder.querySelector('.tle-drawer-label'), null);
   assert.equal(holder.querySelector('#tle-nav-entry'), null);

@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.32",
+      "version": "1.0.33",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
