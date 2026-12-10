@@ -393,6 +393,51 @@ export function createResourceCatalogService(options = {}) {
     throw fail('没有找到 Theme Manager Lite 本机分组数据。请先运行该脚本，或先在它的分组管理中建立分组。');
   }
 
+  function normalizeThemeWallpaperFilename(value) {
+    let source = String(value || '').trim();
+    if (!source) return '';
+    try {
+      const url = new URL(source, hostWindow.location.href);
+      const fileParameter = url.searchParams.get('file');
+      if (fileParameter) source = fileParameter;
+      else if (/^https?:$/i.test(url.protocol)) source = url.pathname.split('/').pop() || '';
+    } catch {}
+    source = source.split(/[?#]/u, 1)[0].replace(/\\/g, '/').split('/').pop() || '';
+    try { source = decodeURIComponent(source); } catch {}
+    source = source.trim();
+    if (!source || source === '.' || source === '..' || /[\\u0000-\\u001f\\u007f]/u.test(source)) return '';
+    return source;
+  }
+
+  function readThemeWallpaperBindings() {
+    requireHost();
+    if (typeof hostAdapter.getGlobalVariables !== 'function') {
+      return Object.freeze({ available: false, reason: '当前宿主未提供全局变量读取接口。', themes: Object.freeze([]) });
+    }
+    let variables;
+    try { variables = hostAdapter.getGlobalVariables(); }
+    catch (error) {
+      return Object.freeze({
+        available: false,
+        reason: String(error?.message || error || '无法读取全局变量。'),
+        themes: Object.freeze([]),
+      });
+    }
+    const raw = variables?.squirrel_theme_bg_bindings;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return Object.freeze({ available: true, reason: '', themes: Object.freeze([]) });
+    }
+    const themes = [];
+    for (const [rawName, rawFiles] of Object.entries(raw)) {
+      const name = String(rawName || '').trim();
+      if (!name || typeof rawFiles !== 'string') continue;
+      const filenames = [...new Set(rawFiles.split('|').map(normalizeThemeWallpaperFilename).filter(Boolean))];
+      if (!filenames.length) continue;
+      themes.push(Object.freeze({ name, filenames: Object.freeze(filenames) }));
+    }
+    return Object.freeze({ available: true, reason: '', themes: Object.freeze(themes) });
+  }
+
   function readGroups() {
     requireHost();
     try {
@@ -843,6 +888,11 @@ export function createResourceCatalogService(options = {}) {
           assertActive();
           if (ownerId !== 'organizer') throw fail('只有 Organizer 模块可以读取 Theme Manager Lite 分组来源。');
           return readThemeManagerSource();
+        },
+        readThemeWallpaperBindings() {
+          assertActive();
+          if (ownerId !== 'organizer') throw fail('只有 Organizer 模块可以读取主题壁纸绑定数据。');
+          return readThemeWallpaperBindings();
         },
         scanWorldInfo(options = {}) { assertActive(); return scanWorldInfoBindings({ ...options, signal }); },
         apply(id, item) { assertActive(); return applyQuickChoice(String(id || ''), item, { signal }); },
