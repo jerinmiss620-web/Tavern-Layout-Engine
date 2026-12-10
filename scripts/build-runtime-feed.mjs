@@ -84,7 +84,10 @@ export async function buildRuntimeArtifacts(options = {}) {
   const outputRoot = path.resolve(options.outputRoot || root);
   const runtimeManifest = options.runtimeManifest ||
     JSON.parse(readFileSync(path.join(root, 'runtime/packages.json'), 'utf8'));
-  const packages = selectManagedPackages(runtimeManifest);
+  const managed = selectManagedPackages(runtimeManifest);
+  const packages = options.packageId === undefined
+    ? managed : managed.filter(item => item.id === options.packageId);
+  assert.ok(packages.length > 0, 'Unknown independent Runtime package: ' + options.packageId);
   const write = options.write !== false;
   const artifacts = [];
 

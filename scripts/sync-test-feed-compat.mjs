@@ -66,6 +66,8 @@ export function validateRuntimePackageManifest(manifest, label = 'Test Runtime p
   assert.equal(manifest?.api_version, 3, label + ': Core API');
   assert.equal(manifest?.channel, 'test', label + ': channel');
   assert.match(manifest?.version || '', VERSION_RE, label + ': version');
+  assert.ok(manifest.revision === undefined ||
+    (Number.isSafeInteger(manifest.revision) && manifest.revision >= 0), label + ': revision');
   assert.ok(Array.isArray(manifest.packages) && manifest.packages.length > 0 && manifest.packages.length <= 64,
     label + ': packages');
   const ids = new Set();
@@ -128,6 +130,28 @@ export function chooseRuntimePackageManifest(compatibility, main) {
   const order = compareVersions(compatibility.version, main.version);
   if (order > 0) return compatibility;
   if (order < 0) return main;
+  const leftRevision = compatibility.revision ?? 0;
+  const rightRevision = main.revision ?? 0;
+  if (leftRevision !== rightRevision) {
+    const newer = leftRevision > rightRevision ? compatibility : main;
+    const older = leftRevision > rightRevision ? main : compatibility;
+    const next = comparableRuntimePackages(newer);
+    const previous = comparableRuntimePackages(older);
+    assert.deepEqual(next.map(item => item.id), previous.map(item => item.id),
+      'An independent Runtime revision cannot change required package IDs or order.');
+    for (let i = 0; i < previous.length; i++) {
+      const a = previous[i], b = next[i];
+      const comparison = compareVersions(b.version, a.version);
+      assert.ok(comparison >= 0, 'An independent Runtime revision cannot downgrade ' + a.id);
+      if (comparison === 0) assert.deepEqual(b, a,
+        'An independent Runtime revision cannot change immutable bytes or metadata for ' + a.id);
+      else {
+        const contract = ({ version, source_path, sha256, size_bytes, ...rest }) => rest;
+        assert.deepEqual(contract(b), contract(a), 'An independent Runtime revision cannot change the package contract: ' + a.id);
+      }
+    }
+    return newer;
+  }
   assert.deepEqual(comparableRuntimePackages(compatibility), comparableRuntimePackages(main),
     'The same Test Runtime package feed version points to different package bytes or metadata.');
   return main;
