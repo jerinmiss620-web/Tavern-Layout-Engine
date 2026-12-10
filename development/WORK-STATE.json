@@ -22,7 +22,7 @@
     "Remote Loader verification passed"
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "Install Test Core 0.3.444 / Organizer 1.0.30 in ST and TT and complete Issue #146 host acceptance; do not promote Stable.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
