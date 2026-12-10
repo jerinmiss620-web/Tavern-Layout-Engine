@@ -2711,6 +2711,7 @@
           requireInformationStation();
           const controls = [...hostAdapter.hostDocument.querySelectorAll("#stream_toggle")].filter((control) => control?.tagName === "INPUT" && control.type === "checkbox" && control.isConnected);
           if (!controls.length) return null;
+          if (controls.length === 1) return controls[0];
           const visible = controls.find((control) => {
             try {
               const rect = control.getBoundingClientRect();
