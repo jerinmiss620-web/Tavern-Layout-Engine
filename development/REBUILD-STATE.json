@@ -759,31 +759,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T00:02:50.969Z",
+  "updated_at": "2026-12-10T03:48:45.246Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T00:02:50.969Z",
+    "updated_at": "2026-12-10T03:48:45.246Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.432",
-    "task": "Test Core v0.3.432 release",
+    "task_id": "test-release-v0.3.433",
+    "task": "Test Core v0.3.433 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "2e68f9ff47b878fbf3bba59ae83985c594bed9da",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "e845215219cd94be6fc596b852a75588056d0b0f",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 48435970633",
+    "ci": "GitHub Actions run 48467171621",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
+    ],
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit e845215219cd94be6fc596b852a75588056d0b0f.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
