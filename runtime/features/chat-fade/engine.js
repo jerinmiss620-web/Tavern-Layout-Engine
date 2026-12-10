@@ -477,17 +477,18 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     const sourceImg = bg1?.querySelector('img');
     const hasSourceImg = Boolean(sourceImg && (sourceImg.currentSrc || sourceImg.src));
     const hasBgColor = bgCss ? !chatFadeIsTransparentColor(bgCss.backgroundColor) : false;
-    const bgRect = bg1 ? bg1.getBoundingClientRect() : null;
-    const bgLayerVisible = Boolean(
+    // No wallpaper can be mirrored from a hidden, transparent, or empty
+    // layer. Do not flush layout just to measure an unusable background.
+    const canMirrorBg = Boolean(
       bg1 &&
       bgCss &&
       bgCss.display !== 'none' &&
       bgCss.visibility !== 'hidden' &&
       Number(bgCss.opacity) > 0 &&
-      bgRect &&
-      bgRect.width > 0 &&
-      bgRect.height > 0
+      (hasBgImage || hasSourceImg || hasBgColor)
     );
+    const bgRect = canMirrorBg ? bg1.getBoundingClientRect() : null;
+    const bgLayerVisible = Boolean(bgRect && bgRect.width > 0 && bgRect.height > 0);
     const hasWallpaperImage = bgLayerVisible && (hasBgImage || hasSourceImg);
     const hasWallpaperSurface = hasWallpaperImage || (bgLayerVisible && hasBgColor);
     const pageBackground = getChatFadePageBackground();

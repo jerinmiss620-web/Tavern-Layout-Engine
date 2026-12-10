@@ -231,3 +231,34 @@ test('Chat Fade restores previously saved settings without creating a replacemen
   assert.equal(doc.getElementById('tle-chat-fade-engine-style'), null);
   h.dom.window.close();
 });
+
+test('Chat Fade skips wallpaper geometry for an empty or hidden layer and restores measurement when visible', async () => {
+  const h = createHarness();
+  const { core, win, doc } = h;
+  const bg = doc.getElementById('bg1');
+  bg.style.backgroundColor = 'transparent';
+  bg.style.backgroundImage = 'none';
+  let reads = 0;
+  const originalRect = bg.getBoundingClientRect;
+  bg.getBoundingClientRect = () => { reads++; return originalRect(); };
+  core.register(chatFade);
+  try {
+    await core.start('chat.fade');
+    dispatchChange(win, h.enabledInput, true);
+    assert.equal(reads, 0, 'empty background layer must not trigger geometry reads');
+    assert.match(h.status, /body 主题 CSS 背景/);
+    bg.style.display = 'none';
+    bg.style.backgroundImage = 'url("https://chat-fade.test/wallpaper.png")';
+    await settleObservers();
+    h.flushFrames();
+    assert.equal(reads, 0, 'hidden wallpaper must not trigger geometry reads');
+    bg.style.display = 'block';
+    await settleObservers();
+    h.flushFrames();
+    assert.ok(reads > 0, 'visible wallpaper must be measured again');
+    assert.match(doc.getElementById('chat').style.getPropertyValue('--tle-chat-fade-wallpaper-image'), /wallpaper\.png/);
+  } finally {
+    await core.stop('chat.fade');
+    h.dom.window.close();
+  }
+});
