@@ -1,39 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T19:52:57.924Z",
+  "updated_at": "2026-12-10T21:04:10.536Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "organizer-test-integration-20261211",
-  "task": "Organizer Test integration · background grid + direct background rename + Theme Manager Lite group sync",
+  "task_id": "test-release-v0.3.447",
+  "task": "Test Core v0.3.447 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "0e2a87905e5fbaa651737fbf4c7519cc03cacd10",
-  "phase": "test-0.3.446-integrated-awaiting-full-ci-and-st-tt-acceptance",
-  "status": "code-integrated-awaiting-full-ci-and-st-tt-acceptance",
-  "pr": "Integration PR pending creation",
-  "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
+  "recorded_at_commit": "dd55969dc46c1559004e580c149b88d702ade4dd",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 48647076385",
   "completed": [
-    "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
-    "Preserved Issue #146 direct background rename: checkmark submits immediately with no second confirmation; extension preservation, inline reference warning, cancellation, duplicate checks, active-background protection and group migration remain.",
-    "Integrated Issue #144 Theme Manager Lite persistence fix: UI theme group names remain case-sensitive through Core save/read normalization; other Organizer group categories retain existing duplicate rules.",
-    "Added stage-specific Theme Manager sync failure messages for source read, validation and TLE persistence.",
-    "Added Core read/convert/save/read regression and Organizer UI coverage for case-distinct groups, direct rename, grid/list switching, selection preservation, missing preview, empty catalog and 64 lazy thumbnails.",
-    "Bumped Test Core to 0.3.446 and Organizer package to 1.0.32; added Test release notes.",
-    "Updated the incremental CI workflow to execute affected runtime scopes even when a shared Core change is classified as full."
+    "Core source built",
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Create Draft integration PR against rebuild/tle-runtime-20261206 and run affected-runtime Core + Organizer/all package scopes.",
-    "Pass full release regression, guarded Test release and remote artifact/package-feed verification for Core 0.3.446 / Organizer 1.0.32.",
-    "ST / TT real-host acceptance for background grid and direct rename; TT Theme Manager Lite group sync must import all groups and exact theme assignments.",
-    "If TT theme sync still fails, capture the new stage-specific status text; do not guess at the remaining host/storage issue.",
-    "Only after all three features pass the same Test candidate in ST and TT, consider integration into the Stable release path."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Create a Draft PR from this integration branch to rebuild/tle-runtime-20261206. Run affected-runtime Core and Organizer scopes (the CI workflow now runs scopes even for shared Core changes), full release regression and guarded Test release. Verify Test Core 0.3.446 / Organizer 1.0.32 remote artifacts, then have the user test the same candidate in ST and TT. Do not promote Stable until both hosts accept all three features.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit dd55969dc46c1559004e580c149b88d702ade4dd.",
   "guardrails": [
-    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
-    "No Stable promotion from Test Core 0.3.446 until ST and TT real-host acceptance passes.",
-    "PR #125 remains Draft and unmerged.",
-    "Keep Issues #127, #144 and #146 independently tracked; this branch is only the combined Test candidate.",
-    "Do not restore the cancelled sorting/detail controls from Issue #126.",
-    "Do not modify Bootstrap 1.0.6."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
