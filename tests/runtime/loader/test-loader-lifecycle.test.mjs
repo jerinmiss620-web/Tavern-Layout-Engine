@@ -213,7 +213,7 @@ function makeHarness({
     }
     if (value.startsWith(sourceUrl)) {
       if (failSourceFetch) return { ok: false, status: 503, statusText: 'Unavailable', text: async () => '' };
-      return { ok: true, text: async () => tamperSource ? candidateSource + 'tampered' : candidateSource };
+      return { ok: true, text: async () => tamperSource ? '!' + candidateSource.slice(1) : candidateSource };
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
   };
