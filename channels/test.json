@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.435",
+  "latest_version": "0.3.436",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.435",
-    "source_path": "test-releases/v0.3.435/TLE.js",
-    "source_commit": "ab432a3fef6f5138ca2bace6b336fb5b170ccd38",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ab432a3fef6f5138ca2bace6b336fb5b170ccd38/test-releases/v0.3.435/TLE.js",
-    "changelog_path": "test-releases/v0.3.435/CHANGELOG.md",
-    "sha256": "8e59af12053dbb10263b07decee2af4fa72a92f943ae99beb368e7793eb644b4",
-    "size_bytes": 732755
+    "version": "0.3.436",
+    "source_path": "test-releases/v0.3.436/TLE.js",
+    "source_commit": "f65ed8c3712873a978ba24eaf677f04fa50c07b7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f65ed8c3712873a978ba24eaf677f04fa50c07b7/test-releases/v0.3.436/TLE.js",
+    "changelog_path": "test-releases/v0.3.436/CHANGELOG.md",
+    "sha256": "9741ee6d78bfe0e6eb4ce48407cf20b807d18b32287ab1390d018e27ce09ed12",
+    "size_bytes": 732844
   },
-  "status": "TEST Core v0.3.435 · # TLE Core 0.3.435 ## 修复与调整 - 会话侠标签顺序调整为：楼层侠、最近聊天、配套侠、伪装侠。 - Engine Hub「模块内部版本」改为名称、版本号、状态三列，方便核对各功能",
+  "status": "TEST Core v0.3.436 · # TLE Core 0.3.436 ## 性能调整 - 楼层侠隐藏记录：只读 IndexedDB 查询在请求成功后即可返回结果，不再额外等待只读事务结束。 - 写入仍以 IndexedDB 事务完成",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "c690b5fdc5681680d46ac1921283b3708a762eec",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c690b5fdc5681680d46ac1921283b3708a762eec/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "1056028b9c81ec97b36749d1e1488fe5c2eb645d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1056028b9c81ec97b36749d1e1488fe5c2eb645d/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "c690b5fdc5681680d46ac1921283b3708a762eec",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c690b5fdc5681680d46ac1921283b3708a762eec/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "1056028b9c81ec97b36749d1e1488fe5c2eb645d",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1056028b9c81ec97b36749d1e1488fe5c2eb645d/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.435：# TLE Core 0.3.435 ## 修复与调整 - 会话侠标签顺序调整为：楼层侠、最近聊天、配套侠、伪装侠。 - Engine Hub「模块内部版本」改为名称、版本号、状态三列，方便核对各功能包。 - 高清头像引擎名称保留「桃mini」，显示为「桃mini 高清头像引擎」。 ## 版本与验证 - 本次调整涉及 Core 界面与模块状态展示；其他独立功能包版本不变。 - 基于 Test Core 0.3.434 开发；PR 完整回归及增量回归通过。 - Test Loader 0.3.11、Stable Core 0.3.369、Stable Loader 0.3.9、永久 Bootstrap 1.0.6 保持不变。 - PC 已实机更新到 0.3.434；本版本三项界面调整仍待实机复核。TT 验收状态未确认。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.436：# TLE Core 0.3.436 ## 性能调整 - 楼层侠隐藏记录：只读 IndexedDB 查询在请求成功后即可返回结果，不再额外等待只读事务结束。 - 写入仍以 IndexedDB 事务完成作为成功确认，不降低隐藏楼层保护的数据写入安全性。 ## 验证说明 - 新增受控 IndexedDB 测试，分别验证只读读取与写入确认时机。 - 完整发布回归及增量回归通过。 - 这是针对楼层侠读取路径的性能候选优化；尚无同一 1800 楼样本的发布后 A/B 数据，不宣称整体性能已恢复或优于 Stable。 ## 版本边界 - Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、永久 Bootstrap 1.0.6 保持不变。 - 其他独立 Runtime 功能包版本不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
