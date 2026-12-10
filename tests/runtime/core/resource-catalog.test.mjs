@@ -159,8 +159,12 @@ test('Resource Catalog scans shallow and metadata-missing character cards with t
   try {
     const before = await catalog.listForManagement('worldInfo');
     assert.equal(catalog.getWorldInfoMeta().unloadedCount, 2);
-    assert.equal(before.every(item => item.statusLabel === '待核对'), true,
+    assert.equal(before.some(item => item.statusLabel === '未绑定'), false,
       'missing card data must never be misclassified as unbound');
+    assert.equal(before.find(item => item.value === 'Book A')?.statusLabel, '已绑定 · 部分扫描',
+      'a known extra-character binding remains visible while other card metadata is pending');
+    assert.equal(before.find(item => item.value === 'Book B')?.statusLabel, '待核对',
+      'a book whose character-card bindings are still unknown remains pending');
 
     const result = await catalog.scanWorldInfo();
     assert.deepEqual(loadedAvatars, ['alice.png', 'bob.png']);
