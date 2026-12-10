@@ -4,78 +4,108 @@ on:
     branches:
       - 'rebuild/**'
     paths:
-      - 'runtime/**'
+      - 'runtime/core/**'
+      - 'runtime/loader/**'
+      - 'runtime/features/**'
       - 'runtime/packages.json'
-      - 'development/organizer/**'
-      - 'scripts/build-core.mjs'
-      - 'scripts/build-core-v2-reference.mjs'
-      - 'scripts/build-runtime-package.mjs'
-      - 'scripts/release-test.mjs'
-      - 'scripts/release.mjs'
-      - 'loader/TLE-Remote-Loader-Test-0.3.9.js'
-      - 'loader/TLE-Remote-Loader-Test-0.3.9.json'
-      - 'tests/tle-core-v3-build.test.mjs'
-      - 'tests/tle-core-build.test.mjs'
-      - 'tests/tle-release-stage.test.mjs'
-      - 'tests/tle-test-release-automation.test.mjs'
       - 'development/core/**'
+      - 'development/organizer/**'
       - 'development/chat-fade/**'
       - 'development/chat-scroll-bottom/**'
       - 'development/gallery-home/**'
-      - 'development/avatar-engine/**'
-      - 'development/WORK-STATE.json'
-      - 'development/REBUILD-STATE.json'
-      - 'tests/tle-organizer.test.mjs'
-      - 'tests/tle-core-build.test.mjs'
       - 'tests/runtime/**'
-      - 'development/WORK-STATE.json'
-      - 'development/REBUILD-STATE.json'
-      - 'tests/tle-test-feed-compat.test.mjs'
-      - 'tests/tle-work-checkpoint.test.mjs'
-      - 'tests/tle-module-manifest.test.mjs'
-      - 'modules/test.json'
-      - 'modules/src/**'
-      - 'scripts/work-checkpoint.mjs'
-      - 'scripts/release-test.mjs'
-      - 'scripts/build-runtime-package.mjs'
-      - 'scripts/build-runtime-feed.mjs'
-      - 'scripts/release-test.mjs'
-      - 'scripts/sync-test-feed-compat.mjs'
-      - 'scripts/test-runtime-scope.mjs'
-      - 'scripts/test-runtime-affected.mjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/tle-rebuild-ci.yml'
-
-  pull_request:
-    paths:
-      - 'runtime/**'
-      - 'tests/runtime/**'
-      - 'tests/tle-test-feed-compat.test.mjs'
       - 'tests/tle-core-v3-build.test.mjs'
       - 'tests/tle-core-build.test.mjs'
       - 'tests/tle-release-stage.test.mjs'
       - 'tests/tle-test-release-automation.test.mjs'
+      - 'tests/tle-test-feed-compat.test.mjs'
+      - 'tests/tle-work-checkpoint.test.mjs'
+      - 'tests/tle-module-manifest.test.mjs'
+      - 'scripts/work-checkpoint.mjs'
       - 'scripts/build-core.mjs'
-      - 'scripts/release-test.mjs'
-      - 'scripts/release.mjs'
+      - 'scripts/build-core-v2-reference.mjs'
       - 'scripts/build-runtime-package.mjs'
       - 'scripts/build-runtime-feed.mjs'
+      - 'scripts/release-test.mjs'
+      - 'scripts/release.mjs'
       - 'scripts/sync-test-feed-compat.mjs'
       - 'scripts/test-runtime-scope.mjs'
       - 'scripts/test-runtime-affected.mjs'
+      - 'scripts/runtime-impact-classifier.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/tle-rebuild-ci.yml'
+      - '.github/workflows/tle-module-ci.yml'
+  pull_request:
+    branches:
+      - 'rebuild/**'
+    paths:
+      - 'runtime/core/**'
+      - 'runtime/loader/**'
+      - 'runtime/features/**'
+      - 'runtime/packages.json'
+      - 'development/core/**'
+      - 'development/organizer/**'
+      - 'development/chat-fade/**'
+      - 'development/chat-scroll-bottom/**'
+      - 'development/gallery-home/**'
+      - 'tests/runtime/**'
+      - 'tests/tle-core-v3-build.test.mjs'
+      - 'tests/tle-core-build.test.mjs'
+      - 'tests/tle-release-stage.test.mjs'
+      - 'tests/tle-test-release-automation.test.mjs'
+      - 'tests/tle-test-feed-compat.test.mjs'
+      - 'tests/tle-work-checkpoint.test.mjs'
+      - 'tests/tle-module-manifest.test.mjs'
+      - 'scripts/work-checkpoint.mjs'
+      - 'scripts/build-core.mjs'
+      - 'scripts/build-core-v2-reference.mjs'
+      - 'scripts/build-runtime-package.mjs'
+      - 'scripts/build-runtime-feed.mjs'
+      - 'scripts/release-test.mjs'
+      - 'scripts/release.mjs'
+      - 'scripts/sync-test-feed-compat.mjs'
+      - 'scripts/test-runtime-scope.mjs'
+      - 'scripts/test-runtime-affected.mjs'
+      - 'scripts/runtime-impact-classifier.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/tle-rebuild-ci.yml'
+      - '.github/workflows/tle-module-ci.yml'
 concurrency:
-  # Push and PR checks for the same rebuild branch must not race while the
-  # generated Core bundle is being refreshed.
   group: tle-rebuild-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
+  detect-impact:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      core: ${{ steps.plan.outputs.core }}
+      scopes: ${{ steps.plan.outputs.scopes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Classify changed Runtime packages and shared contracts
+        id: plan
+        env:
+          TLE_BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/test-runtime-affected.mjs --plan
+
   sync-generated-bundle:
-    if: github.event_name == 'push' && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[release-test]')
+    needs: detect-impact
+    if: >-
+      github.event_name == 'push' &&
+      github.actor != 'github-actions[bot]' &&
+      !contains(github.event.head_commit.message, '[release-test]') &&
+      !contains(github.event.head_commit.message, '[release-package:') &&
+      needs.detect-impact.outputs.core == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -106,9 +136,10 @@ jobs:
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
   affected-runtime:
-    needs: sync-generated-bundle
+    needs: [detect-impact, sync-generated-bundle]
     if: >-
       always() &&
+      needs.detect-impact.result == 'success' &&
       (needs.sync-generated-bundle.result == 'success' || needs.sync-generated-bundle.result == 'skipped') &&
       (github.event_name != 'pull_request' || startsWith(github.head_ref, 'rebuild/'))
     runs-on: ubuntu-latest
@@ -123,15 +154,19 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Regenerate the Core API v3 bundle for this test checkout
+      - name: Regenerate Core API v3 bundles for a Core-impacting change
+        if: needs.detect-impact.outputs.core == 'true'
         run: |
           node scripts/build-core.mjs
           node scripts/build-core.mjs --output development/organizer/TLE.js
-      - name: Verify Test Loader compatibility feed synchronization
-        run: node tests/tle-test-feed-compat.test.mjs
-      - name: Verify durable checkpoint replacement and resume
-        run: node tests/tle-work-checkpoint.test.mjs
+      - name: Verify Test Loader compatibility and durable checkpoints
+        if: needs.detect-impact.outputs.full == 'true'
+        run: |
+          node tests/tle-test-feed-compat.test.mjs
+          node tests/tle-work-checkpoint.test.mjs
+          node tests/tle-module-manifest.test.mjs
       - name: Verify resume from a clean GitHub branch clone
+        if: needs.detect-impact.outputs.full == 'true'
         env:
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           REPOSITORY: ${{ github.repository }}
@@ -142,14 +177,16 @@ jobs:
           git clone --no-tags --single-branch --branch "$BRANCH_NAME" "https://github.com/$REPOSITORY.git" "$RUNNER_TEMP/tle-resume-clone"
           git -C "$RUNNER_TEMP/tle-resume-clone" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           node "$RUNNER_TEMP/tle-resume-clone/scripts/work-checkpoint.mjs" resume
-      - name: Verify immutable legacy Module Loader manifest pins
-        run: node tests/tle-module-manifest.test.mjs
       - name: Build and test only affected runtime packages
-        run: npm run test:runtime:affected
-
+        if: needs.detect-impact.outputs.scopes != ''
+        env:
+          TLE_BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/test-runtime-affected.mjs
       - name: Verify the actual Core API v3 classic-script artifact
+        if: needs.detect-impact.outputs.core == 'true'
         run: |
           node scripts/build-core.mjs --check
           node tests/tle-core-v3-build.test.mjs
-      - name: Run full regression suite for the Core entry cutover
+      - name: Run full regression suite for shared or unknown changes
+        if: needs.detect-impact.outputs.full == 'true'
         run: npm test
