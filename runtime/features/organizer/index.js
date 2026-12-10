@@ -18,7 +18,6 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
   const withThemeControl = requireHost(host, 'withThemeControl');
   const getActiveTheme = requireHost(host, 'getActiveTheme');
   const request = requireHost(host, 'fetch');
-  const resetActiveTheme = requireHost(host, 'resetActiveTheme');
   const signal = options.signal;
   if (!Array.isArray(selectedEntries)) throw new Error('所选主题列表无效。');
   assertNotAborted(signal);
@@ -40,7 +39,7 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
   }
   if (!chosen.length) {
     return Object.freeze({
-      successfulKeys: Object.freeze([]), failed: 0, skipped,
+      successfulKeys: Object.freeze([]), failed: 0, skipped, activeSkipped: 0,
       refreshed: Object.freeze(freshEntries), requiresReload: false,
     });
   }
@@ -49,40 +48,35 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
   if (!headers || typeof headers !== 'object') throw new Error('当前酒馆未提供原生请求凭证，未执行主题删除。');
   const successful = new Set();
   let failed = 0;
+  let activeSkipped = 0;
 
   for (const entry of chosen) {
     assertNotAborted(signal);
     const name = String(entry.value || '');
     if (!name) { skipped += 1; continue; }
     try {
-      const wasActive = getActiveTheme() === name;
+      // Re-read the active theme immediately before each destructive request.
+      // Deleting the active theme and dispatching the native select "change"
+      // event makes ST/TT apply the fallback theme and can reload the whole UI.
+      // The active theme is therefore skipped; the user must switch first.
+      if (String(getActiveTheme() || '') === name) {
+        skipped += 1;
+        activeSkipped += 1;
+        continue;
+      }
       const response = await request('/api/themes/delete', {
         method: 'POST', headers, body: JSON.stringify({ name }),
         cache: 'no-cache', signal,
       });
       if (!response?.ok) { failed += 1; continue; }
 
-      let mustSavePowerUser = false;
       withThemeControl(select => {
-        if (!select || !select.options || typeof select.dispatchEvent !== 'function') {
+        if (!select || !select.options) {
           throw new Error('主题删除后无法访问原生主题控件。');
         }
         const option = [...select.options].find(item => item.value === name);
         if (option) option.remove();
-        if (!wasActive) return;
-        const fallback = [...select.options].find(item => Boolean(item.value));
-        if (fallback) {
-          select.value = fallback.value;
-          const EventCtor = select.ownerDocument?.defaultView?.Event;
-          if (typeof EventCtor !== 'function') throw new Error('无法创建原生主题切换事件。');
-          select.dispatchEvent(new EventCtor('change', { bubbles: true }));
-        } else {
-          mustSavePowerUser = true;
-        }
       });
-      if (mustSavePowerUser) {
-        await resetActiveTheme();
-      }
       successful.add(String(entry.key));
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
@@ -98,7 +92,7 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
   const successfulKeys = [...successful].filter(key => !remainingKeys.has(key));
   failed += successful.size - successfulKeys.length;
   return Object.freeze({
-    successfulKeys: Object.freeze(successfulKeys), failed, skipped,
+    successfulKeys: Object.freeze(successfulKeys), failed, skipped, activeSkipped,
     refreshed: Object.freeze(refreshed), requiresReload: false,
   });
 }

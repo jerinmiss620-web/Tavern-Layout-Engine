@@ -29,8 +29,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
-  win.confirm = () => true;
+  let confirmResult = true;
+  win.confirm = () => confirmResult;
   const deletedBackgrounds = [];
+  const deletedThemes = [];
+  let themeChangeEvents = 0;
+  let themeReloads = 0;
   const deletedChats = [];
   const deletedCharacterCalls = [];
   const urlCreateDescriptor = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
@@ -47,6 +51,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const deletedWorldInfo = [];
   const themes = win.document.getElementById('themes');
   let activeTheme = 'Default';
+  themes.addEventListener('change', () => {
+    themeChangeEvents += 1;
+    themeReloads += 1; // Model the host's native theme-change page reload side effect.
+    activeTheme = themes.value;
+  });
   const accountValues = new Map();
   let groupSequence = 0;
   win.crypto.randomUUID = () => 'organizer-content-test-' + (++groupSequence);
@@ -147,6 +156,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     getCurrentRole: () => ({ key: 'alice.png' }),
     getChatSnapshot: () => ({ currentChatId: 'main' }),
     async fetch(path, init) {
+      if (path === '/api/themes/delete') {
+        deletedThemes.push(JSON.parse(init.body).name);
+        return { ok: true, status: 200 };
+      }
       if (path === '/api/backgrounds/all') {
         return { ok: true, status: 200, async json() { return { images: [...backgroundNames] }; } };
       }
@@ -272,6 +285,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'Stable 0.3.369 does not add a count badge to the resource heading');
     assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,
       'resource totals and selection summary stay in the original footer status row');
+
+    const activeThemeRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.querySelector('.tle-quick-item-title')?.textContent === 'Default');
+    assert.ok(activeThemeRow, 'the active UI theme remains visible');
+    assert.equal(activeThemeRow.querySelector('input')?.disabled, true);
+    assert.equal(activeThemeRow.getAttribute('aria-disabled'), 'true');
+    assert.match(activeThemeRow.textContent, /正在使用/);
 
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');

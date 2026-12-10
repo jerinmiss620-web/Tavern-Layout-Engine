@@ -9,6 +9,7 @@ import { BatchService as OriginalService } from './fixtures/upstream-pc-1.1.0/ba
 import { zipSync } from '../development/organizer/batch/vendor/fflate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { buildRuntimeArtifacts } from '../scripts/build-runtime-feed.mjs';
 
 const contentRuntime = isNonMainBranch()
     ? await import('../runtime/features/organizer/content/controller.js')
@@ -270,8 +271,17 @@ test('development build preserves a single Organizer, protected resource deletio
         assert.ok(moduleSource.includes("context.services.get('resource-management')"));
         assert.ok(moduleSource.includes("context.services.get('resource-catalog')"));
         assert.ok(moduleSource.includes("const freshEntries = await listThemes()"));
-        assert.ok(moduleSource.includes('const wasActive = getActiveTheme() === name'));
-        assert.ok(moduleSource.includes('await resetActiveTheme()'));
+        assert.ok(moduleSource.includes("if (String(getActiveTheme() || '') === name)"));
+        assert.ok(moduleSource.includes('activeSkipped += 1'));
+        assert.ok(moduleSource.includes('activeSkipped,'));
+        assert.doesNotMatch(moduleSource, /dispatchEvent\(new EventCtor\('change'/,
+            'theme deletion must not dispatch the native theme-change event');
+        assert.doesNotMatch(moduleSource, /await resetActiveTheme\(\)/,
+            'theme deletion must not reset native preferences as a reload workaround');
+        assert.ok(workspace.includes('isCurrent: item.value === active'),
+            'the active theme must be marked non-selectable in the Organizer resource list');
+        assert.ok(workspace.includes('正在使用 · 请先切换后删除'),
+            'the active theme must explain why deletion is unavailable');
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > .text_pole'));
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > button'));
         const resourceCssMatch = resourceStyles.match(/ORGANIZER_RESOURCE_STYLE\s*=\s*("(?:\\.|[^"\\])*")\s*;/s);
@@ -308,4 +318,26 @@ test('find/replace controls use a responsive action row and keep the result list
     assert.ok(f.c.replaceRow.classList.contains('tle-content-replace-row'));
     assert.ok(f.c.selectionTools.classList.contains('tle-content-selection-tools'));
     assert.equal(f.c.ruleDetails.open, false, 'advanced rules stay collapsed by default');
+});
+
+
+test('Organizer runtime package build contains the active-theme no-reload guard', async () => {
+    const manifest = JSON.parse(fs.readFileSync('runtime/packages.json', 'utf8'));
+    const organizerManifest = {
+        ...manifest,
+        packages: manifest.packages.filter(item => item.id === 'organizer'),
+    };
+    const artifacts = await buildRuntimeArtifacts({
+        root: process.cwd(),
+        runtimeManifest: organizerManifest,
+        write: false,
+    });
+    const artifact = artifacts.find(item => item.id === 'organizer');
+    assert.ok(artifact, 'the Organizer independent Runtime package must build');
+    assert.ok(artifact.source.includes('activeSkipped'),
+        'the actual bundled Organizer package must contain the active-theme skip result');
+    assert.ok(artifact.source.includes('isCurrent: item.value === active'),
+        'the bundled Organizer package must mark the active theme non-selectable');
+    assert.equal(artifact.source.includes("dispatchEvent(new EventCtor('change'"), false,
+        'the bundled Organizer package must not dispatch a reload-triggering theme change event');
 });
