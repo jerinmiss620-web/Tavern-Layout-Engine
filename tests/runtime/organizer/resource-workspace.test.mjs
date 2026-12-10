@@ -344,6 +344,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.deepEqual(resourcePaneOrder, [
       'tle-content-heading',
       'tle-organizer-resource-search-row',
+      'flex-container',
       'tle-worldbook-filter-bar',
       'tle-quick-toolbar',
       'tle-quick-import-confirm',
