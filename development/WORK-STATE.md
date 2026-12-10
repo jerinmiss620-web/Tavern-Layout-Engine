@@ -1,21 +1,24 @@
-# Latest checkpoint · Issue #146 background rename · Test Core 0.3.445 / Organizer 1.0.31 published · 2026-12-11
+# Latest checkpoint · Issue #129 Theme Manager Lite wallpaper group · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/organizer-background-rename-20261211`; PR #148 remains Draft and unmerged.
-- Test Core **0.3.445** is published and remotely verified; Test Loader **0.3.12**.
-- Organizer **1.0.31** is published in the Test Runtime package feed. All 11 immutable Runtime package pins are verified.
-- Test Core SHA-256: `b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd`; 755,406 bytes.
-- UX refinement: background rename submits directly from the inline editor; the redundant second browser confirmation is removed. The cancel control, extension hint, inline reference warning and all safety checks remain.
-- CI: guarded Test release `48617971727` PASS; full release regression `48619207526` PASS; affected-runtime incremental `48619207601` PASS; release resume `48619207807` PASS.
-- A stale Resource Catalog test expectation was corrected: a known extra binding remains visible as 「已绑定 · 部分扫描」 while other character metadata is pending. No production Resource Catalog code changed.
-- Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged.
+- Branch: `rebuild/issue-129-theme-wallpaper-group-20261211`, based on PR #148 head `b88206d` to keep the two Organizer changes separate while avoiding overlapping-file conflicts.
+- First implementation step: added a read-only Host Adapter method for Tavern Helper `getVariables({ type: 'global' })`.
+- ST / TT adapter tests cover the global-only read scope and unsupported API behavior.
+- No Theme Manager Lite code or global variables are modified.
 
-## Next acceptance steps
+## Implementation contract
 
-1. Install the same Test Core 0.3.445 / Organizer 1.0.31 candidate in ST and TT.
-2. Verify direct rename submission, extension preservation, animated backgrounds, native picker/list/thumbnail refresh, group migration and safety handling.
-3. Keep PR #148 Draft until both hosts are accepted.
-4. Continue Organizer Issue #127 through its separate PR #145; do not combine the grid implementation into PR #148.
+1. Read `squirrel_theme_bg_bindings` only; never call a write API.
+2. Add virtual group 「已绑定主题」 and per-theme filters.
+3. Match exact filenames against the native background list; ignore stale references and never guess when duplicate filenames are ambiguous.
+4. If the API or data is unavailable, keep normal background management working and hide/show an empty virtual group.
+5. Add Core and Organizer tests, then build Test Core 0.3.446 / Organizer 1.0.32.
+
+## Next steps
+
+- Implement Resource Catalog parsing and Organizer virtual group/filter UI.
+- Add tests for missing API, stale filenames, multiple themes and duplicate-name ambiguity.
+- Keep Issue #129 in its own Draft PR stacked on PR #148; retarget after #148 is accepted.
 
 
 ---

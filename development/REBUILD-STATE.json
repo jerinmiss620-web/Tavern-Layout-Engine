@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "organizer-background-rename-20261211",
-  "task": "Organizer background rename · Test Core 0.3.445 / Organizer 1.0.31 published; all CI PASS; ST/TT acceptance pending",
+  "task_id": "organizer-theme-wallpaper-group-20261211",
+  "task": "Organizer Issue #129 · Read-only Theme Manager Lite wallpaper binding group",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/organizer-background-rename-20261211",
-  "base_branch": "main",
-  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-published-awaiting-st-tt-host-acceptance",
-  "status": "test-published-awaiting-st-tt-host-acceptance",
+  "branch": "rebuild/issue-129-theme-wallpaper-group-20261211",
+  "base_branch": "rebuild/organizer-background-rename-20261211",
+  "base_commit": "b88206d9295173e064e1f58de918b80194b5cb3c",
+  "phase": "implementation",
+  "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -198,28 +198,26 @@
     "test_release_regression_run": 48619207526
   },
   "completed": [
-    "Implemented the Core native background rename service and Organizer single-item rename editor.",
-    "Preserved file extensions; retained filename validation, duplicate-name checks, active-background protection, native API failure handling and TLE group-key migration.",
-    "Removed the redundant second browser confirmation. The checkmark submits directly; the X action cancels. Extension and cross-chat / third-party binding warnings remain inline.",
-    "Added regression coverage for direct submission without host.confirm, inline reference warnings, cancellation, extension preservation, grouping migration and failure handling.",
-    "Published Test Core 0.3.445, Organizer 1.0.31 and Test Loader 0.3.12; all 11 Runtime package pins remotely verified.",
-    "Guarded Test release, full release regression, affected-runtime incremental checks and release resume all PASS.",
-    "Corrected the stale Resource Catalog partial-scan test expectation without changing production Resource Catalog code.",
-    "Updated Issue #146 and PR #148; PR #148 remains Draft pending real-host acceptance."
+    "Created separate Issue #129 branch rebuild/issue-129-theme-wallpaper-group-20261211 from PR #148 head b88206d; the issue remains separately tracked.",
+    "Added a read-only Host Adapter getGlobalVariables() capability that calls Tavern Helper getVariables({ type: 'global' }) and fails closed when unavailable.",
+    "Added ST and TT Host Adapter tests for the global-only read scope and unsupported capability behavior."
   ],
   "pending": [
-    "ST / TT: verify the same Test Core 0.3.445 / Organizer 1.0.31 candidate on both hosts; confirm direct rename submission has no second confirmation dialog.",
-    "Verify extension preservation, animated backgrounds, native picker/list/thumbnail refresh, TLE group migration, duplicate/invalid names, active-background protection and unsupported-interface behavior.",
-    "After Issue #146 host acceptance, continue Issue #127 using its separate PR #145; keep Issue #146 and Issue #127 independently tracked."
+    "Add Resource Catalog read-only parsing of squirrel_theme_bg_bindings; missing or unreadable data must return unavailable/empty without breaking ordinary background management.",
+    "Map bound filenames to the native background catalog by exact filename; ignore ambiguous duplicates and stale references rather than associating the wrong file.",
+    "Add the virtual 「已绑定主题」 group and per-theme filters in Organizer; display which themes bind each background.",
+    "Add Core, Organizer UI and duplicate/stale filename tests; keep the third-party script and its global variables read-only.",
+    "Build Core 0.3.446 / Organizer 1.0.32, run focused and full regression, then publish Test-only after the guarded pipeline passes."
   ],
   "guardrails": [
-    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
-    "PR #148 remains Draft until ST / TT real-host acceptance; PR #125 remains Draft and unmerged.",
-    "Do not promote Stable from this Test-only candidate.",
-    "Keep Issue #127 responsive background grid in separate PR #145; do not merge its implementation into PR #148.",
-    "Do not restore the cancelled sorting/detail controls from Issue #126."
+    "Do not modify Theme Manager Lite source code, global variables or bindings; this feature is read-only.",
+    "If getVariables({ type: 'global' }) is missing or fails, hide the virtual group or show an empty state; ordinary background management must remain usable.",
+    "Never match a duplicated filename to an arbitrary background; mark ambiguous references and do not assign them.",
+    "Ignore stale filenames that no longer exist in the native background list.",
+    "Keep Issue #129 in its own branch/PR; it is stacked on PR #148 only to avoid conflicting edits to Organizer resource workspace.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged; PR #148 and PR #125 remain Draft."
   ],
-  "next_step": "Install Test Core 0.3.445 / Test Loader 0.3.12 / Organizer 1.0.31 in ST and TT; verify direct rename submission, extension preservation, group migration and safety. Then continue Organizer Issue #127 on its separate PR #145. Keep PR #148 and PR #125 Draft; do not promote Stable.",
+  "next_step": "Implement the Core read-only global-variable snapshot for squirrel_theme_bg_bindings, then add the Organizer virtual group and per-theme filters. Ignore stale or ambiguous filename matches; never write back to the third-party script. Keep PR #149 Draft and stacked on PR #148 until Issue #146 host acceptance.",
   "latest_verified_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
   "current_rebuild_candidates": {
     "test_core": "0.3.445",
@@ -751,43 +749,41 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T18:49:06.860Z",
+  "updated_at": "2026-12-10T19:01:22.392Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T18:49:06.860Z",
+    "updated_at": "2026-12-10T19:01:22.392Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "organizer-background-rename-20261211",
-    "task": "Organizer background rename · Test Core 0.3.445 / Organizer 1.0.31 published; all CI PASS; ST/TT acceptance pending",
-    "branch": "rebuild/organizer-background-rename-20261211",
-    "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-    "phase": "test-published-awaiting-st-tt-host-acceptance",
-    "status": "test-published-awaiting-st-tt-host-acceptance",
-    "pr": "PR #148 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/148",
-    "ci": "Test Core 0.3.445 / Organizer 1.0.31 / Test Loader 0.3.12 published and remotely verified. Guarded Test release #48617971727 PASS; full release regression #48619207526 PASS; affected-runtime incremental #48619207601 PASS; release resume #48619207807 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
-    "next_step": "Install Test Core 0.3.445 / Test Loader 0.3.12 / Organizer 1.0.31 in ST and TT; verify direct rename submission, extension preservation, group migration and safety. Then continue Organizer Issue #127 on its separate PR #145. Keep PR #148 and PR #125 Draft; do not promote Stable.",
+    "task_id": "organizer-theme-wallpaper-group-20261211",
+    "task": "Organizer Issue #129 · Read-only Theme Manager Lite wallpaper binding group",
+    "branch": "rebuild/issue-129-theme-wallpaper-group-20261211",
+    "base_commit": "b88206d9295173e064e1f58de918b80194b5cb3c",
+    "recorded_at_commit": "e58d88b35810c1f2a6a90a3a1cad781a6d7e0d7e",
+    "phase": "implementation",
+    "status": "in-progress",
+    "pr": "Issue #129 · separate implementation branch; PR not opened yet",
+    "ci": "Implementation branch created from PR #148 head b88206d. Added Host Adapter getGlobalVariables() read-only contract and ST/TT adapter tests; full Core/Organizer implementation and CI pending.",
+    "next_step": "Implement the Core read-only global-variable snapshot for squirrel_theme_bg_bindings, then add the Organizer virtual group and per-theme filters. Ignore stale or ambiguous filename matches; never write back to the third-party script. Keep PR #149 Draft and stacked on PR #148 until Issue #146 host acceptance.",
     "completed": [
-      "Implemented the Core native background rename service and Organizer single-item rename editor.",
-      "Preserved file extensions; retained filename validation, duplicate-name checks, active-background protection, native API failure handling and TLE group-key migration.",
-      "Removed the redundant second browser confirmation. The checkmark submits directly; the X action cancels. Extension and cross-chat / third-party binding warnings remain inline.",
-      "Added regression coverage for direct submission without host.confirm, inline reference warnings, cancellation, extension preservation, grouping migration and failure handling.",
-      "Published Test Core 0.3.445, Organizer 1.0.31 and Test Loader 0.3.12; all 11 Runtime package pins remotely verified.",
-      "Guarded Test release, full release regression, affected-runtime incremental checks and release resume all PASS.",
-      "Corrected the stale Resource Catalog partial-scan test expectation without changing production Resource Catalog code.",
-      "Updated Issue #146 and PR #148; PR #148 remains Draft pending real-host acceptance."
+      "Created separate Issue #129 branch rebuild/issue-129-theme-wallpaper-group-20261211 from PR #148 head b88206d; the issue remains separately tracked.",
+      "Added a read-only Host Adapter getGlobalVariables() capability that calls Tavern Helper getVariables({ type: 'global' }) and fails closed when unavailable.",
+      "Added ST and TT Host Adapter tests for the global-only read scope and unsupported capability behavior."
     ],
     "pending": [
-      "ST / TT: verify the same Test Core 0.3.445 / Organizer 1.0.31 candidate on both hosts; confirm direct rename submission has no second confirmation dialog.",
-      "Verify extension preservation, animated backgrounds, native picker/list/thumbnail refresh, TLE group migration, duplicate/invalid names, active-background protection and unsupported-interface behavior.",
-      "After Issue #146 host acceptance, continue Issue #127 using its separate PR #145; keep Issue #146 and Issue #127 independently tracked."
+      "Add Resource Catalog read-only parsing of squirrel_theme_bg_bindings; missing or unreadable data must return unavailable/empty without breaking ordinary background management.",
+      "Map bound filenames to the native background catalog by exact filename; ignore ambiguous duplicates and stale references rather than associating the wrong file.",
+      "Add the virtual 「已绑定主题」 group and per-theme filters in Organizer; display which themes bind each background.",
+      "Add Core, Organizer UI and duplicate/stale filename tests; keep the third-party script and its global variables read-only.",
+      "Build Core 0.3.446 / Organizer 1.0.32, run focused and full regression, then publish Test-only after the guarded pipeline passes."
     ],
     "guardrails": [
-      "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
-      "PR #148 remains Draft until ST / TT real-host acceptance; PR #125 remains Draft and unmerged.",
-      "Do not promote Stable from this Test-only candidate.",
-      "Keep Issue #127 responsive background grid in separate PR #145; do not merge its implementation into PR #148.",
-      "Do not restore the cancelled sorting/detail controls from Issue #126."
+      "Do not modify Theme Manager Lite source code, global variables or bindings; this feature is read-only.",
+      "If getVariables({ type: 'global' }) is missing or fails, hide the virtual group or show an empty state; ordinary background management must remain usable.",
+      "Never match a duplicated filename to an arbitrary background; mark ambiguous references and do not assign them.",
+      "Ignore stale filenames that no longer exist in the native background list.",
+      "Keep Issue #129 in its own branch/PR; it is stacked on PR #148 only to avoid conflicting edits to Organizer resource workspace.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged; PR #148 and PR #125 remain Draft."
     ]
   },
   "self_audit": {
@@ -958,9 +954,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-  "pr": "PR #148 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/148",
-  "ci": "Test Core 0.3.445 / Organizer 1.0.31 / Test Loader 0.3.12 published and remotely verified. Guarded Test release #48617971727 PASS; full release regression #48619207526 PASS; affected-runtime incremental #48619207601 PASS; release resume #48619207807 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
+  "recorded_at_commit": "e58d88b35810c1f2a6a90a3a1cad781a6d7e0d7e",
+  "pr": "Issue #129 · separate implementation branch; PR not opened yet",
+  "ci": "Implementation branch created from PR #148 head b88206d. Added Host Adapter getGlobalVariables() read-only contract and ST/TT adapter tests; full Core/Organizer implementation and CI pending.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1386,16 +1382,16 @@
   "latest_incremental_run": 48214316911,
   "nextStep": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "active_feature_pr": {
-    "number": 148,
-    "branch": "rebuild/organizer-background-rename-20261211",
-    "base_branch": "rebuild/tle-runtime-20261206",
-    "source_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-    "issue": 146,
-    "status": "open-draft-test-published-awaiting-st-tt-host-acceptance",
+    "number": null,
+    "branch": "rebuild/issue-129-theme-wallpaper-group-20261211",
+    "base_branch": "rebuild/organizer-background-rename-20261211",
+    "source_commit": "e58d88b35810c1f2a6a90a3a1cad781a6d7e0d7e",
+    "issue": 129,
+    "status": "implementation-in-progress",
     "candidate_core": "0.3.445",
     "organizer_package": "1.0.31",
-    "scope": "Single-background real file rename; direct submission without second confirmation; Core native API, Organizer UI, TLE group migration and regression tests.",
-    "integration_pr": 125
+    "scope": "Read-only Theme Manager Lite wallpaper bindings; Organizer virtual group and per-theme filters.",
+    "stacked_on_pr": 148
   },
   "latest_source_commit": "20c26c2118b75afbcf868f522d5c411f234e8419",
   "latest_test_release_0_3_416": {
