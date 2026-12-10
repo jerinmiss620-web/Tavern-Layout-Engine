@@ -263,6 +263,12 @@ export function createResourceCatalogService(options = {}) {
     reasoningQueue = task.catch(() => {});
     return await task;
   }
+  function isCharacterCardLoaded(character) {
+    return Boolean(character && character.shallow !== true &&
+      ((character.data && typeof character.data === 'object') ||
+       (character.json_data && typeof character.json_data === 'object')));
+  }
+
   function buildWorldInfoCatalog(worldNames, hostContext, worldInfo, selectedWorldInfo, worldInfoSelect) {
     const names = [...new Set((Array.isArray(worldNames) ? worldNames : [])
       .map(value => String(value || '').trim()).filter(Boolean))];
@@ -283,7 +289,7 @@ export function createResourceCatalogService(options = {}) {
       const avatar = String(character?.avatar || '').trim();
       const filename = avatar.replace(/\.[^/.]+$/, '');
       if (filename) currentByFilename.set(filename, character);
-      if (character?.shallow === true) { unloadedIndices.push(index); continue; }
+      if (!isCharacterCardLoaded(character)) { unloadedIndices.push(index); continue; }
       const primary = String(character?.data?.extensions?.world || character?.json_data?.extensions?.world || '').trim();
       if (primary && primaryByBook.has(primary)) {
         primaryByBook.get(primary).add(String(character?.name || avatar || filename).trim());
@@ -676,9 +682,10 @@ export function createResourceCatalogService(options = {}) {
     const characters = Array.isArray(initial.characters) ? initial.characters : [];
     const pending = characters.map((character, index) => ({
       avatar: String(character?.avatar || ''), index,
-    })).filter(item => characters[item.index]?.shallow === true);
-    if (pending.length && typeof initial.unshallowCharacter !== 'function') {
-      throw fail('当前酒馆未提供角色卡懒加载读取接口，无法完整扫描世界书绑定。');
+    })).filter(item => !isCharacterCardLoaded(characters[item.index]));
+    if (pending.length && typeof initial.unshallowCharacter !== 'function' &&
+        typeof initial.getOneCharacter !== 'function') {
+      throw fail('当前酒馆未提供 unshallowCharacter / getOneCharacter 角色卡读取接口，无法完整扫描世界书绑定。');
     }
     let loaded = 0;
     let failed = 0;
@@ -688,16 +695,44 @@ export function createResourceCatalogService(options = {}) {
       const live = context();
       const liveCharacters = Array.isArray(live.characters) ? live.characters : [];
       const index = target.avatar
-        ? liveCharacters.findIndex(character => character?.avatar === target.avatar && character?.shallow === true)
-        : (liveCharacters[target.index]?.shallow === true ? target.index : -1);
+        ? liveCharacters.findIndex(character => character?.avatar === target.avatar && !isCharacterCardLoaded(character))
+        : (!isCharacterCardLoaded(liveCharacters[target.index]) ? target.index : -1);
       if (index >= 0) {
+        let loadError = null;
         try {
-          await live.unshallowCharacter(index);
-          loaded++;
+          if (typeof live.unshallowCharacter === 'function') {
+            try {
+              await live.unshallowCharacter(String(index));
+            } catch (error) {
+              if (signal?.aborted || error?.name === 'AbortError') throw error;
+              loadError = error;
+            }
+          }
+          let refreshed = context();
+          let refreshedCharacters = Array.isArray(refreshed.characters) ? refreshed.characters : [];
+          let refreshedIndex = target.avatar
+            ? refreshedCharacters.findIndex(character => character?.avatar === target.avatar)
+            : index;
+          let refreshedCharacter = refreshedCharacters[refreshedIndex];
+          if (!isCharacterCardLoaded(refreshedCharacter) &&
+              typeof refreshed.getOneCharacter === 'function' && target.avatar) {
+            await refreshed.getOneCharacter(target.avatar);
+            refreshed = context();
+            refreshedCharacters = Array.isArray(refreshed.characters) ? refreshed.characters : [];
+            refreshedIndex = target.avatar
+              ? refreshedCharacters.findIndex(character => character?.avatar === target.avatar)
+              : index;
+            refreshedCharacter = refreshedCharacters[refreshedIndex];
+          }
+          if (isCharacterCardLoaded(refreshedCharacter)) loaded++;
+          else if (loadError) throw loadError;
+          else failed++;
         } catch (error) {
           if (signal?.aborted || error?.name === 'AbortError') throw error;
           failed++;
         }
+      } else {
+        failed++;
       }
       try { onProgress?.(Object.freeze({ current: cursor + 1, total: pending.length, loaded, failed })); } catch {}
     }

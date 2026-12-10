@@ -129,6 +129,55 @@ test('Resource Catalog reads native ST resource lists without exposing host sett
   dom.window.close();
 });
 
+test('Resource Catalog scans shallow and metadata-missing character cards with the TT getOneCharacter fallback', async () => {
+  const dom = fixture();
+  const { context, adapter, nativeNavigation } = makeHost(dom);
+  context.characters = [
+    { avatar: 'alice.png', name: 'Alice', shallow: true },
+    { avatar: 'bob.png', name: 'Bob' },
+  ];
+  const loadedAvatars = [];
+  context.getOneCharacter = async avatar => {
+    loadedAvatars.push(avatar);
+    const character = context.characters.find(item => item.avatar === avatar);
+    character.shallow = false;
+    character.data = { extensions: { world: avatar === 'alice.png' ? 'Book A' : 'Book B' } };
+  };
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.442',
+    services: { 'native-navigation': nativeNavigation },
+  });
+  let catalog;
+  core.register({
+    id: 'organizer',
+    version: '1.0.29',
+    apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  await core.start('organizer');
+  try {
+    const before = await catalog.listForManagement('worldInfo');
+    assert.equal(catalog.getWorldInfoMeta().unloadedCount, 2);
+    assert.equal(before.every(item => item.statusLabel === '待核对'), true,
+      'missing card data must never be misclassified as unbound');
+
+    const result = await catalog.scanWorldInfo();
+    assert.deepEqual(loadedAvatars, ['alice.png', 'bob.png']);
+    assert.equal(result.loaded, 2);
+    assert.equal(result.failed, 0);
+    assert.equal(result.remaining, 0);
+    assert.deepEqual(result.meta.unloadedIndices, []);
+    assert.equal(result.entries.find(item => item.value === 'Book A').statusLabel, '已绑定');
+    assert.deepEqual(result.entries.find(item => item.value === 'Book A').binding.primary, ['Alice']);
+    assert.equal(result.entries.find(item => item.value === 'Book B').statusLabel, '已绑定');
+    assert.deepEqual(result.entries.find(item => item.value === 'Book B').binding.primary, ['Bob']);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
 test('Resource Catalog applies native changes exactly once and revalidates each option', async () => {
   const dom = fixture();
   const { context, adapter, nativeNavigation } = makeHost(dom);
