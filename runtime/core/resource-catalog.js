@@ -50,13 +50,20 @@ function normalizeGroups(raw) {
     const ids = new Set();
     const names = new Set();
     for (const group of groups) {
-      const name = group.name.trim().toLocaleLowerCase();
-      if (!group.id || !group.name.trim() || ids.has(group.id) || names.has(name)) {
+      // Theme Manager Lite treats group names as case-sensitive. Preserve that
+      // contract through the final TLE save/read normalization, not only in
+      // the source converter; otherwise "Favorites" and "favorites" pass
+      // conversion but are rejected when the imported groups are persisted.
+      const normalizedName = group.name.trim();
+      const duplicateKey = item.id === 'theme'
+        ? normalizedName
+        : normalizedName.toLocaleLowerCase();
+      if (!group.id || !normalizedName || ids.has(group.id) || names.has(duplicateKey)) {
         throw fail('「' + item.title + '」存在重复或空白的分组名称 / ID。');
       }
-      group.name = group.name.trim();
+      group.name = normalizedName;
       ids.add(group.id);
-      names.add(name);
+      names.add(duplicateKey);
     }
     result.groupsByModule[item.id] = groups;
     const rawMap = raw.assignments?.[item.id];
