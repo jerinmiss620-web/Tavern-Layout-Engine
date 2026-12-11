@@ -935,31 +935,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T15:51:13.255Z",
+  "updated_at": "2026-12-11T15:51:37.546Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T14:41:03.213Z",
+    "updated_at": "2026-12-11T15:51:37.546Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.458",
-    "task": "Test Core v0.3.458 release",
+    "task_id": "test-release-v0.3.459",
+    "task": "Test Core v0.3.459 release",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "c1bfdd30a6bc13f65c7b89800cec344abce29023",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 48804765440",
+    "ci": "GitHub Actions run 48818296334",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
+    ],
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit d0950ebb2d9b047239d9d6ad33693f66b255e142.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
