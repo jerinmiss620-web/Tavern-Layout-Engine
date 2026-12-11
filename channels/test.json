@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.453",
+  "latest_version": "0.3.454",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.453",
-    "source_path": "test-releases/v0.3.453/TLE.js",
-    "source_commit": "9f83b4c63563feadb3c66a40595f61ca1d7df110",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9f83b4c63563feadb3c66a40595f61ca1d7df110/test-releases/v0.3.453/TLE.js",
-    "changelog_path": "test-releases/v0.3.453/CHANGELOG.md",
-    "sha256": "0a02f771f9dbbeff29d8619d0fe1db1411b00958d3c56fdb882fb97c0ed2366e",
-    "size_bytes": 806810
+    "version": "0.3.454",
+    "source_path": "test-releases/v0.3.454/TLE.js",
+    "source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6ab53fbb67b6e5d6084264a879e28e9c26782c48/test-releases/v0.3.454/TLE.js",
+    "changelog_path": "test-releases/v0.3.454/CHANGELOG.md",
+    "sha256": "8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7",
+    "size_bytes": 807916
   },
-  "status": "TEST Core v0.3.453 · # TLE Test Core 0.3.453 ## UI theme scrollbar compatibility - Removed the Core-wide `scrollbar-width",
+  "status": "TEST Core v0.3.454 · # TLE Test Core 0.3.454 ## Mobile background rename popup - On mobile, background renaming now opens",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "cb37e69b72d4d846e5a80e73572d7ad1fbffcae7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cb37e69b72d4d846e5a80e73572d7ad1fbffcae7/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "a3b19931200893877f5f894d536e173734ab5243",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a3b19931200893877f5f894d536e173734ab5243/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "cb37e69b72d4d846e5a80e73572d7ad1fbffcae7",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/cb37e69b72d4d846e5a80e73572d7ad1fbffcae7/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "a3b19931200893877f5f894d536e173734ab5243",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/a3b19931200893877f5f894d536e173734ab5243/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.453：# TLE Test Core 0.3.453 ## UI theme scrollbar compatibility - Removed the Core-wide `scrollbar-width: thin` and fixed 5px WebKit scrollbar overrides that were overriding the active Tavern UI theme. - Removed four Organizer `scrollbar-width: thin` declarations from the World Info filter bar and Quick Manager category, filter and operation strips. - Kept the existing overflow behavior, overscroll containment, iOS momen Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.454：# TLE Test Core 0.3.454 ## Mobile background rename popup - On mobile, background renaming now opens the Tavern-native input popup instead of placing an inline editor inside the resource list. - The popup keeps the original file extension, includes the existing reference warning, and provides explicit Confirm / Cancel actions. - The popup follows iOS VisualViewport changes so the input and actions remain inside the v Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
