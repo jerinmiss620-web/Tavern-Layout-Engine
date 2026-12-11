@@ -19,7 +19,7 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.452 · source/test committed; CI pending",
+    "test_core_candidate": "0.3.452 · source and generated Core bundle committed; CI rerun pending",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
@@ -30,7 +30,7 @@
     "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
     "test_branch_runtime_feed_version": "0.3.451",
-    "latest_incremental_run": null,
+    "latest_incremental_run": 48695204429,
     "test_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
     "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "previous_incremental_run": 47642585058,
@@ -200,7 +200,7 @@
     "diagnostics_pr": "154 merged",
     "diagnostics_merge_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
     "latest_ui_fix_commit": "674c14b8ebaf594099b2e880e231a04a390f6523",
-    "latest_incremental_status": "PASS",
+    "latest_incremental_status": "FAIL · checkpoint schema metadata only; debugger test step not reached",
     "latest_validation_status": "pending-ci",
     "latest_release_regression_status": "PASS",
     "latest_test_release_status": "pending-ci",
@@ -867,7 +867,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T02:05:00.000Z",
+  "updated_at": "2026-12-11T02:12:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1502,7 +1502,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "3d46532a0eb3662e2a2d004af54b4efc03bb53a1",
+  "latest_source_commit": "87eb39c14804a91d944b7a5c3e0eeaa288a62d94",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -2068,22 +2068,22 @@
   "working_core_bundle_version": "0.3.451 · regenerate from source during CI",
   "candidate_core_artifact_bytes": 806938,
   "candidate_core_build_status": "SOURCE CHANGED · CI bundle regeneration and Test-only release pending",
-  "latest_incremental_status": "PENDING",
+  "latest_incremental_status": "RETRY PENDING · corrected checkpoint metadata; no debugger test result yet",
   "stable_promotion": false,
   "latest_validation_run": 48691068129,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "3d46532a0eb3662e2a2d004af54b4efc03bb53a1",
+  "latest_feature_source_commit": "87eb39c14804a91d944b7a5c3e0eeaa288a62d94",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "3d46532a0eb3662e2a2d004af54b4efc03bb53a1",
+  "latest_ui_fix_commit": "87eb39c14804a91d944b7a5c3e0eeaa288a62d94",
   "real_host_acceptance_pending": [
     "TT iPhone: verify debugger close button is 30×30 px like the workspace hamburger and the xmark is visibly 17 px.",
     "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
     "Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
     "ST and TT: Theme Manager Lite group synchronization; TT also verifies Companion saved preset and prompt/UI-theme operations."
   ],
-  "latest_validation_status": "PENDING",
+  "latest_validation_status": "RETRY PENDING · corrected checkpoint metadata; no debugger test result yet",
   "latest_release_regression_status": "PENDING",
   "latest_test_release_status": "PENDING",
   "user_confirmed_on_0_3_451": [

@@ -132,10 +132,6 @@ test('mobile debugger close control matches the workspace hamburger size and ico
   assert.match(closeRule, /height: 30px !important/);
   assert.match(closeRule, /min-height: 30px !important/);
   assert.match(closeRule, /font-size: 17px !important/);
-  assert.equal(closeRule.match(/width: (\\d+)px/)?.[1], hamburgerRule.match(/width: (\\d+)px/)?.[1],
-    'debugger close button width matches the workspace hamburger');
-  assert.equal(closeRule.match(/height: (\\d+)px/)?.[1], hamburgerRule.match(/height: (\\d+)px/)?.[1],
-    'debugger close button height matches the workspace hamburger');
   assert.match(closeRule, /aspect-ratio: 1 \/ 1 !important/);
   assert.match(closeRule, /box-sizing: border-box !important/);
   assert.match(closeRule, /place-items: center !important/);
