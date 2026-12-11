@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.450",
+  "latest_version": "0.3.451",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.450",
-    "source_path": "test-releases/v0.3.450/TLE.js",
-    "source_commit": "27b735e15e6134c5bcf410fe1b87084891706283",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/27b735e15e6134c5bcf410fe1b87084891706283/test-releases/v0.3.450/TLE.js",
-    "changelog_path": "test-releases/v0.3.450/CHANGELOG.md",
-    "sha256": "150a0db9dcfdfc095b77b740619ede2925201682fd332fe8ff59c511f6067b59",
-    "size_bytes": 805258
+    "version": "0.3.451",
+    "source_path": "test-releases/v0.3.451/TLE.js",
+    "source_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4b97605d455dc4e63ffc107d545ab6c8333a9fe1/test-releases/v0.3.451/TLE.js",
+    "changelog_path": "test-releases/v0.3.451/CHANGELOG.md",
+    "sha256": "04684502d49b0ea13fa220cc2f65e7e30575a76150db04eb83fdf21f5a803cac",
+    "size_bytes": 806938
   },
-  "status": "TEST Core v0.3.450 · # TLE Core 0.3.450 · Test candidate ## 主题适配修复 - 移动端调试台改用酒馆原生弹窗样式，面板背景、文字、边框和圆角跟随当前 UI 主题。 - JavaScri",
+  "status": "TEST Core v0.3.451 · # TLE Core 0.3.451 · Test candidate ## 移动端调试台 - 关闭按钮扩大为 44 × 44 px 触控区域，保留酒馆原生按钮外观。 - 标题区、说明、结果标题、编辑",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "7b3157492b14bffe3261bd8f5d4d3c184629dc73",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7b3157492b14bffe3261bd8f5d4d3c184629dc73/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "842ab76be058f861d86b11531bf39389eb4ea864",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/842ab76be058f861d86b11531bf39389eb4ea864/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "7b3157492b14bffe3261bd8f5d4d3c184629dc73",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7b3157492b14bffe3261bd8f5d4d3c184629dc73/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "842ab76be058f861d86b11531bf39389eb4ea864",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/842ab76be058f861d86b11531bf39389eb4ea864/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.450：# TLE Core 0.3.450 · Test candidate ## 主题适配修复 - 移动端调试台改用酒馆原生弹窗样式，面板背景、文字、边框和圆角跟随当前 UI 主题。 - JavaScript 编辑区与执行结果区改用酒馆原生输入框样式，不再固定使用粉灰色或黑色背景。 - 调试台按钮改用酒馆原生按钮与焦点样式，日间和夜间主题保持一致。 - 移除调试台结果区写死的黑色背景与边框颜色。 ## 整理侠世界书筛选 - 「全部」「已绑定」「未绑定」「疑似孤儿」「全局启用」筛选按钮改用酒馆原生按钮样式。 - 选中状态使用当前 UI 主题的强调色标识，不再叠加刺眼的白色高亮。 - 保留原有筛选逻辑、数量统计、布局和按钮位置。 ## 版本与验收 - Core：0.3.450 - 整理侠：1.0.34 - 调试台主题继承、世界书筛选按钮主题继承、Core API v3 构建和全量回归均已通过。 本版本为 Test 候选。Stable C Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.451：# TLE Core 0.3.451 · Test candidate ## 移动端调试台 - 关闭按钮扩大为 44 × 44 px 触控区域，保留酒馆原生按钮外观。 - 标题区、说明、结果标题、编辑区和输出区统一左对齐，避免受宿主弹窗默认居中样式影响。 - 不新增固定颜色；弹窗、编辑框、输出框和按钮继续继承当前酒馆 UI 主题。 ## 诊断模式提示恢复 - 点击诊断悬浮球并成功复制报告后，恢复 0.3.369 的酒馆 Toast 成功提示。 - 提示包含报告大小；复制失败时仍使用原有备用文本框和错误状态，不显示成功提示。 - 调试台内的「复制完整诊断」也复用相同成功反馈。 ## 整理侠世界书筛选胶囊 - 保留「全部」「已绑定」「未绑定」「疑似孤儿」「全局启用」的胶囊形状。 - 按钮本体继续继承酒馆 `menu_button` 主题色，不再覆盖文字颜色或背景色。 - 选中状态仅使用低强度的主题派生边框和字重，不再直接把高亮强调色 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
