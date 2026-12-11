@@ -360,6 +360,7 @@ export function createInformationStationModule(context) {
   // Layout-only renders reuse provider values. Host navigation/input/mutations,
   // provider invalidation and explicit refresh clear this cache.
   const providerReadCache = new Map();
+  // Provider snapshots are event-invalidated; layout-only renders reuse the ordered ID set.
   const snapshotCache = createInformationStationSnapshotCache(ids => uiInfo.snapshot({ ids }));
   let tavernContextSnapshot = null;
   let tavernContextRead = false;
