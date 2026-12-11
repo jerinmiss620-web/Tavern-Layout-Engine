@@ -384,11 +384,10 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Publish Test-only Core 0.3.459 with Blob create, Script element create, synchronous Script append, asynchronous load/onload wait, module resolve and Blob revoke timings.",
-    "Verify the Test manifest, Core SHA-256 and byte size, 11 immutable Runtime package sources, compatibility feed and Test Loader 0.3.12 remotely.",
-    "Install Test Core 0.3.459 on ST Windows and TT iPhone and collect startupPerformance reports. Do not compare the new detailed substage fields against old reports because those fields did not exist in 0.3.458.",
-    "Use per-package script-append and script-load-wait timings to decide whether to optimize Blob construction, DOM insertion, browser script parse/execute wait or package code itself.",
-    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and permanent Bootstrap 1.0.6 unchanged; no Stable promotion."
+    "Run guarded Test Core release for 0.3.459; confirm the workflow uses runtime/packages.json packages.core.version=0.3.459 and the matching release notes file.",
+    "Verify remote Test Core manifest and immutable artifact bytes, 11-package Runtime feed, compatibility feed and Test Loader 0.3.12.",
+    "Install Test Core 0.3.459 on ST Windows and TT iPhone and collect new startupPerformance reports with Blob create, Script element create, synchronous append, async load-wait, module resolve and URL revoke timings.",
+    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged; no Stable promotion."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -399,7 +398,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Publish Test Core 0.3.459 with the expanded local Blob restore timing stages. Verify the Test manifest, 11-package feed, immutable artifact bytes and Test Loader 0.3.12 compatibility. Then collect fresh ST and TT startupPerformance reports from the candidate.",
+  "next_step": "Development Core version fields are bumped to 0.3.459 and a [release-test] commit triggers the guarded release workflow. Verify actual run reports 0.3.459 and remote manifest before claiming publication.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -936,7 +935,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T15:48:41.896Z",
+  "updated_at": "2026-12-11T15:51:13.255Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1127,7 +1126,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "94600d4045c729a76203130863fd60f5949bd086",
+  "recorded_at_commit": "49b576ed759b941c59b700d8bef3603b8f43c265",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -2121,7 +2120,7 @@
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
   },
-  "latest_test_release_workflow_run": 48793185700,
+  "latest_test_release_workflow_run": 48817820250,
   "test_core_version": "0.3.457",
   "test_loader_version": "0.3.12",
   "runtime_package_feed_version": "0.3.457",
@@ -2155,7 +2154,7 @@
   ],
   "latest_validation_status": "PASS · full affected-runtime regression",
   "latest_release_regression_status": "PASS · Test Core 0.3.457 guarded release, full npm test, local Test-channel verification, compatibility-feed synchronization, remote SHA-256 / UTF-8 byte-length and Loader verification",
-  "latest_test_release_status": "remote-verified",
+  "latest_test_release_status": "NO-OP resume · workflow defaulted to existing Core version 0.3.458; confirmed already remotely verified; no new artifact was published",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],
@@ -2921,5 +2920,13 @@
   },
   "latest_push_incremental_status": "PASS · current generated Core head checked out and full regression passed",
   "latest_diagnostic_test_commit": "fbcf5179f4e12089204529d6cd1e325cc83d2775",
-  "latest_diagnostic_test_status": "PASS · package-updater.test.mjs 5 tests, 0 failures, including seven-stage Blob timing metadata/order assertions"
+  "latest_diagnostic_test_status": "PASS · package-updater.test.mjs 5 tests, 0 failures, including seven-stage Blob timing metadata/order assertions",
+  "latest_test_release_attempt": {
+    "workflow_run": 48817820250,
+    "requested_candidate": "0.3.459",
+    "actual_workflow_version": "0.3.458",
+    "result": "resume-existing-release",
+    "published_new_artifact": false,
+    "reason": "Push workflow has no inputs and defaults TEST_VERSION from runtime/packages.json packages.core.version; that field was still 0.3.458."
+  }
 }
