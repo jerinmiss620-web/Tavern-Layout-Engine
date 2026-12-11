@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
-  chooseTestManifest, chooseRuntimePackageManifest, validateRuntimePackageManifest,
+  chooseTestManifest, chooseRuntimePackageManifest, validateRuntimePackageManifest, validateTestManifest,
   compareVersions, syncTestFeedCompat, RUNTIME_PACKAGE_FEED_PATH,
 } from '../scripts/sync-test-feed-compat.mjs';
 
