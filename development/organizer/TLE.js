@@ -7973,6 +7973,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
   `;
     style.textContent += "\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n";
+    style.textContent += "\n#tle-mobile-debugger .tle-debug-head,\n#tle-mobile-debugger .tle-debug-body,\n#tle-mobile-debugger .tle-debug-hint,\n#tle-mobile-debugger .tle-debug-label,\n#tle-mobile-debugger textarea.text_pole,\n#tle-mobile-debugger pre { text-align: left; }\n#tle-mobile-debugger .tle-debug-actions { justify-content: flex-start; }\n#tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0 0 0 auto; padding: 0; place-items: center; text-align: center; line-height: 1; }\n";
     const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
@@ -9376,7 +9377,16 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           diagnosticsStatus.textContent = "\u5F15\u64CE\u8BCA\u65AD\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002";
           return false;
         }
-        return await copyDiagnosticsText(JSON.stringify(report2, null, 2), "\u8BCA\u65AD\u62A5\u544A");
+        const reportText = JSON.stringify(report2, null, 2);
+        const copied = await copyDiagnosticsText(reportText, "\u8BCA\u65AD\u62A5\u544A");
+        if (copied) {
+          const kb = Math.max(1, Math.round(reportText.length / 1024));
+          try {
+            hostWindow2.toastr?.success?.("\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A\u5DF2\u590D\u5236\uFF08" + kb + " KB\uFF09", "TLE");
+          } catch {
+          }
+        }
+        return copied;
       } catch (error) {
         diagnosticsStatus.textContent = "\u8BCA\u65AD\u62A5\u544A\u751F\u6210\u5931\u8D25\uFF1A" + (error?.message || error);
         return false;
