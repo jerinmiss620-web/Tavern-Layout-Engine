@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.454",
+      "title": "TLE",
+      "version": "0.3.454",
+      "published_at": "2026-12-11T04:37:47.929Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.453",
       "title": "TLE",
       "version": "0.3.453",
@@ -158,16 +165,6 @@
       "published_at": "2026-12-10T07:30:55.982Z",
       "items": [
         "返回聊天按钮采用确认后的 TLE 自定义圆润空心聊天气泡图标，颜色自动跟随 UI 主题。"
-      ]
-    },
-    {
-      "id": "core@0.3.440",
-      "title": "TLE",
-      "version": "0.3.440",
-      "published_at": "2026-12-10T07:27:51.106Z",
-      "items": [
-        "返回聊天按钮直接使用 Font Awesome 官方空心 Message 图标（Regular，f27a），不受酒馆图标字重替换影响。",
-        "移动端返回侧边导航按钮改为 f053（chevron-left），圆形底色、阴影、尺寸、图标字号与原有返回聊天按钮一致。"
       ]
     }
   ]
