@@ -1,51 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T04:18:00Z",
+  "updated_at": "2026-12-11T04:36:54.542Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.453",
-  "task": "Test Core v0.3.453 release",
+  "task_id": "test-release-v0.3.454",
+  "task": "Test Core v0.3.454 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "ff532837fdf703049191fdbc2fa537b69da09769",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": "152",
-  "ci": "Guarded Test Core release 48707769021 SUCCESS; Test Core/runtime feed 0.3.453 remotely verified. PR incremental run 48708962758 SUCCESS across all 15 selected Runtime scopes. User-confirmed issue statuses synchronized on 2026-12-11.",
+  "recorded_at_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 48714527506",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed",
-    "Published and remotely verified Test Core 0.3.453 and 11-package Runtime feed; Organizer 1.0.36",
-    "Test Core 0.3.453 and Runtime package feed 0.3.453 published and remotely verified; 11 immutable packages pinned; Organizer 1.0.36",
-    "PR #152 incremental regression 48708962758 passed all 15 selected Runtime scopes",
-    "Issue #127 background grid, responsive layout and TT image preview confirmed complete and closed",
-    "Issue #146 real single-background-file rename confirmed complete and closed",
-    "Issue #133 navigation icon/text spacing confirmed complete and closed",
-    "Issue #136 Information Station streaming quick-control enable switch confirmed complete and closed",
-    "Issue #137 Chat Scroll Bottom button appearance confirmed complete and closed",
-    "Issue #153 Session Companion TT resource access confirmed resolved after TT UI-theme read fix and closed",
-    "Issue #141 TLE panel appearance/layout restoration temporarily accepted by user and closed; later concrete omissions will be handled as targeted tasks"
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar",
-    "ST verification of Theme Manager Lite group synchronization (Issue #144); TT theme-group synchronization is user-confirmed",
-    "ST verification of background grid, preview and real single-file rename",
-    "TT iPhone verification of the background rename editor keyboard-occlusion issue (Issue #156)",
-    "TT iPhone verification of the mobile debugger close control and text alignment",
-    "Verify diagnostic success Toast only appears after successful report copy",
-    "Verify Organizer World Info filter capsules and selected-state contrast in light and dark themes"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Continue remaining concrete work from Issue #155 scrollbar host-theme visual acceptance and Issue #156 TT iPhone rename-editor keyboard occlusion; keep Issue #144 open only for the separate ST theme-group regression. Do not repeat or reopen #133, #136, #137, #141, #153, #127 or #146 unless the user reports a new concrete regression.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 6ab53fbb67b6e5d6084264a879e28e9c26782c48.",
   "guardrails": [
-    "Stable Core 0.3.369 unchanged",
-    "Stable Loader 0.3.9 unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged",
-    "No Stable promotion without explicit user acceptance",
-    "Do not restart completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
