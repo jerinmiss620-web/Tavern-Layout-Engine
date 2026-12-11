@@ -1,28 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T15:52:35.814Z",
+  "updated_at": "2026-12-11T16:22:17.330Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.459",
-  "task": "Test Core v0.3.459 release",
+  "task_id": "test-release-v0.3.460",
+  "task": "Test Core v0.3.460 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "230ec822dfba4add1dd028eb7420aab0f50aa47d",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 48818296334",
+  "ci": "GitHub Actions run 48824121966",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
+  ],
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 5186f9f8577415328acd3e716e5d007efced9e21.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
