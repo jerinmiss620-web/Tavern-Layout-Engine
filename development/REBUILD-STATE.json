@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "startup-performance-validation-v0.3.457",
-  "task": "Issue #158 · validate non-blocking warm startup on TT",
+  "task_id": "startup-cache-restore-batch-v0.3.457",
+  "task": "Issue #158 · optimize warm-cache IndexedDB restore after paired 0.3.457 host reports",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "awaiting-real-host",
+  "phase": "implementation",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,19 +19,19 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.454 · published and remotely verified",
+    "test_core_candidate": "0.3.457 · published and remotely verified; paired ST + TT real-host reports received",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.451",
+    "test_runtime_package_feed_version": "0.3.457",
     "test_loader_candidate": "0.3.12 · unchanged",
     "latest_release_regression_run": 48696139564,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
-    "test_branch_runtime_feed_version": "0.3.451",
+    "test_branch_runtime_feed_version": "0.3.457",
     "latest_incremental_run": 48700281721,
-    "test_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+    "test_artifact_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
     "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
@@ -49,13 +49,13 @@
     "test_manifest_blob_sha": "1ad10651bd878c0a90e764a9e6136db1b205fbf2",
     "test_runtime_feed_blob_sha": "c44f801ea30176e2dd9c2d6195b079160a07986a",
     "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
-    "test_core_artifact_sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
+    "test_core_artifact_sha256": "57353702e8d9a6415ed32a4ad9088212beda0ced9afb1041782ac757e03f5949",
     "test_loader_artifact_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "gallery_home_package": "1.0.0",
     "host_workspaces_package": "1.0.2",
     "session_companion_package": "1.0.1",
     "latest_validation_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
-    "test_core_artifact_size_bytes": 755406,
+    "test_core_artifact_size_bytes": 823280,
     "test_artifact_sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
     "latest_full_regression_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "latest_full_regression_run": 48692245651,
@@ -377,13 +377,9 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Issue #158: user updates Test Core 0.3.457 and Test Loader 0.3.12, performs a warm TT startup, and sends the Engine Hub copied diagnostics JSON. Confirm Core Ready precedes the background Manifest fetch and inspect core.packages.update.background; compare with the 0.3.456 TT report and, if practical, Stable 0.3.369 under the same conditions.",
-    "Issue #155: ST / TT real-host visual acceptance of Tavern UI-theme scrollbar inheritance.",
-    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT theme-group sync is user-confirmed.",
-    "TT iPhone: verify mobile debugger close control and text alignment.",
-    "ST / TT: verify diagnostic success Toast only after successful report copy.",
-    "ST / TT: verify Organizer World Info filter capsules in light and dark themes.",
-    "ST: separately verify background grid / preview and real single-file rename."
+    "Issue #158: validate bounded batched IndexedDB reads for current-version cached packages; preserve sequential execution, per-package failure isolation and previous-version LKG rollback.",
+    "Issue #158: run focused package-updater tests, affected-runtime Core regression, generated Core artifact checks and full regression.",
+    "Issue #158: if CI passes, publish a new Test-only candidate and compare repeated warm starts on the same ST Windows and TT iPhone hosts."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -394,7 +390,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Await real-host Test Core 0.3.457 / Test Loader 0.3.12 warm TT startup report; verify Core Ready is no longer gated by the remote Manifest request. Do not promote Stable before host acceptance.",
+  "next_step": "Run CI for the bounded IndexedDB cache-read batch. Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 unchanged; no Stable promotion.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -931,7 +927,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T13:40:43.118Z",
+  "updated_at": "2026-12-11T14:24:37.153Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1083,8 +1079,8 @@
     "candidate_remote_verified": true
   },
   "next": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
-  "latest_pr_release_regression_run": 48700287599,
-  "latest_pr_incremental_run": 48791951930,
+  "latest_pr_release_regression_run": 48793185714,
+  "latest_pr_incremental_run": 48793185655,
   "latest_test_candidate": {
     "version": "0.3.446",
     "status": "source-integrated-awaiting-ci-and-publication",
@@ -1131,7 +1127,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
+  "recorded_at_commit": "1287a684e83919cf41a5620184e62d4a7bc6ffc5",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -1556,7 +1552,7 @@
     ]
   },
   "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
-  "latest_incremental_run": 48791942740,
+  "latest_incremental_run": 48793185655,
   "nextStep": "Await real-host Test Core 0.3.457 / Test Loader 0.3.12 warm TT startup report; verify Core Ready is no longer gated by the remote Manifest request. Do not promote Stable before host acceptance.",
   "active_feature_pr": {
     "number": null,
@@ -2159,7 +2155,7 @@
   ],
   "latest_validation_status": "PASS · full affected-runtime regression",
   "latest_release_regression_status": "PASS · Test Core 0.3.457 guarded release, full npm test, local Test-channel verification, compatibility-feed synchronization, remote SHA-256 / UTF-8 byte-length and Loader verification",
-  "latest_test_release_status": "PUBLISHED AND REMOTELY VERIFIED · Test Core 0.3.457 / Runtime package feed 0.3.457 / Test Loader 0.3.12",
+  "latest_test_release_status": "remote-verified",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],
@@ -2210,7 +2206,7 @@
   },
   "latest_candidate_core_version": "0.3.457",
   "latest_startup_performance_issue": 158,
-  "test_core_source_commit": "82d98371f550d718041a849a8cf066edc80543eb",
+  "test_core_source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
   "latest_test_release_0_3_455": {
     "status": "published-and-remotely-verified",
     "workflow_run": 48722259779,
@@ -2263,67 +2259,58 @@
     "stable_promotion": false
   },
   "latest_test_release_0_3_457": {
-    "status": "published-and-remotely-verified",
     "workflow_run": 48793185700,
     "release_regression_run": 48793185714,
-    "rebuild_incremental_run": 48793185655,
-    "startup_incremental_push_run": 48791942740,
-    "startup_incremental_pr_run": 48791951930,
-    "startup_optimization_commit": "598a5968a32d0e3b560a286c651884ace3ea7f38",
-    "source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
-    "core_artifact": "test-releases/v0.3.457/TLE.js",
-    "core_sha256": "57353702e8d9a6415ed32a4ad9088212beda0ced9afb1041782ac757e03f5949",
-    "core_size_bytes": 823280,
-    "runtime_feed_version": "0.3.457",
+    "incremental_run": 48793185655,
+    "status": "remote-verified",
+    "artifact_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
+    "test_core": {
+      "version": "0.3.457",
+      "source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
+      "sha256": "57353702e8d9a6415ed32a4ad9088212beda0ced9afb1041782ac757e03f5949",
+      "size_bytes": 823280
+    },
+    "test_loader": {
+      "version": "0.3.12"
+    },
     "runtime_package_count": 11,
-    "organizer_package": "1.0.37",
-    "test_loader": "0.3.12",
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
     "stable_promotion": false
   },
   "latest_startup_performance_reports": {
-    "core_version": "0.3.456",
+    "core_version": "0.3.457",
     "loader_version": "0.3.12",
-    "captured_at": [
-      "2026-12-11T12:20:35.986Z",
-      "2026-12-11T12:20:53.818Z"
-    ],
-    "st_windows": {
-      "host": "SillyTavern",
-      "device": "Windows desktop",
-      "loader_to_core_entry_ms": 942,
-      "core_to_ready_ms": 3868.6,
-      "total_to_core_ready_ms": 4810.6,
-      "loader_startup_total_ms": 6176.4,
-      "post_core_ready_loader_ms": 1365.8,
-      "package_restore_ms": 2142.9,
-      "package_update_ms": 1664,
-      "manifest_fetch_ms": 1622.9,
-      "package_init_total_ms": 55.4,
-      "recent_error_count": 0,
-      "network_hint": {
-        "effective_type": "2g",
-        "rtt_ms": 1750,
-        "downlink_mbps": 0.25
+    "hosts": {
+      "sillytavern_windows": {
+        "loader_to_core_entry_ms": 937,
+        "core_to_ready_ms": 1941.1,
+        "total_to_core_ready_ms": 2878.1,
+        "loader_startup_total_ms": 10006,
+        "package_restore_ms": 1898.5,
+        "indexeddb_module_cache_read_sum_ms": 1126.5,
+        "blob_script_load_sum_ms": 451.5,
+        "core_start_sum_ms": 236.2,
+        "package_init_sum_ms": 59.6,
+        "manifest_fetch_ms_after_core_ready": 7111,
+        "recent_errors": 0
+      },
+      "taurittavern_iphone_ios_18_7": {
+        "loader_to_core_entry_ms": 976,
+        "core_to_ready_ms": 506,
+        "total_to_core_ready_ms": 1482,
+        "loader_startup_total_ms": 4313,
+        "package_restore_ms": 386,
+        "indexeddb_module_cache_read_sum_ms": 208,
+        "cache_verify_sum_ms": 22,
+        "blob_script_load_sum_ms": 27,
+        "core_start_sum_ms": 116,
+        "package_init_sum_ms": 87,
+        "manifest_fetch_ms_after_core_ready": 2805,
+        "recent_errors": 0
       }
     },
-    "tt_iphone": {
-      "host": "TauriTavern",
-      "device": "iPhone iOS 18.7",
-      "loader_to_core_entry_ms": 947,
-      "core_to_ready_ms": 40020,
-      "total_to_core_ready_ms": 40967,
-      "loader_startup_total_ms": 41437,
-      "post_core_ready_loader_ms": 470,
-      "package_restore_ms": 373,
-      "package_update_ms": 39522,
-      "manifest_fetch_ms": 39475,
-      "package_init_total_ms": 89,
-      "recent_error_count": 0,
-      "network_hint": "Network Information API values unavailable"
-    },
-    "diagnosis": "TT's 39.475-second remote package Manifest fetch was awaited before core.activate() and Core Ready; not a package init or cache-restore bottleneck."
+    "diagnosis": "The prior remote Manifest startup blocker is resolved. PC warm restore is now the main Core Ready cost; per-package IndexedDB reads are currently sequential."
   }
 }

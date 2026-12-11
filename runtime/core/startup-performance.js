@@ -147,6 +147,7 @@ export function createStartupPerformanceTrace(hostWindow, coreVersion = null) {
         '缓存可用时，远程功能包更新在 Core Ready 后后台执行，单独记录为 core.packages.update.background。',
         'Loader startup completion 单独记录 Loader 自身的收尾阶段，不代表后台功能包更新已经结束。',
         '网络、缓存与模块 init 分阶段统计；本报告不推断 CPU 时间。',
+        '热启动时当前版本缓存读取采用有界 IndexedDB 只读批次；单包 cache-read 记录请求响应，cache-batch-read 记录整批事务完成。',
       ],
     };
   }

@@ -6,6 +6,7 @@ const STORE_MODULES = 'modules';
 const STORE_MANIFESTS = 'manifests';
 const STORE_STATES = 'states';
 const MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
+const CACHE_READ_BATCH_SIZE = 16;
 const ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const PERMISSION_PATTERN = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
@@ -175,6 +176,48 @@ function createPackageCache(factory) {
   async function getModule(channel, id, version) {
     return request(STORE_MODULES, 'readonly', 'get', makeKey(channel, id, version));
   }
+  async function getModules(channel, items, measureRead) {
+    const requests = Array.isArray(items) ? items : [];
+    if (!requests.length) return [];
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      let transaction = null;
+      let objectStore = null;
+      try {
+        transaction = db.transaction(STORE_MODULES, 'readonly');
+        objectStore = transaction.objectStore(STORE_MODULES);
+      } catch (error) {
+        try { transaction?.abort(); } catch {}
+        reject(error);
+        return;
+      }
+      const transactionDone = new Promise((resolveTransaction, rejectTransaction) => {
+        transaction.oncomplete = () => resolveTransaction(true);
+        transaction.onerror = () => rejectTransaction(transaction.error || new Error('Package cache transaction failed.'));
+        transaction.onabort = () => rejectTransaction(transaction.error || new Error('Package cache transaction aborted.'));
+      });
+      let reads;
+      try {
+        reads = requests.map(item => {
+          const read = () => new Promise((resolveRead, rejectRead) => {
+            let request;
+            try { request = objectStore.get(makeKey(channel, item.id, item.version)); }
+            catch (error) { rejectRead(error); return; }
+            request.onsuccess = () => resolveRead(request.result || null);
+            request.onerror = () => rejectRead(request.error || new Error('Package cache request failed.'));
+          });
+          return typeof measureRead === 'function' ? measureRead(item, read) : read();
+        });
+      } catch (error) {
+        try { transaction.abort(); } catch {}
+        reject(error);
+        return;
+      }
+      const readsDone = Promise.all(reads);
+      readsDone.catch(() => {});
+      Promise.all([readsDone, transactionDone]).then(([records]) => resolve(records), reject);
+    });
+  }
   async function putModule(record) {
     const saved = await put(STORE_MODULES, record);
     if (saved.sha256 !== record.sha256 || saved.source !== record.source ||
@@ -205,7 +248,7 @@ function createPackageCache(factory) {
     dbPromise = null;
     return true;
   }
-  return Object.freeze({ open, getModule, putModule, getState, putState, listStates, putManifest, close });
+  return Object.freeze({ open, getModule, getModules, putModule, getState, putState, listStates, putManifest, close });
 }
 
 export function createPackageUpdater(options = {}) {
@@ -475,6 +518,34 @@ export function createPackageUpdater(options = {}) {
     await measureStartup('package.restore.cache-open', () => cache.open(), { source: 'indexeddb' });
     const states = await measureStartup('package.restore.state-list', () => cache.listStates(channel), { source: 'indexeddb' });
     const restored = [], rolledBack = [], failed = [];
+    const activeCache = new Map();
+
+    // Batch only the current-version reads. Package verification, script execution,
+    // Core registration/start and LKG rollback remain sequential and unchanged.
+    if (typeof cache.getModules === 'function') {
+      const activeRequests = states
+        .filter(state => typeof state.activeVersion === 'string')
+        .map(state => ({ id: state.id, version: state.activeVersion }));
+      for (let offset = 0; offset < activeRequests.length; offset += CACHE_READ_BATCH_SIZE) {
+        const batch = activeRequests.slice(offset, offset + CACHE_READ_BATCH_SIZE);
+        try {
+          const records = await measureStartup('package.restore.cache-batch-read', () =>
+            cache.getModules(channel, batch, (item, read) => measureStartup(
+              'runtime.package.restore.cache-read',
+              read,
+              { packageId: item.id, version: item.version, source: 'indexeddb' },
+            )),
+          { source: 'indexeddb' });
+          batch.forEach((item, index) => {
+            activeCache.set(makeKey(channel, item.id, item.version), records[index] || null);
+          });
+        } catch {
+          // If a batch transaction is unavailable, retain the original per-package read path.
+          break;
+        }
+      }
+    }
+
     for (const state of states) {
       const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) =>
         typeof value === 'string' && all.indexOf(value) === index);
@@ -483,8 +554,11 @@ export function createPackageUpdater(options = {}) {
       let lastError = null;
       for (const version of versions) {
         const metadata = { packageId: state.id, version, source: 'indexeddb' };
-        const cached = await measureStartup('runtime.package.restore.cache-read', () =>
-          cache.getModule(channel, state.id, version), metadata);
+        const cacheKey = makeKey(channel, state.id, version);
+        const cached = version === state.activeVersion && activeCache.has(cacheKey)
+          ? activeCache.get(cacheKey)
+          : await measureStartup('runtime.package.restore.cache-read', () =>
+            cache.getModule(channel, state.id, version), metadata);
         if (!cached) { lastError = new Error('Cached Package record missing.'); continue; }
         try {
           await measureStartup('runtime.package.restore.cache-verify', () => verifyCached(cached), {

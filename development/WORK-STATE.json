@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T13:40:43.118Z",
+  "updated_at": "2026-12-11T14:24:37.152Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.457",
-  "task": "Test Core v0.3.457 release",
+  "task_id": "startup-cache-restore-batch-v0.3.457",
+  "task": "Issue #158 · optimize warm-cache IndexedDB restore",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "0cbe6ce3364463266b1f1c19ff5f4e745dca1a54",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "1287a684e83919cf41a5620184e62d4a7bc6ffc5",
+  "phase": "implementation",
+  "status": "in_progress",
   "pr": "152",
-  "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
+  "ci": "PR #152 baseline: guarded Test Core 0.3.457 release and its affected-runtime checks passed. New cache-restore batch implementation is pending CI.",
   "completed": [
     "Candidate source and immutable artifact commit verified",
     "Full npm test passed",
@@ -25,10 +25,19 @@
     "Added a 12-second default timeout that aborts a stalled remote package Manifest request",
     "Added regression tests for non-blocking warm-cache Core Ready and bounded Manifest timeout / abort; both pass",
     "Test Core 0.3.457 published and remotely verified; Test Runtime package feed 0.3.457 with 11 immutable packages; Test Loader 0.3.12",
-    "Guarded Test release, release regression and rebuild incremental checks all passed; Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged"
+    "Guarded Test release, release regression and rebuild incremental checks all passed; Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged",
+    "Received paired Test Core 0.3.457 real-host reports from SillyTavern Windows and TauriTavern iPhone.",
+    "Confirmed Core Ready at 2,878.1 ms on ST and 1,482 ms on TT; remote Manifest fetch runs after Core Ready (7,111 ms ST; 2,805 ms TT).",
+    "Measured package restore at 1,898.5 ms on ST and 386 ms on TT; ST active-package IndexedDB reads total 1,126.5 ms, Blob script loads 451.5 ms, and Core starts 236.2 ms.",
+    "Confirmed package init totals remain small (59.6 ms ST; 87 ms TT), so package business init is not the main restore bottleneck.",
+    "Source audit found sequential per-package IndexedDB transactions in the warm restore loop."
   ],
-  "pending": [],
-  "next_step": "User updates Test Core 0.3.457 and Test Loader 0.3.12, performs a normal warm TT startup, and sends the Engine Hub copied diagnostics JSON. Confirm Core Ready no longer waits for the remote Manifest fetch and inspect core.packages.update.background.",
+  "pending": [
+    "Implement bounded batched readonly IndexedDB reads for current package versions while preserving sequential package verification, script execution, activation order and previous-version LKG fallback.",
+    "Run focused package-updater tests, affected-runtime Core regression, generated Core bundle checks and full regression on PR #152.",
+    "If CI passes, publish a new Test-only Core candidate and collect repeated warm-start reports on the same ST / TT hosts."
+  ],
+  "next_step": "Validate the bounded IndexedDB batch-read implementation in CI. Do not change Stable Core 0.3.369, Stable Loader 0.3.9 or Permanent Bootstrap 1.0.6; do not promote Stable.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
