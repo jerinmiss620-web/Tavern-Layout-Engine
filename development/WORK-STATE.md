@@ -720,3 +720,14 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Candidate Core `0.3.455` source commit `d06405ba56343bdf79448179b1102a6cd4e77a73`; generated Core IIFE includes the new trace. Affected-runtime run `48721626318`: **PASS** (full Core scope, Core artifact contract, full regression suite).
 - This first pass measures package restore/update as separate aggregate phases and each package's init. If restore/update dominates, a second slice will instrument per-package IndexedDB/cache/download/hash/execute stages. No startup optimization is selected before real measurements.
 - Next: guarded Test Core `0.3.455` release, then collect a warm-start startupPerformance report from TT and compare with a same-condition Stable `0.3.369` baseline. Issue #158 remains open pending real-host data and measured optimization.
+
+
+## 2026-12-11 · Issue #158 startup performance diagnostics · Test Core 0.3.455 published
+
+- Test Core **0.3.455** and Runtime package feed **0.3.455** are published and remotely verified. Test Loader `0.3.12`; all **11 immutable Runtime packages** pinned. Organizer remains `1.0.37`.
+- Core artifact: `test-releases/v0.3.455/TLE.js`, source commit `5ebb3065ea8fa38a792a2465c3a51afd77c60a4c`, **817,055 bytes**, SHA-256 `1b7042cd8f56cb0fa4686649ad1e7f5e7fa041d893fafcf8e9b0664496ddb400`.
+- Guarded Test release run `48722259779`: **SUCCESS**. Full `npm test`, Test feed synchronization, immutable artifact checks, remote SHA-256 / byte-length verification and Loader verification passed. Affected-runtime regression run `48721626318`: **SUCCESS**.
+- The existing Engine Hub copied diagnostics JSON now includes `startupPerformance`: Loader entry → Core entry; Core setup, old Core teardown, Core creation, package restore/update, required-package check, activation and ready barrier; per-Runtime-package init duration/ranking; Loader completion separately from Core ready.
+- Measurement uses bounded `performance.now()` records. No recurring timer, polling, MutationObserver, PerformanceObserver, extra network request or Bootstrap change. The first pass aggregates package restore/update; if either dominates, drill down into per-package cache/network/hash/execute stages.
+- User confirmed TT iPhone background rename popup and actual rename work; Issue #156 closed. Issue #158 remains open pending a real TT startup report and same-condition Stable 0.3.369 comparison.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` unchanged. PR #152 remains Draft; no Stable promotion.

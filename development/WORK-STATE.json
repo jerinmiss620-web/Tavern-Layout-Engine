@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T05:40:28.085Z",
+  "updated_at": "2026-12-11T05:46:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.455",
-  "task": "Test Core v0.3.455 release",
+  "task": "Test Core 0.3.455 · startup performance diagnostics",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "b2b92ac56ce5b28a118cfd25b11e78ca5c94e94f",
+  "recorded_at_commit": "0b2dcecd791c6562cf6b8491b918e4c18d188d2a",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48722259779",
+  "pr": "152",
+  "ci": "Guarded Test Core release 48722259779 SUCCESS; full npm test passed; Test Core 0.3.455 and 11-package Runtime feed remotely verified. Affected-runtime run 48721626318 SUCCESS.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
@@ -19,13 +19,35 @@
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Implemented low-overhead startupPerformance tracing in Core startup lifecycle",
+    "Measured Loader entry to Core entry using existing Stable/Test Loader diagnostics.startedAt without changing Bootstrap 1.0.6",
+    "Measured Core setup, previous Core teardown, Core creation, package restore, remote update, required-package check, activation and Core-ready phases",
+    "Measured each Runtime package init duration and included slowest-package ranking",
+    "Added startupPerformance to the existing Engine Hub copied diagnostics JSON",
+    "Added bounded performance.now() records with no recurring timers, observers or extra network requests",
+    "Added startup trace unit tests and startup lifecycle integration coverage",
+    "Full affected-runtime regression passed in run 48721626318",
+    "Published and remotely verified Test Core 0.3.455 and Runtime package feed 0.3.455; all 11 immutable packages verified",
+    "Full npm test and remote SHA-256 / byte-length checks passed in guarded release run 48722259779",
+    "User confirmed TT iPhone background rename popup works and actual rename succeeds; Issue #156 closed"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Issue #158: user update to Test Core 0.3.455 and export one startupPerformance diagnostics report from TT; analyze Loader-to-Core, Core restore/update and per-module init times.",
+    "Issue #155: ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar.",
+    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT synchronization is user-confirmed.",
+    "TT iPhone: verify mobile debugger close control and text alignment.",
+    "ST / TT: verify diagnostic success Toast appears only after successful report copy.",
+    "ST / TT: verify Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
+    "ST: separately verify theme-group sync, background grid / preview and real single-file rename."
+  ],
+  "next_step": "User updates Test Core 0.3.455, runs a normal warm startup in TT, waits until the Loader's post-ready check settles, then copies the Engine Hub diagnostics JSON containing startupPerformance. Analyze the report before proposing any startup scheduling or cache changes.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "No Stable promotion; 0.3.455 is a Test-only measurement candidate",
+    "Do not parallelize or reorder module startup until measured dependency and timing evidence exists",
+    "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ]
 }
