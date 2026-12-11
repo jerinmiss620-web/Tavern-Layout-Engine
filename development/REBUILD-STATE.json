@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "startup-cache-restore-batch-v0.3.457",
-  "task": "Issue #158 · optimize warm-cache IndexedDB restore",
+  "task_id": "startup-cache-restore-batch-v0.3.458",
+  "task": "Issue #158 · warm-cache package restore batching and real-host startup comparison",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "implementation",
+  "phase": "test-candidate-release",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,17 +19,17 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.457 · published and remotely verified; paired ST + TT real-host reports received",
+    "test_core_candidate": "0.3.457 published; 0.3.458 Test-only candidate release triggered after PR #152 CI PASS",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.457",
+    "test_runtime_package_feed_version": "0.3.457 · current published; 0.3.458 pending",
     "test_loader_candidate": "0.3.12 · unchanged",
     "latest_release_regression_run": 48696139564,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
-    "test_branch_runtime_feed_version": "0.3.457",
+    "test_branch_runtime_feed_version": "0.3.457 · current published; 0.3.458 pending",
     "latest_incremental_run": 48700281721,
     "test_artifact_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
     "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
@@ -377,9 +377,10 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Implement bounded batched readonly IndexedDB reads for current package versions while preserving sequential package verification, script execution, activation order and previous-version LKG fallback.",
-    "Run focused package-updater tests, affected-runtime Core regression, generated Core bundle checks and full regression on PR #152.",
-    "If CI passes, publish a new Test-only Core candidate and collect repeated warm-start reports on the same ST / TT hosts."
+    "Publish guarded Test-only Core 0.3.458 with the cache-read batch optimization; keep Test Loader 0.3.12 unchanged.",
+    "Verify the Test manifest, Runtime package feed, immutable Core artifact SHA-256 and remote Loader source.",
+    "Collect at least five warm-start reports on the same ST Windows and TT iPhone hosts, comparing package.restore and cache-read / cache-batch-read stages against 0.3.457.",
+    "Do not promote Stable until the real-host comparison supports the optimization and no regressions are found."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -390,7 +391,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Validate the bounded IndexedDB batch-read implementation in CI. Do not change Stable Core 0.3.369, Stable Loader 0.3.9 or Permanent Bootstrap 1.0.6; do not promote Stable.",
+  "next_step": "Trigger guarded Test Core 0.3.458 release from this feature branch. Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -927,21 +928,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T14:27:38.024Z",
+  "updated_at": "2026-12-11T14:37:06.558Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T14:27:38.024Z",
+    "updated_at": "2026-12-11T14:37:06.558Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "startup-cache-restore-batch-v0.3.457",
-    "task": "Issue #158 · optimize warm-cache IndexedDB restore",
+    "task_id": "startup-cache-restore-batch-v0.3.458",
+    "task": "Issue #158 · warm-cache package restore batching and real-host startup comparison",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "1287a684e83919cf41a5620184e62d4a7bc6ffc5",
-    "phase": "implementation",
+    "recorded_at_commit": "c53c77408b0489e6edf483b713b220dda4d953a2",
+    "phase": "test-candidate-release",
     "status": "in_progress",
     "pr": "152",
-    "ci": "Generated Core bundle sync passed. The first affected-runtime run stopped at the clean-clone checkpoint mirror because REBUILD-STATE.latest_checkpoint had not been refreshed; the runtime tests were not reached. The checkpoint mirror is now being reconciled before rerunning CI.",
+    "ci": "PR #152 affected-runtime incremental CI PASS on push run 48802594451 and pull_request run 48802606511. Core API v3 build/sync passed. The dedicated release-regression workflow was skipped by its path filter; the guarded Test release workflow will run the full candidate regression before publication.",
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
@@ -963,19 +964,26 @@
       "Confirmed package init totals remain small (59.6 ms ST; 87 ms TT), so package business init is not the main restore bottleneck.",
       "Source audit found sequential per-package IndexedDB transactions in the warm restore loop.",
       "Committed bounded active-version IndexedDB read batching and two focused regressions in 966cf8a3965719b3122772b768ce6347220f4ec0.",
-      "Existing rebuild workflow regenerated development/core/TLE-v3.js and development/organizer/TLE.js in 3f4c0676f977d3d26430e362c0073e3732d95c4f."
+      "Existing rebuild workflow regenerated development/core/TLE-v3.js and development/organizer/TLE.js in 3f4c0676f977d3d26430e362c0073e3732d95c4f.",
+      "Implemented bounded IndexedDB readonly batch reads for current-version Runtime package cache records; maximum batch size 16.",
+      "Preserved sequential package verification, source execution, Core registration and activation order, plus previous-version LKG rollback.",
+      "Added regression coverage proving one readonly transaction for a warm batch, preserved package activation order, and per-package fallback when a batch transaction fails.",
+      "Generated Core API v3 artifact and ran affected-runtime regression on PR #152; Push run 48802594451 and PR run 48802606511 both completed successfully.",
+      "Verified both new cache-batch tests and existing offline LKG rollback tests pass."
     ],
     "pending": [
-      "Implement bounded batched readonly IndexedDB reads for current package versions while preserving sequential package verification, script execution, activation order and previous-version LKG fallback.",
-      "Run focused package-updater tests, affected-runtime Core regression, generated Core bundle checks and full regression on PR #152.",
-      "If CI passes, publish a new Test-only Core candidate and collect repeated warm-start reports on the same ST / TT hosts."
+      "Publish guarded Test-only Core 0.3.458 with the cache-read batch optimization; keep Test Loader 0.3.12 unchanged.",
+      "Verify the Test manifest, Runtime package feed, immutable Core artifact SHA-256 and remote Loader source.",
+      "Collect at least five warm-start reports on the same ST Windows and TT iPhone hosts, comparing package.restore and cache-read / cache-batch-read stages against 0.3.457.",
+      "Do not promote Stable until the real-host comparison supports the optimization and no regressions are found."
     ],
-    "next_step": "Validate the bounded IndexedDB batch-read implementation in CI. Do not change Stable Core 0.3.369, Stable Loader 0.3.9 or Permanent Bootstrap 1.0.6; do not promote Stable.",
+    "next_step": "Trigger guarded Test Core 0.3.458 release from this feature branch. Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
+      "Stable Core 0.3.369 unchanged",
+      "Stable Loader 0.3.9 unchanged",
+      "Test Loader 0.3.12 unchanged",
       "Permanent Bootstrap 1.0.6 unchanged",
-      "No Stable promotion; 0.3.457 is Test-only"
+      "No Stable promotion; candidate is Test-only"
     ]
   },
   "self_audit": {
@@ -1138,7 +1146,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "1287a684e83919cf41a5620184e62d4a7bc6ffc5",
+  "recorded_at_commit": "c53c77408b0489e6edf483b713b220dda4d953a2",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -2323,5 +2331,26 @@
       }
     },
     "diagnosis": "The prior remote Manifest startup blocker is resolved. PC warm restore is now the main Core Ready cost; per-package IndexedDB reads are currently sequential."
+  },
+  "startup_cache_batch_optimization": {
+    "candidate_version": "0.3.458",
+    "baseline_version": "0.3.457",
+    "max_batch_size": 16,
+    "target": "Current-version Runtime package records in warm IndexedDB restore",
+    "preserved": [
+      "SHA-256 verification",
+      "sequential source execution",
+      "sequential Core registration and activation",
+      "per-package failure isolation",
+      "previous-version LKG rollback",
+      "sequential fallback after batch failure"
+    ],
+    "ci": {
+      "push_run": 48802594451,
+      "pull_request_run": 48802606511,
+      "status": "success"
+    },
+    "real_host_validation": "pending",
+    "stable_promotion": false
   }
 }
