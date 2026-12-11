@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.458",
+  "latest_version": "0.3.459",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.458",
-    "source_path": "test-releases/v0.3.458/TLE.js",
-    "source_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cfea6971de414d5623a0f47da189ac3261ec850e/test-releases/v0.3.458/TLE.js",
-    "changelog_path": "test-releases/v0.3.458/CHANGELOG.md",
-    "sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
-    "size_bytes": 826970
+    "version": "0.3.459",
+    "source_path": "test-releases/v0.3.459/TLE.js",
+    "source_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d0950ebb2d9b047239d9d6ad33693f66b255e142/test-releases/v0.3.459/TLE.js",
+    "changelog_path": "test-releases/v0.3.459/CHANGELOG.md",
+    "sha256": "7ecdadd38f3938fa9a7c1f5a6d46bd860363b45ab2309f95952220c2d1abd1b4",
+    "size_bytes": 828312
   },
-  "status": "TEST Core v0.3.458 · # TLE Test Core 0.3.458 ## 优化热启动时的功能包缓存恢复 - 多个功能包的当前版本缓存现在会分批读取，减少逐个创建 IndexedDB 只读事务的开销。 - 每批最多读取 1",
+  "status": "TEST Core v0.3.459 · # Test Core 0.3.459 This Test-only update adds more detailed startup timing for locally restored Run",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "7bb63f31fd7598d413cfdb128ff1db08723193d3",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7bb63f31fd7598d413cfdb128ff1db08723193d3/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "25bd7fd28a46cd88a256a70e8a8e093bf3098428",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/25bd7fd28a46cd88a256a70e8a8e093bf3098428/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "7bb63f31fd7598d413cfdb128ff1db08723193d3",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7bb63f31fd7598d413cfdb128ff1db08723193d3/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "25bd7fd28a46cd88a256a70e8a8e093bf3098428",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/25bd7fd28a46cd88a256a70e8a8e093bf3098428/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.458：# TLE Test Core 0.3.458 ## 优化热启动时的功能包缓存恢复 - 多个功能包的当前版本缓存现在会分批读取，减少逐个创建 IndexedDB 只读事务的开销。 - 每批最多读取 16 个缓存记录；SHA-256 校验、脚本执行和功能包启用仍按原顺序进行。 - 如果批量读取失败，会自动退回原来的逐包读取方式。 - 保留损坏缓存时回退到上一个可用版本的机制。 - 启动诊断新增整批缓存读取耗时，方便对比优化前后的实际结果。 ## 保持不变 - 远程更新仍在 Core Ready 后台执行。 - 必需功能包缺失时仍保留同步恢复机制。 - Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12 和 Bootstrap 1.0.6 均不变。 本版本仅用于 Test 通道验证。是否缩短实际启动时间，以同设备、同环境的实机复测结果为准。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.459：# Test Core 0.3.459 This Test-only update adds more detailed startup timing for locally restored Runtime packages. The startup report now separates: - Creating the Blob and its object URL. - Creating the script element. - Inserting the script into the page. - Waiting for the browser to finish loading and executing it. - Resolving the package definition. - Releasing the Blob URL. The existing overall timing measuremen Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
