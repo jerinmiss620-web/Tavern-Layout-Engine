@@ -685,3 +685,14 @@ HD Avatar and Core Services Smoke remain Test-only.
 
 - Post-publication incremental run `48708430968` and PR run `48708437871` stopped before Runtime scope tests because `development/WORK-STATE.json` stored numeric `pr: 152`; the checkpoint validator requires `pr` to be `null` or a string. This is a checkpoint metadata schema error, not a Core / Organizer runtime failure.
 - Corrected the value to string `"152"`. The compiled Core and Organizer artifacts were already verified to contain no scrollbar skin declarations. Rerun the full runtime regression against the published Test feed `0.3.453` / Organizer `1.0.36`.
+
+
+## 2026-12-11 · 用户验收状态纠正与任务清理
+
+- 用户确认 Issue #133（导航图标 / 文字间距）、#136（信息站流式快捷控制启用开关）、#137（回底侠按钮外观）早已完成；三项均已在 GitHub 关闭，不再列为待办。
+- 用户确认 Issue #153 的 TT Session Companion 兼容问题在修复 TT UI 主题读取后已一并解决；已关闭，不再要求重复验收。
+- 用户确认 Issue #141 的 TLE 面板外观 / 布局恢复暂时按完成处理；已关闭。未来若用户发现具体遗漏，按新问题定点处理，不重新启动整套 0.3.369 视觉恢复审计。
+- 此前用户确认 #127 背景网格 / 图片预览 / 排版、#146 单文件背景重命名完成；两项继续保持关闭。
+- Test Core `0.3.453` / Runtime feed `0.3.453` 已发布并远程验证；Organizer `1.0.36`；Test Loader `0.3.12`。PR #152 增量回归 `48708962758` 的 15 个 Runtime scopes 全部 PASS。
+- 仍待实机验收 / 跟进：#155 滚动条继承 UI 主题（ST / TT）；#144 仅剩 ST 主题分组同步；#156 TT iPhone 重命名编辑器键盘遮挡；移动端调试台、诊断成功 Toast、世界书筛选胶囊主题状态，以及 ST 对 #127 / #146 的独立验收。
+- 不得重复启动 #127、#133、#136、#137、#141、#146、#153；除非用户之后报告新的具体回归。
