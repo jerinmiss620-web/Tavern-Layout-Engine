@@ -1,30 +1,34 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T02:22:00.000Z",
+  "updated_at": "2026-12-11T02:30:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.452",
   "task": "Test Core 0.3.452 — compact mobile debugger close control",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
-  "phase": "implementation-pushed-awaiting-ci",
+  "recorded_at_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "phase": "ci-passed-awaiting-guarded-test-release",
   "status": "in-progress",
   "pr": "152",
-  "ci": "Checkpoint schema now uses string PR id. The next clean-clone resume exposed a stale latest_checkpoint mirror in REBUILD-STATE.json; mirror is being synchronized before rerunning the complete regression.",
+  "ci": "PASS push full regression 48696139564 and PR full regression 48696148073; both explicitly passed the mobile debugger close-control test.",
   "completed": [
     "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
     "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
     "Replaced the undersized text × with the existing Font Awesome fa-xmark glyph and set its size to 17 px, matching the workspace hamburger icon scale.",
     "Kept the close control's menu_button theme appearance; no custom color, background, border or shadow was added.",
-    "Added regression assertions comparing the debugger close control with the real workspace hamburger CSS and checking computed button/icon dimensions."
+    "Added regression assertions comparing the debugger close control with the real workspace hamburger CSS and checking computed button/icon dimensions.",
+    "PR and push clean-clone checkpoint validation passed.",
+    "Affected Runtime scopes and full npm test passed on push run 48696139564.",
+    "PR full regression and actual Core API v3 classic-script artifact verification passed on run 48696148073.",
+    "Dedicated mobile debugger regression passed: 30×30 px close control, 17 px Font Awesome xmark, native hamburger size comparison, conflicting-theme override and functional close action."
   ],
   "pending": [
-    "Pass PR incremental and full release regression.",
-    "Build and publish Test Core 0.3.452; verify Core and all 11 Runtime package pins, Test Loader 0.3.12, remote SHA-256 and byte lengths.",
+    "Run guarded Test-only release for Core 0.3.452.",
+    "Verify immutable Core and all 11 Runtime package artifacts, Test manifest, compatibility feed, Test Loader 0.3.12 and remote SHA-256/byte lengths.",
     "User verifies the 30×30 px close button and 17 px xmark on iPhone TT.",
-    "Continue remaining ST/TT acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
+    "Continue remaining host acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
   ],
-  "next_step": "Wait for the branch CI run. If all checks pass, trigger the guarded Test-only release for Core 0.3.452 and remotely verify it. Keep PR #152 Draft; do not promote Stable.",
+  "next_step": "Trigger guarded Test-only release Core 0.3.452 with [release-test], then verify all remote immutable artifacts and compatibility feeds. Keep PR #152 Draft and Stable unchanged.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
     "Stable Loader 0.3.9 unchanged",

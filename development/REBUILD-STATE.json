@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "implementation-pushed-awaiting-ci",
+  "phase": "ci-passed-awaiting-guarded-test-release",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,24 +19,24 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.452 · source and generated bundle committed; checkpoint schema corrected; regression rerun pending",
+    "test_core_candidate": "0.3.452 · CI PASS; guarded Test-only release pending",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.451",
     "test_loader_candidate": "0.3.12 · unchanged",
-    "latest_release_regression_run": null,
+    "latest_release_regression_run": 48696139564,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
     "test_branch_runtime_feed_version": "0.3.451",
-    "latest_incremental_run": 48695204429,
+    "latest_incremental_run": 48696139564,
     "test_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
     "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
     "latest_pr_release_regression_run": 48619207526,
-    "latest_pr_incremental_run": 48691068129,
+    "latest_pr_incremental_run": 48696148073,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.450",
     "source_core_candidate": "0.3.417",
@@ -201,9 +201,9 @@
     "diagnostics_merge_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
     "latest_ui_fix_commit": "674c14b8ebaf594099b2e880e231a04a390f6523",
     "latest_incremental_status": "FAIL · checkpoint schema metadata only; debugger test step not reached",
-    "latest_validation_status": "pending-ci",
+    "latest_validation_status": "PASS",
     "latest_release_regression_status": "PASS",
-    "latest_test_release_status": "pending-ci",
+    "latest_test_release_status": "PENDING",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
       "release_regression_run": 48692245702,
@@ -336,7 +336,7 @@
     "PR #152 remains Draft"
   ],
   "next_step": "Publish the guarded Test candidate using the [release-test] commit marker, then verify the remote feeds and artifacts. Keep PR #152 Draft until the iPhone TT visual acceptance is complete.",
-  "latest_verified_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+  "latest_verified_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
   "current_rebuild_candidates": {
     "test_core": "0.3.445",
     "test_core_active_api": 3,
@@ -661,7 +661,7 @@
     }
   },
   "latest_checkpoint_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-  "latest_verified_run": 48692245651,
+  "latest_verified_run": 48696148073,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -867,35 +867,39 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T02:22:00.000Z",
+  "updated_at": "2026-12-11T02:30:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T02:22:00.000Z",
+    "updated_at": "2026-12-11T02:30:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.452",
     "task": "Test Core 0.3.452 — compact mobile debugger close control",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
-    "phase": "implementation-pushed-awaiting-ci",
+    "recorded_at_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+    "phase": "ci-passed-awaiting-guarded-test-release",
     "status": "in-progress",
     "pr": "152",
-    "ci": "Checkpoint schema now uses string PR id. The next clean-clone resume exposed a stale latest_checkpoint mirror in REBUILD-STATE.json; mirror is being synchronized before rerunning the complete regression.",
+    "ci": "PASS push full regression 48696139564 and PR full regression 48696148073; both explicitly passed the mobile debugger close-control test.",
     "completed": [
       "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
       "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
       "Replaced the undersized text × with the existing Font Awesome fa-xmark glyph and set its size to 17 px, matching the workspace hamburger icon scale.",
       "Kept the close control's menu_button theme appearance; no custom color, background, border or shadow was added.",
-      "Added regression assertions comparing the debugger close control with the real workspace hamburger CSS and checking computed button/icon dimensions."
+      "Added regression assertions comparing the debugger close control with the real workspace hamburger CSS and checking computed button/icon dimensions.",
+      "PR and push clean-clone checkpoint validation passed.",
+      "Affected Runtime scopes and full npm test passed on push run 48696139564.",
+      "PR full regression and actual Core API v3 classic-script artifact verification passed on run 48696148073.",
+      "Dedicated mobile debugger regression passed: 30×30 px close control, 17 px Font Awesome xmark, native hamburger size comparison, conflicting-theme override and functional close action."
     ],
     "pending": [
-      "Pass PR incremental and full release regression.",
-      "Build and publish Test Core 0.3.452; verify Core and all 11 Runtime package pins, Test Loader 0.3.12, remote SHA-256 and byte lengths.",
+      "Run guarded Test-only release for Core 0.3.452.",
+      "Verify immutable Core and all 11 Runtime package artifacts, Test manifest, compatibility feed, Test Loader 0.3.12 and remote SHA-256/byte lengths.",
       "User verifies the 30×30 px close button and 17 px xmark on iPhone TT.",
-      "Continue remaining ST/TT acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
+      "Continue remaining host acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
     ],
-    "next_step": "Wait for the branch CI run. If all checks pass, trigger the guarded Test-only release for Core 0.3.452 and remotely verify it. Keep PR #152 Draft; do not promote Stable.",
+    "next_step": "Trigger guarded Test-only release Core 0.3.452 with [release-test], then verify all remote immutable artifacts and compatibility feeds. Keep PR #152 Draft and Stable unchanged.",
     "guardrails": [
       "Stable Core 0.3.369 unchanged",
       "Stable Loader 0.3.9 unchanged",
@@ -940,7 +944,7 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 48692245651,
+  "latest_full_regression_run": 48696139564,
   "latest_incremental_rebuild_run": 48163840096,
   "latest_checkpoint_mirror_run": 48163840096,
   "loader_status_fix": {
@@ -959,7 +963,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
+  "latest_full_regression_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
@@ -1016,8 +1020,8 @@
     "candidate_remote_verified": true
   },
   "next": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
-  "latest_pr_release_regression_run": 48303174116,
-  "latest_pr_incremental_run": 48691068129,
+  "latest_pr_release_regression_run": 48696148073,
+  "latest_pr_incremental_run": 48696148073,
   "latest_test_candidate": {
     "version": "0.3.446",
     "status": "source-integrated-awaiting-ci-and-publication",
@@ -1064,8 +1068,8 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
-  "pr": "Integration PR pending creation",
+  "recorded_at_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "pr": "152",
   "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
@@ -1488,8 +1492,8 @@
       "Information Station streaming checkbox uses native theme sizing and readable vertically centered text."
     ]
   },
-  "latest_validation_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
-  "latest_incremental_run": 48214316911,
+  "latest_validation_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "latest_incremental_run": 48696139564,
   "nextStep": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "active_feature_pr": {
     "number": null,
@@ -1506,7 +1510,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
+  "latest_source_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -2069,28 +2073,35 @@
   "test_artifact_size_bytes": 806938,
   "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
   "test_loader_artifact_size_bytes": 50792,
-  "working_core_bundle_version": "0.3.451 · regenerate from source during CI",
+  "working_core_bundle_version": "0.3.451 · regenerated and verified; release build will pin 0.3.452",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "SOURCE CHANGED · CI bundle regeneration and Test-only release pending",
-  "latest_incremental_status": "RETRY PENDING · synchronizing latest_checkpoint mirror with WORK-STATE",
+  "candidate_core_build_status": "PASS · push and PR full regression, Core API v3 artifact and mobile debugger test; guarded Test release pending",
+  "latest_incremental_status": "PASS",
   "stable_promotion": false,
   "latest_validation_run": 48691068129,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
+  "latest_feature_source_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
+  "latest_ui_fix_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
   "real_host_acceptance_pending": [
     "TT iPhone: verify debugger close button is 30×30 px like the workspace hamburger and the xmark is visibly 17 px.",
     "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
     "Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
     "ST and TT: Theme Manager Lite group synchronization; TT also verifies Companion saved preset and prompt/UI-theme operations."
   ],
-  "latest_validation_status": "RETRY PENDING · synchronizing latest_checkpoint mirror with WORK-STATE",
-  "latest_release_regression_status": "PENDING",
-  "latest_test_release_status": "PENDING",
+  "latest_validation_status": "PASS",
+  "latest_release_regression_status": "PASS · full npm test on push and PR",
+  "latest_test_release_status": "PENDING · guarded Test-only release for 0.3.452",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
-  ]
+  ],
+  "latest_test_release_0_3_452_ci": {
+    "push_run": 48696139564,
+    "pr_run": 48696148073,
+    "status": "PASS",
+    "commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+    "dedicated_mobile_debugger_test": "PASS"
+  }
 }
