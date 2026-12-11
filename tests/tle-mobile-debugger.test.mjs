@@ -99,12 +99,26 @@ test('mobile debugger executes in the host window, captures console and exposes 
   dom.window.close();
 });
 
-test('mobile debugger output CSS contains no hard-coded colors', () => {
+test('mobile debugger inherits theme colors, keeps text left-aligned and gives close button a square hit area', () => {
   const source = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
   const outputRule = source.split('#tle-mobile-debugger pre {')[1]?.split('}')[0] || '';
   assert.ok(outputRule, 'mobile debugger output layout rule exists');
   assert.equal(/background:|color:|border:/.test(outputRule), false,
     'output colors and borders must come from Tavern .text_pole');
+
+  const alignmentStart = source.indexOf('#tle-mobile-debugger .tle-debug-head,');
+  const closeStart = source.indexOf('#tle-mobile-debugger .tle-debug-head > .menu_button {', alignmentStart);
+  const alignmentRules = source.slice(alignmentStart, closeStart);
+  assert.match(alignmentRules, /#tle-mobile-debugger \.tle-debug-body/);
+  assert.match(alignmentRules, /text-align: left/);
+  assert.match(alignmentRules, /#tle-mobile-debugger \.tle-debug-label/);
+
+  const closeRule = source.slice(closeStart, source.indexOf('}', closeStart));
+  assert.match(closeRule, /width: 44px/);
+  assert.match(closeRule, /min-width: 44px/);
+  assert.match(closeRule, /height: 44px/);
+  assert.match(closeRule, /min-height: 44px/);
+  assert.match(closeRule, /place-items: center/);
 });
 
 test('mobile debugger falls back to the host body and can be destroyed before reopening', () => {

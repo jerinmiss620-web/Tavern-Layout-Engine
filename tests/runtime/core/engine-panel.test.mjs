@@ -899,7 +899,21 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const debuggerDrawer = engine.element.querySelector('.tle-diagnostics-report-output');
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-content').style.display, 'block',
     'copy fallback exposes the report in the debugger textarea when Clipboard API is unavailable');
+
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
+
+  const toastCalls = [];
+  window.toastr = { success(...args) { toastCalls.push(args); } };
+  let copiedReportText = '';
+  Object.defineProperty(window.navigator, 'clipboard', {
+    configurable: true,
+    value: { async writeText(value) { copiedReportText = String(value); } },
+  });
+  assert.equal(await engine.copyDiagnosticsReport(), true,
+    'a successful diagnostic report copy returns success');
+  assert.match(copiedReportText, /test-diagnostic/);
+  assert.deepEqual(toastCalls, [['完整诊断报告已复制（1 KB）', 'TLE']],
+    'successful diagnostic report copies restore the Stable success toast');
 
   const advancedFormattingDrawer = window.document.createElement('section');
   advancedFormattingDrawer.id = 'AdvancedFormatting';

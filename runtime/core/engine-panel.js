@@ -92,7 +92,7 @@ export function createEnginePanelUI(options = {}) {
     ${tleSurfaceSelector} .menu_button,
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
   `;
-  style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n';
+  style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n';  style.textContent += '\n#tle-mobile-debugger .tle-debug-head,\n#tle-mobile-debugger .tle-debug-body,\n#tle-mobile-debugger .tle-debug-hint,\n#tle-mobile-debugger .tle-debug-label,\n#tle-mobile-debugger textarea.text_pole,\n#tle-mobile-debugger pre { text-align: left; }\n#tle-mobile-debugger .tle-debug-actions { justify-content: flex-start; }\n#tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0 0 0 auto; padding: 0; place-items: center; text-align: center; line-height: 1; }\n';
 
   const panel = makeNode(hostDocument, 'section', 'drawer-content');
   panel.hidden = true;
@@ -1468,7 +1468,13 @@ export function createEnginePanelUI(options = {}) {
         diagnosticsStatus.textContent = '引擎诊断服务尚未就绪。';
         return false;
       }
-      return await copyDiagnosticsText(JSON.stringify(report, null, 2), '诊断报告');
+      const reportText = JSON.stringify(report, null, 2);
+      const copied = await copyDiagnosticsText(reportText, '诊断报告');
+      if (copied) {
+        const kb = Math.max(1, Math.round(reportText.length / 1024));
+        try { hostWindow.toastr?.success?.('完整诊断报告已复制（' + kb + ' KB）', 'TLE'); } catch {}
+      }
+      return copied;
     } catch (error) {
       diagnosticsStatus.textContent = '诊断报告生成失败：' + (error?.message || error);
       return false;
