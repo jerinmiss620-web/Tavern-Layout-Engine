@@ -11090,7 +11090,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return Date.now();
       }
     }
-    function round(value) {
+    function round2(value) {
       return Math.round((Number(value) || 0) * 100) / 100;
     }
     function readMemory() {
@@ -11231,13 +11231,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function rankRows(map, resolved) {
       return Array.from(map.values(), (row) => ({
         ...row,
-        totalDurationMs: round(row.totalDurationMs),
-        maxDurationMs: round(row.maxDurationMs),
-        forcedStyleAndLayoutMs: round(row.forcedStyleAndLayoutMs),
-        pauseMs: round(row.pauseMs),
-        duringGenerationMs: round(row.duringGenerationMs),
-        outsideGenerationMs: round(row.outsideGenerationMs + (resolved ? row.unknownGenerationMs : 0)),
-        unknownGenerationMs: round(resolved ? 0 : row.unknownGenerationMs)
+        totalDurationMs: round2(row.totalDurationMs),
+        maxDurationMs: round2(row.maxDurationMs),
+        forcedStyleAndLayoutMs: round2(row.forcedStyleAndLayoutMs),
+        pauseMs: round2(row.pauseMs),
+        duringGenerationMs: round2(row.duringGenerationMs),
+        outsideGenerationMs: round2(row.outsideGenerationMs + (resolved ? row.unknownGenerationMs : 0)),
+        unknownGenerationMs: round2(resolved ? 0 : row.unknownGenerationMs)
       })).sort((a, b) => b.totalDurationMs - a.totalDurationMs);
     }
     function worstCandidate(rows, duration) {
@@ -11280,10 +11280,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             ...functionMeta,
             invokerType,
             invoker,
-            durationMs: round(duration),
-            executionOffsetMs: round((Number(script?.executionStart) || 0) - active.startedAtPerformance),
-            forcedStyleAndLayoutDurationMs: round(forced),
-            pauseDurationMs: round(pause)
+            durationMs: round2(duration),
+            executionOffsetMs: round2((Number(script?.executionStart) || 0) - active.startedAtPerformance),
+            forcedStyleAndLayoutDurationMs: round2(forced),
+            pauseDurationMs: round2(pause)
           });
           scripts.sort((a, b) => b.durationMs - a.durationMs);
           if (scripts.length > 8) scripts.pop();
@@ -11370,8 +11370,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       return Object.values(groups).map((row) => ({
         ...row,
-        overlapDurationMs: round(row.overlapDurationMs),
-        maxOverlapDurationMs: round(row.maxOverlapDurationMs)
+        overlapDurationMs: round2(row.overlapDurationMs),
+        maxOverlapDurationMs: round2(row.maxOverlapDurationMs)
       })).sort((a, b) => b.overlapDurationMs - a.overlapDurationMs).slice(0, 12);
     }
     function isDuringGeneration(startTime, endTime) {
@@ -11393,8 +11393,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (active.generationIntervals.length > MAX_GENERATION_INTERVALS) active.generationIntervals.shift();
       const current = active.currentGenerationSession;
       if (current) {
-        current.endOffsetMs = round(end - active.startedAtPerformance);
-        current.durationMs = round(end - startTime);
+        current.endOffsetMs = round2(end - active.startedAtPerformance);
+        current.durationMs = round2(end - startTime);
         current.completion = completion;
         active.generationSessions.push(current);
         if (active.generationSessions.length > MAX_GENERATION_SESSIONS) {
@@ -11419,7 +11419,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       active.currentGenerationSession = {
         index: active.generationStartedCount,
         generationType: safeText2(generationType, 32),
-        startOffsetMs: round(startTime - active.startedAtPerformance),
+        startOffsetMs: round2(startTime - active.startedAtPerformance),
         endOffsetMs: null,
         durationMs: null,
         streamEventCount: 0,
@@ -11473,8 +11473,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const current = active.currentGenerationSession;
         if (current) {
           current.streamEventCount += 1;
-          if (current.firstStreamEventOffsetMs === null) current.firstStreamEventOffsetMs = round(time - active.startedAtPerformance);
-          current.lastStreamEventOffsetMs = round(time - active.startedAtPerformance);
+          if (current.firstStreamEventOffsetMs === null) current.firstStreamEventOffsetMs = round2(time - active.startedAtPerformance);
+          current.lastStreamEventOffsetMs = round2(time - active.startedAtPerformance);
         } else {
           active.streamEventsOutsideGenerationCount += 1;
         }
@@ -11573,7 +11573,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           if (!isTleRepositoryAsset && !isTleNamedAsset) continue;
           entries.push({
             path: pathname.slice(-180),
-            durationMs: round(item.duration),
+            durationMs: round2(item.duration),
             transferSize: Number(item.transferSize) || 0,
             decodedBodySize: Number(item.decodedBodySize) || 0
           });
@@ -11630,15 +11630,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               }
               const taskContext = safeText2(entry.name || "unknown", 40);
               addRank(active.taskContextRanks, taskContext, { context: taskContext }, duration, 0, 0, duringGeneration);
-              if (worstCandidate(active.worstTasks, duration)) retainWorst(active.worstTasks, { offsetMs: round(startTime - active.startedAtPerformance), durationMs: round(duration), context: taskContext, duringGeneration });
+              if (worstCandidate(active.worstTasks, duration)) retainWorst(active.worstTasks, { offsetMs: round2(startTime - active.startedAtPerformance), durationMs: round2(duration), context: taskContext, duringGeneration });
               if (active.longTasks.length >= MAX_LONG_TASK_DETAILS) {
                 active.longTaskDetailsDropped += 1;
                 continue;
               }
               const attribution = Array.from(entry.attribution || []);
               pushBounded(active.longTasks, {
-                offsetMs: round(startTime - active.startedAtPerformance),
-                durationMs: round(duration),
+                offsetMs: round2(startTime - active.startedAtPerformance),
+                durationMs: round2(duration),
                 context: safeText2(entry.name || "unknown", 40),
                 containerTypes: [...new Set(attribution.map((item) => safeText2(item?.containerType, 32)).filter(Boolean))],
                 duringGeneration,
@@ -11691,12 +11691,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               if (!retainDetail) active.longAnimationFrameDetailsDropped += 1;
               if (!retainDetail && !retainWorstDetail) continue;
               const detail = {
-                offsetMs: round(startTime - active.startedAtPerformance),
-                durationMs: round(duration),
-                blockingDurationMs: round(entry.blockingDuration),
-                renderDurationMs: round(data.render),
-                styleAndLayoutDurationMs: round(data.layout),
-                attributedScriptDurationMs: round(data.attributed),
+                offsetMs: round2(startTime - active.startedAtPerformance),
+                durationMs: round2(duration),
+                blockingDurationMs: round2(entry.blockingDuration),
+                renderDurationMs: round2(data.render),
+                styleAndLayoutDurationMs: round2(data.layout),
+                attributedScriptDurationMs: round2(data.attributed),
                 scriptDetailsDropped: Math.max(0, data.count - data.scripts.length),
                 workHint: data.count ? "javascript-attribution-present" : data.render > 0 ? "render-phase-without-script-attribution" : "no-script-attribution",
                 duringGeneration,
@@ -11809,9 +11809,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return Object.entries(collection || {}).map(([label, row]) => ({
         label,
         calls: row.calls,
-        totalDurationMs: round(row.totalDurationMs),
-        averageDurationMs: row.calls ? round(row.totalDurationMs / row.calls) : 0,
-        maxDurationMs: round(row.maxDurationMs),
+        totalDurationMs: round2(row.totalDurationMs),
+        averageDurationMs: row.calls ? round2(row.totalDurationMs / row.calls) : 0,
+        maxDurationMs: round2(row.maxDurationMs),
         records: row.records,
         addedNodes: row.addedNodes,
         removedNodes: row.removedNodes
@@ -11856,14 +11856,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         endedCount: session.generationEndedCount,
         stoppedCount: session.generationStoppedCount,
         interruptedCount: session.generationInterruptedCount,
-        activeDurationMs: round(totalDurationMs),
+        activeDurationMs: round2(totalDurationMs),
         sessions,
         sessionsDropped: session.generationSessionsDropped,
         streamEventTrackingAvailable: session.streamEventTrackingAvailable,
         streamEventCount: session.streamEventCount,
         streamEventsOutsideGenerationCount: session.streamEventsOutsideGenerationCount,
-        firstStreamEventOffsetMs: session.firstStreamEventTime === null ? null : round(session.firstStreamEventTime - session.startedAtPerformance),
-        lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round(session.lastStreamEventTime - session.startedAtPerformance),
+        firstStreamEventOffsetMs: session.firstStreamEventTime === null ? null : round2(session.firstStreamEventTime - session.startedAtPerformance),
+        lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round2(session.lastStreamEventTime - session.startedAtPerformance),
         streamingEvidence: {
           status: streamingStatus,
           streamingObservedGenerationCount: streamingObserved,
@@ -11872,20 +11872,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           note: "\u89C2\u5BDF\u5230 STREAM_TOKEN_RECEIVED \u662F\u6D41\u5F0F\u4E8B\u4EF6\u7684\u6B63\u5411\u8BC1\u636E\uFF1B\u672A\u89C2\u5BDF\u5230\u4E8B\u4EF6\u4E0D\u7B49\u4E8E\u5DF2\u8BC1\u660E\u5173\u95ED\u6D41\u5F0F\u8F93\u51FA\u3002"
         },
         longTasksDuringGeneration: duringLongTasks,
-        longTaskDurationDuringGenerationMs: round(session.longTaskDurationDuringGenerationMs),
+        longTaskDurationDuringGenerationMs: round2(session.longTaskDurationDuringGenerationMs),
         longTasksOutsideGeneration: outsideLongTasks,
-        longTaskDurationOutsideGenerationMs: round(outsideLongTaskDurationMs),
+        longTaskDurationOutsideGenerationMs: round2(outsideLongTaskDurationMs),
         longTasksGenerationUnknown: unknownLongTasks,
         longAnimationFramesDuringGeneration: duringFrames,
-        longAnimationFrameDurationDuringGenerationMs: round(session.longAnimationFrameDurationDuringGenerationMs),
+        longAnimationFrameDurationDuringGenerationMs: round2(session.longAnimationFrameDurationDuringGenerationMs),
         longAnimationFramesOutsideGeneration: outsideFrames,
-        longAnimationFrameDurationOutsideGenerationMs: round(outsideFrameDurationMs),
+        longAnimationFrameDurationOutsideGenerationMs: round2(outsideFrameDurationMs),
         longAnimationFramesGenerationUnknown: unknownFrames,
         classificationNote: "\u89C2\u5BDF\u5230\u9996\u8F6E\u771F\u5B9E\u751F\u6210\u4E8B\u4EF6\u540E\uFF0C\u9996\u8F6E\u751F\u6210\u5F00\u59CB\u524D\u7684\u957F\u4EFB\u52A1/\u957F\u5E27\u56DE\u6EAF\u5F52\u7C7B\u4E3A\u751F\u6210\u4E4B\u5916\uFF1B\u82E5\u6574\u6B21\u91C7\u6837\u672A\u89C2\u5BDF\u5230\u751F\u6210\u4E8B\u4EF6\u5219\u4FDD\u7559\u672A\u77E5\u3002\u751F\u6210\u671F\u95F4\u4EC5\u8868\u793A\u65F6\u95F4\u91CD\u53E0\uFF0C\u4E0D\u8BC1\u660E\u751F\u6210\u6216\u6D41\u5F0F\u8F93\u51FA\u662F\u957F\u4EFB\u52A1\u7684\u539F\u56E0\u3002"
       };
     }
     function perMinute(value, durationMs) {
-      return durationMs > 0 ? round((Number(value) || 0) * 6e4 / durationMs) : null;
+      return durationMs > 0 ? round2((Number(value) || 0) * 6e4 / durationMs) : null;
     }
     function snapshot() {
       if (!active) return { active: false };
@@ -11898,7 +11898,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         generationEventSubscriptionAvailable: active.generationEventSubscriptionAvailable,
         generationEventsObserved: active.generationStartedCount > 0,
         longTaskCount: active.longTaskCount,
-        longTaskDurationMs: round(active.longTaskDurationMs),
+        longTaskDurationMs: round2(active.longTaskDurationMs),
         longAnimationFrameCount: active.longAnimationFrameCount,
         observerCount: Object.values(active.observers).reduce((sum, row) => sum + row.calls, 0),
         operationCount: Object.values(active.operations).reduce((sum, row) => sum + row.calls, 0)
@@ -11933,7 +11933,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       longAnimationFrameObserver = null;
       const memoryAfter = readMemory();
       const resources = getResources(session.startedAtPerformance);
-      const sampleDurationMs = round(Math.max(0, stoppedAtPerformance - session.startedAtPerformance));
+      const sampleDurationMs = round2(Math.max(0, stoppedAtPerformance - session.startedAtPerformance));
       const observerRows = summarize(session.observers);
       const operationRows = summarize(session.operations);
       const observerTotalDurationMs = observerRows.reduce((sum, item) => sum + item.totalDurationMs, 0);
@@ -11989,14 +11989,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           longTaskApiAvailable: session.longTaskApiAvailable,
           longTaskAttributionAvailable: session.longTaskAttributionAvailable,
           longTaskCount: session.longTaskCount,
-          longTaskDurationMs: round(session.longTaskDurationMs),
-          longTaskMaxDurationMs: round(session.longTaskMaxDurationMs),
+          longTaskDurationMs: round2(session.longTaskDurationMs),
+          longTaskMaxDurationMs: round2(session.longTaskMaxDurationMs),
           longTaskDetailsCount: session.longTasks.length,
           longTaskDetailsDropped: session.longTaskDetailsDropped,
           longAnimationFrameApiAvailable: session.longAnimationFrameApiAvailable,
           longAnimationFrameCount: session.longAnimationFrameCount,
-          longAnimationFrameDurationMs: round(session.longAnimationFrameDurationMs),
-          longAnimationFrameMaxDurationMs: round(session.longAnimationFrameMaxDurationMs),
+          longAnimationFrameDurationMs: round2(session.longAnimationFrameDurationMs),
+          longAnimationFrameMaxDurationMs: round2(session.longAnimationFrameMaxDurationMs),
           longAnimationFrameDetailsCount: session.longAnimationFrames.length,
           longAnimationFrameDetailsDropped: session.longAnimationFrameDetailsDropped,
           generationEventSubscriptionAvailable: session.generationEventSubscriptionAvailable,
@@ -12021,14 +12021,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           framesProcessed: session.attributionFramesProcessed,
           framesWithScriptEvidence: session.attributionFramesWithScripts,
           framesWithoutScriptEvidence: session.attributionFramesWithoutScripts,
-          scriptEvidenceFramePercent: session.attributionFramesProcessed ? round(100 * session.attributionFramesWithScripts / session.attributionFramesProcessed) : null,
+          scriptEvidenceFramePercent: session.attributionFramesProcessed ? round2(100 * session.attributionFramesWithScripts / session.attributionFramesProcessed) : null,
           scriptEntries: session.attributionScriptCount,
-          scriptDurationMs: round(session.attributionScriptDurationMs),
-          forcedStyleAndLayoutMs: round(session.attributionForcedLayoutMs),
-          scriptPauseMs: round(session.attributionPauseMs),
-          renderPhaseMs: round(session.attributionRenderMs),
-          styleAndLayoutPhaseMs: round(session.attributionLayoutMs),
-          blockingDurationMs: round(session.attributionBlockingMs),
+          scriptDurationMs: round2(session.attributionScriptDurationMs),
+          forcedStyleAndLayoutMs: round2(session.attributionForcedLayoutMs),
+          scriptPauseMs: round2(session.attributionPauseMs),
+          renderPhaseMs: round2(session.attributionRenderMs),
+          styleAndLayoutPhaseMs: round2(session.attributionLayoutMs),
+          blockingDurationMs: round2(session.attributionBlockingMs),
           sourceIdentityLimit: MAX_SOURCE_IDENTITIES,
           sourceIdentityOverflowEntries: session.sourceIdentityOverflow,
           rankRowLimit: MAX_RANK_ROWS,
@@ -12040,9 +12040,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           tleSynchronousWork: rankRows(session.tleSyncRanks, generation.eventsObserved),
           worstLongTasks: resolveGenerationDetails(session.worstTasks),
           worstLongFrames: resolveGenerationDetails(session.worstFrames),
-          aggregationProcessingMs: round(session.attributionProcessingMs),
-          longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
-          longFrameObserverProcessingMs: round(session.longFrameObserverProcessingMs),
+          aggregationProcessingMs: round2(session.attributionProcessingMs),
+          longTaskObserverProcessingMs: round2(session.longTaskObserverProcessingMs),
+          longFrameObserverProcessingMs: round2(session.longFrameObserverProcessingMs),
           overheadNote: "\u89C2\u5BDF\u5668\u5904\u7406\u8017\u65F6\u5305\u542B\u5404\u81EA\u660E\u7EC6\u53CA\u805A\u5408\u5904\u7406\uFF1BaggregationProcessingMs \u662F\u957F\u5E27\u5904\u7406\u7684\u5B50\u9879\uFF0C\u4E0D\u5F97\u76F8\u52A0\u3002\u4E0D\u542B\u5168\u90E8\u57CB\u70B9\u5F00\u9500\u6216\u5BFC\u51FA\u5E8F\u5217\u5316\u65F6\u95F4\u3002",
           note: "\u6765\u6E90\u6392\u540D\u4EC5\u7EDF\u8BA1\u6D4F\u89C8\u5668\u63D0\u4F9B\u7684\u811A\u672C\u8BC1\u636E\uFF1B\u4E0D\u540C\u53E3\u5F84\u53EF\u80FD\u91CD\u53E0\uFF0C\u4E0D\u4EE3\u8868 CPU \u5360\u6BD4\u3002Blob ID \u4EC5\u5728\u672C\u6B21\u91C7\u6837\u6709\u6548\uFF0C\u4E0D\u80FD\u8BC1\u660E\u811A\u672C\u5F52\u5C5E\u3002\u8DEF\u5F84\u5F52\u7C7B\u662F\u8BC1\u636E\u63D0\u793A\u800C\u975E\u8C03\u7528\u8005\u8BC1\u660E\uFF1B\u672A\u66B4\u9732\u811A\u672C\u4FDD\u6301\u672A\u77E5\u3002TLE \u540C\u6B65\u57CB\u70B9\u53EF\u80FD\u5D4C\u5957\uFF0C\u4E0D\u80FD\u4E0E LoAF \u6216\u5F02\u6B65\u7B49\u5F85\u76F8\u52A0\u3002"
         },
@@ -13236,6 +13236,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     }
     const performanceSampler = options.performanceSampler || null;
+    const startupTrace = options.startupTrace || null;
     const errors = [];
     let enabled = readEnabled(storage);
     let started = false;
@@ -13504,6 +13505,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           errors: getErrors()
         },
         performanceSampling: sampleStatus,
+        startupPerformance: (() => {
+          try {
+            return startupTrace?.snapshot?.() || null;
+          } catch {
+            return null;
+          }
+        })(),
         recentErrors: getErrors(),
         privacy: {
           collected: [
@@ -13513,7 +13521,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             "\u5173\u952E DOM \u51E0\u4F55\u3001\u8BA1\u7B97\u6837\u5F0F\u3001\u7956\u5148\u5C42\u53E0\u4E0A\u4E0B\u6587\u4E0E\u906E\u6321\u547D\u4E2D",
             "\u6D4F\u89C8\u5668\u80FD\u529B\u3001\u53EF\u7528\u7684\u6027\u80FD\u6458\u8981\u53CA Long Task \u7EDF\u8BA1",
             "\u8BCA\u65AD\u6A21\u5F0F\u5F00\u542F\u540E\uFF0C\u672C\u9875\u9762\u751F\u547D\u5468\u671F\u5185\u6700\u8FD1 30 \u6761\u8131\u654F JS \u9519\u8BEF",
-            "\u7528\u6237\u4E3B\u52A8\u5F00\u59CB\u6027\u80FD\u91C7\u6837\u65F6\u4EA7\u751F\u7684\u6027\u80FD\u62A5\u544A\u6458\u8981"
+            "\u7528\u6237\u4E3B\u52A8\u5F00\u59CB\u6027\u80FD\u91C7\u6837\u65F6\u4EA7\u751F\u7684\u6027\u80FD\u62A5\u544A\u6458\u8981",
+            "TLE \u542F\u52A8\u9636\u6BB5\u8017\u65F6\u4E0E\u6BCF\u4E2A Runtime \u5305\u7684 init \u8017\u65F6"
           ],
           excluded: [
             "\u804A\u5929\u6B63\u6587\u3001\u6D88\u606F\u5185\u5BB9\u3001\u89D2\u8272\u5361\u3001\u4E16\u754C\u4E66\u6B63\u6587\u3001\u63D0\u793A\u8BCD",
@@ -13941,6 +13950,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const onError = typeof options.onError === "function" ? options.onError : () => {
     };
     const performanceSampler = options.performanceSampler || null;
+    const startupTrace = options.startupTrace || null;
     const measurePerformance = (label, callback) => performanceSampler?.measure ? performanceSampler.measure(label, callback) : callback();
     const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
     const modules = /* @__PURE__ */ new Map();
@@ -14236,7 +14246,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       record.startPromise = (async () => {
         let result;
         try {
-          result = await measurePerformance("core.module." + record.definition.id + ".init", () => record.definition.init(context));
+          result = await (startupTrace?.measure ? startupTrace.measure("runtime.package.init", () => measurePerformance(
+            "core.module." + record.definition.id + ".init",
+            () => record.definition.init(context)
+          ), { packageId: record.definition.id, version: record.definition.version }) : measurePerformance("core.module." + record.definition.id + ".init", () => record.definition.init(context)));
           if (record.controller.signal.aborted || destroyed || record.generation !== generation) {
             if (typeof result === "function") record.disposers.push(result);
             else if (typeof result?.dispose === "function") record.disposers.push(() => result.dispose());
@@ -14810,6 +14823,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       hostDocument: hostDocument2,
       storage,
       performanceSampler,
+      startupTrace: options.startupTrace || null,
       getCoreVersion: () => runtime?.version || options.version || null,
       getCoreStatus: getModuleStatus,
       onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.()
@@ -14909,6 +14923,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       storage,
       services,
       performanceSampler,
+      startupTrace: options.startupTrace || null,
       onError(error, details) {
         diagnostics.recordCoreError(error, details);
         try {
@@ -16399,6 +16414,162 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy });
   }
 
+  // runtime/core/startup-performance.js
+  var ID_PATTERN5 = /^[a-z][a-z0-9.-]{0,63}$/;
+  var VERSION_PATTERN5 = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+  function round(value) {
+    return Math.round(Math.max(0, Number(value) || 0) * 10) / 10;
+  }
+  function readLoader(hostWindow2) {
+    for (const key of ["__TLE_REMOTE_LOADER_TEST_V1__", "__TLE_REMOTE_LOADER_STABLE_V1__"]) {
+      let api = null;
+      try {
+        api = hostWindow2?.[key] || null;
+      } catch {
+      }
+      const diagnostics = api?.diagnostics || null;
+      const startedAt = Date.parse(diagnostics?.startedAt || "");
+      if (Number.isFinite(startedAt) && startedAt > 0) {
+        return {
+          version: VERSION_PATTERN5.test(String(api?.version || "")) ? String(api.version) : null,
+          channel: key.includes("_TEST_") ? "test" : "stable",
+          startedAt,
+          ready: api?.ready || null
+        };
+      }
+    }
+    return null;
+  }
+  function cleanMetadata(input = {}) {
+    const output = {};
+    const packageId = String(input.packageId || "");
+    const version2 = String(input.version || "");
+    if (ID_PATTERN5.test(packageId)) output.packageId = packageId;
+    if (VERSION_PATTERN5.test(version2)) output.version = version2;
+    if (["indexeddb", "network", "lkg", "memory", "unknown"].includes(input.source)) output.source = input.source;
+    if (Number.isSafeInteger(input.bytes) && input.bytes >= 0) output.bytes = input.bytes;
+    if (["success", "failed", "skipped", "rollback"].includes(input.status)) output.status = input.status;
+    return output;
+  }
+  function createStartupPerformanceTrace(hostWindow2, coreVersion = null) {
+    const performance = hostWindow2?.performance || globalThis.performance || null;
+    const now = () => {
+      try {
+        if (typeof performance?.now === "function") return Number(performance.now()) || 0;
+      } catch {
+      }
+      return Date.now();
+    };
+    const wallStart = Date.now();
+    const loader = readLoader(hostWindow2);
+    const loaderElapsed = loader ? Math.max(0, wallStart - loader.startedAt) : 0;
+    const startedAtPerformance = now() - loaderElapsed;
+    const coreEntryAt = now();
+    const stages = [];
+    let coreReadyAt = null;
+    let loaderCompleteAt = null;
+    let loaderCompletionStatus = null;
+    function record(name, durationMs, metadata = {}, explicitStartOffset = null) {
+      if (stages.length >= 256) return false;
+      const safeName = String(name || "").replace(/[^a-z0-9._-]/gi, "").slice(0, 96);
+      if (!safeName) return false;
+      const duration = round(durationMs);
+      const startOffsetMs = explicitStartOffset == null ? round(Math.max(0, now() - startedAtPerformance - duration)) : round(explicitStartOffset);
+      stages.push({ name: safeName, startOffsetMs, durationMs: duration, ...cleanMetadata(metadata) });
+      return true;
+    }
+    function measure(name, callback, metadata = {}) {
+      if (typeof callback !== "function") throw new TypeError("Startup measurement callback must be a function.");
+      const started = now();
+      const startOffset = Math.max(0, started - startedAtPerformance);
+      const finish = (status) => record(name, now() - started, { ...metadata, status }, startOffset);
+      let result;
+      try {
+        result = callback();
+      } catch (error) {
+        finish("failed");
+        throw error;
+      }
+      if (result && typeof result.then === "function") {
+        return result.then((value) => {
+          finish("success");
+          return value;
+        }, (error) => {
+          finish("failed");
+          throw error;
+        });
+      }
+      finish("success");
+      return result;
+    }
+    function finishCoreReady() {
+      if (coreReadyAt !== null) return false;
+      coreReadyAt = now();
+      record("core.ready", 0, { status: "success" }, coreReadyAt - startedAtPerformance);
+      return true;
+    }
+    function finishLoaderReady(status = "success") {
+      if (loaderCompleteAt !== null) return false;
+      loaderCompleteAt = now();
+      loaderCompletionStatus = status === "failed" ? "failed" : "success";
+      record("loader.startup-complete", 0, { status: loaderCompletionStatus }, loaderCompleteAt - startedAtPerformance);
+      return true;
+    }
+    if (loader?.ready && typeof loader.ready.then === "function") {
+      Promise.resolve(loader.ready).then(
+        () => finishLoaderReady("success"),
+        () => finishLoaderReady("failed")
+      );
+    }
+    record("loader.pre-core", loaderElapsed, { status: loader ? "success" : "skipped" }, 0);
+    function snapshot() {
+      const elapsedAtReportMs = round(now() - startedAtPerformance);
+      const coreReadyMs = coreReadyAt === null ? null : round(coreReadyAt - startedAtPerformance);
+      const loaderCompleteMs = loaderCompleteAt === null ? null : round(loaderCompleteAt - startedAtPerformance);
+      const byPackage = /* @__PURE__ */ new Map();
+      for (const stage of stages) {
+        if (stage.name !== "runtime.package.init" || !stage.packageId) continue;
+        const current = byPackage.get(stage.packageId) || {
+          packageId: stage.packageId,
+          version: stage.version || null,
+          initMs: 0,
+          initCount: 0,
+          failedInits: 0
+        };
+        current.initMs += stage.durationMs;
+        current.initCount += 1;
+        if (stage.status === "failed") current.failedInits += 1;
+        byPackage.set(stage.packageId, current);
+      }
+      const chronological = stages.map((item) => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
+      const slowestStages = stages.map((item) => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
+      const slowestPackages = [...byPackage.values()].map((item) => ({ ...item, initMs: round(item.initMs) })).sort((a, b) => b.initMs - a.initMs);
+      return {
+        schemaVersion: 1,
+        coreVersion: VERSION_PATTERN5.test(String(coreVersion || "")) ? String(coreVersion) : null,
+        loader: loader ? { channel: loader.channel, version: loader.version } : null,
+        startSource: loader ? "loader.diagnostics.startedAt" : "core.entry.fallback",
+        loaderToCoreEntryMs: round(coreEntryAt - startedAtPerformance),
+        coreToReadyMs: coreReadyAt === null ? null : round(coreReadyAt - coreEntryAt),
+        totalToCoreReadyMs: coreReadyMs,
+        loaderStartupTotalMs: loaderCompleteMs,
+        postCoreReadyLoaderMs: coreReadyAt !== null && loaderCompleteAt !== null ? round(loaderCompleteAt - coreReadyAt) : null,
+        loaderCompletionStatus,
+        elapsedAtReportMs,
+        stages: chronological,
+        slowestStages,
+        packages: slowestPackages,
+        notes: [
+          "\u8D77\u70B9\u6765\u81EA Loader diagnostics.startedAt\uFF1B\u4E0D\u5305\u542B\u9152\u9986\u52A9\u624B\u5728\u6267\u884C Loader \u524D\u7684\u811A\u672C\u8C03\u5EA6\u65F6\u95F4\u3002",
+          "Core ready \u8868\u793A\u5FC5\u9700\u5305\u5DF2 active \u4E14 Engine Hub UI Root \u5DF2\u6FC0\u6D3B\u3002",
+          "Loader startup completion \u5355\u72EC\u8BB0\u5F55\uFF0C\u53EF\u80FD\u5305\u542B Core ready \u540E\u7684\u9759\u9ED8\u8FDC\u7A0B\u66F4\u65B0\u68C0\u67E5\u3002",
+          "\u7F51\u7EDC\u3001\u7F13\u5B58\u4E0E\u6A21\u5757 init \u5206\u9636\u6BB5\u7EDF\u8BA1\uFF1B\u672C\u62A5\u544A\u4E0D\u63A8\u65AD CPU \u65F6\u95F4\u3002"
+        ]
+      };
+    }
+    return Object.freeze({ measure, record, finishCoreReady, finishLoaderReady, snapshot });
+  }
+
   // runtime/core/startup.js
   function startTLECore(options = {}) {
     const hostWindow2 = options.hostWindow || null;
@@ -16408,6 +16579,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const requiredPackageIds2 = Array.isArray(options.requiredPackageIds) ? [...new Set(options.requiredPackageIds.map((value) => String(value || "").trim()).filter(Boolean))] : [];
     const AbortControllerCtor = options.AbortController || hostWindow2?.AbortController || globalThis.AbortController;
     if (!hostWindow2 || !hostDocument2 || !version2 || !requiredPackageIds2.length || typeof AbortControllerCtor !== "function" || typeof options.resolveHostAdapter !== "function" || typeof options.createCore !== "function" || typeof options.createPackageUpdater !== "function" || typeof options.resolvePackageFeed !== "function") throw new Error("[TLE Core v3] \u542F\u52A8\u53C2\u6570\u6216\u5BBF\u4E3B\u80FD\u529B\u4E0D\u5B8C\u6574\u3002");
+    const startupTrace = options.startupTrace || createStartupPerformanceTrace(hostWindow2, version2);
     const controller = new AbortControllerCtor();
     const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => version2);
     const previous = hostWindow2[globalKey] || null;
@@ -16466,27 +16638,28 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const startup = (async () => {
       try {
         assertActive();
-        const hostAdapter = await options.resolveHostAdapter(hostWindow2, hostDocument2);
+        const hostAdapter = await startupTrace.measure("core.host-adapter.resolve", () => options.resolveHostAdapter(hostWindow2, hostDocument2));
         assertActive();
-        const packageFeed = options.resolvePackageFeed(hostWindow2);
-        const packageUpdater = options.createPackageUpdater({
+        const packageFeed = startupTrace.measure("core.package-feed.resolve", () => options.resolvePackageFeed(hostWindow2));
+        const packageUpdater = startupTrace.measure("core.package-updater.create", () => options.createPackageUpdater({
           hostWindow: hostWindow2,
           hostDocument: hostDocument2,
           ...packageFeed,
+          startupTrace,
           onVerifiedModuleSource: (url, id, moduleVersion) => {
             performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
           }
-        });
+        }));
         if (previous && previous.state?.destroyed !== true) {
           if (typeof previous.destroy !== "function") throw new Error("[TLE Core v3] \u65E7 Core \u7F3A\u5C11 destroy()\uFF1B\u62D2\u7EDD\u5E76\u884C\u542F\u52A8\u4E24\u4E2A\u8FD0\u884C\u65F6\u3002");
-          await previous.destroy();
+          await startupTrace.measure("core.previous-runtime.destroy", () => previous.destroy());
           assertActive();
           if (previous.state && previous.state.destroyed !== true) {
             throw new Error("[TLE Core v3] \u65E7 Core \u672A\u786E\u8BA4\u9500\u6BC1\uFF1B\u62D2\u7EDD\u542F\u52A8\u7B2C\u4E8C\u4E2A\u8FD0\u884C\u65F6\u3002");
           }
         }
         const coreState = { destroyed: false, ready: false };
-        core = options.createCore({
+        core = startupTrace.measure("core.runtime.create", () => options.createCore({
           hostWindow: hostWindow2,
           hostDocument: hostDocument2,
           hostAdapter,
@@ -16496,8 +16669,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           staged: true,
           ready,
           state: coreState,
-          performanceSampler
-        });
+          performanceSampler,
+          startupTrace
+        }));
         if (!core || typeof core.setPackageUpdater !== "function" || typeof core.restorePackages !== "function" || typeof core.updatePackages !== "function" || typeof core.getStatus !== "function" || typeof core.activate !== "function" || typeof core.destroy !== "function") throw new Error("[TLE Core v3] Core runtime \u672A\u63D0\u4F9B\u5B8C\u6574\u7684\u542F\u52A8\u5951\u7EA6\u3002");
         exposedCore = Object.freeze({
           ...core,
@@ -16510,7 +16684,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         core.setPackageUpdater(packageUpdater);
         let restoreError = null;
         try {
-          await core.restorePackages();
+          await startupTrace.measure("core.packages.restore", () => core.restorePackages());
         } catch (error) {
           restoreError = error;
         }
@@ -16518,15 +16692,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         let updateError = null;
         let updateResult = null;
         try {
-          updateResult = await core.updatePackages();
+          updateResult = await startupTrace.measure("core.packages.update", () => core.updatePackages());
         } catch (error) {
           updateError = error;
         }
         assertActive();
-        const unavailable = requiredPackageIds2.filter((id) => {
+        const unavailable = startupTrace.measure("core.required-package-check", () => requiredPackageIds2.filter((id) => {
           const status = core.getStatus(id);
           return !status || status.enabled !== false && status.status !== "active";
-        });
+        }));
         const navigation = core.getStatus("navigation");
         if (unavailable.length || navigation?.status !== "active") {
           const details = unavailable.length ? "\u672A\u5C31\u7EEA\u529F\u80FD\u5305\uFF1A" + unavailable.join(", ") : "\u4FA7\u8FB9\u5BFC\u822A\u672A\u8FDB\u5165 active \u72B6\u6001";
@@ -16539,12 +16713,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           } catch {
           }
         }
-        core.activate();
+        startupTrace.measure("core.activate", () => core.activate());
         core.state.ready = true;
+        startupTrace.finishCoreReady();
         settled = true;
         resolveReady(true);
         return exposedCore;
       } catch (error) {
+        try {
+          startupTrace.record("core.startup-failed", 0, { status: "failed" });
+        } catch {
+        }
         try {
           if (core) {
             if (core.state) core.state.ready = false;
@@ -16580,14 +16759,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return null;
       }
     })();
-    return Object.freeze({ ready, startup, cancel: destroyPending, pendingApi });
+    return Object.freeze({ ready, startup, cancel: destroyPending, pendingApi, performance: startupTrace });
   }
 
   // runtime/core/entry.js
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.454";
+  var version = "0.3.455";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
