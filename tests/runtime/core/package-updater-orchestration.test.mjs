@@ -134,6 +134,7 @@ test('warm restore batches active module reads in one readonly transaction and p
   const restored = makeHarness(indexedDB.factory, { restoreOrder });
   const report = await restored.core.restorePackages();
   assert.deepEqual(report.failed, []);
+  assert.deepEqual(report.restored.map(item => item.id), ['alpha', 'beta', 'gamma']);
   assert.equal(indexedDB.counters.moduleReadonlyTransactions, 1);
   assert.deepEqual(restoreOrder, ['alpha', 'beta', 'gamma']);
   for (const record of records) {

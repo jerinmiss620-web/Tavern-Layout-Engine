@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "task_id": "startup-cache-restore-batch-v0.3.457",
-  "task": "Issue #158 · optimize warm-cache IndexedDB restore after paired 0.3.457 host reports",
+  "task": "Issue #158 · optimize warm-cache IndexedDB restore",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
@@ -377,9 +377,9 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Issue #158: validate bounded batched IndexedDB reads for current-version cached packages; preserve sequential execution, per-package failure isolation and previous-version LKG rollback.",
-    "Issue #158: run focused package-updater tests, affected-runtime Core regression, generated Core artifact checks and full regression.",
-    "Issue #158: if CI passes, publish a new Test-only candidate and compare repeated warm starts on the same ST Windows and TT iPhone hosts."
+    "Implement bounded batched readonly IndexedDB reads for current package versions while preserving sequential package verification, script execution, activation order and previous-version LKG fallback.",
+    "Run focused package-updater tests, affected-runtime Core regression, generated Core bundle checks and full regression on PR #152.",
+    "If CI passes, publish a new Test-only Core candidate and collect repeated warm-start reports on the same ST / TT hosts."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -390,7 +390,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Run CI for the bounded IndexedDB cache-read batch. Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 unchanged; no Stable promotion.",
+  "next_step": "Validate the bounded IndexedDB batch-read implementation in CI. Do not change Stable Core 0.3.369, Stable Loader 0.3.9 or Permanent Bootstrap 1.0.6; do not promote Stable.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -927,21 +927,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T14:24:37.153Z",
+  "updated_at": "2026-12-11T14:27:38.024Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T13:40:43.118Z",
+    "updated_at": "2026-12-11T14:27:38.024Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.457",
-    "task": "Test Core v0.3.457 release",
+    "task_id": "startup-cache-restore-batch-v0.3.457",
+    "task": "Issue #158 · optimize warm-cache IndexedDB restore",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "0cbe6ce3364463266b1f1c19ff5f4e745dca1a54",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "1287a684e83919cf41a5620184e62d4a7bc6ffc5",
+    "phase": "implementation",
+    "status": "in_progress",
     "pr": "152",
-    "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
+    "ci": "Generated Core bundle sync passed. The first affected-runtime run stopped at the clean-clone checkpoint mirror because REBUILD-STATE.latest_checkpoint had not been refreshed; the runtime tests were not reached. The checkpoint mirror is now being reconciled before rerunning CI.",
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
@@ -956,10 +956,21 @@
       "Added a 12-second default timeout that aborts a stalled remote package Manifest request",
       "Added regression tests for non-blocking warm-cache Core Ready and bounded Manifest timeout / abort; both pass",
       "Test Core 0.3.457 published and remotely verified; Test Runtime package feed 0.3.457 with 11 immutable packages; Test Loader 0.3.12",
-      "Guarded Test release, release regression and rebuild incremental checks all passed; Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged"
+      "Guarded Test release, release regression and rebuild incremental checks all passed; Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged",
+      "Received paired Test Core 0.3.457 real-host reports from SillyTavern Windows and TauriTavern iPhone.",
+      "Confirmed Core Ready at 2,878.1 ms on ST and 1,482 ms on TT; remote Manifest fetch runs after Core Ready (7,111 ms ST; 2,805 ms TT).",
+      "Measured package restore at 1,898.5 ms on ST and 386 ms on TT; ST active-package IndexedDB reads total 1,126.5 ms, Blob script loads 451.5 ms, and Core starts 236.2 ms.",
+      "Confirmed package init totals remain small (59.6 ms ST; 87 ms TT), so package business init is not the main restore bottleneck.",
+      "Source audit found sequential per-package IndexedDB transactions in the warm restore loop.",
+      "Committed bounded active-version IndexedDB read batching and two focused regressions in 966cf8a3965719b3122772b768ce6347220f4ec0.",
+      "Existing rebuild workflow regenerated development/core/TLE-v3.js and development/organizer/TLE.js in 3f4c0676f977d3d26430e362c0073e3732d95c4f."
     ],
-    "pending": [],
-    "next_step": "User updates Test Core 0.3.457 and Test Loader 0.3.12, performs a normal warm TT startup, and sends the Engine Hub copied diagnostics JSON. Confirm Core Ready no longer waits for the remote Manifest fetch and inspect core.packages.update.background.",
+    "pending": [
+      "Implement bounded batched readonly IndexedDB reads for current package versions while preserving sequential package verification, script execution, activation order and previous-version LKG fallback.",
+      "Run focused package-updater tests, affected-runtime Core regression, generated Core bundle checks and full regression on PR #152.",
+      "If CI passes, publish a new Test-only Core candidate and collect repeated warm-start reports on the same ST / TT hosts."
+    ],
+    "next_step": "Validate the bounded IndexedDB batch-read implementation in CI. Do not change Stable Core 0.3.369, Stable Loader 0.3.9 or Permanent Bootstrap 1.0.6; do not promote Stable.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T14:24:37.152Z",
+  "updated_at": "2026-12-11T14:27:38.024Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "startup-cache-restore-batch-v0.3.457",
   "task": "Issue #158 · optimize warm-cache IndexedDB restore",
@@ -10,7 +10,7 @@
   "phase": "implementation",
   "status": "in_progress",
   "pr": "152",
-  "ci": "PR #152 baseline: guarded Test Core 0.3.457 release and its affected-runtime checks passed. New cache-restore batch implementation is pending CI.",
+  "ci": "Generated Core bundle sync passed. The first affected-runtime run stopped at the clean-clone checkpoint mirror because REBUILD-STATE.latest_checkpoint had not been refreshed; the runtime tests were not reached. The checkpoint mirror is now being reconciled before rerunning CI.",
   "completed": [
     "Candidate source and immutable artifact commit verified",
     "Full npm test passed",
@@ -30,7 +30,9 @@
     "Confirmed Core Ready at 2,878.1 ms on ST and 1,482 ms on TT; remote Manifest fetch runs after Core Ready (7,111 ms ST; 2,805 ms TT).",
     "Measured package restore at 1,898.5 ms on ST and 386 ms on TT; ST active-package IndexedDB reads total 1,126.5 ms, Blob script loads 451.5 ms, and Core starts 236.2 ms.",
     "Confirmed package init totals remain small (59.6 ms ST; 87 ms TT), so package business init is not the main restore bottleneck.",
-    "Source audit found sequential per-package IndexedDB transactions in the warm restore loop."
+    "Source audit found sequential per-package IndexedDB transactions in the warm restore loop.",
+    "Committed bounded active-version IndexedDB read batching and two focused regressions in 966cf8a3965719b3122772b768ce6347220f4ec0.",
+    "Existing rebuild workflow regenerated development/core/TLE-v3.js and development/organizer/TLE.js in 3f4c0676f977d3d26430e362c0073e3732d95c4f."
   ],
   "pending": [
     "Implement bounded batched readonly IndexedDB reads for current package versions while preserving sequential package verification, script execution, activation order and previous-version LKG fallback.",
