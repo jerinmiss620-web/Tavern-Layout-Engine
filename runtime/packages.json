@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.452",
+      "version": "0.3.453",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.35",
+      "version": "1.0.36",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],

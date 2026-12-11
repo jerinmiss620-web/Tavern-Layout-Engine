@@ -18,12 +18,25 @@ test('TLE preserves proprietary control styling and delegates only native contro
   const companion = read('runtime/features/session-companion/index.js');
   const shortcuts = read('runtime/features/session-shortcuts/index.js');
 
-  // The only shared TLE visual additions explicitly requested.
-  assert.ok(engine.includes('width: 5px; height: 5px'));
+  // Button text remains on one line; scrollbar appearance belongs to the active host UI theme.
   assert.ok(engine.includes('white-space: nowrap;'));
-  const scrollbarRule = engine.match(/\$\{tleSurfaceSelector\} \*::-webkit-scrollbar\s*\{([^}]*)\}/)?.[1] || '';
-  assert.match(scrollbarRule, /width:\s*5px/);
-  assert.match(scrollbarRule, /height:\s*5px/);
+  const hostWorkspaces = read('runtime/features/host-workspaces/styles.js');
+  const scrollbarStyleSources = [
+    engine, chat, diagnostics, quick, info, navigation, workspaceHeader,
+    organizer, hostWorkspaces, gallery, companion, shortcuts,
+  ];
+  for (const source of scrollbarStyleSources) {
+    assert.doesNotMatch(source, /\bscrollbar-width\s*:/i,
+      'TLE must not override the host theme scrollbar width.');
+    assert.doesNotMatch(source, /\bscrollbar-color\s*:/i,
+      'TLE must not provide its own scrollbar colors.');
+    assert.doesNotMatch(source, /::-webkit-scrollbar(?:-[\w-]+)?/i,
+      'TLE must not inject WebKit scrollbar pseudo-element skins.');
+  }
+  assert.ok(hostWorkspaces.includes('scrollbar-gutter: stable;'),
+    'wide workspace panels retain their existing stable gutter reservation.');
+  assert.ok(organizer.includes('-webkit-overflow-scrolling: touch;'),
+    'Organizer retains iOS momentum scrolling.');
   const menuNoWrapRule = engine.match(/\$\{tleSurfaceSelector\} \.menu_button,\s*\$\{tleSurfaceSelector\}\.menu_button\s*\{([^}]*)\}/)?.[1] || '';
   assert.equal(menuNoWrapRule.trim(), 'white-space: nowrap;');
   assert.doesNotMatch(engine, /flex-wrap:\s*nowrap/);

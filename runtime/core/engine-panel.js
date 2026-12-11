@@ -84,10 +84,6 @@ export function createEnginePanelUI(options = {}) {
   (hostDocument.head || hostDocument.documentElement).appendChild(style);
   const tleSurfaceSelector = ':is([id^="tle-"], [data-tle-quick-panel], .tle-sidebar-info, [data-tle-gallery-greetings], .tle-companion-worldbook-menu, .welcomePanel.freesia-gallery-active, .freesia-gallery-greetings-popup, .freesia-gallery-description-editor-popup)';
   style.textContent += `
-    ${tleSurfaceSelector},
-    ${tleSurfaceSelector} * { scrollbar-width: thin; }
-    ${tleSurfaceSelector}::-webkit-scrollbar,
-    ${tleSurfaceSelector} *::-webkit-scrollbar { width: 5px; height: 5px; }
     [data-tle-quick-panel] .menu_button,
     ${tleSurfaceSelector} .menu_button,
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
