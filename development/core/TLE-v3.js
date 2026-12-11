@@ -15954,6 +15954,57 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         } catch {
         }
       }
+      const MessageChannelCtor = hostWindow2?.MessageChannel || globalThis.MessageChannel;
+      if (typeof MessageChannelCtor === "function") {
+        let channel2 = null;
+        try {
+          channel2 = new MessageChannelCtor();
+        } catch {
+        }
+        if (channel2?.port1 && channel2?.port2) {
+          return new Promise((resolve) => {
+            let settled = false;
+            const cleanup = () => {
+              try {
+                channel2.port1.onmessage = null;
+              } catch {
+              }
+              try {
+                channel2.port1.close?.();
+              } catch {
+              }
+              try {
+                channel2.port2.close?.();
+              } catch {
+              }
+            };
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              resolve();
+            };
+            try {
+              channel2.port1.onmessage = finish;
+              channel2.port2.postMessage(0);
+            } catch {
+              if (!settled) {
+                settled = true;
+                cleanup();
+                setTimer(resolve, 0);
+              }
+            }
+          });
+        }
+        try {
+          channel2?.port1?.close?.();
+        } catch {
+        }
+        try {
+          channel2?.port2?.close?.();
+        } catch {
+        }
+      }
       return new Promise((resolve) => setTimer(resolve, 0));
     }
     const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
