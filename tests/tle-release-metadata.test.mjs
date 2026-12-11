@@ -90,7 +90,7 @@ checkInfo(testLoaderInstaller.info, 'Test Loader ' + testLoaderVersion);
 assert.ok(testLoaderSource.includes("const LOADER_VERSION = '" + testLoaderVersion + "';"));
 assert.match(testLoaderSource, /const CHANNEL = 'test';/);
 assert.ok(testLoaderSource.includes('/integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json'));
-if (['0.3.10', '0.3.11', '0.3.12'].includes(testLoaderVersion)) {
+if (['0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14'].includes(testLoaderVersion)) {
   assert.match(testLoaderSource, /async function stopRuntime\(\)/);
   assert.match(testLoaderSource, /await target\.destroy\(\)/);
   assert.match(testLoaderSource, /function destroy\(options = \{\}\)/);
@@ -118,6 +118,10 @@ assert.deepEqual(activeTestLoaderArtifacts, [
   'TLE-Remote-Loader-Test-0.3.11.json',
   'TLE-Remote-Loader-Test-0.3.12.js',
   'TLE-Remote-Loader-Test-0.3.12.json',
+  'TLE-Remote-Loader-Test-0.3.13.js',
+  'TLE-Remote-Loader-Test-0.3.13.json',
+  'TLE-Remote-Loader-Test-0.3.14.js',
+  'TLE-Remote-Loader-Test-0.3.14.json',
 ].sort(), 'Keep historical Test Loader releases and explicitly staged candidates.');
 
 const quietStartupCandidate = read('loader/TLE-Remote-Loader-Test-0.3.12.js');
