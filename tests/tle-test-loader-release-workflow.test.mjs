@@ -20,3 +20,24 @@ for (const name of ['tle-test-release.yml', 'tle-runtime-package-test-release.ym
   assert.ok(!yaml.split('\n').includes('concurrency:'), name + ': no workflow-level lock');
   assert.ok(yaml.includes('    concurrency:\n      group: tle-test-core-release\n      cancel-in-progress: false'), name + ': actual release job holds shared lock');
 }
+
+const loaderSource = readFileSync(
+  new URL('../loader/TLE-Remote-Loader-Test-0.3.13.js', import.meta.url),
+  'utf8',
+);
+assert.ok(loaderSource.includes("const LOADER_VERSION = '0.3.13'"));
+assert.ok(loaderSource.includes("const BOOTSTRAP_KEY = '__TLE_REMOTE_BOOTSTRAP_V1__'"));
+assert.ok(loaderSource.includes("const STABLE_LOADER_KEY = '__TLE_REMOTE_LOADER_STABLE_V1__'"));
+assert.ok(loaderSource.includes("function getStableChainConflict()"));
+assert.ok(loaderSource.includes("setRestoreGuard('fast-path'"));
+assert.ok(!loaderSource.includes('AUTO_RESTORE_DELAY'),
+  'Test Loader must not impose the legacy fixed 900 ms delay when the Stable chain is absent.');
+const autoRestoreSource = loaderSource.slice(
+  loaderSource.indexOf('async function autoRestore()'),
+  loaderSource.indexOf('function startup()'),
+);
+assert.ok(autoRestoreSource.indexOf('getStableChainConflict()') < autoRestoreSource.indexOf('readLastKnownGood()'),
+  'Stable chain ownership must be checked before reading and restoring the Test Core cache.');
+assert.ok(autoRestoreSource.indexOf('getActiveInstance()') < autoRestoreSource.indexOf('readLastKnownGood()'),
+  'An already active Core must be detected before Test cache restoration.');
+console.log('Test Loader 0.3.13 startup arbitration and fast-restore contract passed.');
