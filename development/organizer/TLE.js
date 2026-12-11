@@ -15650,6 +15650,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var STORE_MANIFESTS = "manifests";
   var STORE_STATES = "states";
   var MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
+  var CACHE_READ_BATCH_SIZE = 16;
   var ID_PATTERN4 = /^[a-z][a-z0-9.-]{0,95}$/;
   var VERSION_PATTERN4 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
   var PERMISSION_PATTERN2 = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
@@ -15821,6 +15822,59 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     async function getModule(channel, id, version2) {
       return request(STORE_MODULES, "readonly", "get", makeKey(channel, id, version2));
     }
+    async function getModules(channel, items, measureRead) {
+      const requests = Array.isArray(items) ? items : [];
+      if (!requests.length) return [];
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        let transaction = null;
+        let objectStore = null;
+        try {
+          transaction = db.transaction(STORE_MODULES, "readonly");
+          objectStore = transaction.objectStore(STORE_MODULES);
+        } catch (error) {
+          try {
+            transaction?.abort();
+          } catch {
+          }
+          reject(error);
+          return;
+        }
+        const transactionDone = new Promise((resolveTransaction, rejectTransaction) => {
+          transaction.oncomplete = () => resolveTransaction(true);
+          transaction.onerror = () => rejectTransaction(transaction.error || new Error("Package cache transaction failed."));
+          transaction.onabort = () => rejectTransaction(transaction.error || new Error("Package cache transaction aborted."));
+        });
+        let reads;
+        try {
+          reads = requests.map((item) => {
+            const read = () => new Promise((resolveRead, rejectRead) => {
+              let request2;
+              try {
+                request2 = objectStore.get(makeKey(channel, item.id, item.version));
+              } catch (error) {
+                rejectRead(error);
+                return;
+              }
+              request2.onsuccess = () => resolveRead(request2.result || null);
+              request2.onerror = () => rejectRead(request2.error || new Error("Package cache request failed."));
+            });
+            return typeof measureRead === "function" ? measureRead(item, read) : read();
+          });
+        } catch (error) {
+          try {
+            transaction.abort();
+          } catch {
+          }
+          reject(error);
+          return;
+        }
+        const readsDone = Promise.all(reads);
+        readsDone.catch(() => {
+        });
+        Promise.all([readsDone, transactionDone]).then(([records]) => resolve(records), reject);
+      });
+    }
     async function putModule(record) {
       const saved = await put(STORE_MODULES, record);
       if (saved.sha256 !== record.sha256 || saved.source !== record.source || saved.size_bytes !== record.size_bytes) throw new Error("Package source cache verification failed: " + record.id);
@@ -15854,7 +15908,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       dbPromise = null;
       return true;
     }
-    return Object.freeze({ open, getModule, putModule, getState, putState, listStates, putManifest, close });
+    return Object.freeze({ open, getModule, getModules, putModule, getState, putState, listStates, putManifest, close });
   }
   function createPackageUpdater(options = {}) {
     const hostWindow2 = options.hostWindow || null;
@@ -16138,6 +16192,29 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       await measureStartup("package.restore.cache-open", () => cache.open(), { source: "indexeddb" });
       const states = await measureStartup("package.restore.state-list", () => cache.listStates(channel), { source: "indexeddb" });
       const restored = [], rolledBack = [], failed = [];
+      const activeCache = /* @__PURE__ */ new Map();
+      if (typeof cache.getModules === "function") {
+        const activeRequests = states.filter((state) => typeof state.activeVersion === "string").map((state) => ({ id: state.id, version: state.activeVersion }));
+        for (let offset = 0; offset < activeRequests.length; offset += CACHE_READ_BATCH_SIZE) {
+          const batch = activeRequests.slice(offset, offset + CACHE_READ_BATCH_SIZE);
+          try {
+            const records = await measureStartup(
+              "package.restore.cache-batch-read",
+              () => cache.getModules(channel, batch, (item, read) => measureStartup(
+                "runtime.package.restore.cache-read",
+                read,
+                { packageId: item.id, version: item.version, source: "indexeddb" }
+              )),
+              { source: "indexeddb" }
+            );
+            batch.forEach((item, index) => {
+              activeCache.set(makeKey(channel, item.id, item.version), records[index] || null);
+            });
+          } catch {
+            break;
+          }
+        }
+      }
       for (const state of states) {
         const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) => typeof value === "string" && all.indexOf(value) === index);
         if (!versions.length) continue;
@@ -16145,7 +16222,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         let lastError = null;
         for (const version2 of versions) {
           const metadata = { packageId: state.id, version: version2, source: "indexeddb" };
-          const cached = await measureStartup("runtime.package.restore.cache-read", () => cache.getModule(channel, state.id, version2), metadata);
+          const cacheKey = makeKey(channel, state.id, version2);
+          const cached = version2 === state.activeVersion && activeCache.has(cacheKey) ? activeCache.get(cacheKey) : await measureStartup("runtime.package.restore.cache-read", () => cache.getModule(channel, state.id, version2), metadata);
           if (!cached) {
             lastError = new Error("Cached Package record missing.");
             continue;
@@ -16624,7 +16702,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           "Core ready \u8868\u793A\u5FC5\u9700\u529F\u80FD\u5305\u5DF2 active \u4E14 Engine Hub UI Root \u5DF2\u6FC0\u6D3B\uFF1B\u7F13\u5B58\u6EE1\u8DB3\u542F\u52A8\u6761\u4EF6\u65F6\u4E0D\u7B49\u5F85\u8FDC\u7A0B\u66F4\u65B0\u3002",
           "\u7F13\u5B58\u53EF\u7528\u65F6\uFF0C\u8FDC\u7A0B\u529F\u80FD\u5305\u66F4\u65B0\u5728 Core Ready \u540E\u540E\u53F0\u6267\u884C\uFF0C\u5355\u72EC\u8BB0\u5F55\u4E3A core.packages.update.background\u3002",
           "Loader startup completion \u5355\u72EC\u8BB0\u5F55 Loader \u81EA\u8EAB\u7684\u6536\u5C3E\u9636\u6BB5\uFF0C\u4E0D\u4EE3\u8868\u540E\u53F0\u529F\u80FD\u5305\u66F4\u65B0\u5DF2\u7ECF\u7ED3\u675F\u3002",
-          "\u7F51\u7EDC\u3001\u7F13\u5B58\u4E0E\u6A21\u5757 init \u5206\u9636\u6BB5\u7EDF\u8BA1\uFF1B\u672C\u62A5\u544A\u4E0D\u63A8\u65AD CPU \u65F6\u95F4\u3002"
+          "\u7F51\u7EDC\u3001\u7F13\u5B58\u4E0E\u6A21\u5757 init \u5206\u9636\u6BB5\u7EDF\u8BA1\uFF1B\u672C\u62A5\u544A\u4E0D\u63A8\u65AD CPU \u65F6\u95F4\u3002",
+          "\u70ED\u542F\u52A8\u65F6\u5F53\u524D\u7248\u672C\u7F13\u5B58\u8BFB\u53D6\u91C7\u7528\u6709\u754C IndexedDB \u53EA\u8BFB\u6279\u6B21\uFF1B\u5355\u5305 cache-read \u8BB0\u5F55\u8BF7\u6C42\u54CD\u5E94\uFF0Ccache-batch-read \u8BB0\u5F55\u6574\u6279\u4E8B\u52A1\u5B8C\u6210\u3002"
         ]
       };
     }
@@ -16852,7 +16931,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.456";
+  var version = "0.3.457";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
