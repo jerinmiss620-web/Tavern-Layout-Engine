@@ -2893,6 +2893,26 @@
             return true;
           }
         };
+        if (ownerId === "organizer") {
+          Object.defineProperty(view, "showNativeInputPopup", {
+            enumerable: true,
+            configurable: false,
+            writable: false,
+            value(content, initialValue = "", popupOptions = {}) {
+              assertActive();
+              const context = typeof hostAdapter.getContext === "function" ? hostAdapter.getContext() : null;
+              const inputType = context?.POPUP_TYPE?.INPUT;
+              if (!context || inputType == null || typeof context.callGenericPopup !== "function") {
+                const error = fail2("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u539F\u751F\u8F93\u5165\u5F39\u7A97\u3002");
+                error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
+                error.capability = "ui:input-popup";
+                throw error;
+              }
+              const options = popupOptions && typeof popupOptions === "object" ? popupOptions : {};
+              return context.callGenericPopup.call(context, content, inputType, String(initialValue ?? ""), options);
+            }
+          });
+        }
         if (ownerId === "information-station") {
           view.getNativeStreamingState = () => readNativeStreamingState();
           view.setNativeStreamingEnabled = (value) => writeNativeStreamingState(value);
