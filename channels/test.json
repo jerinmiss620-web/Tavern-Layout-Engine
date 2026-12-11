@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.456",
+  "latest_version": "0.3.457",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.456",
-    "source_path": "test-releases/v0.3.456/TLE.js",
-    "source_commit": "82d98371f550d718041a849a8cf066edc80543eb",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/82d98371f550d718041a849a8cf066edc80543eb/test-releases/v0.3.456/TLE.js",
-    "changelog_path": "test-releases/v0.3.456/CHANGELOG.md",
-    "sha256": "3653c29089a51ab1839ba600762ffaff9575f2dfe09a5113e83a0996af69f902",
-    "size_bytes": 820566
+    "version": "0.3.457",
+    "source_path": "test-releases/v0.3.457/TLE.js",
+    "source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e2f41548e98f785fb832296d747027dcde2a25eb/test-releases/v0.3.457/TLE.js",
+    "changelog_path": "test-releases/v0.3.457/CHANGELOG.md",
+    "sha256": "57353702e8d9a6415ed32a4ad9088212beda0ced9afb1041782ac757e03f5949",
+    "size_bytes": 823280
   },
-  "status": "TEST Core v0.3.456 · # TLE Test Core 0.3.456 ## Startup restore performance - Verified cached Runtime package sources are",
+  "status": "TEST Core v0.3.457 · # TLE Test Core 0.3.457 ## Faster warm startup - When the verified local cache already contains all ",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "d6d9a5f34dd9e3ee1e3e6db4ec88b4cd57ecb75d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d6d9a5f34dd9e3ee1e3e6db4ec88b4cd57ecb75d/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "9bd70664533a7c8be6bcfea09c5d07916a724df9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9bd70664533a7c8be6bcfea09c5d07916a724df9/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "d6d9a5f34dd9e3ee1e3e6db4ec88b4cd57ecb75d",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/d6d9a5f34dd9e3ee1e3e6db4ec88b4cd57ecb75d/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "9bd70664533a7c8be6bcfea09c5d07916a724df9",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/9bd70664533a7c8be6bcfea09c5d07916a724df9/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.456：# TLE Test Core 0.3.456 ## Startup restore performance - Verified cached Runtime package sources are now executed from the already SHA-256-verified local Blob first. Immutable remote script routes with Subresource Integrity remain as a compatibility fallback if Blob execution is unavailable. - This avoids a second remote script request for each package during restore, and avoids re-fetching package source after the u Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.457：# TLE Test Core 0.3.457 ## Faster warm startup - When the verified local cache already contains all required TLE packages, Core now activates and reaches Ready before checking the remote Runtime package feed. - The remote package update check runs in the background after Core Ready. A slow network request no longer holds the TLE interface behind the loading barrier. - If a required package is missing from the verifie Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
