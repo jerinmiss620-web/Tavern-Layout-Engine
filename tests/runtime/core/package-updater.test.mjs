@@ -311,6 +311,16 @@ test('warm restore preloads verified Blob package sources concurrently but activ
   const loadOrder = [];
   const initOrder = [];
   const yieldOrder = [];
+  let schedulerYieldCalls = 0;
+  Object.defineProperty(win, 'scheduler', {
+    configurable: true,
+    value: {
+      yield() {
+        schedulerYieldCalls += 1;
+        return new Promise(resolve => win.setTimeout(resolve, 0));
+      },
+    },
+  });
   let activationClock = 0;
   Object.defineProperty(win.performance, 'now', { configurable: true, value: () => activationClock });
   const delays = { alpha: 100, beta: 40, gamma: 70 };
@@ -361,6 +371,7 @@ test('warm restore preloads verified Blob package sources concurrently but activ
       'Core package initialization must remain in manifest order');
     for (const record of records) assert.equal(core.getStatus(record.id)?.status, 'active');
     assert.deepEqual(yieldOrder, ['alpha', 'beta']);
+    assert.equal(schedulerYieldCalls, 2, 'use scheduler.yield when the host supports it');
     assert.equal(trace.snapshot().stages.filter(stage => stage.name === 'package.restore.activation-yield').length, 2,
       'yield only between completed package transactions, not after the final activation');
   } finally {

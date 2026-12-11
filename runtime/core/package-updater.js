@@ -291,6 +291,16 @@ export function createPackageUpdater(options = {}) {
       ? startupTrace.measure(name, callback, metadata)
       : callback();
   }
+  function yieldToMainThread() {
+    const scheduler = hostWindow?.scheduler;
+    if (typeof scheduler?.yield === 'function') {
+      try {
+        const scheduled = scheduler.yield.call(scheduler);
+        if (scheduled && typeof scheduled.then === 'function') return scheduled;
+      } catch {}
+    }
+    return new Promise(resolve => setTimer(resolve, 0));
+  }
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
   let destroyed = false;
   let updatePromise = null;
@@ -654,7 +664,7 @@ export function createPackageUpdater(options = {}) {
       assertAlive();
       if (channel === 'test' && completedActivation &&
           activationClock() - activationSliceStart >= TEST_RESTORE_ACTIVATION_BUDGET_MS) {
-        await measureStartup('package.restore.activation-yield', () => new Promise(resolve => setTimer(resolve, 0)));
+        await measureStartup('package.restore.activation-yield', yieldToMainThread);
         assertAlive();
         activationSliceStart = activationClock();
       }
