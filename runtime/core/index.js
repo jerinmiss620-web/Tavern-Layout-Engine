@@ -32,6 +32,7 @@ export function createCoreRuntime(options = {}) {
   const storage = options.storage || null;
   const onError = typeof options.onError === 'function' ? options.onError : () => {};
   const performanceSampler = options.performanceSampler || null;
+  const startupTrace = options.startupTrace || null;
   const measurePerformance = (label, callback) => performanceSampler?.measure
     ? performanceSampler.measure(label, callback) : callback();
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
@@ -315,7 +316,11 @@ export function createCoreRuntime(options = {}) {
     record.startPromise = (async () => {
       let result;
       try {
-        result = await measurePerformance('core.module.' + record.definition.id + '.init', () => record.definition.init(context));
+        result = await (startupTrace?.measure
+          ? startupTrace.measure('runtime.package.init', () => measurePerformance(
+            'core.module.' + record.definition.id + '.init', () => record.definition.init(context),
+          ), { packageId: record.definition.id, version: record.definition.version })
+          : measurePerformance('core.module.' + record.definition.id + '.init', () => record.definition.init(context)));
         if (record.controller.signal.aborted || destroyed || record.generation !== generation) {
           if (typeof result === 'function') record.disposers.push(result);
           else if (typeof result?.dispose === 'function') record.disposers.push(() => result.dispose());
@@ -830,6 +835,7 @@ export function createTLECoreRuntime(options = {}) {
     hostDocument,
     storage,
     performanceSampler,
+    startupTrace: options.startupTrace || null,
     getCoreVersion: () => runtime?.version || options.version || null,
     getCoreStatus: getModuleStatus,
     onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.(),
@@ -915,6 +921,7 @@ export function createTLECoreRuntime(options = {}) {
     storage,
     services,
     performanceSampler,
+    startupTrace: options.startupTrace || null,
     onError(error, details) {
       diagnostics.recordCoreError(error, details);
       try { options.onError?.(error, details); } catch {}

@@ -10,7 +10,7 @@ function deferred() {
 }
 function makeHarness(options = {}) {
   const order = [];
-  const hostWindow = { document: {}, AbortController };
+  const hostWindow = { document: {}, AbortController, __TLE_REMOTE_LOADER_TEST_V1__: { version: '0.3.12', channel: 'test', diagnostics: { startedAt: new Date(Date.now() - 25).toISOString() }, ready: Promise.resolve(true) } };
   const previousState = { destroyed: false };
   const previous = options.previous === false ? null : {
     version: '0.3.382',
@@ -33,9 +33,10 @@ function makeHarness(options = {}) {
       return options.resolveHostAdapter ? options.resolveHostAdapter(...args) : { kind: 'mock' };
     },
     resolvePackageFeed: () => ({ channel: 'test', manifestUrl: 'https://example.invalid/feed.json' }),
-    createPackageUpdater: () => ({ destroy() { order.push('updater.destroy'); } }),
+    createPackageUpdater: options => { assert.equal(typeof options.startupTrace?.measure, 'function'); return { destroy() { order.push('updater.destroy'); } }; },
     createCore: coreOptions => {
       order.push('core.create');
+      assert.equal(typeof coreOptions.startupTrace?.snapshot, 'function');
       assert.equal(coreOptions.scriptWindow, hostWindow, 'Core receives the original script realm, defaulting to hostWindow in this harness');
       coreState = coreOptions.state;
       return {
@@ -90,6 +91,24 @@ test('v3 startup publishes a non-healthy placeholder, then stops v2 before loadi
   assert.ok(harness.order.indexOf('packages.update') < harness.order.indexOf('core.activate'));
   assert.equal(core.state.destroyed, false);
   assert.equal(core.state.ready, true);
+});
+
+test('v3 startup records Loader-to-Core timing and the fully activated Core-ready barrier', async () => {
+  const harness = makeHarness({ previous: false });
+  const core = await harness.startup;
+  assert.ok(core);
+  await harness.ready;
+  const report = harness.performance.snapshot();
+  assert.equal(report.loader.channel, 'test');
+  assert.equal(report.loader.version, '0.3.12');
+  assert.equal(report.startSource, 'loader.diagnostics.startedAt');
+  assert.ok(report.totalToCoreReadyMs >= 0);
+  assert.ok(report.loaderToCoreEntryMs >= 0);
+  assert.ok(report.stages.some(stage => stage.name === 'core.host-adapter.resolve'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.packages.restore'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.packages.update'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.activate'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.ready'));
 });
 
 test('v3 startup accepts intentionally disabled packages but requires every enabled package and navigation', async () => {

@@ -1,3 +1,4 @@
+import { createStartupPerformanceTrace } from './startup-performance.js';
 import { createTLEPerformanceSampler } from './performance-sampler.js';
 
 export function startTLECore(options = {}) {
@@ -16,6 +17,7 @@ export function startTLECore(options = {}) {
       typeof options.createPackageUpdater !== 'function' ||
       typeof options.resolvePackageFeed !== 'function') throw new Error('[TLE Core v3] 启动参数或宿主能力不完整。');
 
+  const startupTrace = options.startupTrace || createStartupPerformanceTrace(hostWindow, version);
   const controller = new AbortControllerCtor();
   const performanceSampler = options.performanceSampler
     || createTLEPerformanceSampler(hostWindow, () => version);
@@ -57,33 +59,34 @@ export function startTLECore(options = {}) {
   const startup = (async () => {
     try {
       assertActive();
-      const hostAdapter = await options.resolveHostAdapter(hostWindow, hostDocument);
+      const hostAdapter = await startupTrace.measure('core.host-adapter.resolve', () => options.resolveHostAdapter(hostWindow, hostDocument));
       assertActive();
-      const packageFeed = options.resolvePackageFeed(hostWindow);
-      const packageUpdater = options.createPackageUpdater({
+      const packageFeed = startupTrace.measure('core.package-feed.resolve', () => options.resolvePackageFeed(hostWindow));
+      const packageUpdater = startupTrace.measure('core.package-updater.create', () => options.createPackageUpdater({
         hostWindow,
         hostDocument,
         ...packageFeed,
+        startupTrace,
         onVerifiedModuleSource: (url, id, moduleVersion) => {
           performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
         },
-      });
+      }));
       // Retire the old owner before starting any v3 package. On failure, the
       // channel Loader restores its verified LKG artifact; runtimes never overlap.
       if (previous && previous.state?.destroyed !== true) {
         if (typeof previous.destroy !== 'function') throw new Error('[TLE Core v3] 旧 Core 缺少 destroy()；拒绝并行启动两个运行时。');
-        await previous.destroy();
+        await startupTrace.measure('core.previous-runtime.destroy', () => previous.destroy());
         assertActive();
         if (previous.state && previous.state.destroyed !== true) {
           throw new Error('[TLE Core v3] 旧 Core 未确认销毁；拒绝启动第二个运行时。');
         }
       }
       const coreState = { destroyed: false, ready: false };
-      core = options.createCore({
+      core = startupTrace.measure('core.runtime.create', () => options.createCore({
         hostWindow, hostDocument, hostAdapter, scriptWindow: options.scriptWindow || hostWindow, version,
         rootId: 'tle-v3-root-' + version.replaceAll('.', '-'),
-        staged: true, ready, state: coreState, performanceSampler,
-      });
+        staged: true, ready, state: coreState, performanceSampler, startupTrace,
+      }));
       if (!core || typeof core.setPackageUpdater !== 'function' ||
           typeof core.restorePackages !== 'function' || typeof core.updatePackages !== 'function' ||
           typeof core.getStatus !== 'function' || typeof core.activate !== 'function' ||
@@ -98,16 +101,16 @@ export function startTLECore(options = {}) {
       hostWindow[globalKey] = exposedCore;
       core.setPackageUpdater(packageUpdater);
       let restoreError = null;
-      try { await core.restorePackages(); } catch (error) { restoreError = error; }
+      try { await startupTrace.measure('core.packages.restore', () => core.restorePackages()); } catch (error) { restoreError = error; }
       assertActive();
       let updateError = null;
       let updateResult = null;
-      try { updateResult = await core.updatePackages(); } catch (error) { updateError = error; }
+      try { updateResult = await startupTrace.measure('core.packages.update', () => core.updatePackages()); } catch (error) { updateError = error; }
       assertActive();
-      const unavailable = requiredPackageIds.filter(id => {
+      const unavailable = startupTrace.measure('core.required-package-check', () => requiredPackageIds.filter(id => {
         const status = core.getStatus(id);
         return !status || (status.enabled !== false && status.status !== 'active');
-      });
+      }));
       const navigation = core.getStatus('navigation');
       if (unavailable.length || navigation?.status !== 'active') {
         const details = unavailable.length ? '未就绪功能包：' + unavailable.join(', ') : '侧边导航未进入 active 状态';
@@ -119,12 +122,14 @@ export function startTLECore(options = {}) {
           updateResult?.failed?.map(item => item.id + ': ' + item.message).join('；') || '使用已验证的 LKG 功能包继续运行';
         try { options.onWarning?.('[TLE Core v3] 远程更新未完全成功，已验证的功能包仍然健康：' + detail); } catch {}
       }
-      core.activate();
+      startupTrace.measure('core.activate', () => core.activate());
       core.state.ready = true;
+      startupTrace.finishCoreReady();
       settled = true;
       resolveReady(true);
       return exposedCore;
     } catch (error) {
+      try { startupTrace.record('core.startup-failed', 0, { status: 'failed' }); } catch {}
       try {
         if (core) {
           if (core.state) core.state.ready = false;
@@ -144,5 +149,5 @@ export function startTLECore(options = {}) {
       return null;
     }
   })();
-  return Object.freeze({ ready, startup, cancel: destroyPending, pendingApi });
+  return Object.freeze({ ready, startup, cancel: destroyPending, pendingApi, performance: startupTrace });
 }

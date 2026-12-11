@@ -75,6 +75,7 @@ export function createEngineDiagnosticsService(options = {}) {
     try { storage = hostWindow.localStorage; } catch {}
   }
   const performanceSampler = options.performanceSampler || null;
+  const startupTrace = options.startupTrace || null;
   const errors = [];
   let enabled = readEnabled(storage);
   let started = false;
@@ -331,6 +332,7 @@ export function createEngineDiagnosticsService(options = {}) {
         errors: getErrors(),
       },
       performanceSampling: sampleStatus,
+      startupPerformance: (() => { try { return startupTrace?.snapshot?.() || null; } catch { return null; } })(),
       recentErrors: getErrors(),
       privacy: {
         collected: [
@@ -341,6 +343,7 @@ export function createEngineDiagnosticsService(options = {}) {
           '浏览器能力、可用的性能摘要及 Long Task 统计',
           '诊断模式开启后，本页面生命周期内最近 30 条脱敏 JS 错误',
           '用户主动开始性能采样时产生的性能报告摘要',
+          'TLE 启动阶段耗时与每个 Runtime 包的 init 耗时',
         ],
         excluded: [
           '聊天正文、消息内容、角色卡、世界书正文、提示词',,
