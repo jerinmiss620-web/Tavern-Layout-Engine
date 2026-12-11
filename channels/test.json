@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.463",
+  "latest_version": "0.3.464",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.463",
-    "source_path": "test-releases/v0.3.463/TLE.js",
-    "source_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/893935d4052df711f2499e65c5dcd9ec10df0cf6/test-releases/v0.3.463/TLE.js",
-    "changelog_path": "test-releases/v0.3.463/CHANGELOG.md",
-    "sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+    "version": "0.3.464",
+    "source_path": "test-releases/v0.3.464/TLE.js",
+    "source_commit": "95d135ffef3bfab0d9ac7b82cae0658dcef77c38",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/95d135ffef3bfab0d9ac7b82cae0658dcef77c38/test-releases/v0.3.464/TLE.js",
+    "changelog_path": "test-releases/v0.3.464/CHANGELOG.md",
+    "sha256": "324ead3335075fbe66df3f23dc111d822f13481a2d95d237c33c27f697eb8e9a",
     "size_bytes": 835683
   },
-  "status": "TEST Core v0.3.463 · # Test Core 0.3.463 本次针对 0.3.462 实机启动采样发现的主线程让出等待开销进行修正。 - 支持 `scheduler.yield()` 时优先使用浏览器调度器，让出主线程后",
+  "status": "TEST Core v0.3.464 · # TLE Test Core 0.3.464 - Information Station 升级至 1.0.27：缓存未变化的 UI Info 快照，避免布局刷新重复执行所有 provider 的同步",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/230ecb7858848868d81385eeab600fb1c5850f03/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "32dfba6193e67b65a71d39b3e0b56c4333504b92",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/32dfba6193e67b65a71d39b3e0b56c4333504b92/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/230ecb7858848868d81385eeab600fb1c5850f03/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "32dfba6193e67b65a71d39b3e0b56c4333504b92",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/32dfba6193e67b65a71d39b3e0b56c4333504b92/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.463：# Test Core 0.3.463 本次针对 0.3.462 实机启动采样发现的主线程让出等待开销进行修正。 - 支持 `scheduler.yield()` 时优先使用浏览器调度器，让出主线程后优先恢复启动事务。 - 不支持或未提供有效调度 Promise 时，改用 `MessageChannel` 完成宏任务交接；仅在该能力不可用时保留 `setTimeout(0)` 兜底。 - 保留 32ms Test-only 分段预算、功能包原有初始化顺序、失败隔离、LKG 回滚和 Core Ready 屏障。 - 新增自动化覆盖，验证调度器路径、MessageChannel 兜底路径及端口清理。 本候选已通过受影响功能包测试、Core API v3 产物检查及完整自动化回归。现用于 ST Windows 与 TT iOS 的实机复测；当前尚无 0.3.463 实机数据，不预先宣称启动耗时或流畅度已改善。 Stable Core  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.464：# TLE Test Core 0.3.464 - Information Station 升级至 1.0.27：缓存未变化的 UI Info 快照，避免布局刷新重复执行所有 provider 的同步读取。 - 收窄原生状态变化监听，避免普通 TLE 面板及通用 Drawer 的无关 DOM 变化触发信息站刷新。 - 信息站不是当前活动导航表面时，不再安排数据刷新帧；待执行帧会再次核对可见状态。 - 保留现有信息项、跳转、快切、流式开关和面板行为。 - Test Loader 保持 0.3.14；Stable Core 0.3.369、Stable Loader 0.3.9 与 Permanent Bootstrap 1.0.6 不变。 本候选用于验证信息站日常运行性能。自动化测试通过不代表实机性能收益已确认，仍需在 ST / TT 上按相同场景复测。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
