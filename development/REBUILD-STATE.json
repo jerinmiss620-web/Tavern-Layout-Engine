@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-only-startup-longtask-capture",
+  "phase": "one-shot-startup-sampling-awaiting-ST-capture",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,11 +19,11 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.460 · one-shot startup Long Task/LoAF sampling opt-in",
+    "test_core_candidate": "0.3.460 · published and remotely verified",
     "organizer_pr": 152,
     "test_release_workflow_run": 48804765440,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.459 · 11 immutable packages remotely verified",
+    "test_runtime_package_feed_version": "0.3.460",
     "test_loader_candidate": "0.3.12",
     "latest_release_regression_run": 48696139564,
     "skipped_test_release_workflow_run": 47708001981,
@@ -80,7 +80,7 @@
     "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
     "visual_restoration_issue": 141,
     "test_loader_artifact_size_bytes": 47511,
-    "latest_test_release_workflow_run": 48818296334,
+    "latest_test_release_workflow_run": 48824121966,
     "latest_push_release_regression_run": 48818296266,
     "latest_push_incremental_run": 48818296227,
     "latest_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
@@ -324,7 +324,16 @@
     "latest_startup_append_total_ms": 1.7,
     "latest_startup_TT_blob_wait_ms": 63,
     "latest_startup_TT_append_total_ms": 2,
-    "startup_0_3_459_regression_vs_0_3_458": "no material regression; both new host samples within/near prior five-run baseline"
+    "startup_0_3_459_regression_vs_0_3_458": "no material regression; both new host samples within/near prior five-run baseline",
+    "test_core_sha256": "bb201ff7f626b7c05053a4a9f7a709414d96976b303054e9332a74b4bea9ff47",
+    "test_core_source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "test_runtime_package_count": 11,
+    "latest_post_release_push_incremental_run": 48824661553,
+    "latest_post_release_pr_incremental_run": 48824674040,
+    "latest_post_release_push_incremental_status": "PASS",
+    "latest_post_release_pr_incremental_status": "PASS",
+    "latest_startup_sampling_key": "tle.test.startupPerformanceSampleOnce",
+    "latest_startup_sampling_status": "awaiting one ST Windows capture"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -394,11 +403,10 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Run the new startup.test.mjs assertions: one-shot key is consumed, sampler starts before host adapter resolution/package restore, default path does not start sampling, and sampler startup failure does not block Core.",
-    "Publish Test Core 0.3.460; verify remote manifest, immutable artifact, Runtime feed and full regression. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain untouched.",
-    "Collect one ST Windows startup performance sample only: set localStorage key tle.test.startupPerformanceSampleOnce=true, reload, wait for Core Ready, then stop Performance Sampling and export the report.",
-    "Use Long Task/LoAF script attribution and timestamps to distinguish long main-thread script tasks from async onload scheduling; then choose a targeted optimization.",
-    "Obtain a comparable Stable Core 0.3.369 external-probe baseline before any loading-architecture change."
+    "Collect one ST Windows Performance Sampling report from Test Core 0.3.460 after arming the one-shot key. Stop sampling immediately after Core Ready; upload the copied report.",
+    "Correlate Long Task / Long Animation Frame start offsets and module attribution with the existing 0.3.459 script-load-wait timings for organizer, navigation, session.floor, session.shortcuts and session.mask.",
+    "Obtain a comparable Stable Core 0.3.369 startup baseline using an external lightweight probe; do not modify Stable Loader 0.3.9 or Bootstrap 1.0.6.",
+    "Only after the startup sample and Stable baseline establish the cause, select one bounded optimization and validate package order, failure isolation, required-package readiness, LKG rollback and fallback behavior."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -409,7 +417,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Publish Test Core 0.3.460 with an explicit one-shot startup sampling opt-in. On ST Windows only, set localStorage key tle.test.startupPerformanceSampleOnce=true before reload; the existing PerformanceSampler will start before Core restore and capture buffered:false Long Task/LoAF entries. Stop it immediately after Core Ready. Use the report to determine whether the long Blob onload waits are accompanied by long main-thread tasks and TLE module attribution. Do not change package loading order until the cause is clear.",
+  "next_step": "User runs one ST Windows Test Core 0.3.460 startup sample: set localStorage key tle.test.startupPerformanceSampleOnce=true, reload, wait for Engine Hub/Core Ready, then stop Performance Sampling immediately and provide the copied report. Use Long Task/LoAF attribution to determine whether ST's 1.4-second Blob script-load-wait sum is a main-thread long task or asynchronous onload scheduling. Do not ask TT to repeat; its Blob wait total is already 63 ms. Obtain a comparable Stable Core 0.3.369 external-probe baseline before choosing a loading-architecture optimization.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -946,7 +954,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T16:23:23.487Z",
+  "updated_at": "2026-12-11T16:28:58.323Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1139,7 +1147,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "405c47cbe55201617c5b62da2276d79387755be1",
+  "recorded_at_commit": "68e705f9b5b67ee3de3cbf43c53d64e1f1b81926",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -2167,7 +2175,7 @@
   ],
   "latest_validation_status": "PASS · full affected-runtime regression",
   "latest_release_regression_status": "PASS · Test Core 0.3.457 guarded release, full npm test, local Test-channel verification, compatibility-feed synchronization, remote SHA-256 / UTF-8 byte-length and Loader verification",
-  "latest_test_release_status": "remote-verified · Test Core 0.3.459 / Test Loader 0.3.12 / 11 Runtime packages",
+  "latest_test_release_status": "remote-verified · Test Core 0.3.460 / Test Loader 0.3.12 / 11 Runtime packages",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],
@@ -2946,12 +2954,22 @@
   "latest_diagnostic_test_commit": "fbcf5179f4e12089204529d6cd1e325cc83d2775",
   "latest_diagnostic_test_status": "PASS · package-updater.test.mjs 5 tests, 0 failures, including seven-stage Blob timing metadata/order assertions",
   "latest_test_release_attempt": {
-    "workflow_run": 48817820250,
-    "requested_candidate": "0.3.459",
-    "actual_workflow_version": "0.3.458",
-    "result": "resume-existing-release",
-    "published_new_artifact": false,
-    "reason": "Push workflow has no inputs and defaults TEST_VERSION from runtime/packages.json packages.core.version; that field was still 0.3.458."
+    "version": "0.3.460",
+    "workflow_run": 48824121966,
+    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "sha256": "bb201ff7f626b7c05053a4a9f7a709414d96976b303054e9332a74b4bea9ff47",
+    "size_bytes": 829107,
+    "loader_version": "0.3.12",
+    "runtime_package_feed_version": "0.3.460",
+    "runtime_package_count": 11,
+    "status": "remote-verified",
+    "push_release_regression_run": 48824121734,
+    "push_incremental_run": 48824121976,
+    "pr_incremental_run": 48824135062,
+    "post_test_correction_push_incremental_run": 48824661512,
+    "post_test_correction_pr_incremental_run": 48824674040,
+    "test_correction_commit": "fee5dc61b1fe03357c8e9daa118a966b80fa0713",
+    "ci_status": "all listed push/PR incremental and release regression checks succeeded"
   },
   "latest_test_release_0_3_459": {
     "workflow_run": 48818296334,
@@ -3110,8 +3128,29 @@
     "default_behavior": "No sampler starts unless the exact one-shot localStorage key is true.",
     "startup_order_changed": false,
     "package_source_bytes_changed": false,
-    "observers": "Existing Long Task / Long Animation Frame observers only; buffered:false is now armed before package restore when explicitly opted in.",
+    "observers": "Existing Long Task / Long Animation Frame observers only; buffered:false is armed before package restore when explicitly opted in.",
     "failure_policy": "If sampler.start() throws, Core startup continues and the trace records the failed sampler-start stage.",
-    "test_version": "0.3.460"
+    "test_version": "0.3.460",
+    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "release_workflow_run": 48824121966,
+    "status": "published-and-remote-verified"
+  },
+  "latest_test_release_0_3_460": {
+    "version": "0.3.460",
+    "workflow_run": 48824121966,
+    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "sha256": "bb201ff7f626b7c05053a4a9f7a709414d96976b303054e9332a74b4bea9ff47",
+    "size_bytes": 829107,
+    "loader_version": "0.3.12",
+    "runtime_package_feed_version": "0.3.460",
+    "runtime_package_count": 11,
+    "status": "remote-verified",
+    "push_release_regression_run": 48824121734,
+    "push_incremental_run": 48824121976,
+    "pr_incremental_run": 48824135062,
+    "post_test_correction_push_incremental_run": 48824661512,
+    "post_test_correction_pr_incremental_run": 48824674040,
+    "test_correction_commit": "fee5dc61b1fe03357c8e9daa118a966b80fa0713",
+    "ci_status": "all listed push/PR incremental and release regression checks succeeded"
   }
 }
