@@ -284,10 +284,34 @@ test('Host Service applies the same narrow facade to TT ABI v2 without exposing 
     async getBlob() { return new Blob(); },
     async setBlob() { return true; },
   } } };
+  state.context.POPUP_TYPE = { INPUT: 7, CONFIRM: 8 };
+  const popupCalls = [];
+  state.context.callGenericPopup = function (...args) {
+    popupCalls.push({ receiver: this, args });
+    return Promise.resolve('tt-renamed-background');
+  };
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
-  const view = createHostService(adapter).createModuleView({
+  const service = createHostService(adapter);
+  const view = service.createModuleView({
     id: 'navigation', signal: new dom.window.AbortController().signal,
   });
+  const organizerController = new dom.window.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: organizerController.signal });
+  const popupContent = dom.window.document.createElement('div');
+  popupContent.textContent = 'Rename background';
+  assert.equal(typeof organizer.showNativeInputPopup, 'function');
+  assert.equal(view.showNativeInputPopup, undefined);
+  assert.equal(await organizer.showNativeInputPopup(popupContent, 'old-name', {
+    okButton: '确认',
+    cancelButton: '取消',
+  }), 'tt-renamed-background');
+  assert.equal(popupCalls.length, 1);
+  assert.equal(popupCalls[0].receiver, state.context);
+  assert.equal(popupCalls[0].args[0], popupContent);
+  assert.equal(popupCalls[0].args[1], state.context.POPUP_TYPE.INPUT);
+  assert.equal(popupCalls[0].args[2], 'old-name');
+  assert.deepEqual(popupCalls[0].args[3], { okButton: '确认', cancelButton: '取消' });
+  organizerController.abort();
   assert.equal(view.getHostKind(), 'mobile');
   assert.equal(view.getInfo().runtimeAbi, 2);
   assert.equal(view.getExtensionStore, undefined);
