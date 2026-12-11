@@ -1,37 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T03:37:00Z",
+  "updated_at": "2026-12-11T03:42:32.579Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.453",
   "task": "Test Core v0.3.453 release",
   "branch": "rebuild/organizer-test-integration-20261211",
-  "base_commit": "3344f718054cac04123f6b17742bcbe5d7537838",
-  "recorded_at_commit": "99fbcb1c0d600c169363e52637aad4e82eb0d7e0",
-  "phase": "source-candidate",
+  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+  "recorded_at_commit": "9f83b4c63563feadb3c66a40595f61ca1d7df110",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
-  "pr": 152,
-  "ci": "Previous candidate commit 99fbcb1c: guarded release blocked by Organizer source/manifest version mismatch; incremental Bootstrap smoke blocked while candidate Test feed was still 0.3.452.",
+  "pr": null,
+  "ci": "GitHub Actions run 48707769021",
   "completed": [
-    "Issue #127 responsive background grid accepted by user and closed",
-    "Issue #146 single background-file rename accepted by user and closed",
-    "TT UI theme group sync and TT background preview fixes recorded",
-    "Removed Core global thin/5px scrollbar skin",
-    "Removed four Organizer thin scrollbar declarations",
-    "Added scrollbar theme-inheritance regression contract",
-    "Preserved menu_button text-only nowrap, iOS momentum scrolling and stable scrollbar gutter"
+    "Core source built",
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Align runtime package root version with Core package version 0.3.453",
-    "Align Organizer source definition with package version 1.0.36",
-    "Run guarded Test release to generate and pin immutable Organizer 1.0.36 artifact",
-    "Run full release and affected-runtime regression; inspect any remaining failures",
-    "Obtain ST and TT visual acceptance for the same Test candidate"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Commit the aligned Core/Organizer version declarations with [release-test], then let the guarded pipeline build the immutable package artifact, pin the Test feeds and run full regression. Do not publish to Stable.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 9f83b4c63563feadb3c66a40595f61ca1d7df110.",
   "guardrails": [
-    "Stable Core 0.3.369 unchanged",
-    "Stable Loader 0.3.9 unchanged",
-    "Test Loader 0.3.11 unchanged unless separately required",
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
     "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
