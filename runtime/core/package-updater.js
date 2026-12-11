@@ -379,27 +379,38 @@ export function createPackageUpdater(options = {}) {
       if (integrity) element.integrity = integrity;
       return element;
     }, metadata);
-    await measureStartup('runtime.package.' + phase + '.script-append-wait', () => new Promise((resolve, reject) => {
-      let settled = false;
-      const cleanup = () => {
-        signal?.removeEventListener?.('abort', onAbort);
-        script.onload = null;
-        script.onerror = null;
-        try { script.remove(); } catch {}
-      };
-      const finish = error => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        if (error) reject(error); else resolve(true);
-      };
-      const onAbort = () => finish(Object.assign(new Error('Package script load aborted.'), { name: 'AbortError' }));
-      script.onload = () => finish(null);
-      script.onerror = () => finish(new Error('Package script load failed: ' + url));
-      signal?.addEventListener?.('abort', onAbort, { once: true });
-      if (signal?.aborted) { onAbort(); return; }
-      hostDocument.head.appendChild(script);
-    }), metadata);
+    await measureStartup('runtime.package.' + phase + '.script-append-wait', async () => {
+      let finish = null;
+      const loadPromise = new Promise((resolve, reject) => {
+        let settled = false;
+        const cleanup = () => {
+          signal?.removeEventListener?.('abort', onAbort);
+          script.onload = null;
+          script.onerror = null;
+          try { script.remove(); } catch {}
+        };
+        finish = error => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (error) reject(error); else resolve(true);
+        };
+        const onAbort = () => finish(Object.assign(new Error('Package script load aborted.'), { name: 'AbortError' }));
+        script.onload = () => finish(null);
+        script.onerror = () => finish(new Error('Package script load failed: ' + url));
+        signal?.addEventListener?.('abort', onAbort, { once: true });
+      });
+      if (signal?.aborted) {
+        finish?.(Object.assign(new Error('Package script load aborted.'), { name: 'AbortError' }));
+      } else {
+        try {
+          measureStartup('runtime.package.' + phase + '.script-append', () => hostDocument.head.appendChild(script), metadata);
+        } catch (error) {
+          finish?.(error);
+        }
+      }
+      await measureStartup('runtime.package.' + phase + '.script-load-wait', () => loadPromise, metadata);
+    }, metadata);
   }
   async function executeBlobSource(record, source, signal, phase, metadata) {
     if (typeof hostWindow?.Blob !== 'function' || typeof hostWindow?.URL?.createObjectURL !== 'function') {

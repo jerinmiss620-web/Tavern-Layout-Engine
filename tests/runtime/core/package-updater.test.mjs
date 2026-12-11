@@ -227,6 +227,8 @@ test('restores verified cached package sources through Blob first and records pe
       'runtime.package.restore.blob-create',
       'runtime.package.restore.script-element-create',
       'runtime.package.restore.script-append-wait',
+      'runtime.package.restore.script-append',
+      'runtime.package.restore.script-load-wait',
       'runtime.package.restore.module-resolve',
       'runtime.package.restore.blob-revoke',
     ];
