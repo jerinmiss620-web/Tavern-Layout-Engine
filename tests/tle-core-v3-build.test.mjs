@@ -54,7 +54,7 @@ assert.match(entry, /__TLE_REQUIRED_PACKAGE_IDS__/);
 assert.match(entry, /scriptWindow/);
 assert.match(startup, /scriptWindow: options\.scriptWindow \|\| hostWindow/);
 assert.match(startup, /hostWindow\[globalKey\] = pendingApi/);
-assert.match(startup, /await previous\.destroy\(\)/);
+assert.match(startup, /await startupTrace\.measure\('core\.previous-runtime\.destroy', \(\) => previous\.destroy\(\)\)/);
 assert.match(startup, /requiredPackageIds\.filter/);
 assert.match(startup, /resolveReady\(true\)/);
 assert.match(coreIndex, /ready: options\.ready && typeof options\.ready\.then === 'function'/);
