@@ -1,27 +1,29 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T06:41:35.971Z",
+  "updated_at": "2026-12-11T06:42:18.778Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.456",
   "task": "Test Core v0.3.456 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "a8f50f49d763db5d718227516361f29da29656cb",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "558d585768add5eb91d3491f02050af8ec235cac",
+  "phase": "local-regression-passed",
   "status": "in-progress",
   "pr": null,
   "ci": "GitHub Actions run 48730269747",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Full npm test passed",
+    "Local Test channel verification passed"
   ],
   "pending": [
-    "Full regression",
     "Compatibility feed",
-    "Remote byte verification"
+    "Remote byte verification",
+    "Remote Loader verification"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Synchronize the Test Loader 0.3.12 compatibility feed.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
