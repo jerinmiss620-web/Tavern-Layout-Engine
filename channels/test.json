@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.452",
+  "latest_version": "0.3.453",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.452",
-    "source_path": "test-releases/v0.3.452/TLE.js",
-    "source_commit": "cdfcd4b408427828a65f70aa677f88e2fac1da37",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cdfcd4b408427828a65f70aa677f88e2fac1da37/test-releases/v0.3.452/TLE.js",
-    "changelog_path": "test-releases/v0.3.452/CHANGELOG.md",
-    "sha256": "b6aea899c415f11b9ab395a4418d8d605aacbee3c440387549cb228f249760ff",
-    "size_bytes": 807014
+    "version": "0.3.453",
+    "source_path": "test-releases/v0.3.453/TLE.js",
+    "source_commit": "9f83b4c63563feadb3c66a40595f61ca1d7df110",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9f83b4c63563feadb3c66a40595f61ca1d7df110/test-releases/v0.3.453/TLE.js",
+    "changelog_path": "test-releases/v0.3.453/CHANGELOG.md",
+    "sha256": "0a02f771f9dbbeff29d8619d0fe1db1411b00958d3c56fdb882fb97c0ed2366e",
+    "size_bytes": 806810
   },
-  "status": "TEST Core v0.3.452 · # TLE Core 0.3.452 · Test candidate ## 移动端调试台关闭按钮 - 关闭按钮从 44 × 44 px 调整为 30 × 30 px，与 TLE 工作区标题栏的汉堡按",
+  "status": "TEST Core v0.3.453 · # TLE Test Core 0.3.453 ## UI theme scrollbar compatibility - Removed the Core-wide `scrollbar-width",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "d7c8a11aaa52258e5fedffce693bb448691da2b7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d7c8a11aaa52258e5fedffce693bb448691da2b7/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "cb37e69b72d4d846e5a80e73572d7ad1fbffcae7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cb37e69b72d4d846e5a80e73572d7ad1fbffcae7/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "d7c8a11aaa52258e5fedffce693bb448691da2b7",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/d7c8a11aaa52258e5fedffce693bb448691da2b7/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "cb37e69b72d4d846e5a80e73572d7ad1fbffcae7",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/cb37e69b72d4d846e5a80e73572d7ad1fbffcae7/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.452：# TLE Core 0.3.452 · Test candidate ## 移动端调试台关闭按钮 - 关闭按钮从 44 × 44 px 调整为 30 × 30 px，与 TLE 工作区标题栏的汉堡按钮保持相同尺寸。 - 将原先偏小的文本「×」改为 Font Awesome 关闭图标，图标字号调整为 17 px，与汉堡按钮的图标比例协调。 - 继续使用酒馆原生 `.menu_button` 外观，不增加自定义颜色、背景、边框或阴影。 - 不改动调试台标题、正文、滚动区域、执行按钮及其他布局。 ## 回归验证 - 新增对工作区汉堡按钮实际 CSS 尺寸的对照断言。 - 在宿主主题故意覆盖按钮尺寸与字号的情况下，验证调试台关闭按钮仍为 30 × 30 px、图标为 17 px。 - 验证关闭按钮保留无障碍名称，且点击后仍正常关闭调试台。 - 保留此前 0.3.451 的调试台左对齐、诊断复制成功提示及整理侠世界书筛选样式修复。 ## Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.453：# TLE Test Core 0.3.453 ## UI theme scrollbar compatibility - Removed the Core-wide `scrollbar-width: thin` and fixed 5px WebKit scrollbar overrides that were overriding the active Tavern UI theme. - Removed four Organizer `scrollbar-width: thin` declarations from the World Info filter bar and Quick Manager category, filter and operation strips. - Kept the existing overflow behavior, overscroll containment, iOS momen Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
