@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.453",
+      "title": "TLE",
+      "version": "0.3.453",
+      "published_at": "2026-12-11T03:43:34.176Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.452",
       "title": "TLE",
       "version": "0.3.452",
@@ -161,17 +168,6 @@
       "items": [
         "返回聊天按钮直接使用 Font Awesome 官方空心 Message 图标（Regular，f27a），不受酒馆图标字重替换影响。",
         "移动端返回侧边导航按钮改为 f053（chevron-left），圆形底色、阴影、尺寸、图标字号与原有返回聊天按钮一致。"
-      ]
-    },
-    {
-      "id": "navigation@1.0.33",
-      "title": "侧边导航",
-      "version": "1.0.33",
-      "published_at": "2026-12-10T07:22:24.474Z",
-      "items": [
-        "移动端主 Drawer 左上角新增返回侧边导航按钮，不再需要先回聊天再展开导航。",
-        "移动端 Engine Hub 与原生 Drawer、整理侠共用全屏尺寸与顶部操作区。",
-        "PC 原有面板大小、右上角返回聊天按钮与弹窗交互保持不变。"
       ]
     }
   ]
