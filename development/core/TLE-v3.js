@@ -7904,12 +7904,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;
       }
       #tle-mobile-debugger .tle-debug-head span { opacity: .7; }
-      #tle-mobile-debugger .tle-debug-head > .menu_button { margin: 0 0 0 auto; width: auto; }
+      #tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid !important; flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; aspect-ratio: 1 / 1 !important; box-sizing: border-box !important; margin: 0 0 0 auto !important; padding: 0 !important; place-items: center !important; text-align: center !important; line-height: 1 !important; }
       #tle-mobile-debugger .tle-debug-body {
         display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;
         gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
       }
+      #tle-mobile-debugger .tle-debug-head,
+      #tle-mobile-debugger .tle-debug-body,
+      #tle-mobile-debugger .tle-debug-body > :not(.tle-debug-actions),
+      #tle-mobile-debugger .tle-debug-hint,
+      #tle-mobile-debugger .tle-debug-label,
+      #tle-mobile-debugger textarea.text_pole,
+      #tle-mobile-debugger pre { text-align: left !important; }
+      #tle-mobile-debugger .tle-debug-actions { justify-content: flex-start !important; }
       #tle-mobile-debugger .tle-debug-hint { margin: 0; font-size: 12px; opacity: .75; }
       #tle-mobile-debugger textarea.text_pole { width: 100%; min-height: 150px; max-height: 34vh; margin: 0; resize: vertical; box-sizing: border-box; }
       #tle-mobile-debugger .tle-debug-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; }
@@ -7975,7 +7983,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
   `;
     style.textContent += "\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n";
-    style.textContent += "\n#tle-mobile-debugger .tle-debug-head,\n#tle-mobile-debugger .tle-debug-body,\n#tle-mobile-debugger .tle-debug-hint,\n#tle-mobile-debugger .tle-debug-label,\n#tle-mobile-debugger textarea.text_pole,\n#tle-mobile-debugger pre { text-align: left; }\n#tle-mobile-debugger .tle-debug-actions { justify-content: flex-start; }\n#tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0 0 0 auto; padding: 0; place-items: center; text-align: center; line-height: 1; }\n";
     const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
