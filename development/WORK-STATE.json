@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T03:43:38.002Z",
+  "updated_at": "2026-12-11T03:45:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.453",
   "task": "Test Core v0.3.453 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "7385d8ff21ef7df3866f7d3f750ded03304d9f8e",
+  "recorded_at_commit": "5c9f3ce57fd39904d3d4360a2371d149a9a68427",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48707769021",
+  "pr": 152,
+  "ci": "Guarded Test Core release 48707769021: SUCCESS; Core 0.3.453 and Runtime feed 0.3.453 remotely verified. Post-publication full runtime regression is running.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
@@ -19,10 +19,16 @@
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Published and remotely verified Test Core 0.3.453 and 11-package Runtime feed; Organizer 1.0.36"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Complete post-publication push / PR runtime regression after the Test feed now matches Core 0.3.453",
+    "Obtain ST and TT visual acceptance of host-theme scrollbar inheritance",
+    "Complete separate ST regression for Issue #144; TT theme-group sync is user-confirmed",
+    "Resolve remaining open Organizer / TT Companion issues without redoing completed #127 and #146 work"
+  ],
+  "next_step": "Run post-publication full runtime regression on the aligned Core 0.3.453 / Organizer 1.0.36 Test feed, then request ST/TT visual acceptance. Do not promote Stable.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

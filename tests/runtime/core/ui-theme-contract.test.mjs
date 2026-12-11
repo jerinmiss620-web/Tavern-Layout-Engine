@@ -37,6 +37,23 @@ test('TLE preserves proprietary control styling and delegates only native contro
     'wide workspace panels retain their existing stable gutter reservation.');
   assert.ok(organizer.includes('-webkit-overflow-scrolling: touch;'),
     'Organizer retains iOS momentum scrolling.');
+
+  // Verify the actual generated delivery artifacts as well as their source owners.
+  const runtimePackages = JSON.parse(read('runtime/packages.json'));
+  const organizerPackage = runtimePackages.packages.find(item => item.id === 'organizer');
+  assert.ok(organizerPackage?.version, 'Runtime package manifest must identify the current Organizer artifact.');
+  const compiledScrollbarSources = [
+    read('development/core/TLE-v3.js'),
+    read('runtime/packages/organizer/v' + organizerPackage.version + '/organizer.js'),
+  ];
+  for (const source of compiledScrollbarSources) {
+    assert.doesNotMatch(source, /\\bscrollbar-width\\s*:/i,
+      'Generated Core and Organizer artifacts must not override the host scrollbar width.');
+    assert.doesNotMatch(source, /\\bscrollbar-color\\s*:/i,
+      'Generated Core and Organizer artifacts must not define scrollbar colors.');
+    assert.doesNotMatch(source, /::-webkit-scrollbar(?:-[\\w-]+)?/i,
+      'Generated Core and Organizer artifacts must not inject WebKit scrollbar skins.');
+  }
   const menuNoWrapRule = engine.match(/\$\{tleSurfaceSelector\} \.menu_button,\s*\$\{tleSurfaceSelector\}\.menu_button\s*\{([^}]*)\}/)?.[1] || '';
   assert.equal(menuNoWrapRule.trim(), 'white-space: nowrap;');
   assert.doesNotMatch(engine, /flex-wrap:\s*nowrap/);

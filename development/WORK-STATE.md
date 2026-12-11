@@ -669,3 +669,13 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Corrective source checkpoint: align root Runtime version to `0.3.453`, Organizer entry version to `1.0.36`, and include `resource-workspace.js` in the scrollbar skin regression scan. This is a version-contract correction, not a feature rollback.
 - User acceptance recorded: Issue #127 responsive background grid and corrected layout complete; TT background preview works. Issue #146 single-file real rename complete. TT theme-group synchronization works; Issue #144 remains open only for separate ST regression.
 - Guardrails: Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Permanent Bootstrap `1.0.6` remain unchanged. Do not promote Stable before same-candidate ST/TT acceptance.
+
+
+## 2026-12-11 · Test Core 0.3.453 published · scrollbar bundle regression
+
+- Guarded Test Core release run `48707769021`: **SUCCESS**. Published Test Core `0.3.453` and Runtime package feed `0.3.453`; 11 immutable package artifacts pinned. Organizer `1.0.36` is pinned at `runtime/packages/organizer/v1.0.36/organizer.js`.
+- Core artifact: `test-releases/v0.3.453/TLE.js`, source commit `9f83b4c63563feadb3c66a40595f61ca1d7df110`, `806810` UTF-8 bytes, SHA-256 `0a02f771f9dbbeff29d8619d0fe1db1411b00958d3c56fdb882fb97c0ed2366e`.
+- Organizer `1.0.36` artifact: SHA-256 `a7f8e99d7cbf65b20ba71d326bdad3114cfad960452054c5dd1805301fe4ccdb`, `285637` bytes. Test Loader `0.3.12`; Stable Core `0.3.369`, Stable Loader `0.3.9`, Bootstrap `1.0.6` unchanged.
+- Verified the actual generated Core and Organizer artifacts contain no `scrollbar-width`, `scrollbar-color`, or WebKit scrollbar pseudo-element skin declarations. Added this compiled-artifact check to `tests/runtime/core/ui-theme-contract.test.mjs`, in addition to source-level checks. This prevents source cleanup from passing while an old generated package still ships the override.
+- User acceptance: #127 responsive background grid, preview and corrected layout complete; #146 real background-file rename complete; TT theme-group sync and TT background previews confirmed fixed. #144 remains open only for separate ST regression. #156 is a separate TT iPhone keyboard occlusion issue for the rename editor; do not confuse it with the file rename API, which is working.
+- Next: run post-publication push / PR full runtime regression against the aligned Test feed, then obtain ST/TT visual acceptance for scrollbar inheritance. No Stable promotion.
