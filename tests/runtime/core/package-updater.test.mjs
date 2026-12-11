@@ -458,6 +458,120 @@ test('warm restore falls back to immutable SRI when one preloaded Blob script fa
   }
 });
 
+
+test('parallel restore rolls back one failed preloaded package to its LKG without blocking later packages', async () => {
+  const indexedDB = new IDBFactory();
+  const initial = makeHarness(indexedDB);
+  const sources = {
+    alphaV1: 'rollback-alpha-v1-source',
+    betaV1: 'rollback-beta-v1-source',
+    alphaV2: 'rollback-alpha-v2-source',
+    betaV2: 'rollback-beta-v2-source',
+  };
+  const v1Records = [
+    makeRecord('alpha', '1.0.0', sources.alphaV1),
+    makeRecord('beta', '1.0.0', sources.betaV1),
+  ];
+  const v2Records = [
+    makeRecord('alpha', '2.0.0', sources.alphaV2),
+    makeRecord('beta', '2.0.0', sources.betaV2),
+  ];
+  for (const record of v1Records) addSource(initial, record, sources.alphaV1 && record.id === 'alpha' ? sources.alphaV1 : sources.betaV1);
+  const first = await initial.core.updatePackages(makeManifest(v1Records, '1.0.0'));
+  assert.equal(first.updated.length, 2);
+  for (const record of v2Records) addSource(initial, record, record.id === 'alpha' ? sources.alphaV2 : sources.betaV2);
+  const second = await initial.core.updatePackages(makeManifest(v2Records, '2.0.0'));
+  assert.equal(second.updated.length, 2);
+  await initial.core.destroy();
+  initial.dom.window.close();
+
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: indexedDB });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const NativeBlob = win.Blob;
+  const sourceToRecord = new Map([
+    [sources.alphaV1, v1Records[0]],
+    [sources.betaV1, v1Records[1]],
+    [sources.alphaV2, v2Records[0]],
+    [sources.betaV2, v2Records[1]],
+  ]);
+  const urlToRecord = new Map();
+  let nextUrl = 0;
+  Object.defineProperty(win, 'Blob', {
+    configurable: true,
+    value: class extends NativeBlob {
+      constructor(parts, options) {
+        super(parts, options);
+        this.tleSource = String(parts?.[0] ?? '');
+      }
+    },
+  });
+  Object.defineProperty(win.URL, 'createObjectURL', {
+    configurable: true,
+    value(blob) {
+      const url = 'blob:https://tavern.test/rollback-' + (++nextUrl);
+      const record = sourceToRecord.get(blob.tleSource);
+      assert.ok(record, 'expected a known immutable cached package source');
+      urlToRecord.set(url, record);
+      return url;
+    },
+  });
+  Object.defineProperty(win.URL, 'revokeObjectURL', { configurable: true, value() {} });
+
+  const loadOrder = [];
+  const initOrder = [];
+  const delays = { 'alpha@2.0.0': 60, 'beta@2.0.0': 5, 'alpha@1.0.0': 0 };
+  const originalAppend = win.document.head.appendChild.bind(win.document.head);
+  win.document.head.appendChild = node => {
+    if (String(node?.tagName || '').toUpperCase() !== 'SCRIPT') return originalAppend(node);
+    const record = urlToRecord.get(String(node.src || ''));
+    assert.ok(record, 'expected a verified Blob URL');
+    const key = record.id + '@' + record.version;
+    win.setTimeout(() => {
+      loadOrder.push(key);
+      win.TLEPackages ||= {};
+      win.TLEPackages[record.id] = {
+        definition: {
+          ...makeDefinition(record),
+          init() {
+            initOrder.push(key);
+            if (key === 'alpha@2.0.0') throw new Error('simulated alpha v2 startup failure');
+            return () => {};
+          },
+        },
+      };
+      node.onload?.();
+    }, delays[key] ?? 0);
+    return node;
+  };
+
+  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.460' });
+  const updater = createPackageUpdater({ hostWindow: win, hostDocument: win.document, channel: 'test' });
+  core.setPackageUpdater(updater);
+  try {
+    const report = await core.restorePackages();
+    assert.deepEqual(report.failed, []);
+    assert.deepEqual(report.rolledBack, [{ id: 'alpha', from: '2.0.0', to: '1.0.0' }]);
+    assert.deepEqual(report.restored, [{ id: 'beta', version: '2.0.0' }]);
+    assert.deepEqual(loadOrder, ['beta@2.0.0', 'alpha@2.0.0', 'alpha@1.0.0'],
+      'active package preloads may finish out of order; LKG fallback loads only after its package fails');
+    assert.deepEqual(initOrder, ['alpha@2.0.0', 'alpha@1.0.0', 'beta@2.0.0'],
+      'Core init and per-package LKG rollback must remain ordered before the next package commits');
+    assert.equal(core.getStatus('alpha')?.version, '1.0.0');
+    assert.equal(core.getStatus('alpha')?.status, 'active');
+    assert.equal(core.getStatus('beta')?.version, '2.0.0');
+    assert.equal(core.getStatus('beta')?.status, 'active');
+  } finally {
+    updater.destroy();
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
 test('verified Blob fallback registers the exact module source identity only after the package definition matches', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
     url: 'https://tavern.test/', pretendToBeVisual: true,
