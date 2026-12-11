@@ -222,7 +222,7 @@ assert.match(rebuildWorkflow, /github\.event_name != 'pull_request' \|\| startsW
   'PRs targeting the rebuild branch still run their full regression in this workflow.');
 assert.match(rebuildWorkflow, /github\.event_name != 'push' \|\| !contains\(github\.event\.head_commit\.message, '\[release-test\]'\)/,
   'The guarded release workflow owns full Test release validation without duplicate rebuild CI.');
-assert.match(rebuildWorkflow, /ref: \$\{\{ github\.head_ref \|\| github\.ref_name \}\}/,
-  'The affected-runtime job checks out the latest branch head after generated Core bundle synchronization.');
+assert.match(rebuildWorkflow, /ref: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.head\.sha \|\| github\.ref_name \}\}/,
+  'PR checks use the exact event head SHA; push checks use the branch head after generated Core bundle synchronization.');
 
 console.log('TLE Test release automation: manifest pinning, exact bytes, installer metadata and version ordering pass.');
