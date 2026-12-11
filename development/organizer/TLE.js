@@ -16023,10 +16023,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function integrityFor(sha2562) {
       return "sha256-" + hexToBase64(sha2562, hostWindow2);
     }
-    function appendScript(url, integrity, signal) {
-      if (!hostDocument2?.createElement || !hostDocument2.head) return Promise.reject(new Error("\u5BBF\u4E3B document.head \u4E0D\u53EF\u7528\u3002"));
-      return new Promise((resolve, reject) => {
-        const script = hostDocument2.createElement("script");
+    async function appendScript(url, integrity, signal, phase, metadata = {}) {
+      if (!hostDocument2?.createElement || !hostDocument2.head) throw new Error("\u5BBF\u4E3B document.head \u4E0D\u53EF\u7528\u3002");
+      const script = measureStartup("runtime.package." + phase + ".script-element-create", () => {
+        const element = hostDocument2.createElement("script");
+        element.async = true;
+        element.src = url;
+        element.crossOrigin = "anonymous";
+        if (integrity) element.integrity = integrity;
+        return element;
+      }, metadata);
+      await measureStartup("runtime.package." + phase + ".script-append-wait", () => new Promise((resolve, reject) => {
         let settled = false;
         const cleanup = () => {
           signal?.removeEventListener?.("abort", onAbort);
@@ -16045,10 +16052,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           else resolve(true);
         };
         const onAbort = () => finish(Object.assign(new Error("Package script load aborted."), { name: "AbortError" }));
-        script.async = true;
-        script.src = url;
-        script.crossOrigin = "anonymous";
-        if (integrity) script.integrity = integrity;
         script.onload = () => finish(null);
         script.onerror = () => finish(new Error("Package script load failed: " + url));
         signal?.addEventListener?.("abort", onAbort, { once: true });
@@ -16057,27 +16060,32 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           return;
         }
         hostDocument2.head.appendChild(script);
-      });
+      }), metadata);
     }
-    async function executeBlobSource(record, source, signal) {
+    async function executeBlobSource(record, source, signal, phase, metadata) {
       if (typeof hostWindow2?.Blob !== "function" || typeof hostWindow2?.URL?.createObjectURL !== "function") {
         throw new Error("Blob script fallback is unavailable.");
       }
-      const url = hostWindow2.URL.createObjectURL(new hostWindow2.Blob([source], { type: "text/javascript" }));
+      const url = measureStartup(
+        "runtime.package." + phase + ".blob-create",
+        () => hostWindow2.URL.createObjectURL(new hostWindow2.Blob([source], { type: "text/javascript" })),
+        metadata
+      );
       try {
-        await appendScript(url, null, signal);
-        const module = resolveGlobal(record.global_name);
-        if (module?.definition?.id === record.id && module.definition.version === record.version) {
-          try {
-            onVerifiedModuleSource?.(url, record.id, record.version);
-          } catch {
-          }
-          return module;
+        await appendScript(url, null, signal, phase, metadata);
+        const module = measureStartup("runtime.package." + phase + ".module-resolve", () => {
+          const resolved = resolveGlobal(record.global_name);
+          if (resolved?.definition?.id === record.id && resolved.definition.version === record.version) return resolved;
+          throw new Error("Verified cached Package did not expose its definition.");
+        }, metadata);
+        try {
+          onVerifiedModuleSource?.(url, record.id, record.version);
+        } catch {
         }
-        throw new Error("Verified cached Package did not expose its definition.");
+        return module;
       } finally {
         try {
-          hostWindow2.URL.revokeObjectURL(url);
+          measureStartup("runtime.package." + phase + ".blob-revoke", () => hostWindow2.URL.revokeObjectURL(url), metadata);
         } catch {
         }
       }
@@ -16089,7 +16097,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       let lastError = null;
       const metadata = { packageId: record.id, version: record.version, source: "memory", route: "blob" };
       try {
-        return await measureStartup("runtime.package." + phase + ".script-load", () => executeBlobSource(record, source, signal), metadata);
+        return await measureStartup("runtime.package." + phase + ".script-load", () => executeBlobSource(record, source, signal, phase, metadata), metadata);
       } catch (error) {
         if (error?.name === "AbortError") throw error;
         lastError = error;
@@ -16101,10 +16109,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         assertSignal4(signal);
         try {
           return await measureStartup("runtime.package." + phase + ".script-load", async () => {
-            await appendScript(url, integrity, signal);
-            const module = resolveGlobal(record.global_name);
-            if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
-            throw new Error("Package script loaded but its definition is missing or mismatched.");
+            await appendScript(url, integrity, signal, phase, { packageId: record.id, version: record.version, source: "network", route });
+            return measureStartup("runtime.package." + phase + ".module-resolve", () => {
+              const module = resolveGlobal(record.global_name);
+              if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
+              throw new Error("Package script loaded but its definition is missing or mismatched.");
+            }, { packageId: record.id, version: record.version, source: "network", route });
           }, { packageId: record.id, version: record.version, source: "network", route });
         } catch (error) {
           if (error?.name === "AbortError") throw error;
@@ -16931,7 +16941,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.457";
+  var version = "0.3.458";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
