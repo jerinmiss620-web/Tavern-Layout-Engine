@@ -19,7 +19,7 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.452 · source and generated Core bundle committed; CI rerun pending",
+    "test_core_candidate": "0.3.452 · source and generated bundle committed; checkpoint schema corrected; regression rerun pending",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
@@ -867,7 +867,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T02:12:00.000Z",
+  "updated_at": "2026-12-11T02:16:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1502,7 +1502,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "87eb39c14804a91d944b7a5c3e0eeaa288a62d94",
+  "latest_source_commit": "1eb07f6ee43dea0d6a0361fdaa4f8e7608146d45",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -2074,9 +2074,9 @@
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "87eb39c14804a91d944b7a5c3e0eeaa288a62d94",
+  "latest_feature_source_commit": "1eb07f6ee43dea0d6a0361fdaa4f8e7608146d45",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "87eb39c14804a91d944b7a5c3e0eeaa288a62d94",
+  "latest_ui_fix_commit": "1eb07f6ee43dea0d6a0361fdaa4f8e7608146d45",
   "real_host_acceptance_pending": [
     "TT iPhone: verify debugger close button is 30×30 px like the workspace hamburger and the xmark is visibly 17 px.",
     "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
