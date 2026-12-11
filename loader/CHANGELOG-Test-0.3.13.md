@@ -15,3 +15,6 @@
 - 测试时仍须先禁用 Permanent Bootstrap / Stable Loader，并完整刷新酒馆，再启用 Test Loader。
 
 - Release checkpoint metadata follows the repository schema: PR references are stored as strings.
+
+
+**Superseded:** 0.3.13 was not accepted for real-host use because Stable Loader 0.3.9 does not expose a `channel` field. Use Test Loader 0.3.14 instead.
