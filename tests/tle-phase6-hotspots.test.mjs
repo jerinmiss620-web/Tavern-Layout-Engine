@@ -27,15 +27,17 @@ if (isNonMainBranch()) {
   assert.ok(workspaceHeader.includes("function updateGreeting()"));
   assert.ok(workspaceHeader.includes("greetingLabel.textContent = 'Hello, ' + name + '.'"));
 
-  // Information Station reads only visible providers and performs stable, no-op
-  // DOM updates. Its former animation-frame queue is replaced by scoped events.
+  // Information Station reads only visible providers, caches stable snapshots,
+  // filters scoped host changes and schedules renders only while its surface is visible.
   assert.ok(uiRegistries.includes('function snapshot({ ids = null } = {})'));
   assert.ok(uiRegistries.includes('included.has(item.id)'));
   assert.ok(informationStation.includes('const visibleBuiltInIds = new Set(visibleIds)'));
   assert.ok(informationStation.includes('const snapshotIds = uiInfo.list()'));
   assert.ok(informationStation.includes('!providerById.has(item.id) || visibleBuiltInIds.has(item.id)'),
     'hidden built-in providers must stay unread while externally registered Core providers remain visible');
-  assert.ok(informationStation.includes('uiInfo.snapshot({ ids: snapshotIds })'));
+  assert.ok(informationStation.includes('snapshotCache.get(snapshotIds)'));
+  assert.ok(informationStation.includes('createInformationStationSnapshotCache'));
+  assert.ok(informationStation.includes('function invalidateProviderValues()'));
   assert.ok(informationStation.includes('function syncNativeStreamingModeView('));
   assert.ok(informationStation.includes('function toggleNativeStreamingMode('));
   assert.ok(informationStation.includes('host.setNativeStreamingEnabled(!state.enabled)'));

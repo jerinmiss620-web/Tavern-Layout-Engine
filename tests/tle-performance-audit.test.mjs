@@ -5,6 +5,7 @@ import { isNonMainBranch } from './helpers/core-test-context.mjs';
 if (isNonMainBranch()) {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const informationStation = read('runtime/features/information-station/index.js');
+  const informationStationCoordinator = read('runtime/features/information-station/render-coordinator.js');
   const hostService = read('runtime/core/host-service.js');
   const resourceCatalog = read('runtime/core/resource-catalog.js');
   const navigation = read('runtime/features/navigation/index.js');
@@ -27,8 +28,16 @@ if (isNonMainBranch()) {
   assert.ok(infoObserverStart >= 0 && infoObserverEnd > infoObserverStart,
     'Information Station native-panel observer must exist.');
   const infoObserver = informationStation.slice(infoObserverStart, infoObserverEnd);
-  assert.ok(infoObserver.includes("target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo"));
-  assert.ok(infoObserver.includes("target.closest?.('#chat, #chat-container, #chat-messages, .mes')"));
+  assert.ok(infoObserver.includes('records.some(record => isRelevantInformationStationMutation(record, station))'));
+  assert.ok(informationStationCoordinator.includes('target.closest?.(NATIVE_INFO_CHANGE_ROOTS)'));
+  assert.ok(informationStationCoordinator.includes("target.closest?.('#your_name')"));
+  assert.ok(informationStationCoordinator.includes('const CHAT_ROOTS ='));
+  assert.equal(informationStationCoordinator.includes('#top-settings-holder'), false,
+    'Information Station must not treat the entire host settings holder as a relevant provider root.');
+  assert.equal(informationStationCoordinator.includes("'.drawer'"), false,
+    'Generic TLE drawers must not trigger Information Station provider refreshes.');
+  assert.ok(informationStation.includes('snapshotCache.get(snapshotIds)'));
+  assert.ok(informationStation.includes('renderScheduler.dispose()'));
   assert.ok(infoObserver.includes('const observedRoots = new Set(['));
   assert.ok(infoObserver.includes('observer?.observe(root, { childList: true, subtree: true })'));
   assert.equal(infoObserver.includes('characterData: true'), false,

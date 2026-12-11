@@ -1,3 +1,10 @@
+import {
+  createInformationStationRenderScheduler,
+  createInformationStationSnapshotCache,
+  isRelevantInformationStationEvent,
+  isRelevantInformationStationMutation,
+} from './render-coordinator.js';
+
 const STYLE_ID = 'tle-information-station-style';
 const PERSISTENT_DRAWER_OWNERS = new Set(['organizer', 'engine-hub']);
 
@@ -286,7 +293,7 @@ export function createInformationStationModule(context) {
     try {
       persistSettings();
       closeQuickPicker(false);
-      invalidateProviderValues();
+      if (key === 'visible') invalidateProviderValues();
       render();
       return true;
     } catch (error) {
@@ -353,13 +360,15 @@ export function createInformationStationModule(context) {
   // Layout-only renders reuse provider values. Host navigation/input/mutations,
   // provider invalidation and explicit refresh clear this cache.
   const providerReadCache = new Map();
+  // Provider snapshots are event-invalidated; layout-only renders reuse the ordered ID set.
+  const snapshotCache = createInformationStationSnapshotCache(ids => uiInfo.snapshot({ ids }));
   let tavernContextSnapshot = null;
   let tavernContextRead = false;
-  let renderFrame = 0;
   function invalidateProviderValues() {
     providerReadCache.clear();
     tavernContextSnapshot = null;
     tavernContextRead = false;
+    snapshotCache.invalidate();
   }
   function getTavernContext() {
     if (tavernContextRead) return tavernContextSnapshot;
@@ -806,11 +815,15 @@ export function createInformationStationModule(context) {
     }
   }
 
+  function isInformationStationVisible() {
+    const ownerId = surfaces.getState().ownerId;
+    return uiNavigation.getMode() === 'info'
+      && (!ownerId || ownerId === 'information-station' || PERSISTENT_DRAWER_OWNERS.has(ownerId));
+  }
+
   function render() {
     syncStreamingShortcutVisibility(streamingModeRow);
-    const ownerId = surfaces.getState().ownerId;
-    const visible = uiNavigation.getMode() === 'info'
-      && (!ownerId || ownerId === 'information-station' || PERSISTENT_DRAWER_OWNERS.has(ownerId));
+    const visible = isInformationStationVisible();
     if (!visible) {
       if (!station.hidden) station.hidden = true;
       if (station.getAttribute('aria-hidden') !== 'true') station.setAttribute('aria-hidden', 'true');
@@ -823,7 +836,7 @@ export function createInformationStationModule(context) {
     const snapshotIds = uiInfo.list()
       .filter(item => !providerById.has(item.id) || visibleBuiltInIds.has(item.id))
       .map(item => item.id);
-    const snapshot = uiInfo.snapshot({ ids: snapshotIds });
+    const snapshot = snapshotCache.get(snapshotIds);
     const hidden = snapshot.length === 0 && !providerSettings.streamingShortcutEnabled;
     if (station.hidden !== hidden) station.hidden = hidden;
     const ariaHidden = String(hidden);
@@ -903,33 +916,32 @@ export function createInformationStationModule(context) {
     toggleNativeStreamingMode();
   }, { signal: context.signal });
 
+  const renderScheduler = createInformationStationRenderScheduler({
+    requestFrame: typeof host.hostWindow.requestAnimationFrame === 'function'
+      ? callback => host.hostWindow.requestAnimationFrame(callback)
+      : null,
+    cancelFrame: typeof host.hostWindow.cancelAnimationFrame === 'function'
+      ? frameId => host.hostWindow.cancelAnimationFrame(frameId)
+      : null,
+    isVisible: isInformationStationVisible,
+    isAborted: () => context.signal.aborted,
+    render,
+  });
   function scheduleRender() {
-    if (renderFrame || context.signal.aborted) return;
-    const requestFrame = host.hostWindow.requestAnimationFrame;
-    if (typeof requestFrame !== 'function') {
-      render();
-      return;
-    }
-    renderFrame = requestFrame.call(host.hostWindow, () => {
-      renderFrame = 0;
-      if (!context.signal.aborted) render();
-    });
+    renderScheduler.schedule();
   }
 
   const unsubscribeInfo = uiInfo.subscribe(event => {
     if (event?.type === 'invalidate') invalidateProviderValues();
+    else snapshotCache.invalidate();
     scheduleRender();
   });
   const unsubscribeNavigation = uiNavigation.subscribe(render);
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
   const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
-  const nativeInfoChangeRoots = '#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement';
   const onChange = event => {
     const target = event?.target?.nodeType === 1 ? event.target : event?.target?.parentElement;
-    if (target) {
-      if (station.contains(target) || target.closest?.('.tle-sidebar-info')) return;
-      if (!target.closest?.(nativeInfoChangeRoots)) return;
-    }
+    if (!isRelevantInformationStationEvent(event, target, station)) return;
     invalidateProviderValues();
     scheduleRender();
   };
@@ -938,17 +950,7 @@ export function createInformationStationModule(context) {
   let unsubscribeHostEvents = () => false;
   try { unsubscribeHostEvents = host.subscribeNavigationEvents(onChange); } catch {}
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
-    const relevant = records.some(record => {
-      const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      if (!target || station.contains(target) || target.closest?.('.tle-sidebar-info')
-        || target.closest?.('#chat, #chat-container, #chat-messages, .mes')) return false;
-      if (target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')) return true;
-      return [...(record.addedNodes || [])].some(node => {
-        if (node.nodeType !== 1) return false;
-        return node.matches?.('.drawer, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')
-          || Boolean(node.querySelector?.('#rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement'));
-      });
-    });
+    const relevant = records.some(record => isRelevantInformationStationMutation(record, station));
     if (relevant) {
       invalidateProviderValues();
       scheduleRender();
@@ -971,10 +973,7 @@ export function createInformationStationModule(context) {
   function dispose() {
     // Core invalidates service views and closes Quick UI through the module AbortSignal.
     observer?.disconnect();
-    if (renderFrame && typeof host.hostWindow.cancelAnimationFrame === 'function') {
-      host.hostWindow.cancelAnimationFrame(renderFrame);
-    }
-    renderFrame = 0;
+    renderScheduler.dispose();
     doc.removeEventListener('change', onChange);
     doc.removeEventListener('input', onChange);
     try { unsubscribeHostEvents?.(); } catch {}
