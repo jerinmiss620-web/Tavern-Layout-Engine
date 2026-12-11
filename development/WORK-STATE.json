@@ -1,27 +1,26 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T14:41:00.593Z",
+  "updated_at": "2026-12-11T14:41:03.213Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.458",
   "task": "Test Core v0.3.458 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "c312792990701af3bc3146308ea406b917e28897",
-  "phase": "compatibility-feed-pushed",
-  "status": "in-progress",
+  "recorded_at_commit": "c1bfdd30a6bc13f65c7b89800cec344abce29023",
+  "phase": "remote-verified",
+  "status": "complete",
   "pr": null,
   "ci": "GitHub Actions run 48804765440",
   "completed": [
     "Candidate source and immutable artifact commit verified",
     "Full npm test passed",
     "Local Test channel verification passed",
-    "Compatibility feed pushed"
+    "Compatibility feed pushed",
+    "Remote SHA-256 and byte length verified",
+    "Remote Loader verification passed"
   ],
-  "pending": [
-    "Remote byte verification",
-    "Remote Loader verification"
-  ],
-  "next_step": "Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.",
+  "pending": [],
+  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
