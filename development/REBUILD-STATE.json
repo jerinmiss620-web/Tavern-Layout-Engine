@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "candidate-prepared-awaiting-guarded-release",
+  "phase": "test-release-v0.3.451-remote-verified-awaiting-real-host-acceptance",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,26 +19,26 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.451 · prepared, guarded release pending",
+    "test_core_candidate": "0.3.451 · published and remotely verified; ST/TT real-host acceptance pending",
     "organizer_pr": 152,
-    "test_release_workflow_run": 48617971727,
+    "test_release_workflow_run": 48692245651,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.445",
-    "test_loader_candidate": "0.3.12 · unchanged",
-    "latest_release_regression_run": 48163840176,
+    "test_runtime_package_feed_version": "0.3.451",
+    "test_loader_candidate": "0.3.12 · remotely verified",
+    "latest_release_regression_run": 48692245702,
     "skipped_test_release_workflow_run": 47708001981,
-    "organizer_package_candidate": "1.0.35 · prepared, guarded release pending",
+    "organizer_package_candidate": "1.0.35 · published and remotely verified",
     "last_test_release_workflow_run": 48139346673,
-    "test_branch_runtime_feed_version": "0.3.416",
-    "latest_incremental_run": 48679050016,
-    "test_artifact_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
-    "test_manifest_commit": "42d86390b7b8fa86a727c1c3f62d6e4ac32317c6",
+    "test_branch_runtime_feed_version": "0.3.451",
+    "latest_incremental_run": 48691068129,
+    "test_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+    "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
     "latest_pr_release_regression_run": 48619207526,
-    "latest_pr_incremental_run": 48619207601,
+    "latest_pr_incremental_run": 48691068129,
     "runtime_rebuild_pr": 125,
-    "previous_published_test_version": "0.3.414",
+    "previous_published_test_version": "0.3.450",
     "source_core_candidate": "0.3.417",
     "source_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
     "bootstrap": "1.0.6",
@@ -46,44 +46,44 @@
     "information_station_package": "1.0.13",
     "organizer_package": "1.0.16",
     "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "test_manifest_blob_sha": "361d46fa6dc5dfa956cf70691bd1f8f01cd56d3b",
-    "test_runtime_feed_blob_sha": "7e8f5a3acd597eb736a5108f1f3abfd405b4d3b1",
+    "test_manifest_blob_sha": "1ad10651bd878c0a90e764a9e6136db1b205fbf2",
+    "test_runtime_feed_blob_sha": "c44f801ea30176e2dd9c2d6195b079160a07986a",
     "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
     "test_core_artifact_sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
     "test_loader_artifact_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "gallery_home_package": "1.0.0",
     "host_workspaces_package": "1.0.2",
     "session_companion_package": "1.0.1",
-    "latest_validation_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
+    "latest_validation_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
     "test_core_artifact_size_bytes": 755406,
     "test_artifact_sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
-    "latest_full_regression_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
-    "latest_full_regression_run": 48163840176,
+    "latest_full_regression_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
+    "latest_full_regression_run": 48692245651,
     "latest_checkpoint_mirror_run": 47828961204,
-    "latest_verified_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
-    "latest_verified_run": 48163840096,
-    "compatibility_branch_head": "e650e70ae6cb541995e374a9dd4d67be42785e00",
+    "latest_verified_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+    "latest_verified_run": 48692245651,
+    "compatibility_branch_head": "add8a78271af2134b707d9728e2340f2a0f9ce13",
     "stable_promotion": false,
     "test_artifact_size_bytes": 706561,
     "ui_source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
     "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
-    "test_core_artifact_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
+    "test_core_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
     "planned_test_core_candidate": "0.3.417 built and CI-verified; awaiting explicit Test-only release approval",
     "planned_feature_package_versions": {
       "navigation": "1.0.19",
       "session_shortcuts": "1.0.1"
     },
-    "shared_compatibility_feed_version": "0.3.416",
+    "shared_compatibility_feed_version": "0.3.451",
     "working_core_bundle_version": "0.3.417",
     "issue_130_organizer_version_after_ui_candidate": "1.0.17",
     "baseline_file": "releases/v0.3.369/TLE.js",
     "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
     "visual_restoration_issue": 141,
     "test_loader_artifact_size_bytes": 47511,
-    "latest_test_release_workflow_run": 48139346673,
-    "latest_push_release_regression_run": 48163828143,
+    "latest_test_release_workflow_run": 48692245651,
+    "latest_push_release_regression_run": 48692245702,
     "latest_push_incremental_run": 48136769588,
-    "latest_source_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
+    "latest_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
     "next_test_candidate": "0.3.417",
     "ui_restoration_issue": 141,
     "efficiency_issue": 121,
@@ -200,7 +200,112 @@
     "diagnostics_pr": "154 merged",
     "diagnostics_merge_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
     "latest_ui_fix_commit": "674c14b8ebaf594099b2e880e231a04a390f6523",
-    "latest_incremental_status": "PASS"
+    "latest_incremental_status": "PASS",
+    "latest_validation_status": "PASS",
+    "latest_release_regression_status": "PASS",
+    "latest_test_release_status": "remote-verified",
+    "latest_test_release_0_3_451": {
+      "workflow_run": 48692245651,
+      "release_regression_run": 48692245702,
+      "incremental_run": 48691068129,
+      "status": "remote-verified",
+      "artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+      "manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
+      "checkpoint_commit": "ac76211d38d1140dd71b2c4e5e14836e0fd632ca",
+      "test_core": {
+        "version": "0.3.451",
+        "source_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+        "sha256": "04684502d49b0ea13fa220cc2f65e7e30575a76150db04eb83fdf21f5a803cac",
+        "size_bytes": 806938
+      },
+      "test_loader": {
+        "version": "0.3.12",
+        "source_commit": "842ab76be058f861d86b11531bf39389eb4ea864",
+        "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+        "size_bytes": 50792
+      },
+      "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "compatibility_branch_head": "add8a78271af2134b707d9728e2340f2a0f9ce13",
+      "test_manifest_blob_sha": "1ad10651bd878c0a90e764a9e6136db1b205fbf2",
+      "runtime_feed_blob_sha": "c44f801ea30176e2dd9c2d6195b079160a07986a",
+      "runtime_package_count": 11,
+      "packages": [
+        {
+          "id": "host.workspaces",
+          "version": "1.0.2",
+          "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+          "size_bytes": 36250
+        },
+        {
+          "id": "navigation",
+          "version": "1.0.35",
+          "sha256": "4624ba3a087898e4778928c06d7fe4884bbde7f5d5db8a42a2f3825bb1bc5448",
+          "size_bytes": 118293
+        },
+        {
+          "id": "information-station",
+          "version": "1.0.26",
+          "sha256": "525d85ce8b34f3e00b762f3659bf7737a81a786bec545100ae9553b0c9973bca",
+          "size_bytes": 46044
+        },
+        {
+          "id": "organizer",
+          "version": "1.0.35",
+          "sha256": "69c084c543f4b44423cad36557ad714746d6fa0c7674080cafb96857001cb25d",
+          "size_bytes": 285725
+        },
+        {
+          "id": "session.companion",
+          "version": "1.0.5",
+          "sha256": "9b2d3c14114452f4f16f89d2c022a972961dc9191dd937fe49aeb4c3ebab6d70",
+          "size_bytes": 133388
+        },
+        {
+          "id": "session.floor",
+          "version": "1.0.2",
+          "sha256": "d05a9baf07b24c5cd0d9e90952d37ee3001ab095c272fa6e437f6136821fadfb",
+          "size_bytes": 92061
+        },
+        {
+          "id": "session.shortcuts",
+          "version": "1.0.4",
+          "sha256": "961a0d75bc46f10dbca7c8db97317771c73dd23a1b6ce8a143e979a8053da995",
+          "size_bytes": 68134
+        },
+        {
+          "id": "session.mask",
+          "version": "1.0.1",
+          "sha256": "6987031ef750212306b0f242f1c9db15cfff2d32fafbfea101337b7376e1aa72",
+          "size_bytes": 84157
+        },
+        {
+          "id": "gallery.home",
+          "version": "1.0.3",
+          "sha256": "feac6999bea8ef3ec785d76c79e88023c53ecd2a29849731df38c192a1ce6cb7",
+          "size_bytes": 144661
+        },
+        {
+          "id": "chat.fade",
+          "version": "1.0.1",
+          "sha256": "b554d0751f3e0b33ddf6863cd3cf7aa580ee29cb0f0c116f17541fc7eb852283",
+          "size_bytes": 42041
+        },
+        {
+          "id": "chat.scroll-bottom",
+          "version": "1.0.2",
+          "sha256": "c04c6ac6238f486bd0d0c2fad262adcdfcf543c426d807ad7c515796072d6e43",
+          "size_bytes": 22396
+        }
+      ],
+      "stable_core": "0.3.369",
+      "stable_loader": "0.3.9",
+      "bootstrap": "1.0.6",
+      "stable_promotion": false,
+      "real_host_acceptance": "pending on ST and TT",
+      "pr": 152,
+      "pr_state": "open",
+      "pr_draft": true
+    }
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -231,7 +336,7 @@
     "PR #152 remains Draft"
   ],
   "next_step": "Publish the guarded Test candidate using the [release-test] commit marker, then verify the remote feeds and artifacts. Keep PR #152 Draft until the iPhone TT visual acceptance is complete.",
-  "latest_verified_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
+  "latest_verified_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
   "current_rebuild_candidates": {
     "test_core": "0.3.445",
     "test_core_active_api": 3,
@@ -556,7 +661,7 @@
     }
   },
   "latest_checkpoint_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-  "latest_verified_run": 48619207601,
+  "latest_verified_run": 48692245651,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -762,7 +867,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T01:43:11.233Z",
+  "updated_at": "2026-12-11T01:47:30.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -831,7 +936,7 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 48214310876,
+  "latest_full_regression_run": 48692245651,
   "latest_incremental_rebuild_run": 48163840096,
   "latest_checkpoint_mirror_run": 48163840096,
   "loader_status_fix": {
@@ -850,7 +955,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "d844e9804008a9609ee59f8994a2c1beaa7e893e",
+  "latest_full_regression_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
@@ -882,7 +987,7 @@
     ],
     "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 48318582066,
+  "latest_release_regression_run": 48692245702,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.407",
     "test_core": "0.3.408",
@@ -908,7 +1013,7 @@
   },
   "next": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "latest_pr_release_regression_run": 48303174116,
-  "latest_pr_incremental_run": 48303174140,
+  "latest_pr_incremental_run": 48691068129,
   "latest_test_candidate": {
     "version": "0.3.446",
     "status": "source-integrated-awaiting-ci-and-publication",
@@ -1379,7 +1484,7 @@
       "Information Station streaming checkbox uses native theme sizing and readable vertically centered text."
     ]
   },
-  "latest_validation_commit": "c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c",
+  "latest_validation_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
   "latest_incremental_run": 48214316911,
   "nextStep": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "active_feature_pr": {
@@ -1414,14 +1519,8 @@
   },
   "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
   "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
-  "source_core_candidate": {
-    "version": "0.3.423",
-    "status": "published-and-remote-verified",
-    "source_commit": "503f6e4b77b534f55a461f8001827690366661ec",
-    "core_sha256": "9099749db64781fb0018ad8a20a46a8cac24bc70fc80bbf881102d9e01cef8b0",
-    "core_bytes": 721827
-  },
-  "next_test_candidate": "0.3.423",
+  "source_core_candidate": "0.3.451",
+  "next_test_candidate": null,
   "planned_test_core_candidate": "0.3.423",
   "latest_test_release_0_3_417": {
     "workflow_run": 48166676894,
@@ -1955,5 +2054,33 @@
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
   },
-  "latest_test_release_workflow_run": 48617971727
+  "latest_test_release_workflow_run": 48692245651,
+  "test_core_version": "0.3.451",
+  "test_loader_version": "0.3.12",
+  "runtime_package_feed_version": "0.3.451",
+  "organizer_package_version": "1.0.35",
+  "test_core_artifact_sha256": "04684502d49b0ea13fa220cc2f65e7e30575a76150db04eb83fdf21f5a803cac",
+  "test_artifact_sha256": "04684502d49b0ea13fa220cc2f65e7e30575a76150db04eb83fdf21f5a803cac",
+  "test_core_artifact_size_bytes": 806938,
+  "test_artifact_size_bytes": 806938,
+  "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+  "test_loader_artifact_size_bytes": 50792,
+  "working_core_bundle_version": "0.3.451",
+  "candidate_core_artifact_bytes": 806938,
+  "candidate_core_build_status": "PASS · Test Core 0.3.451 published and remotely verified; ST/TT real-host acceptance pending",
+  "latest_incremental_status": "PASS",
+  "stable_promotion": false,
+  "latest_validation_run": 48691068129,
+  "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+  "latest_feature_pr": 152,
+  "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
+  "latest_feature_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
+  "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
+  "latest_ui_fix_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
+  "real_host_acceptance_pending": [
+    "TT iPhone: mobile debugger close control appears square/proportionate at 44×44 px and all content below header is left-aligned.",
+    "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
+    "Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
+    "ST and TT: Organizer background grid, direct rename and theme-group synchronization; TT also verifies Companion saved preset and prompt/UI-theme operations."
+  ]
 }
