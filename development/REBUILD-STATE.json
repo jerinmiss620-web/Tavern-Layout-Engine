@@ -762,42 +762,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T00:15:00.000Z",
+  "updated_at": "2026-12-11T01:42:08.778Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T00:15:00.000Z",
+    "updated_at": "2026-12-11T01:42:08.778Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.451",
-    "task": "Test Core 0.3.451 — mobile debugger layout, diagnostics success toast and Organizer World Info filters",
+    "task": "Test Core v0.3.451 release",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "9fb736157a9ac12fa4cb9391c40c3c79b2f75043",
-    "phase": "candidate-prepared-awaiting-guarded-release",
+    "recorded_at_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/152",
-    "ci": "GitHub Actions run 48679050016 · SUCCESS; generated Core bundle sync, clean-clone resume, affected runtime build/tests, classic-script artifact verification and full npm test passed.",
+    "pr": null,
+    "ci": "GitHub Actions run 48692245651",
     "completed": [
-      "Fixed mobile debugger close button to a 44×44 px hit area while retaining Tavern native menu_button appearance",
-      "Explicitly left-aligned debugger header, body, hint, labels, editor and output",
-      "Restored the Stable 0.3.369 success Toast after diagnostic report clipboard copy",
-      "Reduced World Info filter selected-state brightness; retained pill shape and native Tavern button colors",
-      "Added regression coverage for debugger sizing/alignment, diagnostic Toast and worldbook filter theme inheritance",
-      "GitHub Actions run 48679050016 passed: generated Core bundle sync, clean clone resume, affected runtime tests, classic-script artifact verification and full npm test",
-      "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged"
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Run guarded Test-only release for Core 0.3.451 and Organizer 1.0.35",
-      "Verify immutable Core and Runtime artifacts, SHA-256, Test manifest, compatibility feed and Test Loader 0.3.12 pins",
-      "User acceptance on iPhone TT: verify close button, text alignment, diagnostic floating-ball Toast and light/dark World Info filter capsules"
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Publish the guarded Test candidate using the [release-test] commit marker, then verify the remote feeds and artifacts. Keep PR #152 Draft until the iPhone TT visual acceptance is complete.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 4b97605d455dc4e63ffc107d545ab6c8333a9fe1.",
     "guardrails": [
-      "Stable Core 0.3.369 unchanged",
-      "Stable Loader 0.3.9 unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "Test-only release; no Stable promotion before iPhone TT acceptance",
-      "PR #152 remains Draft"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
