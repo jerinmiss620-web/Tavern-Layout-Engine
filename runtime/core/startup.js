@@ -1,6 +1,19 @@
 import { createStartupPerformanceTrace } from './startup-performance.js';
 import { createTLEPerformanceSampler } from './performance-sampler.js';
 
+const TEST_STARTUP_SAMPLE_KEY = 'tle.test.startupPerformanceSampleOnce';
+
+function consumeTestStartupSampleRequest(hostWindow) {
+  try {
+    if (!hostWindow?.__TLE_REMOTE_LOADER_TEST_V1__) return false;
+    const storage = hostWindow.localStorage;
+    if (storage?.getItem(TEST_STARTUP_SAMPLE_KEY) !== 'true') return false;
+    try { storage.removeItem(TEST_STARTUP_SAMPLE_KEY); }
+    catch { try { storage.setItem(TEST_STARTUP_SAMPLE_KEY, 'false'); } catch {} }
+    return true;
+  } catch { return false; }
+}
+
 export function startTLECore(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
@@ -55,6 +68,14 @@ export function startTLECore(options = {}) {
   });
   // Test Loader 0.3.9 waits for ready; older Test Loaders fail closed on this placeholder.
   hostWindow[globalKey] = pendingApi;
+
+  // Explicit one-shot Test-only opt-in. Start the existing bounded sampler before
+  // package restore so buffered:false Long Task / LoAF observers see startup work.
+  if (consumeTestStartupSampleRequest(hostWindow)) {
+    try {
+      startupTrace.measure('core.startup-performance-sampler.start', () => performanceSampler.start());
+    } catch {}
+  }
 
   const startup = (async () => {
     try {

@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "real-host-diagnostic-analysis-complete",
+  "phase": "test-only-startup-longtask-capture",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,12 +19,12 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.459 · published and remotely verified",
+    "test_core_candidate": "0.3.460 · one-shot startup Long Task/LoAF sampling opt-in",
     "organizer_pr": 152,
     "test_release_workflow_run": 48804765440,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.459 · 11 immutable packages remotely verified",
-    "test_loader_candidate": "0.3.12 · published and remotely verified",
+    "test_loader_candidate": "0.3.12",
     "latest_release_regression_run": 48696139564,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.35 · unchanged",
@@ -394,11 +394,11 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Inspect the existing opt-in PerformanceSampler lifecycle. Its current longtask/LoAF observers use buffered:false; determine whether it can be started before package restore without adding a permanent observer or changing Stable/Bootstrap.",
-    "Determine whether Blob Resource Timing is available on ST Chrome and TT WebKit for the exact Blob script URLs. If unavailable, add a narrowly scoped Test-only evaluation/parse attribution measurement without modifying verified package source bytes.",
-    "Obtain a comparable Stable Core 0.3.369 warm-start baseline using an external lightweight probe; do not modify Stable Loader 0.3.9 or Bootstrap 1.0.6.",
-    "Only after the source of the ST Blob onload wait is established, choose one bounded optimization and verify sequential execution order, per-package failure isolation, required-package readiness, LKG rollback and fallback behavior.",
-    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and permanent Bootstrap 1.0.6 unchanged; no Stable promotion."
+    "Run the new startup.test.mjs assertions: one-shot key is consumed, sampler starts before host adapter resolution/package restore, default path does not start sampling, and sampler startup failure does not block Core.",
+    "Publish Test Core 0.3.460; verify remote manifest, immutable artifact, Runtime feed and full regression. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain untouched.",
+    "Collect one ST Windows startup performance sample only: set localStorage key tle.test.startupPerformanceSampleOnce=true, reload, wait for Core Ready, then stop Performance Sampling and export the report.",
+    "Use Long Task/LoAF script attribution and timestamps to distinguish long main-thread script tasks from async onload scheduling; then choose a targeted optimization.",
+    "Obtain a comparable Stable Core 0.3.369 external-probe baseline before any loading-architecture change."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -409,7 +409,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Inspect whether the existing opt-in PerformanceSampler can be armed before Runtime package restore. The current 0.3.459 reports prove that synchronous DOM append is negligible and ST is dominated by sequential Blob script-load/onload waits, but those waits still combine resource completion, parse/compile/evaluation and event-loop scheduling. Do not change package loading order until that boundary is separated. Prepare an external lightweight Stable Core 0.3.369 baseline probe before selecting an optimization.",
+  "next_step": "Publish Test Core 0.3.460 with an explicit one-shot startup sampling opt-in. On ST Windows only, set localStorage key tle.test.startupPerformanceSampleOnce=true before reload; the existing PerformanceSampler will start before Core restore and capture buffered:false Long Task/LoAF entries. Stop it immediately after Core Ready. Use the report to determine whether the long Blob onload waits are accompanied by long main-thread tasks and TLE module attribution. Do not change package loading order until the cause is clear.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -946,7 +946,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T16:14:00.585Z",
+  "updated_at": "2026-12-11T16:21:46.465Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1139,7 +1139,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "1737a47c4739944da7af56212f61572055977940",
+  "recorded_at_commit": "405c47cbe55201617c5b62da2276d79387755be1",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -3102,5 +3102,16 @@
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
     "stable_promotion": false
+  },
+  "startup_sampling_opt_in": {
+    "key": "tle.test.startupPerformanceSampleOnce",
+    "channel": "Test only; requires __TLE_REMOTE_LOADER_TEST_V1__",
+    "behavior": "One-shot key is removed before sampler start; existing bounded PerformanceSampler starts before Core startup async and before Runtime package restore; user stops it after Core Ready with the existing Engine Hub Stop Performance Sampling action.",
+    "default_behavior": "No sampler starts unless the exact one-shot localStorage key is true.",
+    "startup_order_changed": false,
+    "package_source_bytes_changed": false,
+    "observers": "Existing Long Task / Long Animation Frame observers only; buffered:false is now armed before package restore when explicitly opted in.",
+    "failure_policy": "If sampler.start() throws, Core startup continues and the trace records the failed sampler-start stage.",
+    "test_version": "0.3.460"
   }
 }
