@@ -9,6 +9,12 @@ if (isNonMainBranch()) {
   const management = read('runtime/core/resource-management.js');
   const workspace = read('runtime/features/organizer/resource-workspace.js');
   const resourceStyles = read('runtime/features/organizer/resource-styles.js');
+  const runtimePackageManifest = JSON.parse(read('runtime/packages.json'));
+  const organizerPackage = runtimePackageManifest.packages.find(item => item.id === 'organizer');
+  const organizerEntry = read('runtime/features/organizer/entry.js');
+  assert.ok(organizerPackage, 'runtime package manifest includes Organizer');
+  assert.ok(organizerEntry.includes("version: '" + organizerPackage.version + "'"),
+    'Organizer entry definition version must match runtime/packages.json');
 
   assert.ok(catalog.includes('function buildWorldInfoCatalog('));
   assert.ok(catalog.includes("JSON.stringify(['world_info', name])"));
@@ -31,14 +37,14 @@ if (isNonMainBranch()) {
   assert.ok(workspace.includes("['orphan', '疑似孤儿']"));
   const worldFilterRule = resourceStyles.split('.tle-worldbook-filter {')[1]?.split('}')[0] || '';
   assert.match(worldFilterRule, /border-radius: 999px/);
-  assert.equal(/(?:^|[;\\s])(?:color|background)\\s*:/.test(worldFilterRule), false,
+  assert.equal(/(?:^|[;\s])(?:color|background)\s*:/.test(worldFilterRule), false,
     'World Info filter pills inherit native Tavern button colors');
   const selectedWorldFilterIndex = resourceStyles.indexOf('.tle-worldbook-filter[aria-pressed=');
   const selectedWorldFilterRule = selectedWorldFilterIndex >= 0
     ? resourceStyles.slice(selectedWorldFilterIndex, resourceStyles.indexOf('}', selectedWorldFilterIndex))
     : '';
   assert.match(selectedWorldFilterRule, /color-mix/);
-  assert.equal(/(?:^|[;\\s])(?:color|background)\\s*:/.test(selectedWorldFilterRule), false,
+  assert.equal(/(?:^|[;\s])(?:color|background)\s*:/.test(selectedWorldFilterRule), false,
     'selected state uses a restrained theme-derived border without bright text or fill');
   assert.ok(workspace.includes("resourceCatalog.scanWorldInfo"));
   assert.ok(workspace.includes("data-action=\"scan-world-info\""));
