@@ -31,6 +31,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
+  let mobileBackgroundRenameMode = false;
+  win.matchMedia = () => ({ matches: mobileBackgroundRenameMode });
   const confirmMessages = [];
   win.confirm = message => { confirmMessages.push(String(message || '')); return true; };
   const deletedBackgrounds = [];
@@ -842,6 +844,99 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(Object.hasOwn(savedGroupsAfterRename.assignments.backgrounds, JSON.stringify(['background', 'sky-alt.jpg'])), false,
       'the old resource key is removed after successful rename');
     assert.equal(backgroundRefreshes, 1, 'the native background picker is refreshed after the rename');
+
+    const viewportListeners = new Map();
+    const visualViewport = {
+      height: 620,
+      width: 390,
+      offsetTop: 0,
+      addEventListener(type, listener) { viewportListeners.set(type, listener); },
+      removeEventListener(type, listener) {
+        if (viewportListeners.get(type) === listener) viewportListeners.delete(type);
+      },
+    };
+    Object.defineProperty(win, 'visualViewport', { configurable: true, value: visualViewport });
+    context.POPUP_TYPE = { INPUT: 3 };
+    let mobilePopupValue = null;
+    const mobilePopupCalls = [];
+    context.callGenericPopup = async (content, type, initialValue, options) => {
+      const dialog = win.document.createElement('dialog');
+      dialog.className = 'popup';
+      const body = win.document.createElement('div');
+      body.className = 'popup-body';
+      const input = win.document.createElement('input');
+      input.className = 'popup-input';
+      input.value = initialValue;
+      body.appendChild(input);
+      dialog.appendChild(body);
+      win.document.body.appendChild(dialog);
+      const popup = { dlg: dialog, mainInput: input };
+      options.onOpen?.(popup);
+      const topBeforeKeyboard = dialog.style.top;
+      visualViewport.height = 260;
+      visualViewport.offsetTop = 12;
+      viewportListeners.get('resize')?.();
+      const topAfterKeyboard = dialog.style.top;
+      mobilePopupCalls.push({
+        contentText: content.textContent,
+        type,
+        initialValue,
+        options,
+        input,
+        topBeforeKeyboard,
+        topAfterKeyboard,
+      });
+      options.onClose?.(popup);
+      dialog.remove();
+      visualViewport.height = 620;
+      visualViewport.offsetTop = 0;
+      return mobilePopupValue;
+    };
+    mobileBackgroundRenameMode = true;
+    const mobileRenameRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-renamed.jpg'));
+    assert.ok(mobileRenameRow);
+    mobilePopupValue = null;
+    mobileRenameRow.querySelector('[data-action="rename-background"]').click();
+    assert.equal(panel.querySelector('[data-role="background-rename-name"]'), null,
+      'mobile background rename must not render the inline editor underneath the system keyboard');
+    for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('已取消重命名'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(mobilePopupCalls.length, 1);
+    assert.equal(mobilePopupCalls[0].type, context.POPUP_TYPE.INPUT);
+    assert.equal(mobilePopupCalls[0].initialValue, 'sky-renamed');
+    assert.equal(mobilePopupCalls[0].input.maxLength, 236,
+      'the native mobile popup keeps the existing filename length limit after reserving the extension');
+    assert.equal(mobilePopupCalls[0].input.getAttribute('aria-label'), '新背景文件名（不含扩展名）');
+    assert.match(mobilePopupCalls[0].contentText, /文件扩展名将保持为 \.jpg/);
+    assert.match(mobilePopupCalls[0].contentText, /其他聊天的锁定背景/);
+    assert.equal(mobilePopupCalls[0].options.okButton, '确认');
+    assert.equal(mobilePopupCalls[0].options.cancelButton, '取消');
+    assert.ok(Number.parseFloat(mobilePopupCalls[0].topAfterKeyboard) <
+      Number.parseFloat(mobilePopupCalls[0].topBeforeKeyboard),
+    'the popup repositions inside the reduced visual viewport after the iPhone keyboard opens');
+    assert.equal(viewportListeners.size, 0,
+      'visual viewport listeners are removed when the native popup closes');
+    assert.equal(backgroundRenameCalls.length, 1,
+      'canceling the mobile popup must not call the native rename endpoint');
+    assert.match(panel.querySelector('[data-role="status"]').textContent, /已取消重命名/);
+
+    mobilePopupValue = 'sky-mobile-renamed';
+    const mobileRenameRowAgain = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-renamed.jpg'));
+    mobileRenameRowAgain.querySelector('[data-action="rename-background"]').click();
+    for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('背景已重命名'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(backgroundRenameCalls[1], {
+      old_bg: 'sky-renamed.jpg',
+      new_bg: 'sky-mobile-renamed.jpg',
+    });
+    assert.ok(backgroundNames.includes('sky-mobile-renamed.jpg'));
+    assert.equal(backgroundNames.includes('sky-renamed.jpg'), false);
+    assert.equal(backgroundRefreshes, 2,
+      'the native background picker refreshes after the mobile popup rename as well');
     const skyForDelete = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky.jpg'));
     assert.ok(skyForDelete);

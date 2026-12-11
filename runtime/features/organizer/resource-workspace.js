@@ -794,7 +794,119 @@ export function createOrganizerResourceView(options = {}) {
     status.textContent = [listSummary, statusMessage].filter(Boolean).join(' · ');
   }
 
-  function beginRenameBackground(key) {
+  function isMobileBackgroundRename() {
+    try {
+      if (typeof win.matchMedia === 'function') {
+        return win.matchMedia('(max-width: 700px)').matches;
+      }
+    } catch {
+      // Fall back to the actual viewport width when matchMedia is unavailable.
+    }
+    return Number(win.innerWidth) <= 700;
+  }
+
+  function bindBackgroundRenamePopupViewport(popup) {
+    const viewport = win.visualViewport;
+    const dialog = popup?.dlg;
+    if (!viewport || !dialog?.style || typeof viewport.addEventListener !== 'function') {
+      return () => {};
+    }
+    const update = () => {
+      const height = Math.max(1, Number(viewport.height) || Number(win.innerHeight) || 1);
+      const width = Math.max(1, Number(viewport.width) || Number(win.innerWidth) || 1);
+      const offsetTop = Number(viewport.offsetTop) || 0;
+      const maxHeight = Math.max(1, Math.floor(height - 16));
+      const measuredHeight = Number(dialog.getBoundingClientRect?.().height) ||
+        Number(dialog.offsetHeight) || 0;
+      const effectiveHeight = Math.min(Math.max(measuredHeight, Math.min(180, maxHeight)), maxHeight);
+      dialog.style.position = 'fixed';
+      dialog.style.left = '50%';
+      dialog.style.right = 'auto';
+      dialog.style.top = Math.round(offsetTop + Math.max(8, (height - effectiveHeight) / 2)) + 'px';
+      dialog.style.bottom = 'auto';
+      dialog.style.margin = '0';
+      dialog.style.transform = 'translateX(-50%)';
+      dialog.style.maxHeight = maxHeight + 'px';
+      dialog.style.maxWidth = Math.max(1, Math.floor(width - 24)) + 'px';
+      const body = dialog.querySelector('.popup-body');
+      if (body) body.style.maxHeight = Math.max(1, maxHeight - 8) + 'px';
+    };
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    win.addEventListener('resize', update);
+    update();
+    return () => {
+      viewport.removeEventListener?.('resize', update);
+      viewport.removeEventListener?.('scroll', update);
+      win.removeEventListener('resize', update);
+    };
+  }
+
+  async function requestBackgroundRenamePopup(editing) {
+    let context = null;
+    try {
+      context = typeof host.getContext === 'function' ? host.getContext() : null;
+    } catch (error) {
+      setStatus('无法读取酒馆原生输入弹窗：' + (error?.message || error));
+      return false;
+    }
+    const callGenericPopup = context?.callGenericPopup;
+    const inputType = context?.POPUP_TYPE?.INPUT;
+    if (typeof callGenericPopup !== 'function' || inputType == null) {
+      setStatus('当前酒馆未提供原生输入弹窗接口，移动端无法安全重命名背景文件。');
+      return false;
+    }
+
+    const content = doc.createElement('div');
+    const extensionHint = doc.createElement('p');
+    extensionHint.textContent = editing.extension
+      ? '文件扩展名将保持为 ' + editing.extension + '。'
+      : '此文件没有扩展名。';
+    const referenceWarning = doc.createElement('small');
+    referenceWarning.textContent = '其他聊天的锁定背景和第三方「主题绑定壁纸」引用不会自动更新旧文件名；如有使用，请手动同步。';
+    content.append(extensionHint, referenceWarning);
+
+    let cleanupViewport = () => {};
+    let result;
+    try {
+      result = await callGenericPopup.call(context, content, inputType, editing.stem, {
+        okButton: '确认',
+        cancelButton: '取消',
+        placeholder: '新背景文件名（不含扩展名）',
+        animation: 'fast',
+        onOpen(popup) {
+          const input = popup?.mainInput;
+          if (input) {
+            input.maxLength = Math.max(1, 240 - editing.extension.length);
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            input.setAttribute('aria-label', '新背景文件名（不含扩展名）');
+          }
+          cleanupViewport = bindBackgroundRenamePopupViewport(popup);
+        },
+        onClose() {
+          cleanupViewport();
+          cleanupViewport = () => {};
+        },
+      });
+    } catch (error) {
+      cleanupViewport();
+      setStatus('打开背景重命名窗口失败：' + (error?.message || error));
+      return false;
+    }
+    if (result == null || result === false) {
+      setStatus('已取消重命名，文件未修改。');
+      return false;
+    }
+    const stem = String(result).trim();
+    if (!stem) {
+      setStatus('文件名不能为空。');
+      return false;
+    }
+    return commitBackgroundRename(editing, stem);
+  }
+
+  async function beginRenameBackground(key) {
     if (category !== 'backgrounds' || busy || signal.aborted) return false;
     if (typeof resourceManagement.renameBackground !== 'function') {
       setStatus('当前 Core 尚未提供背景重命名接口；请先更新 Test Core。');
@@ -810,7 +922,9 @@ export function createOrganizerResourceView(options = {}) {
       return false;
     }
     const { stem, extension } = splitBackgroundFilename(item.value);
-    editingBackground = { key: item.key, value: item.value, stem, extension };
+    const editing = { key: item.key, value: item.value, stem, extension };
+    if (isMobileBackgroundRename()) return requestBackgroundRenamePopup(editing);
+    editingBackground = editing;
     renderResources();
     const input = list.querySelector('[data-role="background-rename-name"]');
     input?.focus();
@@ -826,27 +940,28 @@ export function createOrganizerResourceView(options = {}) {
     return true;
   }
 
-  async function confirmBackgroundRename() {
-    const editing = editingBackground;
+  async function commitBackgroundRename(editing, rawStem) {
     if (!editing || busy || signal.aborted) return false;
-    const input = list.querySelector('[data-role="background-rename-name"]');
-    const stem = String(input?.value ?? '').trim();
+    const stem = String(rawStem ?? '').trim();
     if (!stem) {
       setStatus('文件名不能为空。');
-      input?.focus();
       return false;
     }
     const nextName = stem + editing.extension;
     if (nextName === editing.value) {
-      editingBackground = null;
-      renderResources();
+      if (editingBackground?.key === editing.key) {
+        editingBackground = null;
+        renderResources();
+      }
       setStatus('文件名没有变化，未执行重命名。');
       return false;
     }
     const item = resources.find(candidate => candidate.key === editing.key);
     if (!item || item.active || item.disabled) {
-      editingBackground = null;
-      renderResources();
+      if (editingBackground?.key === editing.key) {
+        editingBackground = null;
+        renderResources();
+      }
       setStatus('背景状态已变化或文件已不存在；未执行重命名，请刷新列表。');
       return false;
     }
@@ -882,6 +997,19 @@ export function createOrganizerResourceView(options = {}) {
       if (summary) setStatus(summary);
     }
     return true;
+  }
+
+  async function confirmBackgroundRename() {
+    const editing = editingBackground;
+    if (!editing || busy || signal.aborted) return false;
+    const input = list.querySelector('[data-role="background-rename-name"]');
+    const stem = String(input?.value ?? '').trim();
+    if (!stem) {
+      setStatus('文件名不能为空。');
+      input?.focus();
+      return false;
+    }
+    return commitBackgroundRename(editing, stem);
   }
 
   async function refresh() {
@@ -1473,7 +1601,7 @@ export function createOrganizerResourceView(options = {}) {
         renderResources();
       }
     }
-    else if (action === 'rename-background') beginRenameBackground(button.dataset.resourceKey);
+    else if (action === 'rename-background') void beginRenameBackground(button.dataset.resourceKey);
     else if (action === 'confirm-background-rename') void confirmBackgroundRename();
     else if (action === 'cancel-background-rename') cancelBackgroundRename();
     else if (action === 'delete') beginDeleteSelected();
