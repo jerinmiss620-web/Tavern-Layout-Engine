@@ -107,6 +107,7 @@ test('mobile debugger close control matches the workspace hamburger size and ico
   const navigationSource = readFileSync(new URL('../runtime/features/navigation/index.js', import.meta.url), 'utf8');
   const hamburgerStart = navigationSource.indexOf('#tle-workspace-header #tle-mobile-hamburger {');
   const hamburgerRule = navigationSource.slice(hamburgerStart, navigationSource.indexOf('}', hamburgerStart));
+  // Match the 30px workspace-header control, not the separate 36px floating hamburger hit area.
   assert.ok(hamburgerStart >= 0, 'workspace hamburger sizing rule exists');
   assert.match(debuggerMarkup, /<i class="fa-solid fa-xmark" aria-hidden="true"><\/i>/,
     'debugger close control uses the same Font Awesome close glyph as the navigation hamburger state');

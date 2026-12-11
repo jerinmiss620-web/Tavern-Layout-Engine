@@ -867,37 +867,41 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T02:16:00.000Z",
+  "updated_at": "2026-12-11T02:22:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T01:43:11.233Z",
+    "updated_at": "2026-12-11T02:22:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.451",
-    "task": "Test Core v0.3.451 release",
+    "task_id": "test-release-v0.3.452",
+    "task": "Test Core 0.3.452 — compact mobile debugger close control",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "a6b15a38a6761efcabea83413180e5560325f78b",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48692245651",
+    "recorded_at_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
+    "phase": "implementation-pushed-awaiting-ci",
+    "status": "in-progress",
+    "pr": "152",
+    "ci": "Checkpoint schema now uses string PR id. The next clean-clone resume exposed a stale latest_checkpoint mirror in REBUILD-STATE.json; mirror is being synchronized before rerunning the complete regression.",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
+      "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
+      "Replaced the undersized text × with the existing Font Awesome fa-xmark glyph and set its size to 17 px, matching the workspace hamburger icon scale.",
+      "Kept the close control's menu_button theme appearance; no custom color, background, border or shadow was added.",
+      "Added regression assertions comparing the debugger close control with the real workspace hamburger CSS and checking computed button/icon dimensions."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Pass PR incremental and full release regression.",
+      "Build and publish Test Core 0.3.452; verify Core and all 11 Runtime package pins, Test Loader 0.3.12, remote SHA-256 and byte lengths.",
+      "User verifies the 30×30 px close button and 17 px xmark on iPhone TT.",
+      "Continue remaining ST/TT acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
+    ],
+    "next_step": "Wait for the branch CI run. If all checks pass, trigger the guarded Test-only release for Core 0.3.452 and remotely verify it. Keep PR #152 Draft; do not promote Stable.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Stable Core 0.3.369 unchanged",
+      "Stable Loader 0.3.9 unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "Test-only release; no Stable promotion before host acceptance",
+      "PR #152 remains Draft"
     ]
   },
   "self_audit": {
@@ -1060,7 +1064,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "0e2a87905e5fbaa651737fbf4c7519cc03cacd10",
+  "recorded_at_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
   "pr": "Integration PR pending creation",
   "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
   "latest_ui_parity_audit": {
@@ -1502,7 +1506,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "1eb07f6ee43dea0d6a0361fdaa4f8e7608146d45",
+  "latest_source_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -2068,22 +2072,22 @@
   "working_core_bundle_version": "0.3.451 · regenerate from source during CI",
   "candidate_core_artifact_bytes": 806938,
   "candidate_core_build_status": "SOURCE CHANGED · CI bundle regeneration and Test-only release pending",
-  "latest_incremental_status": "RETRY PENDING · corrected checkpoint metadata; no debugger test result yet",
+  "latest_incremental_status": "RETRY PENDING · synchronizing latest_checkpoint mirror with WORK-STATE",
   "stable_promotion": false,
   "latest_validation_run": 48691068129,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "1eb07f6ee43dea0d6a0361fdaa4f8e7608146d45",
+  "latest_feature_source_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "1eb07f6ee43dea0d6a0361fdaa4f8e7608146d45",
+  "latest_ui_fix_commit": "7421239fd966e57cf73f4dddf7c384bb13748507",
   "real_host_acceptance_pending": [
     "TT iPhone: verify debugger close button is 30×30 px like the workspace hamburger and the xmark is visibly 17 px.",
     "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
     "Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
     "ST and TT: Theme Manager Lite group synchronization; TT also verifies Companion saved preset and prompt/UI-theme operations."
   ],
-  "latest_validation_status": "RETRY PENDING · corrected checkpoint metadata; no debugger test result yet",
+  "latest_validation_status": "RETRY PENDING · synchronizing latest_checkpoint mirror with WORK-STATE",
   "latest_release_regression_status": "PENDING",
   "latest_test_release_status": "PENDING",
   "user_confirmed_on_0_3_451": [
