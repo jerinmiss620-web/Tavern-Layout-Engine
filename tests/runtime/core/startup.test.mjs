@@ -146,15 +146,28 @@ test('one-shot Test startup sampling starts before package restore and consumes 
   assert.ok(harness.performance.snapshot().stages.some(stage => stage.name === 'core.startup-performance-sampler.start'));
 });
 
-test('one-shot startup sampling is opt-in and sampler errors do not block Core readiness', async () => {
+test('startup sampling remains disabled without the one-shot flag', async () => {
   const order = [];
-  const sampler = { start() { order.push('sampler.start'); throw new Error('observer unavailable'); } };
+  const sampler = { start() { order.push('sampler.start'); return { active: true }; } };
   const harness = makeHarness({ performanceSampler: sampler, order });
   const core = await harness.startup;
   await harness.ready;
   assert.ok(core);
   assert.equal(order.includes('sampler.start'), false);
   assert.equal(core.state.ready, true);
+});
+
+test('sampler startup failure does not block Core readiness when explicitly armed', async () => {
+  const order = [];
+  const sampler = { start() { order.push('sampler.start'); throw new Error('observer unavailable'); } };
+  const harness = makeHarness({ startupSample: true, performanceSampler: sampler, order });
+  const core = await harness.startup;
+  await harness.ready;
+  assert.ok(core);
+  assert.equal(order.includes('sampler.start'), true);
+  assert.equal(core.state.ready, true);
+  const stage = harness.performance.snapshot().stages.find(item => item.name === 'core.startup-performance-sampler.start');
+  assert.equal(stage?.status, 'failed');
 });
 
 test('v3 startup records Loader-to-Core timing and the fully activated Core-ready barrier', async () => {
