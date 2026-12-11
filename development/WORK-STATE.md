@@ -757,3 +757,12 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Affected-runtime run `48729458057`: **PASS**. Full Core scope, generated Core API v3 classic-script artifact verification and full regression passed. The test log explicitly confirms the new restore test passed.
 - Test Core `0.3.456` release is prepared but not yet published. Test Core `0.3.455` remains the current published candidate. Stable Core `0.3.369`, Stable Loader `0.3.9` and Permanent Bootstrap `1.0.6` unchanged.
 - Report used Test Loader `0.3.11`, which does not expose `api.ready`; Loader completion fields are null. Test Loader `0.3.12` is recommended for the next report so Loader completion can be measured separately.
+
+
+## 2026-12-11 · Test Core 0.3.456 published and remotely verified
+
+- Guarded Test release workflow `48730269747`: **SUCCESS**. Full `npm test`, local Test-channel verification, remote Core SHA-256 / UTF-8 byte-length verification and Test Loader verification passed. Release regression validator `48730269920`: **SUCCESS**. Affected-runtime run `48729458057`: **SUCCESS**.
+- Test Core **0.3.456** source commit `82d98371f550d718041a849a8cf066edc80543eb`; artifact `test-releases/v0.3.456/TLE.js`; **820,566 bytes**; SHA-256 `3653c29089a51ab1839ba600762ffaff9575f2dfe09a5113e83a0996af69f902`.
+- Test Runtime package feed **0.3.456**, 11 immutable packages; Organizer `1.0.37`; Test Loader `0.3.12`. Stable Core `0.3.369`, Stable Loader `0.3.9` and Permanent Bootstrap `1.0.6` unchanged; no Stable promotion.
+- The candidate executes already SHA-256-verified cached / fetched package source from Blob first; immutable remote SRI routes remain a CSP fallback. It includes detailed timings for IndexedDB, cached verification, script route, Core start, manifest fetch/parse, source fetch/read/verify and cache/state writes.
+- Next: user updates Test Core `0.3.456` and Test Loader `0.3.12`, performs a warm TT startup and sends the copied diagnostics JSON. Compare with Stable `0.3.369` under the same host/cache conditions. Issue #158 remains open for real-host validation and measurement of the remaining delay.
