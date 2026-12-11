@@ -867,53 +867,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T02:39:00.000Z",
+  "updated_at": "2026-12-11T02:46:33.818Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T02:39:00.000Z",
+    "updated_at": "2026-12-11T02:46:33.818Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.452",
-    "task": "Test Core 0.3.452 — compact mobile debugger close control",
+    "task": "Test Core v0.3.452 release",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
-    "phase": "ci-passed-awaiting-guarded-test-release",
+    "recorded_at_commit": "cdfcd4b408427828a65f70aa677f88e2fac1da37",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "152",
-    "ci": "PASS: push full regression 48700281721; PR incremental regression 48700287599; generated Core bundle sync and Core API v3 artifact verification passed.",
+    "pr": null,
+    "ci": "GitHub Actions run 48700736791",
     "completed": [
-      "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
-      "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
-      "Replaced the undersized text × with the existing Font Awesome fa-xmark glyph and set its size to 17 px, matching the workspace hamburger icon scale.",
-      "Kept the close control's menu_button theme appearance; no custom color, background, border or shadow was added.",
-      "Added regression assertions comparing the debugger close control with the real workspace hamburger CSS and checking computed button/icon dimensions.",
-      "PR and push clean-clone checkpoint validation passed.",
-      "Affected Runtime scopes and full npm test passed on push run 48696139564.",
-      "PR full regression and actual Core API v3 classic-script artifact verification passed on run 48696148073.",
-      "Dedicated mobile debugger regression passed: 30×30 px close control, 17 px Font Awesome xmark, native hamburger size comparison, conflicting-theme override and functional close action.",
-      "Confirmed the first guarded release attempt did not publish or modify either Test or Stable feeds.",
-      "Corrected runtime/packages.json Core package version to 0.3.452; generated Core API v3 bundles and CI verification are pending.",
-      "Generated Core API v3 bundles successfully on commit 429daee9b9ae7da9aa8dc06d797cf23a211ca9fe.",
-      "Core build artifact verified as v0.3.452 (807014 bytes, 11 independent packages).",
-      "Located and corrected the remaining runtime/packages.json top-level version mismatch: manifest.version now matches packages[id=core].version at 0.3.452.",
-      "Aligned runtime/packages.json top-level manifest version and Core package version at 0.3.452.",
-      "Generated Core API v3 bundle synchronization passed on the corrected manifest.",
-      "Push full regression 48700281721 passed, including Core artifact verification and full npm test.",
-      "PR incremental regression 48700287599 passed."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Run guarded Test-only release for Core 0.3.452 from the corrected manifest.",
-      "Verify immutable Core and all 11 Runtime package artifacts, SHA-256, byte lengths, Test manifest, compatibility feed and Test Loader 0.3.12.",
-      "User verifies 30×30 px debugger close button and 17 px xmark on iPhone TT; continue remaining host acceptance."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Run guarded Test-only release for Core 0.3.452 using [release-test]. Verify remote Test artifacts, all 11 Runtime package pins, compatibility feed, Test Loader 0.3.12 and SHA-256/byte lengths. Stable remains frozen.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit cdfcd4b408427828a65f70aa677f88e2fac1da37.",
     "guardrails": [
-      "Stable Core 0.3.369 unchanged",
-      "Stable Loader 0.3.9 unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "Test-only release; no Stable promotion before host acceptance",
-      "PR #152 remains Draft"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
