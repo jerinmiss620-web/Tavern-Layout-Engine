@@ -137,8 +137,15 @@ export function createResourceManagementService(options = {}) {
         const previewPath = ttThumbnailPath || String(native.getBackgroundPath(filename) || '').trim();
         if (previewPath) {
           const resolved = new URL(previewPath, hostWindow.location.href);
-          if (resolved.origin === hostWindow.location.origin &&
-              (resolved.protocol === 'http:' || resolved.protocol === 'https:')) {
+          const tauriHost = hostAdapter.id === 'tt' &&
+            hostWindow.location?.protocol === 'tauri:';
+          const sameOrigin = tauriHost
+            ? resolved.protocol === 'tauri:' &&
+              resolved.host === hostWindow.location.host &&
+              !resolved.username && !resolved.password
+            : resolved.origin === hostWindow.location.origin &&
+              ['http:', 'https:'].includes(resolved.protocol);
+          if (sameOrigin) {
             if (ttThumbnailPath && isAnimated) resolved.searchParams.set('static', 'true');
             previewUrl = resolved.href;
           }
