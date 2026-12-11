@@ -731,3 +731,12 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Measurement uses bounded `performance.now()` records. No recurring timer, polling, MutationObserver, PerformanceObserver, extra network request or Bootstrap change. The first pass aggregates package restore/update; if either dominates, drill down into per-package cache/network/hash/execute stages.
 - User confirmed TT iPhone background rename popup and actual rename work; Issue #156 closed. Issue #158 remains open pending a real TT startup report and same-condition Stable 0.3.369 comparison.
 - Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` unchanged. PR #152 remains Draft; no Stable promotion.
+
+
+## 2026-12-11 · Startup performance follow-up · Test Core 0.3.456
+
+- User's first 0.3.455 report: Loader → Core entry `940 ms`; Core → ready `2043.3 ms`; total `2983.3 ms`. `core.packages.restore` is `1604.5 ms`, remote package update `377 ms`, Core activation `41.1 ms`. All 11 package `init()` calls total only `45.4 ms`; the slowest is `session.shortcuts` at `15.5 ms`. This does not implicate any feature package's own init.
+- Static source audit found the production restore path reads and verifies each cached package, then `executeSource()` attempts immutable remote `<script src>` routes before using the already verified cached Blob fallback. The package update path also fetches/verifies source text and then attempts a second remote script load for execution. The report's network hints show `effectiveType=3g`, `rtt=1000 ms`, `downlink=0.5 Mbps`; remote script loads are a plausible contributor, not yet proven as the only cause.
+- Test Core `0.3.456` changes execution order for already SHA-256-verified source: execute the local Blob first, retain immutable remote SRI routes as fallback. No module order or enable policy change. Adds per-step timing for IndexedDB, cached hash verification, Blob/CDN script load, Core start, manifest fetch/parse, package source fetch/read/verify and cache/state writes.
+- Adds regression coverage that a restored verified LKG package uses Blob without a remote script request and records per-package restore timings. Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` remain unchanged.
+- Test candidate release pending CI. User report used Test Loader `0.3.11`; Test Loader `0.3.12` is required for the optional Loader-completion timing fields because it exposes `api.ready`.

@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import { IDBFactory } from 'fake-indexeddb';
 import { createCoreRuntime, createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createPackageUpdater } from '../../../runtime/core/package-updater.js';
+import { createStartupPerformanceTrace } from '../../../runtime/core/startup-performance.js';
 
 const COMMIT = 'c'.repeat(40);
 function makeRecord(id, version, source, options = {}) {
@@ -164,6 +165,71 @@ test('unlisted installed packages are retained and reported, not silently remove
   harness.dom.window.close();
 });
 
+
+test('restores verified cached package sources through Blob first and records per-package restore timings', async () => {
+  const indexedDB = new IDBFactory();
+  const initial = makeHarness(indexedDB);
+  const source = 'restore-from-verified-lkg';
+  const record = makeRecord('restoreblob', '1.0.0', source);
+  addSource(initial, record, source);
+  await initial.core.updatePackages(makeManifest([record]));
+  await initial.core.destroy();
+  initial.dom.window.close();
+
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: indexedDB });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const blobUrl = 'blob:https://tavern.test/restore-verified-lkg';
+  const appendedScripts = [];
+  Object.defineProperty(win.URL, 'createObjectURL', { configurable: true, value: () => blobUrl });
+  Object.defineProperty(win.URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+  const originalAppend = win.document.head.appendChild.bind(win.document.head);
+  win.document.head.appendChild = node => {
+    if (String(node?.tagName || '').toUpperCase() === 'SCRIPT') {
+      appendedScripts.push(String(node.src || ''));
+      win.setTimeout(() => {
+        if (node.src === blobUrl) {
+          win.TLEPackages ||= {};
+          win.TLEPackages.restoreblob = { definition: makeDefinition(record) };
+          node.onload?.();
+        } else {
+          node.onerror?.();
+        }
+      }, 0);
+      return node;
+    }
+    return originalAppend(node);
+  };
+
+  const trace = createStartupPerformanceTrace(win, '0.3.456');
+  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.456' });
+  const updater = createPackageUpdater({
+    hostWindow: win, hostDocument: win.document, channel: 'test', startupTrace: trace,
+  });
+  core.setPackageUpdater(updater);
+  try {
+    const report = await core.restorePackages();
+    assert.deepEqual(report.restored, [{ id: 'restoreblob', version: '1.0.0' }]);
+    assert.deepEqual(report.failed, []);
+    assert.deepEqual(appendedScripts, [blobUrl], 'verified LKG source should not make a remote script request');
+    const stages = trace.snapshot().stages;
+    assert.ok(stages.some(stage => stage.name === 'package.restore.cache-open'));
+    assert.ok(stages.some(stage => stage.name === 'package.restore.state-list'));
+    assert.ok(stages.some(stage => stage.name === 'runtime.package.restore.cache-read' && stage.packageId === 'restoreblob'));
+    assert.ok(stages.some(stage => stage.name === 'runtime.package.restore.cache-verify' && stage.packageId === 'restoreblob'));
+    assert.ok(stages.some(stage => stage.name === 'runtime.package.restore.script-load' &&
+      stage.packageId === 'restoreblob' && stage.route === 'blob'));
+    assert.ok(stages.some(stage => stage.name === 'runtime.package.restore.core-start' && stage.packageId === 'restoreblob'));
+  } finally {
+    updater.destroy();
+    await core.destroy();
+    dom.window.close();
+  }
+});
 
 test('verified Blob fallback registers the exact module source identity only after the package definition matches', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {

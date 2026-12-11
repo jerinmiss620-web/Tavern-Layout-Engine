@@ -30,6 +30,7 @@ function cleanMetadata(input = {}) {
   if (ID_PATTERN.test(packageId)) output.packageId = packageId;
   if (VERSION_PATTERN.test(version)) output.version = version;
   if (['indexeddb', 'network', 'lkg', 'memory', 'unknown'].includes(input.source)) output.source = input.source;
+  if (['blob', 'jsdelivr', 'fastly', 'raw'].includes(input.route)) output.route = input.route;
   if (Number.isSafeInteger(input.bytes) && input.bytes >= 0) output.bytes = input.bytes;
   if (['success', 'failed', 'skipped', 'rollback'].includes(input.status)) output.status = input.status;
   return output;

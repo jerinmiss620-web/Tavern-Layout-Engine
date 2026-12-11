@@ -219,6 +219,12 @@ export function createPackageUpdater(options = {}) {
   const cache = options.cache || createPackageCache(hostWindow?.indexedDB);
   const executeOverride = typeof options.executeSource === 'function' ? options.executeSource : null;
   const onVerifiedModuleSource = typeof options.onVerifiedModuleSource === 'function' ? options.onVerifiedModuleSource : null;
+  const startupTrace = options.startupTrace || null;
+  function measureStartup(name, callback, metadata = {}) {
+    return typeof startupTrace?.measure === 'function'
+      ? startupTrace.measure(name, callback, metadata)
+      : callback();
+  }
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
   let destroyed = false;
   let updatePromise = null;
@@ -247,13 +253,18 @@ export function createPackageUpdater(options = {}) {
   async function fetchSource(record, signal) {
     if (typeof fetcher !== 'function') throw new Error('Package 源码下载接口不可用。');
     let lastError = null;
-    for (const url of sourceRoutes(record.source_url)) {
+    const routes = sourceRoutes(record.source_url);
+    const routeNames = ['jsdelivr', 'fastly', 'raw'];
+    for (let index = 0; index < routes.length; index++) {
+      const url = routes[index];
+      const route = routeNames[index] || 'raw';
       assertSignal(signal);
+      const metadata = { packageId: record.id, version: record.version, source: 'network', route };
       try {
-        const response = await fetcher(url, { cache: 'no-cache', signal });
+        const response = await measureStartup('runtime.package.source-fetch', () => fetcher(url, { cache: 'no-cache', signal }), metadata);
         if (!response?.ok) throw new Error('HTTP ' + (response?.status ?? 'unknown'));
-        const source = await response.text();
-        const verified = await hashSource(source);
+        const source = await measureStartup('runtime.package.source-read', () => response.text(), metadata);
+        const verified = await measureStartup('runtime.package.source-verify', () => hashSource(source), metadata);
         if (verified.bytes.byteLength !== record.size_bytes || verified.sha256 !== record.sha256) {
           throw new Error('Package 源码大小或 SHA-256 校验失败。');
         }
@@ -338,43 +349,59 @@ export function createPackageUpdater(options = {}) {
       hostDocument.head.appendChild(script);
     });
   }
-  async function executeSource(record, source, signal) {
+  async function executeBlobSource(record, source, signal) {
+    if (typeof hostWindow?.Blob !== 'function' || typeof hostWindow?.URL?.createObjectURL !== 'function') {
+      throw new Error('Blob script fallback is unavailable.');
+    }
+    const url = hostWindow.URL.createObjectURL(new hostWindow.Blob([source], { type: 'text/javascript' }));
+    try {
+      await appendScript(url, null, signal);
+      const module = resolveGlobal(record.global_name);
+      if (module?.definition?.id === record.id && module.definition.version === record.version) {
+        try { onVerifiedModuleSource?.(url, record.id, record.version); } catch {}
+        return module;
+      }
+      throw new Error('Verified cached Package did not expose its definition.');
+    } finally {
+      try { hostWindow.URL.revokeObjectURL(url); } catch {}
+    }
+  }
+  async function executeSource(record, source, signal, phase = 'update') {
     if (executeOverride) return executeOverride(record, source);
     const integrity = integrityFor(record.sha256);
+    const routeNames = ['jsdelivr', 'fastly', 'raw'];
     let lastError = null;
-    for (const url of sourceRoutes(record.source_url)) {
+    const metadata = { packageId: record.id, version: record.version, source: 'memory', route: 'blob' };
+
+    // Every caller supplies source only after fetchSource() or verifyCached() has
+    // checked its SHA-256. Execute those exact verified bytes locally first;
+    // use immutable remote SRI routes only as a CSP/Blob compatibility fallback.
+    try {
+      return await measureStartup('runtime.package.' + phase + '.script-load', () =>
+        executeBlobSource(record, source, signal), metadata);
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      lastError = error;
+    }
+
+    const routes = sourceRoutes(record.source_url);
+    for (let index = 0; index < routes.length; index++) {
+      const url = routes[index];
+      const route = routeNames[index] || 'raw';
       assertSignal(signal);
       try {
-        await appendScript(url, integrity, signal);
-        const module = resolveGlobal(record.global_name);
-        const definition = module?.definition;
-        if (definition?.id === record.id && definition?.version === record.version) return module;
-        throw new Error('Package script loaded but its definition is missing or mismatched.');
+        return await measureStartup('runtime.package.' + phase + '.script-load', async () => {
+          await appendScript(url, integrity, signal);
+          const module = resolveGlobal(record.global_name);
+          if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
+          throw new Error('Package script loaded but its definition is missing or mismatched.');
+        }, { packageId: record.id, version: record.version, source: 'network', route });
       } catch (error) {
         if (error?.name === 'AbortError') throw error;
         lastError = error;
       }
     }
-    try {
-      if (typeof hostWindow?.Blob !== 'function' || typeof hostWindow?.URL?.createObjectURL !== 'function') {
-        throw new Error('Blob script fallback is unavailable.');
-      }
-      const url = hostWindow.URL.createObjectURL(new hostWindow.Blob([source], { type: 'text/javascript' }));
-      try {
-        await appendScript(url, null, signal);
-        const module = resolveGlobal(record.global_name);
-        if (module?.definition?.id === record.id && module.definition.version === record.version) {
-          try { onVerifiedModuleSource?.(url, record.id, record.version); } catch {}
-          return module;
-        }
-        throw new Error('Verified cached Package did not expose its definition.');
-      } finally {
-        try { hostWindow.URL.revokeObjectURL(url); } catch {}
-      }
-    } catch (error) {
-      if (error?.name === 'AbortError') throw error;
-      throw new Error('Package script execution failed: ' + record.id + ' · ' + safeString(error?.message || lastError?.message || error));
-    }
+    throw new Error('Package script execution failed: ' + record.id + ' · ' + safeString(lastError?.message || lastError));
   }
   async function cachedRecord(record) {
     return {
@@ -395,15 +422,16 @@ export function createPackageUpdater(options = {}) {
     }
     return verified;
   }
-  async function applyRecord(core, record, source, enabled, signal) {
+  async function applyRecord(core, record, source, enabled, signal, phase = 'update') {
+    const metadata = { packageId: record.id, version: record.version };
     const current = core.getStatus(record.id);
     const previousGlobal = resolveGlobal(record.global_name);
     const previousDefinition = previousGlobal?.definition || null;
-    await executeSource(record, source, signal);
+    await executeSource(record, source, signal, phase);
     const definition = validateDefinition(record, definitionFromGlobal(record));
     try {
       if (current && !enabled && current.status === 'active') {
-        await core.stop(record.id);
+        await measureStartup('runtime.package.' + phase + '.core-stop', () => core.stop(record.id), metadata);
       }
       if (current) {
         await core.replace(record.id, definition);
@@ -411,8 +439,11 @@ export function createPackageUpdater(options = {}) {
         core.register(definition);
       }
       let status = core.getStatus(record.id);
-      if (enabled && status?.status !== 'active') await core.start(record.id);
-      else if (!enabled && status?.status === 'active') await core.stop(record.id);
+      if (enabled && status?.status !== 'active') {
+        await measureStartup('runtime.package.' + phase + '.core-start', () => core.start(record.id), metadata);
+      } else if (!enabled && status?.status === 'active') {
+        await measureStartup('runtime.package.' + phase + '.core-stop', () => core.stop(record.id), metadata);
+      }
       core.setEnabledState(record.id, enabled);
       status = core.getStatus(record.id);
       if (enabled && status?.status !== 'active') throw new Error('Package 未进入 active 状态：' + record.id);
@@ -432,12 +463,11 @@ export function createPackageUpdater(options = {}) {
       throw error;
     }
   }
-
   async function restore(core) {
     assertAlive();
     if (updatePromise || remotePromise) throw new Error('Package update 正在执行，不能并行恢复。');
-    await cache.open();
-    const states = await cache.listStates(channel);
+    await measureStartup('package.restore.cache-open', () => cache.open(), { source: 'indexeddb' });
+    const states = await measureStartup('package.restore.state-list', () => cache.listStates(channel), { source: 'indexeddb' });
     const restored = [], rolledBack = [], failed = [];
     for (const state of states) {
       const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) =>
@@ -446,18 +476,22 @@ export function createPackageUpdater(options = {}) {
       let loaded = false;
       let lastError = null;
       for (const version of versions) {
-        const cached = await cache.getModule(channel, state.id, version);
+        const metadata = { packageId: state.id, version, source: 'indexeddb' };
+        const cached = await measureStartup('runtime.package.restore.cache-read', () =>
+          cache.getModule(channel, state.id, version), metadata);
         if (!cached) { lastError = new Error('Cached Package record missing.'); continue; }
         try {
-          await verifyCached(cached);
+          await measureStartup('runtime.package.restore.cache-verify', () => verifyCached(cached), {
+            packageId: state.id, version, source: 'lkg',
+          });
           const record = { ...cached, channel };
           const enabled = state.enabled !== false;
-          await applyRecord(core, record, cached.source, enabled, null);
+          await applyRecord(core, record, cached.source, enabled, null, 'restore');
           if (version !== state.activeVersion) {
-            await cache.putState({
+            await measureStartup('runtime.package.restore.state-write', () => cache.putState({
               ...state, activeVersion: version, previousVersion: state.activeVersion,
               failedVersion: state.activeVersion, updatedAt: now(),
-            });
+            }), { packageId: state.id, version, source: 'indexeddb' });
             rolledBack.push({ id: state.id, from: state.activeVersion, to: version });
           } else restored.push({ id: state.id, version });
           loaded = true;
@@ -470,7 +504,6 @@ export function createPackageUpdater(options = {}) {
       restored: Object.freeze(restored), rolledBack: Object.freeze(rolledBack), failed: Object.freeze(failed),
     });
   }
-
   async function update(core, input, internalOptions = {}) {
     assertAlive();
     if (updatePromise || (remotePromise && internalOptions.fromRemote !== true)) throw new Error('Package update 已在执行。');
@@ -478,11 +511,12 @@ export function createPackageUpdater(options = {}) {
     const manifest = validateManifest(input);
     if (manifest.channel !== channel) throw new Error('Package manifest channel does not match this Loader channel.');
     const task = (async () => {
-      await cache.open();
+      await measureStartup('package.update.cache-open', () => cache.open(), { source: 'indexeddb' });
       const updated = [], unchanged = [], disabled = [], failed = [];
       for (const record of manifest.packages) {
         assertSignal(signal);
-        const state = await cache.getState(channel, record.id);
+        const metadata = { packageId: record.id, version: record.version, source: 'indexeddb' };
+        const state = await measureStartup('runtime.package.update.state-read', () => cache.getState(channel, record.id), metadata);
         const current = core.getStatus(record.id);
         const enabled = state?.enabled ?? record.enabled_by_default;
         if (current?.version === record.version) {
@@ -490,20 +524,20 @@ export function createPackageUpdater(options = {}) {
             if (enabled && current.status !== 'active') await core.start(record.id);
             else if (!enabled && current.status === 'active') await core.stop(record.id);
             core.setEnabledState(record.id, enabled);
-            let saved = await cache.getModule(channel, record.id, record.version);
+            let saved = await measureStartup('runtime.package.update.cache-read', () => cache.getModule(channel, record.id, record.version), metadata);
             if (saved) {
-              try { await verifyCached(saved); }
+              try { await measureStartup('runtime.package.update.cache-verify', () => verifyCached(saved), { ...metadata, source: 'lkg' }); }
               catch { saved = null; }
             }
             if (!saved) {
               const source = await fetchSource(record, signal);
-              await cache.putModule(await cachedRecord({ ...record, channel, source }));
+              await measureStartup('runtime.package.update.module-cache-write', async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
             }
-            await cache.putState({
+            await measureStartup('runtime.package.update.state-write', () => cache.putState({
               key: makeKey(channel, record.id, 'state'), channel, id: record.id,
               activeVersion: record.version, previousVersion: state?.previousVersion || null,
               enabled, updatedAt: state?.updatedAt || now(),
-            });
+            }), metadata);
             unchanged.push({ id: record.id, version: record.version, enabled });
           } catch (error) {
             if (error?.name === 'AbortError') throw error;
@@ -515,9 +549,9 @@ export function createPackageUpdater(options = {}) {
         let previousGlobal = resolveGlobal(record.global_name);
         let previousDefinition = previousGlobal?.definition || null;
         try {
-          const source = await fetchSource(record, null);
-          await cache.putModule(await cachedRecord({ ...record, channel, source }));
-          const result = await applyRecord(core, record, source, enabled, signal);
+          const source = await fetchSource(record, signal);
+          await measureStartup('runtime.package.update.module-cache-write', async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
+          const result = await applyRecord(core, record, source, enabled, signal, 'update');
           const previousVersion = result.previousVersion || state?.activeVersion || null;
           const nextState = {
             key: makeKey(channel, record.id, 'state'), channel, id: record.id,
@@ -525,7 +559,7 @@ export function createPackageUpdater(options = {}) {
             previousVersion: previousVersion && previousVersion !== record.version ? previousVersion : null,
             enabled, updatedAt: now(),
           };
-          try { await cache.putState(nextState); }
+          try { await measureStartup('runtime.package.update.state-write', () => cache.putState(nextState), metadata); }
           catch (error) {
             if (previousDefinition && core.getStatus(record.id)) {
               try { await core.replace(record.id, previousDefinition); } catch {}
@@ -542,10 +576,10 @@ export function createPackageUpdater(options = {}) {
           failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
         }
       }
-      await cache.putManifest({
+      await measureStartup('package.update.manifest-write', () => cache.putManifest({
         key: manifestKey(channel), channel, version: manifest.version,
         packageIds: manifest.packages.map(item => item.id), updatedAt: now(),
-      });
+      }), { source: 'indexeddb' });
       const manifestIds = new Set(manifest.packages.map(item => item.id));
       const unlistedInstalled = core.getStatus().filter(item => !manifestIds.has(item.id)).map(item => item.id);
       return Object.freeze({
@@ -569,17 +603,17 @@ export function createPackageUpdater(options = {}) {
     const signal = controller?.signal || null;
     remoteController = controller;
     const task = (async () => {
-      const response = await fetcher(manifestUrl, { cache: 'no-cache', signal });
+      const response = await measureStartup('package.update.manifest-fetch', () => fetcher(manifestUrl, { cache: 'no-cache', signal }), { source: 'network' });
       assertAlive();
       assertSignal(signal);
       if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
-      const raw = await response.text();
+      const raw = await measureStartup('package.update.manifest-read', () => response.text(), { source: 'network' });
       assertSignal(signal);
       const byteLength = typeof TextEncoderCtor === 'function'
         ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
       if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
       let manifest;
-      try { manifest = JSON.parse(raw); }
+      try { manifest = await measureStartup('package.update.manifest-parse', () => JSON.parse(raw)); }
       catch { throw new Error('Package manifest JSON is invalid.'); }
       return update(core, manifest, { fromRemote: true, signal });
     })();
@@ -599,7 +633,7 @@ export function createPackageUpdater(options = {}) {
         const cached = await cache.getModule(channel, key, previousVersion);
         if (cached) {
           await verifyCached(cached);
-          await applyRecord(core, { ...cached, channel }, cached.source, false, null);
+          await applyRecord(core, { ...cached, channel }, cached.source, false, null, 'rollback');
           await cache.putState({
             key: makeKey(channel, key, 'state'), channel, id: key,
             activeVersion: previousVersion, previousVersion: failedVersion,
