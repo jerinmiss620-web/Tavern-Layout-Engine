@@ -96,6 +96,9 @@ assert.throws(() => chooseTestManifest(older, makeManifest('0.3.371', 'b'.repeat
 
 const sameCoreOldLoader = withLoader(older, '0.3.11', 'd', 'd');
 const sameCoreNewLoader = withLoader(older, '0.3.12', 'c', 'c');
+const sameCoreNextLoader = withLoader(older, '0.3.13', 'b', 'b');
+assert.equal(validateTestManifest(sameCoreNextLoader), sameCoreNextLoader,
+  'Test Loader 0.3.13 must be accepted as a supported pinned Test Loader.');
 assert.equal(chooseTestManifest(sameCoreNewLoader, sameCoreOldLoader), sameCoreNewLoader,
   'A newer Test Loader pin must survive a main merge when the Core version and bytes are unchanged.');
 assert.equal(chooseTestManifest(sameCoreOldLoader, sameCoreNewLoader), sameCoreNewLoader,
