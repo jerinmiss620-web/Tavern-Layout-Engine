@@ -100,9 +100,19 @@ test('mobile debugger executes in the host window, captures console and exposes 
   dom.window.close();
 });
 
-test('mobile debugger layout overrides centered popup theme rules with a square close control', () => {
+test('mobile debugger close control matches the workspace hamburger size and icon scale', () => {
   const source = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
   const outputRule = source.split('#tle-mobile-debugger pre {')[1]?.split('}')[0] || '';
+  const debuggerMarkup = readFileSync(new URL('../runtime/core/mobile-debugger.js', import.meta.url), 'utf8');
+  const navigationSource = readFileSync(new URL('../runtime/features/navigation/index.js', import.meta.url), 'utf8');
+  const hamburgerStart = navigationSource.indexOf('#tle-workspace-header #tle-mobile-hamburger {');
+  const hamburgerRule = navigationSource.slice(hamburgerStart, navigationSource.indexOf('}', hamburgerStart));
+  assert.ok(hamburgerStart >= 0, 'workspace hamburger sizing rule exists');
+  assert.match(debuggerMarkup, /<i class="fa-solid fa-xmark" aria-hidden="true"><\/i>/,
+    'debugger close control uses the same Font Awesome close glyph as the navigation hamburger state');
+  assert.match(hamburgerRule, /width: 30px/);
+  assert.match(hamburgerRule, /height: 30px/);
+  assert.match(hamburgerRule, /font-size: 17px/);
   assert.ok(outputRule, 'mobile debugger output layout rule exists');
   assert.equal(/background:|color:|border:/.test(outputRule), false,
     'output colors and borders must come from Tavern .text_pole');
@@ -117,10 +127,15 @@ test('mobile debugger layout overrides centered popup theme rules with a square 
   assert.match(alignmentRules, /justify-content: flex-start !important/);
 
   const closeRule = source.slice(closeStart, source.indexOf('}', closeStart));
-  assert.match(closeRule, /width: 44px !important/);
-  assert.match(closeRule, /min-width: 44px !important/);
-  assert.match(closeRule, /height: 44px !important/);
-  assert.match(closeRule, /min-height: 44px !important/);
+  assert.match(closeRule, /width: 30px !important/);
+  assert.match(closeRule, /min-width: 30px !important/);
+  assert.match(closeRule, /height: 30px !important/);
+  assert.match(closeRule, /min-height: 30px !important/);
+  assert.match(closeRule, /font-size: 17px !important/);
+  assert.equal(closeRule.match(/width: (\\d+)px/)?.[1], hamburgerRule.match(/width: (\\d+)px/)?.[1],
+    'debugger close button width matches the workspace hamburger');
+  assert.equal(closeRule.match(/height: (\\d+)px/)?.[1], hamburgerRule.match(/height: (\\d+)px/)?.[1],
+    'debugger close button height matches the workspace hamburger');
   assert.match(closeRule, /aspect-ratio: 1 \/ 1 !important/);
   assert.match(closeRule, /box-sizing: border-box !important/);
   assert.match(closeRule, /place-items: center !important/);
@@ -144,6 +159,7 @@ test('mobile debugger layout overrides centered popup theme rules with a square 
     #tle-mobile-debugger .tle-debug-head > .menu_button {
       width: 26px !important; min-width: 26px !important;
       height: 34px !important; min-height: 34px !important;
+      font-size: 10px !important;
     }
   `;
   window.document.head.appendChild(hostTheme);
@@ -181,10 +197,15 @@ test('mobile debugger layout overrides centered popup theme rules with a square 
     const actions = dialog.querySelector('.tle-debug-actions');
 
     const closeStyle = window.getComputedStyle(closeButton);
-    assert.equal(closeStyle.width, '44px');
-    assert.equal(closeStyle.minWidth, '44px');
-    assert.equal(closeStyle.height, '44px');
-    assert.equal(closeStyle.minHeight, '44px');
+    const closeIcon = closeButton.querySelector('i.fa-solid.fa-xmark');
+    assert.ok(closeIcon, 'debugger close button renders the visible xmark icon');
+    assert.equal(closeButton.getAttribute('aria-label'), '关闭');
+    assert.equal(closeStyle.width, '30px');
+    assert.equal(closeStyle.minWidth, '30px');
+    assert.equal(closeStyle.height, '30px');
+    assert.equal(closeStyle.minHeight, '30px');
+    assert.equal(closeStyle.fontSize, '17px');
+    assert.equal(window.getComputedStyle(closeIcon).fontSize, '17px');
     for (const element of [body, hint, label, editor, output]) {
       assert.equal(window.getComputedStyle(element).textAlign, 'left');
     }

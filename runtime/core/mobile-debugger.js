@@ -58,7 +58,7 @@ export function createMobileDebugger(options = {}) {
       '<header class="tle-debug-head">',
       '<strong>TLE Debugger</strong>',
       '<span>移动端调试台</span>',
-      '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="关闭">×</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>',
       '</header>',
       '<div class="tle-debug-body">',
       '<p class="tle-debug-hint">在宿主酒馆页面执行 JavaScript。可使用 window、document，以及 TLE 辅助查询对象。</p>',

@@ -1,31 +1,35 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T01:43:11.233Z",
+  "updated_at": "2026-12-11T02:05:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.451",
-  "task": "Test Core v0.3.451 release",
+  "task_id": "test-release-v0.3.452",
+  "task": "Test Core 0.3.452 — compact mobile debugger close control",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "a6b15a38a6761efcabea83413180e5560325f78b",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48692245651",
+  "recorded_at_commit": "3d46532a0eb3662e2a2d004af54b4efc03bb53a1",
+  "phase": "implementation-pushed-awaiting-ci",
+  "status": "in-progress",
+  "pr": 152,
+  "ci": "Pending push/PR regression for the 30×30 px close control and 17 px Font Awesome xmark.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
+    "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
+    "Replaced the undersized text × with the existing Font Awesome fa-xmark glyph and set its size to 17 px, matching the workspace hamburger icon scale.",
+    "Kept the close control's menu_button theme appearance; no custom color, background, border or shadow was added.",
+    "Added regression assertions comparing the debugger close control with the real workspace hamburger CSS and checking computed button/icon dimensions."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Pass PR incremental and full release regression.",
+    "Build and publish Test Core 0.3.452; verify Core and all 11 Runtime package pins, Test Loader 0.3.12, remote SHA-256 and byte lengths.",
+    "User verifies the 30×30 px close button and 17 px xmark on iPhone TT.",
+    "Continue remaining ST/TT acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
+  ],
+  "next_step": "Wait for the branch CI run. If all checks pass, trigger the guarded Test-only release for Core 0.3.452 and remotely verify it. Keep PR #152 Draft; do not promote Stable.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "Test-only release; no Stable promotion before host acceptance",
+    "PR #152 remains Draft"
   ]
 }

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "test-release-v0.3.451",
-  "task": "Test Core 0.3.451 — mobile debugger layout, diagnostics success toast and Organizer World Info filters",
+  "task_id": "test-release-v0.3.452",
+  "task": "Test Core 0.3.452 — compact mobile debugger close control",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-release-v0.3.451-remote-verified-awaiting-real-host-acceptance",
+  "phase": "implementation-pushed-awaiting-ci",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,18 +19,18 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.451 · published and remotely verified; ST/TT real-host acceptance pending",
+    "test_core_candidate": "0.3.452 · source/test committed; CI pending",
     "organizer_pr": 152,
-    "test_release_workflow_run": 48692245651,
+    "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.451",
-    "test_loader_candidate": "0.3.12 · remotely verified",
-    "latest_release_regression_run": 48692245702,
+    "test_loader_candidate": "0.3.12 · unchanged",
+    "latest_release_regression_run": null,
     "skipped_test_release_workflow_run": 47708001981,
-    "organizer_package_candidate": "1.0.35 · published and remotely verified",
+    "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
     "test_branch_runtime_feed_version": "0.3.451",
-    "latest_incremental_run": 48691068129,
+    "latest_incremental_run": null,
     "test_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
     "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "previous_incremental_run": 47642585058,
@@ -201,9 +201,9 @@
     "diagnostics_merge_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
     "latest_ui_fix_commit": "674c14b8ebaf594099b2e880e231a04a390f6523",
     "latest_incremental_status": "PASS",
-    "latest_validation_status": "PASS",
+    "latest_validation_status": "pending-ci",
     "latest_release_regression_status": "PASS",
-    "latest_test_release_status": "remote-verified",
+    "latest_test_release_status": "pending-ci",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
       "release_regression_run": 48692245702,
@@ -867,7 +867,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T01:47:30.000Z",
+  "updated_at": "2026-12-11T02:05:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1502,7 +1502,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "20c26c2118b75afbcf868f522d5c411f234e8419",
+  "latest_source_commit": "3d46532a0eb3662e2a2d004af54b4efc03bb53a1",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -1520,7 +1520,7 @@
   "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
   "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
   "source_core_candidate": "0.3.451",
-  "next_test_candidate": null,
+  "next_test_candidate": "0.3.452",
   "planned_test_core_candidate": "0.3.423",
   "latest_test_release_0_3_417": {
     "workflow_run": 48166676894,
@@ -2065,22 +2065,28 @@
   "test_artifact_size_bytes": 806938,
   "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
   "test_loader_artifact_size_bytes": 50792,
-  "working_core_bundle_version": "0.3.451",
+  "working_core_bundle_version": "0.3.451 · regenerate from source during CI",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "PASS · Test Core 0.3.451 published and remotely verified; ST/TT real-host acceptance pending",
-  "latest_incremental_status": "PASS",
+  "candidate_core_build_status": "SOURCE CHANGED · CI bundle regeneration and Test-only release pending",
+  "latest_incremental_status": "PENDING",
   "stable_promotion": false,
   "latest_validation_run": 48691068129,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
+  "latest_feature_source_commit": "3d46532a0eb3662e2a2d004af54b4efc03bb53a1",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
+  "latest_ui_fix_commit": "3d46532a0eb3662e2a2d004af54b4efc03bb53a1",
   "real_host_acceptance_pending": [
-    "TT iPhone: mobile debugger close control appears square/proportionate at 44×44 px and all content below header is left-aligned.",
+    "TT iPhone: verify debugger close button is 30×30 px like the workspace hamburger and the xmark is visibly 17 px.",
     "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
     "Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
-    "ST and TT: Organizer background grid, direct rename and theme-group synchronization; TT also verifies Companion saved preset and prompt/UI-theme operations."
+    "ST and TT: Theme Manager Lite group synchronization; TT also verifies Companion saved preset and prompt/UI-theme operations."
+  ],
+  "latest_validation_status": "PENDING",
+  "latest_release_regression_status": "PENDING",
+  "latest_test_release_status": "PENDING",
+  "user_confirmed_on_0_3_451": [
+    "Organizer background preview images are now visible in the background section."
   ]
 }
