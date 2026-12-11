@@ -312,13 +312,37 @@ test('warm restore preloads verified Blob package sources concurrently but activ
   const initOrder = [];
   const yieldOrder = [];
   let schedulerYieldCalls = 0;
+  let messageChannelCalls = 0;
+  let messageChannelCloseCalls = 0;
   Object.defineProperty(win, 'scheduler', {
     configurable: true,
     value: {
       yield() {
         schedulerYieldCalls += 1;
-        return new Promise(resolve => win.setTimeout(resolve, 0));
+        // First handoff uses scheduler.yield(); the second deliberately
+        // returns no Promise so the MessageChannel fallback is exercised.
+        if (schedulerYieldCalls === 1) return new Promise(resolve => win.setTimeout(resolve, 0));
+        return undefined;
       },
+    },
+  });
+  Object.defineProperty(win, 'MessageChannel', {
+    configurable: true,
+    value: class {
+      constructor() {
+        messageChannelCalls += 1;
+        const channel = this;
+        this.port1 = {
+          onmessage: null,
+          close() { messageChannelCloseCalls += 1; },
+        };
+        this.port2 = {
+          postMessage() {
+            win.setTimeout(() => channel.port1.onmessage?.({ data: 0 }), 0);
+          },
+          close() { messageChannelCloseCalls += 1; },
+        };
+      }
     },
   });
   let activationClock = 0;
@@ -371,7 +395,9 @@ test('warm restore preloads verified Blob package sources concurrently but activ
       'Core package initialization must remain in manifest order');
     for (const record of records) assert.equal(core.getStatus(record.id)?.status, 'active');
     assert.deepEqual(yieldOrder, ['alpha', 'beta']);
-    assert.equal(schedulerYieldCalls, 2, 'use scheduler.yield when the host supports it');
+    assert.equal(schedulerYieldCalls, 2, 'prefer scheduler.yield when the host exposes it');
+    assert.equal(messageChannelCalls, 1, 'use MessageChannel when scheduler.yield does not return a Promise');
+    assert.equal(messageChannelCloseCalls, 2, 'close both MessageChannel ports after the handoff');
     assert.equal(trace.snapshot().stages.filter(stage => stage.name === 'package.restore.activation-yield').length, 2,
       'yield only between completed package transactions, not after the final activation');
   } finally {

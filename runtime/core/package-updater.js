@@ -299,6 +299,41 @@ export function createPackageUpdater(options = {}) {
         if (scheduled && typeof scheduled.then === 'function') return scheduled;
       } catch {}
     }
+
+    const MessageChannelCtor = hostWindow?.MessageChannel || globalThis.MessageChannel;
+    if (typeof MessageChannelCtor === 'function') {
+      let channel = null;
+      try { channel = new MessageChannelCtor(); } catch {}
+      if (channel?.port1 && channel?.port2) {
+        return new Promise(resolve => {
+          let settled = false;
+          const cleanup = () => {
+            try { channel.port1.onmessage = null; } catch {}
+            try { channel.port1.close?.(); } catch {}
+            try { channel.port2.close?.(); } catch {}
+          };
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve();
+          };
+          try {
+            channel.port1.onmessage = finish;
+            channel.port2.postMessage(0);
+          } catch {
+            if (!settled) {
+              settled = true;
+              cleanup();
+              setTimer(resolve, 0);
+            }
+          }
+        });
+      }
+      try { channel?.port1?.close?.(); } catch {}
+      try { channel?.port2?.close?.(); } catch {}
+    }
+
     return new Promise(resolve => setTimer(resolve, 0));
   }
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
