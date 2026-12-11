@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "real-host-validation",
+  "phase": "performance-optimization-triage",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -203,7 +203,7 @@
     "latest_incremental_status": "PASS",
     "latest_validation_status": "PASS",
     "latest_release_regression_status": "PASS",
-    "latest_test_release_status": "remote-verified · 0.3.458",
+    "latest_test_release_status": "remote-verified · Test Core 0.3.458 / Loader 0.3.12",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
       "release_regression_run": 48692245702,
@@ -308,7 +308,7 @@
     },
     "test_loader": "0.3.12 · published and remotely verified",
     "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified",
-    "real_host_acceptance": "PARTIAL · one sample each on ST Windows and TT iPhone; four more per host pending"
+    "real_host_acceptance": "COMPLETE · five 0.3.458 runs each on ST Windows and TT iPhone"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -378,12 +378,12 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Collect four additional warm-start startupPerformance reports on the same SillyTavern Windows host using Test Core 0.3.458 / Test Loader 0.3.12, for five total; compare against the recorded 0.3.457 baseline.",
-    "Collect four additional warm-start reports on the same TauriTavern iPhone host under the same settings, for five total.",
-    "Investigate ST's sequential local Blob script-load cost (especially information-station, organizer, session.floor, session.mask and session.shortcuts); add finer diagnostic timing before considering changes. Preserve package verification and activation order.",
-    "Investigate TT's 150 ms total SHA-256 cache verification and 113 ms Core package-start phase as separate post-batch bottlenecks.",
-    "Track TT's 12-second background package-manifest fetch failure separately; it begins after Core Ready and did not block startup.",
-    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged; no Stable promotion until five-run per-host comparison and regression review are complete."
+    "Add diagnostic sub-timings around the local Blob restore path on ST: Blob construction, object URL creation, script element append, load completion and package export/global resolution. Keep verification, source execution, package registration and activation sequential.",
+    "Investigate ST IndexedDB restore variance: across five 0.3.458 runs, cache-open median 38.5 ms, state-list median 79.6 ms, batch-read median 27.5 ms but observed range 2.9–187.8 ms. Determine whether transaction contention, host scheduling or measurement boundaries explain the outliers before optimizing.",
+    "Investigate TT post-batch restore costs: SHA-256 cache verification median 147 ms and Core package-start median 118 ms. Profile the crypto path and package start path separately before changing either.",
+    "Keep background manifest fetch/update timing separate from Core Ready; it is post-ready and did not block startup in these reports.",
+    "After instrumentation or targeted optimization, publish a new Test-only candidate and repeat five warm-start captures per host. Do not promote Stable before regression and host validation.",
+    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and permanent Bootstrap 1.0.6 unchanged."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -394,7 +394,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Run four more warm starts per host on Test Core 0.3.458 and submit the same diagnostics report after each run. Then compare per-host median/P95; in parallel, instrument the ST Blob script-load subphases without changing sequential activation.",
+  "next_step": "Inspect and instrument ST local Blob script-load subphases first; this is the dominant repeatable 0.3.458 bottleneck (median 1162 ms). Do not parallelize package execution or weaken integrity/LKG guarantees.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -931,7 +931,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T14:54:39.932Z",
+  "updated_at": "2026-12-11T15:07:49.974Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1122,7 +1122,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "f58bc11021244468c804d0b7efe9095e9e37b778",
+  "recorded_at_commit": "0be7987140d3f5ffd8d8c4d7df6f0d203186cdf1",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -2329,7 +2329,7 @@
       "candidate_incremental_run": 48804765212,
       "status": "PASS · candidate release remotely verified"
     },
-    "real_host_validation": "PARTIAL · one 0.3.458 startupPerformance sample from each host; four more samples per host required",
+    "real_host_validation": "COMPLETE · five 0.3.458 startup runs per host (one earlier report plus four newly submitted reports); all 8 new reports inspected",
     "stable_promotion": false,
     "release": {
       "status": "remote-verified",
@@ -2427,6 +2427,419 @@
       "backgroundUpdate": "TT manifest fetch failed after 12002 ms only after Core Ready at 1449 ms; this did not block Core startup. Treat as separate background network/update issue.",
       "lkgLabel": "The report's cache-verify source='lkg' is the instrumentation metadata passed to verifyCached for each cached record; it does not by itself indicate a rollback to previousVersion.",
       "measurementBoundary": "Timing begins at loader.diagnostics.startedAt and excludes Tavern Helper scheduling before Loader start."
+    },
+    "sample_count": {
+      "ST_Windows": 5,
+      "TT_iPhone": 5
+    },
+    "sample_files": {
+      "ST_Windows": [
+        "此前首份报告",
+        "粘贴的文本 (1)(1).txt",
+        "粘贴的文本 (2)(1).txt",
+        "粘贴的文本 (3)(1).txt",
+        "粘贴的文本 (4).txt"
+      ],
+      "TT_iPhone": [
+        "此前首份报告",
+        "粘贴的文本 (5).txt",
+        "粘贴的文本 (6).txt",
+        "粘贴的文本 (7).txt",
+        "粘贴的文本 (8).txt"
+      ]
+    },
+    "statistics_method": "Median plus P95 estimated by linear interpolation (n=5; P95 is indicative only and not statistically stable).",
+    "statistics_0_3_458": {
+      "ST_Windows": {
+        "totalToCoreReadyMs": {
+          "values": [
+            2610.8,
+            2499.9,
+            3091.4,
+            2734.9,
+            2670.5
+          ],
+          "median": 2670.5,
+          "p95": 3020.1,
+          "min": 2499.9,
+          "max": 3091.4
+        },
+        "loaderToCoreEntryMs": {
+          "values": [
+            965,
+            941,
+            1315,
+            1013,
+            936
+          ],
+          "median": 965,
+          "p95": 1254.6,
+          "min": 936,
+          "max": 1315
+        },
+        "coreToReadyMs": {
+          "values": [
+            1645.8,
+            1558.9,
+            1776.4,
+            1721.9,
+            1734.5
+          ],
+          "median": 1721.9,
+          "p95": 1768,
+          "min": 1558.9,
+          "max": 1776.4
+        },
+        "packageRestoreMs": {
+          "values": [
+            1604.5,
+            1516.5,
+            1733.7,
+            1681,
+            1694.3
+          ],
+          "median": 1681,
+          "p95": 1725.8,
+          "min": 1516.5,
+          "max": 1733.7
+        },
+        "cacheOpenMs": {
+          "values": [
+            69.7,
+            56.6,
+            29,
+            26.9,
+            38.5
+          ],
+          "median": 38.5,
+          "p95": 67.1,
+          "min": 26.9,
+          "max": 69.7
+        },
+        "stateListMs": {
+          "values": [
+            125.7,
+            80.2,
+            9.9,
+            9.2,
+            79.6
+          ],
+          "median": 79.6,
+          "p95": 116.6,
+          "min": 9.2,
+          "max": 125.7
+        },
+        "batchReadMs": {
+          "values": [
+            27.5,
+            81,
+            3,
+            2.9,
+            187.8
+          ],
+          "median": 27.5,
+          "p95": 166.4,
+          "min": 2.9,
+          "max": 187.8
+        },
+        "cacheVerifySumMs": {
+          "values": [
+            null,
+            3.8,
+            4.2,
+            3.5,
+            4.4
+          ],
+          "median": 4,
+          "min": 3.5,
+          "max": 4.4
+        },
+        "scriptLoadSumMs": {
+          "values": [
+            1160.1,
+            1095.7,
+            1468.4,
+            1425.5,
+            1162
+          ],
+          "median": 1162,
+          "p95": 1459.8,
+          "min": 1095.7,
+          "max": 1468.4
+        },
+        "coreStartSumMs": {
+          "values": [
+            215.4,
+            197.1,
+            217,
+            210.3,
+            219.4
+          ],
+          "median": 215.4,
+          "p95": 218.9,
+          "min": 197.1,
+          "max": 219.4
+        },
+        "packageInitSumMs": {
+          "values": [
+            55,
+            55.9,
+            56.7,
+            53.5,
+            54.5
+          ],
+          "median": 55,
+          "p95": 56.5,
+          "min": 53.5,
+          "max": 56.7
+        },
+        "coreActivateMs": {
+          "values": [
+            23.9,
+            24.3,
+            23,
+            21.3,
+            21.1
+          ],
+          "median": 23,
+          "p95": 24.2,
+          "min": 21.1,
+          "max": 24.3
+        }
+      },
+      "TT_iPhone": {
+        "totalToCoreReadyMs": {
+          "values": [
+            1449,
+            1458,
+            1456,
+            1450,
+            1453
+          ],
+          "median": 1453,
+          "p95": 1457.6,
+          "min": 1449,
+          "max": 1458
+        },
+        "loaderToCoreEntryMs": {
+          "values": [
+            974,
+            967,
+            963,
+            964,
+            968
+          ],
+          "median": 967,
+          "p95": 972.8,
+          "min": 963,
+          "max": 974
+        },
+        "coreToReadyMs": {
+          "values": [
+            475,
+            491,
+            493,
+            486,
+            485
+          ],
+          "median": 486,
+          "p95": 492.6,
+          "min": 475,
+          "max": 493
+        },
+        "packageRestoreMs": {
+          "values": [
+            353,
+            368,
+            366,
+            359,
+            358
+          ],
+          "median": 359,
+          "p95": 367.6,
+          "min": 353,
+          "max": 368
+        },
+        "cacheOpenMs": {
+          "values": [
+            9,
+            5,
+            11,
+            6,
+            5
+          ],
+          "median": 6,
+          "p95": 10.6,
+          "min": 5,
+          "max": 11
+        },
+        "stateListMs": {
+          "values": [
+            2,
+            7,
+            1,
+            7,
+            7
+          ],
+          "median": 7,
+          "p95": 7,
+          "min": 1,
+          "max": 7
+        },
+        "batchReadMs": {
+          "values": [
+            6,
+            6,
+            6,
+            6,
+            7
+          ],
+          "median": 6,
+          "p95": 6.8,
+          "min": 6,
+          "max": 7
+        },
+        "cacheVerifySumMs": {
+          "values": [
+            150,
+            154,
+            143,
+            142,
+            147
+          ],
+          "median": 147,
+          "p95": 153.2,
+          "min": 142,
+          "max": 154
+        },
+        "scriptLoadSumMs": {
+          "values": [
+            70,
+            73,
+            85,
+            76,
+            74
+          ],
+          "median": 74,
+          "p95": 83.2,
+          "min": 70,
+          "max": 85
+        },
+        "coreStartSumMs": {
+          "values": [
+            113,
+            119,
+            118,
+            119,
+            116
+          ],
+          "median": 118,
+          "p95": 119,
+          "min": 113,
+          "max": 119
+        },
+        "packageInitSumMs": {
+          "values": [
+            82,
+            87,
+            87,
+            88,
+            83
+          ],
+          "median": 87,
+          "p95": 87.8,
+          "min": 82,
+          "max": 88
+        },
+        "coreActivateMs": {
+          "values": [
+            114,
+            113,
+            115,
+            116,
+            118
+          ],
+          "median": 115,
+          "p95": 117.6,
+          "min": 113,
+          "max": 118
+        }
+      }
+    },
+    "package_hotspots": {
+      "ST_Windows_scriptLoad_medianMs_newFourRuns": {
+        "organizer": 354,
+        "information-station": 295.2,
+        "session.floor": 160.8,
+        "session.mask": 152.1,
+        "session.shortcuts": 149.3
+      },
+      "TT_iPhone_cacheVerify_medianMs_newFourRuns": {
+        "session.companion": 31,
+        "navigation": 20.5,
+        "organizer": 19,
+        "session.floor": 15,
+        "session.mask": 15,
+        "session.shortcuts": 15
+      },
+      "TT_iPhone_coreStart_medianMs_newFourRuns": {
+        "navigation": 36,
+        "organizer": 26,
+        "chat.fade": 15.5,
+        "chat.scroll-bottom": 14
+      }
+    },
+    "comparison_to_recorded_0_3_457_single_run_baseline": {
+      "ST_Windows": {
+        "packageRestoreMs": {
+          "baseline": 1898.5,
+          "currentMedian": 1681,
+          "delta": -217.5,
+          "percent": -11.5
+        },
+        "cacheReadMs": {
+          "baseline": 1126.5,
+          "currentBatchReadMedian": 27.5,
+          "delta": -1099,
+          "percent": -97.6
+        }
+      },
+      "TT_iPhone": {
+        "packageRestoreMs": {
+          "baseline": 386,
+          "currentMedian": 359,
+          "delta": -27,
+          "percent": -7
+        },
+        "cacheReadMs": {
+          "baseline": 208,
+          "currentBatchReadMedian": 6,
+          "delta": -202,
+          "percent": -97.1
+        }
+      },
+      "caveat": "0.3.457 values are single-run baseline samples from the earlier report, not a five-run matched baseline; use directional comparison only."
+    },
+    "report_quality": {
+      "newReports": 8,
+      "distinctLoaderStarts": true,
+      "allCoreReady": true,
+      "recentErrorsAcrossNewReports": 0,
+      "failedPackageInitializationsAcrossNewReports": 0,
+      "packageCount": 11,
+      "note": "First ST attachment omits loaderCompletionStatus but includes successful core.ready and zero recent errors."
+    },
+    "backgroundUpdate": {
+      "separateFromCoreReady": true,
+      "ST_observedManifestFetchMs": [
+        3091.7,
+        2071
+      ],
+      "TT_observedManifestFetchMs": [
+        351,
+        251
+      ],
+      "note": "Background update runs after Core Ready; not included in totalToCoreReadyMs. Earlier TT 12-second failed fetch was likewise post-ready."
     }
   },
   "latest_test_release_0_3_458": {
