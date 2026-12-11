@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.454",
+  "latest_version": "0.3.455",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.454",
-    "source_path": "test-releases/v0.3.454/TLE.js",
-    "source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6ab53fbb67b6e5d6084264a879e28e9c26782c48/test-releases/v0.3.454/TLE.js",
-    "changelog_path": "test-releases/v0.3.454/CHANGELOG.md",
-    "sha256": "8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7",
-    "size_bytes": 807916
+    "version": "0.3.455",
+    "source_path": "test-releases/v0.3.455/TLE.js",
+    "source_commit": "5ebb3065ea8fa38a792a2465c3a51afd77c60a4c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5ebb3065ea8fa38a792a2465c3a51afd77c60a4c/test-releases/v0.3.455/TLE.js",
+    "changelog_path": "test-releases/v0.3.455/CHANGELOG.md",
+    "sha256": "1b7042cd8f56cb0fa4686649ad1e7f5e7fa041d893fafcf8e9b0664496ddb400",
+    "size_bytes": 817055
   },
-  "status": "TEST Core v0.3.454 · # TLE Test Core 0.3.454 ## Mobile background rename popup - On mobile, background renaming now opens",
+  "status": "TEST Core v0.3.455 · # TLE Test Core 0.3.455 ## Startup performance diagnostics - Added a low-overhead startup timing rep",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "a3b19931200893877f5f894d536e173734ab5243",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a3b19931200893877f5f894d536e173734ab5243/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "adfd63fccaceed0fc85ecf00dad9e8d16828562f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/adfd63fccaceed0fc85ecf00dad9e8d16828562f/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "a3b19931200893877f5f894d536e173734ab5243",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/a3b19931200893877f5f894d536e173734ab5243/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "adfd63fccaceed0fc85ecf00dad9e8d16828562f",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/adfd63fccaceed0fc85ecf00dad9e8d16828562f/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.454：# TLE Test Core 0.3.454 ## Mobile background rename popup - On mobile, background renaming now opens the Tavern-native input popup instead of placing an inline editor inside the resource list. - The popup keeps the original file extension, includes the existing reference warning, and provides explicit Confirm / Cancel actions. - The popup follows iOS VisualViewport changes so the input and actions remain inside the v Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.455：# TLE Test Core 0.3.455 ## Startup performance diagnostics - Added a low-overhead startup timing report to the existing Engine Hub copied diagnostics JSON under startupPerformance. - Uses the existing Loader diagnostics.startedAt timestamp from Stable Loader 0.3.9 / Test Loader 0.3.12. Permanent Bootstrap 1.0.6 and all Stable artifacts remain unchanged. - Separately measures Loader-to-Core entry, Core setup, old Core Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
