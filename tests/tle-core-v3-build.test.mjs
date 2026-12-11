@@ -96,9 +96,9 @@ const nextManifest = buildTestManifest(
   'Core API v3 functional parity restoration', stableManifest.latest_version,
 );
 assert.equal(nextManifest.minimum_loader_version, '0.3.11');
-assert.equal(nextManifest.recommended_loader_version, '0.3.12');
-assert.equal(nextManifest.loader_release.version, '0.3.12');
-assert.equal(nextManifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.12.js');
+assert.equal(nextManifest.recommended_loader_version, '0.3.13');
+assert.equal(nextManifest.loader_release.version, '0.3.13');
+assert.equal(nextManifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.13.js');
 assert.equal(nextManifest.stable_baseline_version, stableManifest.latest_version);
 assert.equal(nextManifest.release.size_bytes, Buffer.byteLength(built.source, 'utf8'));
 const candidatePath = 'test-releases/v' + built.version + '/TLE.js';
