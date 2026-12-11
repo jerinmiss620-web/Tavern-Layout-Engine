@@ -72,7 +72,7 @@ checkRelease('test', test.latest_version, 'test-releases/v' + test.latest_versio
 const testLoaderRelease = test.loader_release;
 assert.ok(testLoaderRelease, 'Test channel must pin a Test Loader release.');
 const testLoaderVersion = testLoaderRelease.version;
-assert.ok(['0.3.9', '0.3.10', '0.3.11', '0.3.12'].includes(testLoaderVersion), 'Test channel must use a supported immutable Test Loader.');
+assert.ok(['0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14'].includes(testLoaderVersion), 'Test channel must use a supported immutable Test Loader.');
 assert.equal(testLoaderRelease.source_path, 'loader/TLE-Remote-Loader-Test-' + testLoaderVersion + '.js');
 assert.equal(testLoaderRelease.installer_path, 'loader/TLE-Remote-Loader-Test-' + testLoaderVersion + '.json');
 assert.ok(compareVersions(testLoaderVersion, test.minimum_loader_version) >= 0);
