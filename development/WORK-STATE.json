@@ -1,40 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T06:45:00Z",
+  "updated_at": "2026-12-11T13:31:17.621Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.456",
-  "task": "Test Core 0.3.456 · verified cached-source restore and startup substage diagnostics",
+  "task_id": "test-release-v0.3.457",
+  "task": "Test Core v0.3.457 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "8d717d46337227949b2293f0451729e2ce4e1a80",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": "152",
-  "ci": "Guarded Test Core release 48730269747 SUCCESS: full npm test, local Test-channel verification, remote Core SHA-256 / byte-length verification and Test Loader 0.3.12 verification passed. Release regression validator 48730269920 SUCCESS. Affected-runtime regression 48729458057 SUCCESS.",
+  "recorded_at_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 48792790080",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "User updates Test Core 0.3.456 and Test Loader 0.3.12, then captures a normal warm TT startupPerformance report after Loader completion.",
-    "Compare Test 0.3.456 with Stable Core 0.3.369 under the same host and cache conditions; keep cold and warm starts separate.",
-    "Analyze internal restore/update stages to quantify Blob-first savings and identify any remaining IndexedDB, verification or manifest bottleneck.",
-    "Other real-host acceptance remains: Issue #155 scrollbar theme inheritance; Issue #144 ST theme-group synchronization; TT iPhone debugger close/text layout; diagnostic copy success Toast; Organizer World Info filter capsules; ST background grid/preview/rename."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "User updates to Test Core 0.3.456 and Test Loader 0.3.12, performs a warm TT startup, and sends the Engine Hub copied diagnostics JSON. Analyze the detailed restore/update timings before any further startup scheduling changes.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit e2f41548e98f785fb832296d747027dcde2a25eb.",
   "guardrails": [
-    "Stable Core 0.3.369 unchanged",
-    "Stable Loader 0.3.9 unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged",
-    "No Stable promotion; 0.3.456 remains Test-only",
-    "Preserve module activation order and serial package registration until measured substage data justifies a change",
-    "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
-    "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
