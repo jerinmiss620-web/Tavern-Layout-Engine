@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T13:34:36.950Z",
+  "updated_at": "2026-12-11T13:40:43.118Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.457",
   "task": "Test Core v0.3.457 release",
@@ -9,21 +9,30 @@
   "recorded_at_commit": "0cbe6ce3364463266b1f1c19ff5f4e745dca1a54",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48793185700",
+  "pr": "152",
+  "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "completed": [
     "Candidate source and immutable artifact commit verified",
     "Full npm test passed",
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Analyzed paired ST Windows and TT iPhone startupPerformance reports from Test Core 0.3.456 / Test Loader 0.3.12",
+    "Identified TT remote package Manifest fetch of 39,475 ms as the direct Core Ready blocker; all 11 package init() calls total only 89 ms and cache restore is 373 ms",
+    "Changed warm-cache startup so verified required packages activate and Core Ready resolves before the remote package update runs in the background",
+    "Preserved synchronous remote recovery when a required package is absent from the verified cache",
+    "Added a 12-second default timeout that aborts a stalled remote package Manifest request",
+    "Added regression tests for non-blocking warm-cache Core Ready and bounded Manifest timeout / abort; both pass",
+    "Test Core 0.3.457 published and remotely verified; Test Runtime package feed 0.3.457 with 11 immutable packages; Test Loader 0.3.12",
+    "Guarded Test release, release regression and rebuild incremental checks all passed; Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged"
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "User updates Test Core 0.3.457 and Test Loader 0.3.12, performs a normal warm TT startup, and sends the Engine Hub copied diagnostics JSON. Confirm Core Ready no longer waits for the remote Manifest fetch and inspect core.packages.update.background.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "No Stable promotion; 0.3.457 is Test-only"
   ]
 }
