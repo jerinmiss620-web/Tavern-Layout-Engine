@@ -310,6 +310,9 @@ test('warm restore preloads verified Blob package sources concurrently but activ
   const active = { count: 0, max: 0 };
   const loadOrder = [];
   const initOrder = [];
+  const yieldOrder = [];
+  let activationClock = 0;
+  Object.defineProperty(win.performance, 'now', { configurable: true, value: () => activationClock });
   const delays = { alpha: 100, beta: 40, gamma: 70 };
   const originalAppend = win.document.head.appendChild.bind(win.document.head);
   win.document.head.appendChild = node => {
@@ -330,6 +333,10 @@ test('warm restore preloads verified Blob package sources concurrently but activ
             assert.equal(loadOrder.length, records.length,
               'all preloaded scripts must finish before the first Core activation');
             initOrder.push(id);
+            activationClock += 40;
+            if (id !== 'gamma') win.setTimeout(() => yieldOrder.push(id), 0);
+            if (id === 'beta') assert.deepEqual(yieldOrder, ['alpha']);
+            if (id === 'gamma') assert.deepEqual(yieldOrder, ['alpha', 'beta']);
             return () => {};
           },
         },
@@ -340,7 +347,8 @@ test('warm restore preloads verified Blob package sources concurrently but activ
   };
 
   const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.460' });
-  const updater = createPackageUpdater({ hostWindow: win, hostDocument: win.document, channel: 'test' });
+  const trace = createStartupPerformanceTrace(win, '0.3.461');
+  const updater = createPackageUpdater({ hostWindow: win, hostDocument: win.document, channel: 'test', startupTrace: trace });
   core.setPackageUpdater(updater);
   try {
     const report = await core.restorePackages();
@@ -352,6 +360,9 @@ test('warm restore preloads verified Blob package sources concurrently but activ
     assert.deepEqual(initOrder, ['alpha', 'beta', 'gamma'],
       'Core package initialization must remain in manifest order');
     for (const record of records) assert.equal(core.getStatus(record.id)?.status, 'active');
+    assert.deepEqual(yieldOrder, ['alpha', 'beta']);
+    assert.equal(trace.snapshot().stages.filter(stage => stage.name === 'package.restore.activation-yield').length, 2,
+      'yield only between completed package transactions, not after the final activation');
   } finally {
     updater.destroy();
     await core.destroy();
