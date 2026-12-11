@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createMobileDebugger } from '../runtime/core/mobile-debugger.js';
+import { createEnginePanelUI } from '../runtime/core/engine-panel.js';
 
 test('mobile debugger executes in the host window, captures console and exposes Stable helpers', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body><aside class="tle-sidebar-info"></aside></body></html>', {
@@ -99,7 +100,7 @@ test('mobile debugger executes in the host window, captures console and exposes 
   dom.window.close();
 });
 
-test('mobile debugger inherits theme colors, keeps text left-aligned and gives close button a square hit area', () => {
+test('mobile debugger layout overrides centered popup theme rules with a square close control', () => {
   const source = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
   const outputRule = source.split('#tle-mobile-debugger pre {')[1]?.split('}')[0] || '';
   assert.ok(outputRule, 'mobile debugger output layout rule exists');
@@ -110,15 +111,87 @@ test('mobile debugger inherits theme colors, keeps text left-aligned and gives c
   const closeStart = source.indexOf('#tle-mobile-debugger .tle-debug-head > .menu_button {', alignmentStart);
   const alignmentRules = source.slice(alignmentStart, closeStart);
   assert.match(alignmentRules, /#tle-mobile-debugger \.tle-debug-body/);
-  assert.match(alignmentRules, /text-align: left/);
+  assert.match(alignmentRules, /text-align: left !important/);
   assert.match(alignmentRules, /#tle-mobile-debugger \.tle-debug-label/);
+  assert.match(alignmentRules, /justify-content: flex-start !important/);
 
   const closeRule = source.slice(closeStart, source.indexOf('}', closeStart));
-  assert.match(closeRule, /width: 44px/);
-  assert.match(closeRule, /min-width: 44px/);
-  assert.match(closeRule, /height: 44px/);
-  assert.match(closeRule, /min-height: 44px/);
-  assert.match(closeRule, /place-items: center/);
+  assert.match(closeRule, /width: 44px !important/);
+  assert.match(closeRule, /min-width: 44px !important/);
+  assert.match(closeRule, /height: 44px !important/);
+  assert.match(closeRule, /min-height: 44px !important/);
+  assert.match(closeRule, /aspect-ratio: 1 \/ 1 !important/);
+  assert.match(closeRule, /box-sizing: border-box !important/);
+  assert.match(closeRule, /place-items: center !important/);
+  assert.equal(source.includes("style.textContent += '\\n#tle-mobile-debugger"), false,
+    'debugger layout rules belong to the primary stylesheet, not a trailing patch');
+
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/',
+    pretendToBeVisual: true,
+    runScripts: 'outside-only',
+  });
+  const { window } = dom;
+  const hostTheme = window.document.createElement('style');
+  hostTheme.textContent = `
+    #tle-mobile-debugger .tle-debug-body { text-align: center !important; }
+    #tle-mobile-debugger .tle-debug-hint,
+    #tle-mobile-debugger .tle-debug-label,
+    #tle-mobile-debugger pre,
+    #tle-mobile-debugger textarea.text_pole { text-align: center !important; }
+    #tle-mobile-debugger .tle-debug-actions { justify-content: center !important; }
+    #tle-mobile-debugger .tle-debug-head > .menu_button {
+      width: 26px !important; min-width: 26px !important;
+      height: 34px !important; min-height: 34px !important;
+    }
+  `;
+  window.document.head.appendChild(hostTheme);
+
+  const noop = () => {};
+  const engineUI = createEnginePanelUI({
+    hostWindow: window,
+    hostDocument: window.document,
+    uiRoot: {
+      mountToBody(element) {
+        window.document.body.appendChild(element);
+        return () => element.remove();
+      },
+    },
+    surfaces: {
+      register() { return noop; },
+      acquireExclusive() { return { released: false, release() { this.released = true; } }; },
+    },
+    router: { register() { return noop; } },
+    navigation: { register() { return noop; }, getMode() { return 'icons'; }, setMode() { return true; } },
+  });
+  try {
+    const openButton = engineUI.element.querySelector('[data-tle-diagnostics-action="open-debugger"]');
+    assert.ok(openButton, 'Engine Hub exposes the real debugger open action');
+    openButton.click();
+
+    const dialog = window.document.getElementById('tle-mobile-debugger');
+    assert.ok(dialog, 'the debugger dialog opens through the Engine Hub action');
+    const closeButton = dialog.querySelector('[data-debug-action="close"]');
+    const body = dialog.querySelector('.tle-debug-body');
+    const hint = dialog.querySelector('.tle-debug-hint');
+    const label = dialog.querySelector('.tle-debug-label');
+    const editor = dialog.querySelector('textarea.text_pole');
+    const output = dialog.querySelector('pre');
+    const actions = dialog.querySelector('.tle-debug-actions');
+
+    const closeStyle = window.getComputedStyle(closeButton);
+    assert.equal(closeStyle.width, '44px');
+    assert.equal(closeStyle.minWidth, '44px');
+    assert.equal(closeStyle.height, '44px');
+    assert.equal(closeStyle.minHeight, '44px');
+    for (const element of [body, hint, label, editor, output]) {
+      assert.equal(window.getComputedStyle(element).textAlign, 'left');
+    }
+    assert.equal(window.getComputedStyle(actions).justifyContent, 'flex-start');
+  } finally {
+    engineUI.destroy();
+    dom.window.close();
+  }
 });
 
 test('mobile debugger falls back to the host body and can be destroyed before reopening', () => {
