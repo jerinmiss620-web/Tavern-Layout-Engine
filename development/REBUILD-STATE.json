@@ -82,7 +82,7 @@
     "test_loader_artifact_size_bytes": 47511,
     "latest_test_release_workflow_run": 48804765440,
     "latest_push_release_regression_run": 48804765166,
-    "latest_push_incremental_run": 48136769588,
+    "latest_push_incremental_run": 48804765212,
     "latest_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
     "next_test_candidate": "0.3.417",
     "ui_restoration_issue": 141,
@@ -203,7 +203,7 @@
     "latest_incremental_status": "PASS",
     "latest_validation_status": "PASS",
     "latest_release_regression_status": "PASS",
-    "latest_test_release_status": "remote-verified",
+    "latest_test_release_status": "remote-verified · 0.3.458",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
       "release_regression_run": 48692245702,
@@ -307,7 +307,8 @@
       "pr_draft": true
     },
     "test_loader": "0.3.12 · published and remotely verified",
-    "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified"
+    "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified",
+    "real_host_acceptance": "PARTIAL · one sample each on ST Windows and TT iPhone; four more per host pending"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -377,10 +378,12 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Collect at least five warm-start startupPerformance reports on the same SillyTavern Windows host using Test Core 0.3.458 / Test Loader 0.3.12; compare with the 0.3.457 baseline.",
-    "Collect at least five warm-start reports on the same TauriTavern iPhone host under the same settings.",
-    "Compare median and P95 Core Ready, package.restore, cache-read, cache-batch-read, Blob load and Core start; confirm package order, LKG fallback and no new runtime errors.",
-    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged; no Stable promotion until host comparison is accepted."
+    "Collect four additional warm-start startupPerformance reports on the same SillyTavern Windows host using Test Core 0.3.458 / Test Loader 0.3.12, for five total; compare against the recorded 0.3.457 baseline.",
+    "Collect four additional warm-start reports on the same TauriTavern iPhone host under the same settings, for five total.",
+    "Investigate ST's sequential local Blob script-load cost (especially information-station, organizer, session.floor, session.mask and session.shortcuts); add finer diagnostic timing before considering changes. Preserve package verification and activation order.",
+    "Investigate TT's 150 ms total SHA-256 cache verification and 113 ms Core package-start phase as separate post-batch bottlenecks.",
+    "Track TT's 12-second background package-manifest fetch failure separately; it begins after Core Ready and did not block startup.",
+    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged; no Stable promotion until five-run per-host comparison and regression review are complete."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -391,7 +394,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Install Test Core 0.3.458 through Test Loader 0.3.12 on the same ST Windows and TT iPhone hosts. Collect at least five warm-start reports per host against the 0.3.457 baseline; do not promote Stable.",
+  "next_step": "Run four more warm starts per host on Test Core 0.3.458 and submit the same diagnostics report after each run. Then compare per-host median/P95; in parallel, instrument the ST Blob script-load subphases without changing sequential activation.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -928,7 +931,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T14:43:01.848Z",
+  "updated_at": "2026-12-11T14:54:39.932Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1119,7 +1122,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "2d4d2a9e5f5a8a2db10033c672277abe040c35f7",
+  "recorded_at_commit": "f58bc11021244468c804d0b7efe9095e9e37b778",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -2326,7 +2329,7 @@
       "candidate_incremental_run": 48804765212,
       "status": "PASS · candidate release remotely verified"
     },
-    "real_host_validation": "pending on ST Windows and TT iPhone",
+    "real_host_validation": "PARTIAL · one 0.3.458 startupPerformance sample from each host; four more samples per host required",
     "stable_promotion": false,
     "release": {
       "status": "remote-verified",
@@ -2336,6 +2339,94 @@
       "core_sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
       "source_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
       "workflow_run": 48804765440
+    },
+    "baseline_0_3_457": {
+      "source": "previously recorded one-run baseline values",
+      "ST_Windows": {
+        "packageRestoreMs": 1898.5,
+        "cacheReadMs": 1126.5
+      },
+      "TT_iPhone": {
+        "packageRestoreMs": 386,
+        "cacheReadMs": 208
+      }
+    },
+    "first_0_3_458_samples": {
+      "ST_Windows": {
+        "report": "粘贴的文本 (1).txt",
+        "generatedAt": "2026-12-11T14:43:19.570Z",
+        "core": "0.3.458",
+        "loader": "0.3.12",
+        "loaderToCoreEntryMs": 965,
+        "coreToReadyMs": 1645.8,
+        "totalToCoreReadyMs": 2610.8,
+        "packageRestoreMs": 1604.5,
+        "cacheOpenMs": 69.7,
+        "stateListMs": 125.7,
+        "cacheBatchReadMs": 27.5,
+        "scriptLoadTotalMs": 1160.1,
+        "coreStartTotalMs": 215.4,
+        "packageInitTotalMs": 55,
+        "coreActivateMs": 23.9,
+        "backgroundUpdateMs": 333.8,
+        "backgroundUpdateStatus": "success",
+        "recentErrorCount": 0,
+        "longTaskCount": 0,
+        "packageScriptLoadMs": {
+          "information-station": 317.5,
+          "organizer": 200.9,
+          "session.floor": 152.3,
+          "session.shortcuts": 145.7,
+          "session.mask": 144.8
+        }
+      },
+      "TT_iPhone": {
+        "report": "粘贴的文本 (2).txt",
+        "generatedAt": "2026-12-11T14:46:36.487Z",
+        "core": "0.3.458",
+        "loader": "0.3.12",
+        "loaderToCoreEntryMs": 974,
+        "coreToReadyMs": 475,
+        "totalToCoreReadyMs": 1449,
+        "packageRestoreMs": 353,
+        "cacheOpenMs": 9,
+        "stateListMs": 2,
+        "cacheBatchReadMs": 6,
+        "cacheVerifyTotalMs": 150,
+        "scriptLoadTotalMs": 70,
+        "coreStartTotalMs": 113,
+        "packageInitTotalMs": 82,
+        "coreActivateMs": 114,
+        "backgroundManifestFetchMs": 12002,
+        "backgroundUpdateMs": 12003,
+        "backgroundUpdateStatus": "failed",
+        "backgroundUpdatePhase": "after Core Ready; non-blocking",
+        "recentErrorCount": 0,
+        "avatarHdModuleStatus": "unknown"
+      }
+    },
+    "comparison_to_recorded_baseline": {
+      "ST_Windows": {
+        "packageRestoreDeltaMs": -294,
+        "packageRestorePercent": -15.5,
+        "cacheReadDeltaMs": -1099,
+        "cacheReadPercent": -97.6
+      },
+      "TT_iPhone": {
+        "packageRestoreDeltaMs": -33,
+        "packageRestorePercent": -8.5,
+        "cacheReadDeltaMs": -202,
+        "cacheReadPercent": -97.1
+      },
+      "caveat": "One sample per version/host only; not median/P95 and not yet a controlled five-run comparison."
+    },
+    "interpretation": {
+      "cacheBatchRead": "Optimization effective on both hosts: 27.5 ms ST and 6 ms TT.",
+      "ST": "Remaining restore cost is dominated by local memory/blob script-load, 1160.1 ms total; top five packages account for most of this stage. IndexedDB cache open and state list still cost 69.7 + 125.7 ms.",
+      "TT": "Restore is 353 ms; after batch reads, cache verification (150 ms) and Core package start (113 ms) are larger remaining subphases.",
+      "backgroundUpdate": "TT manifest fetch failed after 12002 ms only after Core Ready at 1449 ms; this did not block Core startup. Treat as separate background network/update issue.",
+      "lkgLabel": "The report's cache-verify source='lkg' is the instrumentation metadata passed to verifyCached for each cached record; it does not by itself indicate a rollback to previousVersion.",
+      "measurementBoundary": "Timing begins at loader.diagnostics.startedAt and excludes Tavern Helper scheduling before Loader start."
     }
   },
   "latest_test_release_0_3_458": {
