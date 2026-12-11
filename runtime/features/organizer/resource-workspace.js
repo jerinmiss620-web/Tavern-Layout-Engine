@@ -843,17 +843,9 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   async function requestBackgroundRenamePopup(editing) {
-    let context = null;
-    try {
-      context = typeof host.getContext === 'function' ? host.getContext() : null;
-    } catch (error) {
-      setStatus('无法读取酒馆原生输入弹窗：' + (error?.message || error));
-      return false;
-    }
-    const callGenericPopup = context?.callGenericPopup;
-    const inputType = context?.POPUP_TYPE?.INPUT;
-    if (typeof callGenericPopup !== 'function' || inputType == null) {
-      setStatus('当前酒馆未提供原生输入弹窗接口，移动端无法安全重命名背景文件。');
+    const showNativeInputPopup = host?.showNativeInputPopup;
+    if (typeof showNativeInputPopup !== 'function') {
+      setStatus('当前 Core 未提供整理侠原生输入弹窗能力；移动端无法安全重命名背景文件。');
       return false;
     }
 
@@ -869,7 +861,7 @@ export function createOrganizerResourceView(options = {}) {
     let cleanupViewport = () => {};
     let result;
     try {
-      result = await callGenericPopup.call(context, content, inputType, editing.stem, {
+      result = await showNativeInputPopup.call(host, content, editing.stem, {
         okButton: '确认',
         cancelButton: '取消',
         placeholder: '新背景文件名（不含扩展名）',

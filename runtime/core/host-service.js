@@ -1010,6 +1010,26 @@ export function createHostService(hostAdapter) {
           return true;
         },
       };
+      if (ownerId === 'organizer') {
+        Object.defineProperty(view, 'showNativeInputPopup', {
+          enumerable: true,
+          configurable: false,
+          writable: false,
+          value(content, initialValue = '', popupOptions = {}) {
+            assertActive();
+            const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+            const inputType = context?.POPUP_TYPE?.INPUT;
+            if (!context || inputType == null || typeof context.callGenericPopup !== 'function') {
+              const error = fail('当前宿主不支持原生输入弹窗。');
+              error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+              error.capability = 'ui:input-popup';
+              throw error;
+            }
+            const options = popupOptions && typeof popupOptions === 'object' ? popupOptions : {};
+            return context.callGenericPopup.call(context, content, inputType, String(initialValue ?? ''), options);
+          },
+        });
+      }
       if (ownerId === 'information-station') {
         view.getNativeStreamingState = () => readNativeStreamingState();
         view.setNativeStreamingEnabled = value => writeNativeStreamingState(value);
