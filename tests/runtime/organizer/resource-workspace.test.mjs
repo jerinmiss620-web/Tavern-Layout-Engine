@@ -968,7 +968,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     resourceSearch.dispatchEvent(new win.Event('input', { bubbles: true }));
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2,
       'clearing the search must reveal both remaining resources.');
-    assert.ok([...panel.querySelectorAll('.tle-quick-item')].some(row => row.textContent.includes('sky-renamed.jpg')));
+    assert.ok([...panel.querySelectorAll('.tle-quick-item')].some(row => row.textContent.includes('sky-mobile-renamed.jpg')));
     assert.equal(win.location.href, 'https://tavern.test/');
 
     panel.querySelector('[data-category="chats"]').click();
