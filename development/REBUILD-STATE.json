@@ -867,21 +867,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T03:43:38.002Z",
+  "updated_at": "2026-12-11T03:49:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T03:43:38.002Z",
+    "updated_at": "2026-12-11T03:49:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.453",
     "task": "Test Core v0.3.453 release",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "7385d8ff21ef7df3866f7d3f750ded03304d9f8e",
+    "recorded_at_commit": "5c9f3ce57fd39904d3d4360a2371d149a9a68427",
     "phase": "remote-verified",
     "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48707769021",
+    "pr": "152",
+    "ci": "Guarded Test Core release 48707769021: SUCCESS; post-publication full-runtime check exposed a WORK-STATE schema type error (pr must be string or null), not a runtime-code failure. Corrected before rerun.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
@@ -890,10 +890,16 @@
       "Local Test channel verification passed",
       "Compatibility feed pushed",
       "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Remote Loader verification passed",
+      "Published and remotely verified Test Core 0.3.453 and 11-package Runtime feed; Organizer 1.0.36"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Rerun post-publication full runtime regression after correcting the checkpoint schema type",
+      "Obtain ST and TT visual acceptance of host-theme scrollbar inheritance",
+      "Complete separate ST regression for Issue #144; TT theme-group sync is user-confirmed",
+      "Resolve remaining open Organizer / TT Companion issues without redoing completed #127 and #146 work"
+    ],
+    "next_step": "Run post-publication full runtime regression on the aligned Core 0.3.453 / Organizer 1.0.36 Test feed, then request ST/TT visual acceptance. Do not promote Stable.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
@@ -1060,7 +1066,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
+  "recorded_at_commit": "5c9f3ce57fd39904d3d4360a2371d149a9a68427",
   "pr": "152",
   "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
   "latest_ui_parity_audit": {
