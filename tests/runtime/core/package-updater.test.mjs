@@ -255,6 +255,209 @@ test('restores verified cached package sources through Blob first and records pe
   }
 });
 
+
+test('warm restore preloads verified Blob package sources concurrently but activates packages in manifest order', async () => {
+  const indexedDB = new IDBFactory();
+  const initial = makeHarness(indexedDB);
+  const sources = {
+    alpha: 'parallel-alpha-source',
+    beta: 'parallel-beta-source',
+    gamma: 'parallel-gamma-source',
+  };
+  const records = [
+    makeRecord('alpha', '1.0.0', sources.alpha),
+    makeRecord('beta', '1.0.0', sources.beta),
+    makeRecord('gamma', '1.0.0', sources.gamma),
+  ];
+  for (const record of records) addSource(initial, record, sources[record.id]);
+  const seed = await initial.core.updatePackages(makeManifest(records));
+  assert.equal(seed.updated.length, records.length);
+  await initial.core.destroy();
+  initial.dom.window.close();
+
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: indexedDB });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const NativeBlob = win.Blob;
+  const sourceToId = new Map(Object.entries(sources).map(([id, source]) => [source, id]));
+  const urlToId = new Map();
+  let nextUrl = 0;
+  Object.defineProperty(win, 'Blob', {
+    configurable: true,
+    value: class extends NativeBlob {
+      constructor(parts, options) {
+        super(parts, options);
+        this.tleSource = String(parts?.[0] ?? '');
+      }
+    },
+  });
+  Object.defineProperty(win.URL, 'createObjectURL', {
+    configurable: true,
+    value(blob) {
+      const url = 'blob:https://tavern.test/parallel-' + (++nextUrl);
+      const id = sourceToId.get(blob.tleSource);
+      assert.ok(id, 'expected the exact verified package source bytes');
+      urlToId.set(url, id);
+      return url;
+    },
+  });
+  Object.defineProperty(win.URL, 'revokeObjectURL', { configurable: true, value() {} });
+
+  const active = { count: 0, max: 0 };
+  const loadOrder = [];
+  const initOrder = [];
+  const delays = { alpha: 100, beta: 40, gamma: 70 };
+  const originalAppend = win.document.head.appendChild.bind(win.document.head);
+  win.document.head.appendChild = node => {
+    if (String(node?.tagName || '').toUpperCase() !== 'SCRIPT') return originalAppend(node);
+    const id = urlToId.get(String(node.src || ''));
+    assert.ok(id, 'expected a verified Blob URL for every package');
+    active.count += 1;
+    active.max = Math.max(active.max, active.count);
+    win.setTimeout(() => {
+      active.count -= 1;
+      loadOrder.push(id);
+      const record = records.find(item => item.id === id);
+      win.TLEPackages ||= {};
+      win.TLEPackages[id] = {
+        definition: {
+          ...makeDefinition(record),
+          init() {
+            assert.equal(loadOrder.length, records.length,
+              'all preloaded scripts must finish before the first Core activation');
+            initOrder.push(id);
+            return () => {};
+          },
+        },
+      };
+      node.onload?.();
+    }, delays[id]);
+    return node;
+  };
+
+  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.460' });
+  const updater = createPackageUpdater({ hostWindow: win, hostDocument: win.document, channel: 'test' });
+  core.setPackageUpdater(updater);
+  try {
+    const report = await core.restorePackages();
+    assert.deepEqual(report.failed, []);
+    assert.deepEqual(report.restored.map(item => item.id), ['alpha', 'beta', 'gamma']);
+    assert.equal(active.max, 3, 'restore must use the configured bounded preload concurrency');
+    assert.deepEqual(loadOrder, ['beta', 'gamma', 'alpha'],
+      'Blob script loading may complete out of order');
+    assert.deepEqual(initOrder, ['alpha', 'beta', 'gamma'],
+      'Core package initialization must remain in manifest order');
+    for (const record of records) assert.equal(core.getStatus(record.id)?.status, 'active');
+  } finally {
+    updater.destroy();
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('warm restore falls back to immutable SRI when one preloaded Blob script fails', async () => {
+  const indexedDB = new IDBFactory();
+  const initial = makeHarness(indexedDB);
+  const sources = { alpha: 'fallback-alpha-source', beta: 'fallback-beta-source' };
+  const records = [
+    makeRecord('alpha', '1.0.0', sources.alpha),
+    makeRecord('beta', '1.0.0', sources.beta),
+  ];
+  for (const record of records) addSource(initial, record, sources[record.id]);
+  const seed = await initial.core.updatePackages(makeManifest(records));
+  assert.equal(seed.updated.length, records.length);
+  await initial.core.destroy();
+  initial.dom.window.close();
+
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: indexedDB });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const NativeBlob = win.Blob;
+  const sourceToId = new Map(Object.entries(sources).map(([id, source]) => [source, id]));
+  const urlToId = new Map();
+  let nextUrl = 0;
+  Object.defineProperty(win, 'Blob', {
+    configurable: true,
+    value: class extends NativeBlob {
+      constructor(parts, options) {
+        super(parts, options);
+        this.tleSource = String(parts?.[0] ?? '');
+      }
+    },
+  });
+  Object.defineProperty(win.URL, 'createObjectURL', {
+    configurable: true,
+    value(blob) {
+      const url = 'blob:https://tavern.test/fallback-' + (++nextUrl);
+      urlToId.set(url, sourceToId.get(blob.tleSource));
+      return url;
+    },
+  });
+  Object.defineProperty(win.URL, 'revokeObjectURL', { configurable: true, value() {} });
+
+  const initOrder = [];
+  const remoteFallbacks = [];
+  const originalAppend = win.document.head.appendChild.bind(win.document.head);
+  win.document.head.appendChild = node => {
+    if (String(node?.tagName || '').toUpperCase() !== 'SCRIPT') return originalAppend(node);
+    const url = String(node.src || '');
+    const isBlob = url.startsWith('blob:');
+    const id = isBlob
+      ? urlToId.get(url)
+      : records.find(record => url.includes(record.source_path))?.id;
+    assert.ok(id, 'expected the script URL to map to a known package');
+    win.setTimeout(() => {
+      const record = records.find(item => item.id === id);
+      if (isBlob && id === 'alpha') {
+        // Simulate a partially assigned global before the Blob loader reports failure.
+        win.TLEPackages ||= {};
+        win.TLEPackages.alpha = { definition: { id: 'partial', version: '0.0.0' } };
+        node.onerror?.();
+        return;
+      }
+      if (!isBlob) remoteFallbacks.push(id);
+      win.TLEPackages ||= {};
+      win.TLEPackages[id] = {
+        definition: {
+          ...makeDefinition(record),
+          init() { initOrder.push(id); return () => {}; },
+        },
+      };
+      node.onload?.();
+    }, isBlob ? 10 : 0);
+    return node;
+  };
+
+  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.460' });
+  const updater = createPackageUpdater({ hostWindow: win, hostDocument: win.document, channel: 'test' });
+  core.setPackageUpdater(updater);
+  try {
+    const report = await core.restorePackages();
+    assert.deepEqual(report.failed, []);
+    assert.deepEqual(report.restored.map(item => item.id), ['alpha', 'beta']);
+    assert.deepEqual(remoteFallbacks, ['alpha'],
+      'only the package whose Blob preload failed should use immutable SRI');
+    assert.deepEqual(initOrder, ['alpha', 'beta'],
+      'a failed Blob preload must not reorder Core activation');
+    assert.equal(win.TLEPackages.alpha.definition.id, 'alpha',
+      'a partial global from the failed Blob must be replaced by the verified SRI definition');
+    assert.equal(core.getStatus('alpha')?.status, 'active');
+    assert.equal(core.getStatus('beta')?.status, 'active');
+  } finally {
+    updater.destroy();
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
 test('verified Blob fallback registers the exact module source identity only after the package definition matches', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
     url: 'https://tavern.test/', pretendToBeVisual: true,
