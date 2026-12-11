@@ -7974,10 +7974,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
     const tleSurfaceSelector = ':is([id^="tle-"], [data-tle-quick-panel], .tle-sidebar-info, [data-tle-gallery-greetings], .tle-companion-worldbook-menu, .welcomePanel.freesia-gallery-active, .freesia-gallery-greetings-popup, .freesia-gallery-description-editor-popup)';
     style.textContent += `
-    ${tleSurfaceSelector},
-    ${tleSurfaceSelector} * { scrollbar-width: thin; }
-    ${tleSurfaceSelector}::-webkit-scrollbar,
-    ${tleSurfaceSelector} *::-webkit-scrollbar { width: 5px; height: 5px; }
     [data-tle-quick-panel] .menu_button,
     ${tleSurfaceSelector} .menu_button,
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
@@ -16571,7 +16567,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.452";
+  var version = "0.3.453";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
