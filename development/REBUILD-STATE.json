@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "manifest-version-aligned-awaiting-ci",
+  "phase": "ci-passed-awaiting-guarded-test-release",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,7 +19,7 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.452 · Core bundle regenerated; manifest top-level version aligned; CI rerun pending",
+    "test_core_candidate": "0.3.452 · push full regression PASS; PR incremental PASS; guarded Test publish pending",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
@@ -30,13 +30,13 @@
     "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
     "test_branch_runtime_feed_version": "0.3.451",
-    "latest_incremental_run": 48697195810,
+    "latest_incremental_run": 48700281721,
     "test_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
     "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
     "latest_pr_release_regression_run": 48619207526,
-    "latest_pr_incremental_run": 48696148073,
+    "latest_pr_incremental_run": 48700287599,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.450",
     "source_core_candidate": "0.3.417",
@@ -200,9 +200,9 @@
     "diagnostics_pr": "154 merged",
     "diagnostics_merge_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
     "latest_ui_fix_commit": "674c14b8ebaf594099b2e880e231a04a390f6523",
-    "latest_incremental_status": "FAIL · stale manifest.version; fix committed in current branch head",
-    "latest_validation_status": "PENDING",
-    "latest_release_regression_status": "PENDING",
+    "latest_incremental_status": "PASS",
+    "latest_validation_status": "PASS",
+    "latest_release_regression_status": "PASS",
     "latest_test_release_status": "PENDING",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
@@ -336,7 +336,7 @@
     "PR #152 remains Draft"
   ],
   "next_step": "Publish the guarded Test candidate using the [release-test] commit marker, then verify the remote feeds and artifacts. Keep PR #152 Draft until the iPhone TT visual acceptance is complete.",
-  "latest_verified_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "latest_verified_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "current_rebuild_candidates": {
     "test_core": "0.3.445",
     "test_core_active_api": 3,
@@ -661,7 +661,7 @@
     }
   },
   "latest_checkpoint_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-  "latest_verified_run": 48696148073,
+  "latest_verified_run": 48700281721,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -867,21 +867,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T02:34:00.000Z",
+  "updated_at": "2026-12-11T02:39:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T02:34:00.000Z",
+    "updated_at": "2026-12-11T02:39:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.452",
     "task": "Test Core 0.3.452 — compact mobile debugger close control",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "429daee9b9ae7da9aa8dc06d797cf23a211ca9fe",
-    "phase": "manifest-version-aligned-awaiting-ci",
+    "recorded_at_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
+    "phase": "ci-passed-awaiting-guarded-test-release",
     "status": "in-progress",
     "pr": "152",
-    "ci": "Latest incremental run 48697195810 regenerated Core bundle successfully and verified Core build v0.3.452; it then exposed a stale top-level runtime/packages.json version (0.3.451 vs core package 0.3.452). Top-level manifest is now aligned.",
+    "ci": "PASS: push full regression 48700281721; PR incremental regression 48700287599; generated Core bundle sync and Core API v3 artifact verification passed.",
     "completed": [
       "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
       "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
@@ -896,14 +896,18 @@
       "Corrected runtime/packages.json Core package version to 0.3.452; generated Core API v3 bundles and CI verification are pending.",
       "Generated Core API v3 bundles successfully on commit 429daee9b9ae7da9aa8dc06d797cf23a211ca9fe.",
       "Core build artifact verified as v0.3.452 (807014 bytes, 11 independent packages).",
-      "Located and corrected the remaining runtime/packages.json top-level version mismatch: manifest.version now matches packages[id=core].version at 0.3.452."
+      "Located and corrected the remaining runtime/packages.json top-level version mismatch: manifest.version now matches packages[id=core].version at 0.3.452.",
+      "Aligned runtime/packages.json top-level manifest version and Core package version at 0.3.452.",
+      "Generated Core API v3 bundle synchronization passed on the corrected manifest.",
+      "Push full regression 48700281721 passed, including Core artifact verification and full npm test.",
+      "PR incremental regression 48700287599 passed."
     ],
     "pending": [
-      "Pass fresh push and PR Core/full regression with aligned runtime manifest and 0.3.452 generated bundle.",
-      "Run guarded Test-only release for Core 0.3.452; verify immutable Core and all 11 Runtime package artifacts, SHA-256, Test manifest, compatibility feed and Test Loader 0.3.12.",
-      "User verifies the 30×30 px close button and 17 px xmark on iPhone TT; continue remaining ST/TT acceptance."
+      "Run guarded Test-only release for Core 0.3.452 from the corrected manifest.",
+      "Verify immutable Core and all 11 Runtime package artifacts, SHA-256, byte lengths, Test manifest, compatibility feed and Test Loader 0.3.12.",
+      "User verifies 30×30 px debugger close button and 17 px xmark on iPhone TT; continue remaining host acceptance."
     ],
-    "next_step": "Wait for fresh push/PR regression after runtime/packages.json manifest.version is aligned to Core 0.3.452. If green, trigger guarded Test-only release for 0.3.452 and verify remote immutable artifacts. Stable stays frozen.",
+    "next_step": "Run guarded Test-only release for Core 0.3.452 using [release-test]. Verify remote Test artifacts, all 11 Runtime package pins, compatibility feed, Test Loader 0.3.12 and SHA-256/byte lengths. Stable remains frozen.",
     "guardrails": [
       "Stable Core 0.3.369 unchanged",
       "Stable Loader 0.3.9 unchanged",
@@ -948,7 +952,7 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 48696139564,
+  "latest_full_regression_run": 48700281721,
   "latest_incremental_rebuild_run": 48163840096,
   "latest_checkpoint_mirror_run": 48163840096,
   "loader_status_fix": {
@@ -967,7 +971,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "latest_full_regression_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
@@ -1024,8 +1028,8 @@
     "candidate_remote_verified": true
   },
   "next": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
-  "latest_pr_release_regression_run": 48696148073,
-  "latest_pr_incremental_run": 48696148073,
+  "latest_pr_release_regression_run": 48700287599,
+  "latest_pr_incremental_run": 48700287599,
   "latest_test_candidate": {
     "version": "0.3.446",
     "status": "source-integrated-awaiting-ci-and-publication",
@@ -1072,7 +1076,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "429daee9b9ae7da9aa8dc06d797cf23a211ca9fe",
+  "recorded_at_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "pr": "152",
   "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
   "latest_ui_parity_audit": {
@@ -1496,8 +1500,8 @@
       "Information Station streaming checkbox uses native theme sizing and readable vertically centered text."
     ]
   },
-  "latest_validation_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
-  "latest_incremental_run": 48697195810,
+  "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
+  "latest_incremental_run": 48700281721,
   "nextStep": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "active_feature_pr": {
     "number": null,
@@ -1514,7 +1518,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "429daee9b9ae7da9aa8dc06d797cf23a211ca9fe",
+  "latest_source_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -2080,24 +2084,24 @@
   "working_core_bundle_version": "0.3.452 · bundle regeneration pending",
   "candidate_core_artifact_bytes": 806938,
   "candidate_core_build_status": "VERSION BUMP COMMITTED · generated bundle sync and CI pending",
-  "latest_incremental_status": "FAIL · manifest version mismatch discovered; corrected top-level runtime/packages.json version, rerun pending",
+  "latest_incremental_status": "PASS",
   "stable_promotion": false,
   "latest_validation_run": 48691068129,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "429daee9b9ae7da9aa8dc06d797cf23a211ca9fe",
+  "latest_feature_source_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "429daee9b9ae7da9aa8dc06d797cf23a211ca9fe",
+  "latest_ui_fix_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "real_host_acceptance_pending": [
     "TT iPhone: verify debugger close button is 30×30 px like the workspace hamburger and the xmark is visibly 17 px.",
     "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
     "Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
     "ST and TT: Theme Manager Lite group synchronization; TT also verifies Companion saved preset and prompt/UI-theme operations."
   ],
-  "latest_validation_status": "PENDING · rerun after manifest version alignment",
-  "latest_release_regression_status": "PENDING · rerun after manifest version alignment",
-  "latest_test_release_status": "PENDING · no Test 0.3.452 artifact published",
+  "latest_validation_status": "PASS",
+  "latest_release_regression_status": "PASS · push full regression and PR incremental",
+  "latest_test_release_status": "PENDING · guarded Test-only 0.3.452 publish",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],

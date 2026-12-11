@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T02:34:00.000Z",
+  "updated_at": "2026-12-11T02:39:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.452",
   "task": "Test Core 0.3.452 — compact mobile debugger close control",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "429daee9b9ae7da9aa8dc06d797cf23a211ca9fe",
-  "phase": "manifest-version-aligned-awaiting-ci",
+  "recorded_at_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
+  "phase": "ci-passed-awaiting-guarded-test-release",
   "status": "in-progress",
   "pr": "152",
-  "ci": "Latest incremental run 48697195810 regenerated Core bundle successfully and verified Core build v0.3.452; it then exposed a stale top-level runtime/packages.json version (0.3.451 vs core package 0.3.452). Top-level manifest is now aligned.",
+  "ci": "PASS: push full regression 48700281721; PR incremental regression 48700287599; generated Core bundle sync and Core API v3 artifact verification passed.",
   "completed": [
     "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
     "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
@@ -25,14 +25,18 @@
     "Corrected runtime/packages.json Core package version to 0.3.452; generated Core API v3 bundles and CI verification are pending.",
     "Generated Core API v3 bundles successfully on commit 429daee9b9ae7da9aa8dc06d797cf23a211ca9fe.",
     "Core build artifact verified as v0.3.452 (807014 bytes, 11 independent packages).",
-    "Located and corrected the remaining runtime/packages.json top-level version mismatch: manifest.version now matches packages[id=core].version at 0.3.452."
+    "Located and corrected the remaining runtime/packages.json top-level version mismatch: manifest.version now matches packages[id=core].version at 0.3.452.",
+    "Aligned runtime/packages.json top-level manifest version and Core package version at 0.3.452.",
+    "Generated Core API v3 bundle synchronization passed on the corrected manifest.",
+    "Push full regression 48700281721 passed, including Core artifact verification and full npm test.",
+    "PR incremental regression 48700287599 passed."
   ],
   "pending": [
-    "Pass fresh push and PR Core/full regression with aligned runtime manifest and 0.3.452 generated bundle.",
-    "Run guarded Test-only release for Core 0.3.452; verify immutable Core and all 11 Runtime package artifacts, SHA-256, Test manifest, compatibility feed and Test Loader 0.3.12.",
-    "User verifies the 30×30 px close button and 17 px xmark on iPhone TT; continue remaining ST/TT acceptance."
+    "Run guarded Test-only release for Core 0.3.452 from the corrected manifest.",
+    "Verify immutable Core and all 11 Runtime package artifacts, SHA-256, byte lengths, Test manifest, compatibility feed and Test Loader 0.3.12.",
+    "User verifies 30×30 px debugger close button and 17 px xmark on iPhone TT; continue remaining host acceptance."
   ],
-  "next_step": "Wait for fresh push/PR regression after runtime/packages.json manifest.version is aligned to Core 0.3.452. If green, trigger guarded Test-only release for 0.3.452 and verify remote immutable artifacts. Stable stays frozen.",
+  "next_step": "Run guarded Test-only release for Core 0.3.452 using [release-test]. Verify remote Test artifacts, all 11 Runtime package pins, compatibility feed, Test Loader 0.3.12 and SHA-256/byte lengths. Stable remains frozen.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
     "Stable Loader 0.3.9 unchanged",
