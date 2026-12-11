@@ -15867,6 +15867,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const cache = options.cache || createPackageCache(hostWindow2?.indexedDB);
     const executeOverride = typeof options.executeSource === "function" ? options.executeSource : null;
     const onVerifiedModuleSource = typeof options.onVerifiedModuleSource === "function" ? options.onVerifiedModuleSource : null;
+    const startupTrace = options.startupTrace || null;
+    function measureStartup(name, callback, metadata = {}) {
+      return typeof startupTrace?.measure === "function" ? startupTrace.measure(name, callback, metadata) : callback();
+    }
     const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
     let destroyed = false;
     let updatePromise = null;
@@ -15894,13 +15898,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     async function fetchSource(record, signal) {
       if (typeof fetcher !== "function") throw new Error("Package \u6E90\u7801\u4E0B\u8F7D\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
       let lastError = null;
-      for (const url of sourceRoutes(record.source_url)) {
+      const routes = sourceRoutes(record.source_url);
+      const routeNames = ["jsdelivr", "fastly", "raw"];
+      for (let index = 0; index < routes.length; index++) {
+        const url = routes[index];
+        const route = routeNames[index] || "raw";
         assertSignal4(signal);
+        const metadata = { packageId: record.id, version: record.version, source: "network", route };
         try {
-          const response = await fetcher(url, { cache: "no-cache", signal });
+          const response = await measureStartup("runtime.package.source-fetch", () => fetcher(url, { cache: "no-cache", signal }), metadata);
           if (!response?.ok) throw new Error("HTTP " + (response?.status ?? "unknown"));
-          const source = await response.text();
-          const verified = await hashSource(source);
+          const source = await measureStartup("runtime.package.source-read", () => response.text(), metadata);
+          const verified = await measureStartup("runtime.package.source-verify", () => hashSource(source), metadata);
           if (verified.bytes.byteLength !== record.size_bytes || verified.sha256 !== record.sha256) {
             throw new Error("Package \u6E90\u7801\u5927\u5C0F\u6216 SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
           }
@@ -15992,49 +16001,59 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         hostDocument2.head.appendChild(script);
       });
     }
-    async function executeSource(record, source, signal) {
+    async function executeBlobSource(record, source, signal) {
+      if (typeof hostWindow2?.Blob !== "function" || typeof hostWindow2?.URL?.createObjectURL !== "function") {
+        throw new Error("Blob script fallback is unavailable.");
+      }
+      const url = hostWindow2.URL.createObjectURL(new hostWindow2.Blob([source], { type: "text/javascript" }));
+      try {
+        await appendScript(url, null, signal);
+        const module = resolveGlobal(record.global_name);
+        if (module?.definition?.id === record.id && module.definition.version === record.version) {
+          try {
+            onVerifiedModuleSource?.(url, record.id, record.version);
+          } catch {
+          }
+          return module;
+        }
+        throw new Error("Verified cached Package did not expose its definition.");
+      } finally {
+        try {
+          hostWindow2.URL.revokeObjectURL(url);
+        } catch {
+        }
+      }
+    }
+    async function executeSource(record, source, signal, phase = "update") {
       if (executeOverride) return executeOverride(record, source);
       const integrity = integrityFor(record.sha256);
+      const routeNames = ["jsdelivr", "fastly", "raw"];
       let lastError = null;
-      for (const url of sourceRoutes(record.source_url)) {
+      const metadata = { packageId: record.id, version: record.version, source: "memory", route: "blob" };
+      try {
+        return await measureStartup("runtime.package." + phase + ".script-load", () => executeBlobSource(record, source, signal), metadata);
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        lastError = error;
+      }
+      const routes = sourceRoutes(record.source_url);
+      for (let index = 0; index < routes.length; index++) {
+        const url = routes[index];
+        const route = routeNames[index] || "raw";
         assertSignal4(signal);
         try {
-          await appendScript(url, integrity, signal);
-          const module = resolveGlobal(record.global_name);
-          const definition = module?.definition;
-          if (definition?.id === record.id && definition?.version === record.version) return module;
-          throw new Error("Package script loaded but its definition is missing or mismatched.");
+          return await measureStartup("runtime.package." + phase + ".script-load", async () => {
+            await appendScript(url, integrity, signal);
+            const module = resolveGlobal(record.global_name);
+            if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
+            throw new Error("Package script loaded but its definition is missing or mismatched.");
+          }, { packageId: record.id, version: record.version, source: "network", route });
         } catch (error) {
           if (error?.name === "AbortError") throw error;
           lastError = error;
         }
       }
-      try {
-        if (typeof hostWindow2?.Blob !== "function" || typeof hostWindow2?.URL?.createObjectURL !== "function") {
-          throw new Error("Blob script fallback is unavailable.");
-        }
-        const url = hostWindow2.URL.createObjectURL(new hostWindow2.Blob([source], { type: "text/javascript" }));
-        try {
-          await appendScript(url, null, signal);
-          const module = resolveGlobal(record.global_name);
-          if (module?.definition?.id === record.id && module.definition.version === record.version) {
-            try {
-              onVerifiedModuleSource?.(url, record.id, record.version);
-            } catch {
-            }
-            return module;
-          }
-          throw new Error("Verified cached Package did not expose its definition.");
-        } finally {
-          try {
-            hostWindow2.URL.revokeObjectURL(url);
-          } catch {
-          }
-        }
-      } catch (error) {
-        if (error?.name === "AbortError") throw error;
-        throw new Error("Package script execution failed: " + record.id + " \xB7 " + safeString(error?.message || lastError?.message || error));
-      }
+      throw new Error("Package script execution failed: " + record.id + " \xB7 " + safeString(lastError?.message || lastError));
     }
     async function cachedRecord(record) {
       return {
@@ -16064,15 +16083,16 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       return verified;
     }
-    async function applyRecord(core, record, source, enabled, signal) {
+    async function applyRecord(core, record, source, enabled, signal, phase = "update") {
+      const metadata = { packageId: record.id, version: record.version };
       const current = core.getStatus(record.id);
       const previousGlobal = resolveGlobal(record.global_name);
       const previousDefinition = previousGlobal?.definition || null;
-      await executeSource(record, source, signal);
+      await executeSource(record, source, signal, phase);
       const definition = validateDefinition(record, definitionFromGlobal(record));
       try {
         if (current && !enabled && current.status === "active") {
-          await core.stop(record.id);
+          await measureStartup("runtime.package." + phase + ".core-stop", () => core.stop(record.id), metadata);
         }
         if (current) {
           await core.replace(record.id, definition);
@@ -16080,8 +16100,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           core.register(definition);
         }
         let status = core.getStatus(record.id);
-        if (enabled && status?.status !== "active") await core.start(record.id);
-        else if (!enabled && status?.status === "active") await core.stop(record.id);
+        if (enabled && status?.status !== "active") {
+          await measureStartup("runtime.package." + phase + ".core-start", () => core.start(record.id), metadata);
+        } else if (!enabled && status?.status === "active") {
+          await measureStartup("runtime.package." + phase + ".core-stop", () => core.stop(record.id), metadata);
+        }
         core.setEnabledState(record.id, enabled);
         status = core.getStatus(record.id);
         if (enabled && status?.status !== "active") throw new Error("Package \u672A\u8FDB\u5165 active \u72B6\u6001\uFF1A" + record.id);
@@ -16108,8 +16131,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     async function restore(core) {
       assertAlive();
       if (updatePromise || remotePromise) throw new Error("Package update \u6B63\u5728\u6267\u884C\uFF0C\u4E0D\u80FD\u5E76\u884C\u6062\u590D\u3002");
-      await cache.open();
-      const states = await cache.listStates(channel);
+      await measureStartup("package.restore.cache-open", () => cache.open(), { source: "indexeddb" });
+      const states = await measureStartup("package.restore.state-list", () => cache.listStates(channel), { source: "indexeddb" });
       const restored = [], rolledBack = [], failed = [];
       for (const state of states) {
         const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) => typeof value === "string" && all.indexOf(value) === index);
@@ -16117,24 +16140,29 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         let loaded = false;
         let lastError = null;
         for (const version2 of versions) {
-          const cached = await cache.getModule(channel, state.id, version2);
+          const metadata = { packageId: state.id, version: version2, source: "indexeddb" };
+          const cached = await measureStartup("runtime.package.restore.cache-read", () => cache.getModule(channel, state.id, version2), metadata);
           if (!cached) {
             lastError = new Error("Cached Package record missing.");
             continue;
           }
           try {
-            await verifyCached(cached);
+            await measureStartup("runtime.package.restore.cache-verify", () => verifyCached(cached), {
+              packageId: state.id,
+              version: version2,
+              source: "lkg"
+            });
             const record = { ...cached, channel };
             const enabled = state.enabled !== false;
-            await applyRecord(core, record, cached.source, enabled, null);
+            await applyRecord(core, record, cached.source, enabled, null, "restore");
             if (version2 !== state.activeVersion) {
-              await cache.putState({
+              await measureStartup("runtime.package.restore.state-write", () => cache.putState({
                 ...state,
                 activeVersion: version2,
                 previousVersion: state.activeVersion,
                 failedVersion: state.activeVersion,
                 updatedAt: now()
-              });
+              }), { packageId: state.id, version: version2, source: "indexeddb" });
               rolledBack.push({ id: state.id, from: state.activeVersion, to: version2 });
             } else restored.push({ id: state.id, version: version2 });
             loaded = true;
@@ -16158,11 +16186,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const manifest = validateManifest(input);
       if (manifest.channel !== channel) throw new Error("Package manifest channel does not match this Loader channel.");
       const task = (async () => {
-        await cache.open();
+        await measureStartup("package.update.cache-open", () => cache.open(), { source: "indexeddb" });
         const updated = [], unchanged = [], disabled = [], failed = [];
         for (const record of manifest.packages) {
           assertSignal4(signal);
-          const state = await cache.getState(channel, record.id);
+          const metadata = { packageId: record.id, version: record.version, source: "indexeddb" };
+          const state = await measureStartup("runtime.package.update.state-read", () => cache.getState(channel, record.id), metadata);
           const current = core.getStatus(record.id);
           const enabled = state?.enabled ?? record.enabled_by_default;
           if (current?.version === record.version) {
@@ -16170,19 +16199,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               if (enabled && current.status !== "active") await core.start(record.id);
               else if (!enabled && current.status === "active") await core.stop(record.id);
               core.setEnabledState(record.id, enabled);
-              let saved = await cache.getModule(channel, record.id, record.version);
+              let saved = await measureStartup("runtime.package.update.cache-read", () => cache.getModule(channel, record.id, record.version), metadata);
               if (saved) {
                 try {
-                  await verifyCached(saved);
+                  await measureStartup("runtime.package.update.cache-verify", () => verifyCached(saved), { ...metadata, source: "lkg" });
                 } catch {
                   saved = null;
                 }
               }
               if (!saved) {
                 const source = await fetchSource(record, signal);
-                await cache.putModule(await cachedRecord({ ...record, channel, source }));
+                await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
               }
-              await cache.putState({
+              await measureStartup("runtime.package.update.state-write", () => cache.putState({
                 key: makeKey(channel, record.id, "state"),
                 channel,
                 id: record.id,
@@ -16190,7 +16219,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
                 previousVersion: state?.previousVersion || null,
                 enabled,
                 updatedAt: state?.updatedAt || now()
-              });
+              }), metadata);
               unchanged.push({ id: record.id, version: record.version, enabled });
             } catch (error) {
               if (error?.name === "AbortError") throw error;
@@ -16201,9 +16230,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           let previousGlobal = resolveGlobal(record.global_name);
           let previousDefinition = previousGlobal?.definition || null;
           try {
-            const source = await fetchSource(record, null);
-            await cache.putModule(await cachedRecord({ ...record, channel, source }));
-            const result = await applyRecord(core, record, source, enabled, signal);
+            const source = await fetchSource(record, signal);
+            await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
+            const result = await applyRecord(core, record, source, enabled, signal, "update");
             const previousVersion = result.previousVersion || state?.activeVersion || null;
             const nextState = {
               key: makeKey(channel, record.id, "state"),
@@ -16215,7 +16244,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               updatedAt: now()
             };
             try {
-              await cache.putState(nextState);
+              await measureStartup("runtime.package.update.state-write", () => cache.putState(nextState), metadata);
             } catch (error) {
               if (previousDefinition && core.getStatus(record.id)) {
                 try {
@@ -16238,13 +16267,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
           }
         }
-        await cache.putManifest({
+        await measureStartup("package.update.manifest-write", () => cache.putManifest({
           key: manifestKey(channel),
           channel,
           version: manifest.version,
           packageIds: manifest.packages.map((item) => item.id),
           updatedAt: now()
-        });
+        }), { source: "indexeddb" });
         const manifestIds = new Set(manifest.packages.map((item) => item.id));
         const unlistedInstalled = core.getStatus().filter((item) => !manifestIds.has(item.id)).map((item) => item.id);
         return Object.freeze({
@@ -16273,17 +16302,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const signal = controller?.signal || null;
       remoteController = controller;
       const task = (async () => {
-        const response = await fetcher(manifestUrl, { cache: "no-cache", signal });
+        const response = await measureStartup("package.update.manifest-fetch", () => fetcher(manifestUrl, { cache: "no-cache", signal }), { source: "network" });
         assertAlive();
         assertSignal4(signal);
         if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
-        const raw = await response.text();
+        const raw = await measureStartup("package.update.manifest-read", () => response.text(), { source: "network" });
         assertSignal4(signal);
         const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
         if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
         let manifest;
         try {
-          manifest = JSON.parse(raw);
+          manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw));
         } catch {
           throw new Error("Package manifest JSON is invalid.");
         }
@@ -16305,7 +16334,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const cached = await cache.getModule(channel, key, previousVersion);
           if (cached) {
             await verifyCached(cached);
-            await applyRecord(core, { ...cached, channel }, cached.source, false, null);
+            await applyRecord(core, { ...cached, channel }, cached.source, false, null, "rollback");
             await cache.putState({
               key: makeKey(channel, key, "state"),
               channel,
@@ -16447,6 +16476,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     if (ID_PATTERN5.test(packageId)) output.packageId = packageId;
     if (VERSION_PATTERN5.test(version2)) output.version = version2;
     if (["indexeddb", "network", "lkg", "memory", "unknown"].includes(input.source)) output.source = input.source;
+    if (["blob", "jsdelivr", "fastly", "raw"].includes(input.route)) output.route = input.route;
     if (Number.isSafeInteger(input.bytes) && input.bytes >= 0) output.bytes = input.bytes;
     if (["success", "failed", "skipped", "rollback"].includes(input.status)) output.status = input.status;
     return output;
@@ -16766,7 +16796,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.455";
+  var version = "0.3.456";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
