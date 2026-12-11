@@ -9,7 +9,7 @@
   "recorded_at_commit": "8b2879dbcc5e65b6f10d1b451c3754f64ef0adee",
   "phase": "test-0.3.463-published-awaiting-real-host-validation",
   "status": "in-progress",
-  "pr": 152,
+  "pr": "152",
   "ci": "Test release 48874448699 PASS; push regression 48873854422 PASS; post-checkout-fix push run 48875381744 PASS; PR run 48875391901 PASS.",
   "completed": [
     "Analyzed the ST Windows / Chrome 158 Test Core 0.3.462 startup report against 0.3.461.",
