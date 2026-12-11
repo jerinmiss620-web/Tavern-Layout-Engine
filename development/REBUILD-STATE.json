@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
-  "task": "Issue #158 · Test Core 0.3.463 startup handoff fix and ST/TT real-host validation",
+  "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-0.3.463-published-awaiting-real-host-validation",
+  "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -24,7 +24,7 @@
     "test_release_workflow_run": 48874448699,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.463",
-    "test_loader_candidate": "0.3.12 · unchanged and remotely verified",
+    "test_loader_candidate": "0.3.14 · published and remotely verified; real-host validation pending",
     "latest_release_regression_run": 48874448695,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.35 · unchanged",
@@ -333,7 +333,13 @@
     "latest_post_release_push_incremental_status": "PASS",
     "latest_post_release_pr_incremental_status": "PASS",
     "latest_startup_sampling_key": "tle.test.startupPerformanceSampleOnce",
-    "latest_startup_sampling_status": "awaiting five warm-start reports each from ST Windows and TT iPhone on Test Core 0.3.463"
+    "latest_startup_sampling_status": "ST Windows one 0.3.463 + Loader 0.3.12 sample; Test Loader 0.3.14 validation pending; TT iPhone sample pending",
+    "latest_test_loader_release_workflow_run": 48882999084,
+    "latest_test_loader_source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+    "latest_test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+    "latest_test_loader_size_bytes": 54161,
+    "latest_startup_loader_bottleneck_ms": 900,
+    "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -958,7 +964,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T21:06:51Z",
+  "updated_at": "2026-12-11T21:53:06.521Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1151,7 +1157,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "8b2879dbcc5e65b6f10d1b451c3754f64ef0adee",
+  "recorded_at_commit": "1683ce79b4fff47778c1ebb663153c3b62f53158",
   "pr": "152",
   "ci": "Test release 48874448699 PASS; release regression 48874448695 PASS; full push regression 48875381744 PASS; PR regression 48875391901 PASS.",
   "latest_ui_parity_audit": {
@@ -2147,7 +2153,7 @@
   },
   "latest_test_release_workflow_run": 48874448699,
   "test_core_version": "0.3.463",
-  "test_loader_version": "0.3.12",
+  "test_loader_version": "0.3.14",
   "runtime_package_feed_version": "0.3.463",
   "organizer_package_version": "1.0.37",
   "test_core_artifact_sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
@@ -2169,13 +2175,9 @@
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": [
-    "Issue #158: update ST Windows and TT iPhone to Test Core 0.3.463; collect five normal warm-start Engine Hub startupPerformance reports per host after Core Ready; compare median/P95 and Long Task / LoAF maxima against 0.3.462.",
-    "Issue #155: ST / TT real-host visual acceptance of Tavern UI-theme scrollbar inheritance.",
-    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT theme-group sync is user-confirmed.",
-    "TT iPhone: verify mobile debugger close control and text alignment.",
-    "ST / TT: verify diagnostic success Toast only after successful report copy.",
-    "ST / TT: verify Organizer World Info filter capsules in light and dark themes.",
-    "ST: separately verify background grid / preview and real single-file rename."
+    "Update Test Loader 0.3.14 on ST Windows and TT iPhone; keep Test Core 0.3.463 and disable Bootstrap/Stable Loader before testing.",
+    "Collect one warm-start startupPerformance report per host and verify loaderToCoreEntryMs after the fast-restore path.",
+    "If the first sample passes, collect five warm-start reports per host and compare median/P95, Long Task and LoAF against the 0.3.462/0.3.463 baselines."
   ],
   "latest_validation_status": "PASS",
   "latest_release_regression_status": "PASS",
@@ -3160,7 +3162,7 @@
   "test_runtime_package_count": 11,
   "latest_startup_bottleneck": "ST Windows · Test Core 0.3.462 setTimeout(0) activation-yield handoffs",
   "latest_startup_bottleneck_ms": 610.8,
-  "latest_startup_sampling_status": "awaiting five warm-start reports each from ST Windows and TT iPhone on Test Core 0.3.463",
+  "latest_startup_sampling_status": "ST Windows: one 0.3.463 + Loader 0.3.12 sample received; Test Loader 0.3.14 validation pending. TT iPhone: no 0.3.14 sample yet.",
   "startup_handoff_fix_0_3_463": {
     "source_commit": "ca3537a3b4bc887a6229a17f5c88d11da7ecfa0c",
     "ci_fix_commit": "8b2879dbcc5e65b6f10d1b451c3754f64ef0adee",
@@ -3169,7 +3171,10 @@
     "last_resort": "setTimeout(0)",
     "activation_budget_ms": 32,
     "stable_unchanged": true,
-    "real_host_acceptance": "pending"
+    "real_host_acceptance": "pending",
+    "loader_followup": "Test Loader 0.3.14 fast restore; no unconditional 900ms wait when no Stable chain is present",
+    "stable_chain_guard": "blocks when Permanent Bootstrap 1.0.6 or Stable Loader 0.3.9 global is active",
+    "stable_promotion": false
   },
   "latest_test_release_0_3_463": {
     "workflow_run": 48874448699,
@@ -3197,5 +3202,25 @@
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
     "stable_promotion": false
+  },
+  "latest_test_loader_version": "0.3.14",
+  "latest_test_loader_release_workflow_run": 48882999084,
+  "latest_test_loader_source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+  "latest_test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+  "latest_test_loader_size_bytes": 54161,
+  "latest_test_loader_status": "published and remotely verified; real-host validation pending",
+  "latest_startup_loader_bottleneck": "Test Loader 0.3.12 AUTO_RESTORE_DELAY=900; removed in Test Loader 0.3.14 when Stable chain is absent.",
+  "latest_startup_loader_bottleneck_ms": 900,
+  "latest_test_loader_release": {
+    "workflow_run": 48882999084,
+    "version": "0.3.14",
+    "source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+    "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+    "size_bytes": 54161,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
+    "status": "remote-verified",
+    "stable_loader": "0.3.9 unchanged",
+    "bootstrap": "1.0.6 unchanged",
+    "test_core": "0.3.463 unchanged"
   }
 }
