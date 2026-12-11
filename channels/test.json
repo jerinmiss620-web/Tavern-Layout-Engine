@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.461",
+  "latest_version": "0.3.462",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.461",
-    "source_path": "test-releases/v0.3.461/TLE.js",
-    "source_commit": "89c9bc2126ced2a02c60ba1e6d9c042e42068e44",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/89c9bc2126ced2a02c60ba1e6d9c042e42068e44/test-releases/v0.3.461/TLE.js",
-    "changelog_path": "test-releases/v0.3.461/CHANGELOG.md",
-    "sha256": "ccd99d236941e3573a4c1e326f1721ffd38110237751942213afac98389d89c6",
-    "size_bytes": 833273
+    "version": "0.3.462",
+    "source_path": "test-releases/v0.3.462/TLE.js",
+    "source_commit": "20b52e5518f0378f35696fcf0774ddad654b8953",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/20b52e5518f0378f35696fcf0774ddad654b8953/test-releases/v0.3.462/TLE.js",
+    "changelog_path": "test-releases/v0.3.462/CHANGELOG.md",
+    "sha256": "31ce55569cf8fcae957187d54ce5d4251f1f7cdce0b54650a8aae736944a2781",
+    "size_bytes": 833920
   },
-  "status": "TEST Core v0.3.461 · # Test Core 0.3.461 本次为启动性能验证版本，重点调整启动时的功能包恢复流程。 - 已验证的功能包源码最多并发预加载 3 个，减少逐个等待。 - 功能包注册、初始化与启用顺序保持不变",
+  "status": "TEST Core v0.3.462 · # Test Core 0.3.462 本次为启动性能验证版本，减少功能包集中初始化时的主线程阻塞。 - Test 缓存启动采用 32ms 分段预算，在完整功能包事务之间适时让出主线程。 - 保留并发",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "f9c28de5f2e0bbdc652740aa077dc435c44fe96f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f9c28de5f2e0bbdc652740aa077dc435c44fe96f/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "b844e1bb1191c23e55359776618bbf4a5de3e79b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b844e1bb1191c23e55359776618bbf4a5de3e79b/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "f9c28de5f2e0bbdc652740aa077dc435c44fe96f",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f9c28de5f2e0bbdc652740aa077dc435c44fe96f/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "b844e1bb1191c23e55359776618bbf4a5de3e79b",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b844e1bb1191c23e55359776618bbf4a5de3e79b/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.461：# Test Core 0.3.461 本次为启动性能验证版本，重点调整启动时的功能包恢复流程。 - 已验证的功能包源码最多并发预加载 3 个，减少逐个等待。 - 功能包注册、初始化与启用顺序保持不变。 - 单个模块加载失败时，继续使用原有 SRI 回退与上一可用版本恢复机制。 本版本仅用于 Test 通道实测，不代表正式版发布。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.462：# Test Core 0.3.462 本次为启动性能验证版本，减少功能包集中初始化时的主线程阻塞。 - Test 缓存启动采用 32ms 分段预算，在完整功能包事务之间适时让出主线程。 - 保留并发预加载、原有初始化顺序、校验及回滚机制。 - Loader、Bootstrap 1.0.6 和各独立功能包版本不变。 仅用于 Test 通道实测，实际性能收益待验证。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
