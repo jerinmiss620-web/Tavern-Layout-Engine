@@ -15864,6 +15864,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
     const fetcher = options.fetcher || hostWindow2?.fetch?.bind(hostWindow2);
     const TextEncoderCtor = options.TextEncoder || hostWindow2?.TextEncoder || globalThis.TextEncoder;
+    const setTimer = hostWindow2?.setTimeout?.bind(hostWindow2) || globalThis.setTimeout.bind(globalThis);
+    const clearTimer = hostWindow2?.clearTimeout?.bind(hostWindow2) || globalThis.clearTimeout.bind(globalThis);
+    const configuredManifestTimeout = Number(options.manifestTimeoutMs);
+    const manifestTimeoutMs = Number.isFinite(configuredManifestTimeout) && configuredManifestTimeout > 0 ? Math.min(6e4, Math.max(1, Math.round(configuredManifestTimeout))) : 12e3;
     const cache = options.cache || createPackageCache(hostWindow2?.indexedDB);
     const executeOverride = typeof options.executeSource === "function" ? options.executeSource : null;
     const onVerifiedModuleSource = typeof options.onVerifiedModuleSource === "function" ? options.onVerifiedModuleSource : null;
@@ -16302,21 +16306,42 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const signal = controller?.signal || null;
       remoteController = controller;
       const task = (async () => {
-        const response = await measureStartup("package.update.manifest-fetch", () => fetcher(manifestUrl, { cache: "no-cache", signal }), { source: "network" });
-        assertAlive();
-        assertSignal4(signal);
-        if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
-        const raw = await measureStartup("package.update.manifest-read", () => response.text(), { source: "network" });
-        assertSignal4(signal);
-        const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
-        if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
-        let manifest;
+        let timer = null;
+        const request = Promise.resolve().then(() => fetcher(manifestUrl, { cache: "no-cache", signal }));
+        const timeout = new Promise((_, reject) => {
+          timer = setTimer(() => {
+            const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms.");
+            error.name = "TimeoutError";
+            reject(error);
+            try {
+              controller?.abort();
+            } catch {
+            }
+          }, manifestTimeoutMs);
+        });
         try {
-          manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw));
-        } catch {
-          throw new Error("Package manifest JSON is invalid.");
+          const response = await measureStartup(
+            "package.update.manifest-fetch",
+            () => Promise.race([request, timeout]),
+            { source: "network" }
+          );
+          assertAlive();
+          assertSignal4(signal);
+          if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
+          const raw = await measureStartup("package.update.manifest-read", () => response.text(), { source: "network" });
+          assertSignal4(signal);
+          const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+          if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
+          let manifest;
+          try {
+            manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw));
+          } catch {
+            throw new Error("Package manifest JSON is invalid.");
+          }
+          return update(core, manifest, { fromRemote: true, signal });
+        } finally {
+          if (timer !== null) clearTimer(timer);
         }
-        return update(core, manifest, { fromRemote: true, signal });
       })();
       remotePromise = task;
       try {
@@ -16591,8 +16616,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         packages: slowestPackages,
         notes: [
           "\u8D77\u70B9\u6765\u81EA Loader diagnostics.startedAt\uFF1B\u4E0D\u5305\u542B\u9152\u9986\u52A9\u624B\u5728\u6267\u884C Loader \u524D\u7684\u811A\u672C\u8C03\u5EA6\u65F6\u95F4\u3002",
-          "Core ready \u8868\u793A\u5FC5\u9700\u5305\u5DF2 active \u4E14 Engine Hub UI Root \u5DF2\u6FC0\u6D3B\u3002",
-          "Loader startup completion \u5355\u72EC\u8BB0\u5F55\uFF0C\u53EF\u80FD\u5305\u542B Core ready \u540E\u7684\u9759\u9ED8\u8FDC\u7A0B\u66F4\u65B0\u68C0\u67E5\u3002",
+          "Core ready \u8868\u793A\u5FC5\u9700\u529F\u80FD\u5305\u5DF2 active \u4E14 Engine Hub UI Root \u5DF2\u6FC0\u6D3B\uFF1B\u7F13\u5B58\u6EE1\u8DB3\u542F\u52A8\u6761\u4EF6\u65F6\u4E0D\u7B49\u5F85\u8FDC\u7A0B\u66F4\u65B0\u3002",
+          "\u7F13\u5B58\u53EF\u7528\u65F6\uFF0C\u8FDC\u7A0B\u529F\u80FD\u5305\u66F4\u65B0\u5728 Core Ready \u540E\u540E\u53F0\u6267\u884C\uFF0C\u5355\u72EC\u8BB0\u5F55\u4E3A core.packages.update.background\u3002",
+          "Loader startup completion \u5355\u72EC\u8BB0\u5F55 Loader \u81EA\u8EAB\u7684\u6536\u5C3E\u9636\u6BB5\uFF0C\u4E0D\u4EE3\u8868\u540E\u53F0\u529F\u80FD\u5305\u66F4\u65B0\u5DF2\u7ECF\u7ED3\u675F\u3002",
           "\u7F51\u7EDC\u3001\u7F13\u5B58\u4E0E\u6A21\u5757 init \u5206\u9636\u6BB5\u7EDF\u8BA1\uFF1B\u672C\u62A5\u544A\u4E0D\u63A8\u65AD CPU \u65F6\u95F4\u3002"
         ]
       };
@@ -16719,35 +16745,60 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           restoreError = error;
         }
         assertActive();
-        let updateError = null;
-        let updateResult = null;
-        try {
-          updateResult = await startupTrace.measure("core.packages.update", () => core.updatePackages());
-        } catch (error) {
-          updateError = error;
-        }
-        assertActive();
-        const unavailable = startupTrace.measure("core.required-package-check", () => requiredPackageIds2.filter((id) => {
+        const checkUnavailable = () => startupTrace.measure("core.required-package-check", () => requiredPackageIds2.filter((id) => {
           const status = core.getStatus(id);
           return !status || status.enabled !== false && status.status !== "active";
         }));
+        let unavailable = checkUnavailable();
+        let updateError = null;
+        let updateResult = null;
+        let updateWasRequiredForStartup = false;
+        if (unavailable.length) {
+          updateWasRequiredForStartup = true;
+          try {
+            updateResult = await startupTrace.measure("core.packages.update", () => core.updatePackages());
+          } catch (error) {
+            updateError = error;
+          }
+          assertActive();
+          unavailable = checkUnavailable();
+        }
         const navigation = core.getStatus("navigation");
         if (unavailable.length || navigation?.status !== "active") {
           const details = unavailable.length ? "\u672A\u5C31\u7EEA\u529F\u80FD\u5305\uFF1A" + unavailable.join(", ") : "\u4FA7\u8FB9\u5BFC\u822A\u672A\u8FDB\u5165 active \u72B6\u6001";
           throw new Error("[TLE Core v3] \u5FC5\u9700\u529F\u80FD\u5305\u672A\u901A\u8FC7\u542F\u52A8\u68C0\u67E5\uFF1A" + details + (updateError ? "\uFF1B\u66F4\u65B0\u9519\u8BEF\uFF1A" + String(updateError?.message || updateError) : ""));
         }
-        if (restoreError || updateError || updateResult?.failed?.length) {
-          const detail = updateError?.message || restoreError?.message || updateResult?.failed?.map((item) => item.id + ": " + item.message).join("\uFF1B") || "\u4F7F\u7528\u5DF2\u9A8C\u8BC1\u7684 LKG \u529F\u80FD\u5305\u7EE7\u7EED\u8FD0\u884C";
+        const updateFailureDetail = (error, result) => error?.message || result?.failed?.map((item) => item.id + ": " + (item.error || item.message || "\u66F4\u65B0\u5931\u8D25")).join("\uFF1B") || "\u4F7F\u7528\u5DF2\u9A8C\u8BC1\u7684 LKG \u529F\u80FD\u5305\u7EE7\u7EED\u8FD0\u884C";
+        const warnUpdateFailure = (error, result) => {
+          if (core?.state?.destroyed || controller.signal.aborted) return;
+          if (!error && !result?.failed?.length) return;
           try {
-            options.onWarning?.("[TLE Core v3] \u8FDC\u7A0B\u66F4\u65B0\u672A\u5B8C\u5168\u6210\u529F\uFF0C\u5DF2\u9A8C\u8BC1\u7684\u529F\u80FD\u5305\u4ECD\u7136\u5065\u5EB7\uFF1A" + detail);
+            options.onWarning?.("[TLE Core v3] \u8FDC\u7A0B\u66F4\u65B0\u672A\u5B8C\u5168\u6210\u529F\uFF0C\u5DF2\u9A8C\u8BC1\u7684\u529F\u80FD\u5305\u4ECD\u7136\u5065\u5EB7\uFF1A" + updateFailureDetail(error, result));
           } catch {
           }
+        };
+        if (restoreError || updateError || updateResult?.failed?.length) {
+          warnUpdateFailure(updateError || restoreError, updateResult);
         }
         startupTrace.measure("core.activate", () => core.activate());
         core.state.ready = true;
         startupTrace.finishCoreReady();
         settled = true;
         resolveReady(true);
+        if (!updateWasRequiredForStartup) {
+          try {
+            const backgroundUpdate = startupTrace.measure(
+              "core.packages.update.background",
+              () => core.updatePackages()
+            );
+            Promise.resolve(backgroundUpdate).then(
+              (result) => warnUpdateFailure(null, result),
+              (error) => warnUpdateFailure(error, null)
+            );
+          } catch (error) {
+            warnUpdateFailure(error, null);
+          }
+        }
         return exposedCore;
       } catch (error) {
         try {
