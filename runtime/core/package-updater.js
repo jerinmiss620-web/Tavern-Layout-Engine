@@ -369,10 +369,17 @@ export function createPackageUpdater(options = {}) {
   function integrityFor(sha256) {
     return 'sha256-' + hexToBase64(sha256, hostWindow);
   }
-  function appendScript(url, integrity, signal) {
-    if (!hostDocument?.createElement || !hostDocument.head) return Promise.reject(new Error('宿主 document.head 不可用。'));
-    return new Promise((resolve, reject) => {
-      const script = hostDocument.createElement('script');
+  async function appendScript(url, integrity, signal, phase, metadata = {}) {
+    if (!hostDocument?.createElement || !hostDocument.head) throw new Error('宿主 document.head 不可用。');
+    const script = measureStartup('runtime.package.' + phase + '.script-element-create', () => {
+      const element = hostDocument.createElement('script');
+      element.async = true;
+      element.src = url;
+      element.crossOrigin = 'anonymous';
+      if (integrity) element.integrity = integrity;
+      return element;
+    }, metadata);
+    await measureStartup('runtime.package.' + phase + '.script-append-wait', () => new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => {
         signal?.removeEventListener?.('abort', onAbort);
@@ -380,39 +387,40 @@ export function createPackageUpdater(options = {}) {
         script.onerror = null;
         try { script.remove(); } catch {}
       };
-      const finish = (error) => {
+      const finish = error => {
         if (settled) return;
         settled = true;
         cleanup();
         if (error) reject(error); else resolve(true);
       };
       const onAbort = () => finish(Object.assign(new Error('Package script load aborted.'), { name: 'AbortError' }));
-      script.async = true;
-      script.src = url;
-      script.crossOrigin = 'anonymous';
-      if (integrity) script.integrity = integrity;
       script.onload = () => finish(null);
       script.onerror = () => finish(new Error('Package script load failed: ' + url));
       signal?.addEventListener?.('abort', onAbort, { once: true });
       if (signal?.aborted) { onAbort(); return; }
       hostDocument.head.appendChild(script);
-    });
+    }), metadata);
   }
-  async function executeBlobSource(record, source, signal) {
+  async function executeBlobSource(record, source, signal, phase, metadata) {
     if (typeof hostWindow?.Blob !== 'function' || typeof hostWindow?.URL?.createObjectURL !== 'function') {
       throw new Error('Blob script fallback is unavailable.');
     }
-    const url = hostWindow.URL.createObjectURL(new hostWindow.Blob([source], { type: 'text/javascript' }));
+    const url = measureStartup('runtime.package.' + phase + '.blob-create', () =>
+      hostWindow.URL.createObjectURL(new hostWindow.Blob([source], { type: 'text/javascript' })),
+    metadata);
     try {
-      await appendScript(url, null, signal);
-      const module = resolveGlobal(record.global_name);
-      if (module?.definition?.id === record.id && module.definition.version === record.version) {
-        try { onVerifiedModuleSource?.(url, record.id, record.version); } catch {}
-        return module;
-      }
-      throw new Error('Verified cached Package did not expose its definition.');
+      await appendScript(url, null, signal, phase, metadata);
+      const module = measureStartup('runtime.package.' + phase + '.module-resolve', () => {
+        const resolved = resolveGlobal(record.global_name);
+        if (resolved?.definition?.id === record.id && resolved.definition.version === record.version) return resolved;
+        throw new Error('Verified cached Package did not expose its definition.');
+      }, metadata);
+      try { onVerifiedModuleSource?.(url, record.id, record.version); } catch {}
+      return module;
     } finally {
-      try { hostWindow.URL.revokeObjectURL(url); } catch {}
+      try {
+        measureStartup('runtime.package.' + phase + '.blob-revoke', () => hostWindow.URL.revokeObjectURL(url), metadata);
+      } catch {}
     }
   }
   async function executeSource(record, source, signal, phase = 'update') {
@@ -427,7 +435,7 @@ export function createPackageUpdater(options = {}) {
     // use immutable remote SRI routes only as a CSP/Blob compatibility fallback.
     try {
       return await measureStartup('runtime.package.' + phase + '.script-load', () =>
-        executeBlobSource(record, source, signal), metadata);
+        executeBlobSource(record, source, signal, phase, metadata), metadata);
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
       lastError = error;
@@ -440,10 +448,12 @@ export function createPackageUpdater(options = {}) {
       assertSignal(signal);
       try {
         return await measureStartup('runtime.package.' + phase + '.script-load', async () => {
-          await appendScript(url, integrity, signal);
-          const module = resolveGlobal(record.global_name);
-          if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
-          throw new Error('Package script loaded but its definition is missing or mismatched.');
+          await appendScript(url, integrity, signal, phase, { packageId: record.id, version: record.version, source: 'network', route });
+          return measureStartup('runtime.package.' + phase + '.module-resolve', () => {
+            const module = resolveGlobal(record.global_name);
+            if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
+            throw new Error('Package script loaded but its definition is missing or mismatched.');
+          }, { packageId: record.id, version: record.version, source: 'network', route });
         }, { packageId: record.id, version: record.version, source: 'network', route });
       } catch (error) {
         if (error?.name === 'AbortError') throw error;

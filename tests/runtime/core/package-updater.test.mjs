@@ -223,6 +223,16 @@ test('restores verified cached package sources through Blob first and records pe
     assert.ok(stages.some(stage => stage.name === 'runtime.package.restore.cache-verify' && stage.packageId === 'restoreblob'));
     assert.ok(stages.some(stage => stage.name === 'runtime.package.restore.script-load' &&
       stage.packageId === 'restoreblob' && stage.route === 'blob'));
+    for (const stageName of [
+      'runtime.package.restore.blob-create',
+      'runtime.package.restore.script-element-create',
+      'runtime.package.restore.script-append-wait',
+      'runtime.package.restore.module-resolve',
+      'runtime.package.restore.blob-revoke',
+    ]) {
+      assert.ok(stages.some(stage => stage.name === stageName && stage.packageId === 'restoreblob'),
+        'expected Blob restore substage: ' + stageName);
+    }
     assert.ok(stages.some(stage => stage.name === 'runtime.package.restore.core-start' && stage.packageId === 'restoreblob'));
   } finally {
     updater.destroy();
