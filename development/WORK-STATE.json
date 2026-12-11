@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T03:45:00Z",
+  "updated_at": "2026-12-11T03:49:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.453",
   "task": "Test Core v0.3.453 release",
@@ -9,8 +9,8 @@
   "recorded_at_commit": "5c9f3ce57fd39904d3d4360a2371d149a9a68427",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": 152,
-  "ci": "Guarded Test Core release 48707769021: SUCCESS; Core 0.3.453 and Runtime feed 0.3.453 remotely verified. Post-publication full runtime regression is running.",
+  "pr": "152",
+  "ci": "Guarded Test Core release 48707769021: SUCCESS; post-publication full-runtime check exposed a WORK-STATE schema type error (pr must be string or null), not a runtime-code failure. Corrected before rerun.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
@@ -23,7 +23,7 @@
     "Published and remotely verified Test Core 0.3.453 and 11-package Runtime feed; Organizer 1.0.36"
   ],
   "pending": [
-    "Complete post-publication push / PR runtime regression after the Test feed now matches Core 0.3.453",
+    "Rerun post-publication full runtime regression after correcting the checkpoint schema type",
     "Obtain ST and TT visual acceptance of host-theme scrollbar inheritance",
     "Complete separate ST regression for Issue #144; TT theme-group sync is user-confirmed",
     "Resolve remaining open Organizer / TT Companion issues without redoing completed #127 and #146 work"

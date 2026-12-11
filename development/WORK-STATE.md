@@ -679,3 +679,9 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Verified the actual generated Core and Organizer artifacts contain no `scrollbar-width`, `scrollbar-color`, or WebKit scrollbar pseudo-element skin declarations. Added this compiled-artifact check to `tests/runtime/core/ui-theme-contract.test.mjs`, in addition to source-level checks. This prevents source cleanup from passing while an old generated package still ships the override.
 - User acceptance: #127 responsive background grid, preview and corrected layout complete; #146 real background-file rename complete; TT theme-group sync and TT background previews confirmed fixed. #144 remains open only for separate ST regression. #156 is a separate TT iPhone keyboard occlusion issue for the rename editor; do not confuse it with the file rename API, which is working.
 - Next: run post-publication push / PR full runtime regression against the aligned Test feed, then obtain ST/TT visual acceptance for scrollbar inheritance. No Stable promotion.
+
+
+## 2026-12-11 · Checkpoint schema correction after post-release CI
+
+- Post-publication incremental run `48708430968` and PR run `48708437871` stopped before Runtime scope tests because `development/WORK-STATE.json` stored numeric `pr: 152`; the checkpoint validator requires `pr` to be `null` or a string. This is a checkpoint metadata schema error, not a Core / Organizer runtime failure.
+- Corrected the value to string `"152"`. The compiled Core and Organizer artifacts were already verified to contain no scrollbar skin declarations. Rerun the full runtime regression against the published Test feed `0.3.453` / Organizer `1.0.36`.
