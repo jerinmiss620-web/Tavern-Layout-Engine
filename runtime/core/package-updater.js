@@ -8,6 +8,7 @@ const STORE_STATES = 'states';
 const MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
 const CACHE_READ_BATCH_SIZE = 16;
 const RESTORE_PRELOAD_CONCURRENCY = 3;
+const TEST_RESTORE_ACTIVATION_BUDGET_MS = 32;
 
 async function runBounded(items, concurrency, callback) {
   let cursor = 0;
@@ -641,10 +642,22 @@ export function createPackageUpdater(options = {}) {
       });
     }
 
+    // Test-only experiment: yield between complete package transactions, never
+    // during registration/start or LKG rollback. Keep the Core Ready barrier.
+    const activationClock = hostWindow?.performance?.now?.bind(hostWindow.performance) || Date.now;
+    let activationSliceStart = activationClock();
+    let completedActivation = false;
     for (const state of states) {
       const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) =>
         typeof value === 'string' && all.indexOf(value) === index);
       if (!versions.length) continue;
+      assertAlive();
+      if (channel === 'test' && completedActivation &&
+          activationClock() - activationSliceStart >= TEST_RESTORE_ACTIVATION_BUDGET_MS) {
+        await measureStartup('package.restore.activation-yield', () => new Promise(resolve => setTimer(resolve, 0)));
+        assertAlive();
+        activationSliceStart = activationClock();
+      }
       let loaded = false;
       let lastError = null;
       for (const version of versions) {
@@ -694,6 +707,7 @@ export function createPackageUpdater(options = {}) {
         } catch (error) { lastError = error; }
       }
       if (!loaded) failed.push({ id: state.id, error: safeString(lastError?.message || lastError) });
+      completedActivation = true;
     }
     return Object.freeze({
       restored: Object.freeze(restored), rolledBack: Object.freeze(rolledBack), failed: Object.freeze(failed),
