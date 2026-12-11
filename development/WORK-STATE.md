@@ -740,3 +740,20 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Test Core `0.3.456` changes execution order for already SHA-256-verified source: execute the local Blob first, retain immutable remote SRI routes as fallback. No module order or enable policy change. Adds per-step timing for IndexedDB, cached hash verification, Blob/CDN script load, Core start, manifest fetch/parse, package source fetch/read/verify and cache/state writes.
 - Adds regression coverage that a restored verified LKG package uses Blob without a remote script request and records per-package restore timings. Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` remain unchanged.
 - Test candidate release pending CI. User report used Test Loader `0.3.11`; Test Loader `0.3.12` is required for the optional Loader-completion timing fields because it exposes `api.ready`.
+
+
+## 2026-12-11 · First startup report analysis · Test Core 0.3.455
+
+- User's real-host report (SillyTavern / Windows / Chrome 158, Test Loader 0.3.11): Loader entry → Core entry `940 ms`; Core → ready `2043.3 ms`; total Core-ready `2983.3 ms`; package restore `1604.5 ms`; package update `377 ms`; Core activation `41.1 ms`.
+- All 11 Runtime package `init()` calls total `45.4 ms`. Slowest: Session Shortcuts `15.5 ms`; Navigation `6.7 ms`; Organizer `4.7 ms`. No individual package init is the multi-second bottleneck.
+- Browser Network Information API reported `effectiveType=3g`, `rtt=1000 ms`, `downlink=0.5 Mbps` (a browser hint, not an independent speed test).
+- Source audit found restore was network-first even after reading and SHA-256-verifying cached LKG source; update fetched and verified source text and then attempted another remote script request for execution. This is a concrete avoidable path and a plausible contributor to restore/update latency.
+
+## 2026-12-11 · Test Core 0.3.456 · verified cached-source Blob-first restore
+
+- Production package execution now runs already SHA-256-verified source from local Blob first; immutable remote script routes with SRI remain as fallback when host CSP blocks Blob scripts. This removes the normal-path remote script request during LKG restore and avoids re-fetching source after update already downloaded and verified it.
+- Added detailed stage timings for IndexedDB open/state list/read, per-package cached hash verification, Blob/CDN script route and Core start, remote manifest fetch/read/parse, package source fetch/read/verify, module cache writes and state writes.
+- Regression test `restores verified cached package sources through Blob first and records per-package restore timings` passes and asserts no remote script request is made when Blob is available.
+- Affected-runtime run `48729458057`: **PASS**. Full Core scope, generated Core API v3 classic-script artifact verification and full regression passed. The test log explicitly confirms the new restore test passed.
+- Test Core `0.3.456` release is prepared but not yet published. Test Core `0.3.455` remains the current published candidate. Stable Core `0.3.369`, Stable Loader `0.3.9` and Permanent Bootstrap `1.0.6` unchanged.
+- Report used Test Loader `0.3.11`, which does not expose `api.ready`; Loader completion fields are null. Test Loader `0.3.12` is recommended for the next report so Loader completion can be measured separately.

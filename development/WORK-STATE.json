@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T05:46:00Z",
+  "updated_at": "2026-12-11T06:40:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.455",
-  "task": "Test Core 0.3.455 · startup performance diagnostics",
+  "task_id": "test-release-v0.3.456-startup-restore",
+  "task": "Test Core 0.3.456 · verified cached package restore and startup substage timing",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "0b2dcecd791c6562cf6b8491b918e4c18d188d2a",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "ebdd840a879047ed7ec08c1562542b02719f6e50",
+  "phase": "release-prepared",
+  "status": "in_progress",
   "pr": "152",
-  "ci": "Guarded Test Core release 48722259779 SUCCESS; full npm test passed; Test Core 0.3.455 and 11-package Runtime feed remotely verified. Affected-runtime run 48721626318 SUCCESS.",
+  "ci": "Affected-runtime run 48729458057 SUCCESS: all Core scope tests, generated Core classic-script artifact verification, and full regression passed. New verified-LKG Blob-first restore test passed. Guarded Test Core 0.3.456 release pending.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
@@ -30,24 +30,32 @@
     "Full affected-runtime regression passed in run 48721626318",
     "Published and remotely verified Test Core 0.3.455 and Runtime package feed 0.3.455; all 11 immutable packages verified",
     "Full npm test and remote SHA-256 / byte-length checks passed in guarded release run 48722259779",
-    "User confirmed TT iPhone background rename popup works and actual rename succeeds; Issue #156 closed"
+    "User confirmed TT iPhone background rename popup works and actual rename succeeds; Issue #156 closed",
+    "Analyzed the first real-host startupPerformance report from Test Core 0.3.455",
+    "Measured Loader-to-Core entry 940 ms, Core-to-ready 2043.3 ms and total Core-ready 2983.3 ms",
+    "Identified package restore 1604.5 ms as the largest measured phase; remote package update 377 ms; Core activation 41.1 ms",
+    "Confirmed all 11 Runtime package init calls total only 45.4 ms; slowest package init is Session Shortcuts at 15.5 ms, not a multi-second module",
+    "Audited production Package Updater: restore used network-first script loading after cache SHA-256 verification; update fetched source text then attempted a second remote script request for execution",
+    "Implemented verified-source Blob-first execution with immutable remote SRI fallback for CSP compatibility",
+    "Added internal timings for IndexedDB open/state listing, per-package cache read/hash verification, Blob/CDN script load route, Core start, manifest fetch/read/parse, source fetch/read/verify, module cache writes and state writes",
+    "Added regression test proving a verified cached LKG package restores via Blob without a remote script request and emits per-package timing stages",
+    "Affected-runtime run 48729458057 passed: full Core scope, actual Core classic-script artifact verification and full regression",
+    "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Issue #158: user update to Test Core 0.3.455 and export one startupPerformance diagnostics report from TT; analyze Loader-to-Core, Core restore/update and per-module init times.",
-    "Issue #155: ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar.",
-    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT synchronization is user-confirmed.",
-    "TT iPhone: verify mobile debugger close control and text alignment.",
-    "ST / TT: verify diagnostic success Toast appears only after successful report copy.",
-    "ST / TT: verify Organizer World Info filter capsules retain native theme colors and readable selected state in light and dark themes.",
-    "ST: separately verify theme-group sync, background grid / preview and real single-file rename."
+    "Run guarded Test Core 0.3.456 release and verify immutable Core artifact, Test package feed and remote hashes.",
+    "User updates Test Core 0.3.456 and Test Loader 0.3.12, then captures a normal warm TT startupPerformance report.",
+    "Compare Test 0.3.456 with Stable Core 0.3.369 under the same host, cache and warm/cold conditions; separate Loader pre-Core from Core ready.",
+    "Analyze the new restore/update substage timings; only then decide whether additional IndexedDB batching or startup scheduling changes are justified."
   ],
-  "next_step": "User updates Test Core 0.3.455, runs a normal warm startup in TT, waits until the Loader's post-ready check settles, then copies the Engine Hub diagnostics JSON containing startupPerformance. Analyze the report before proposing any startup scheduling or cache changes.",
+  "next_step": "Commit the guarded Test release marker for Core 0.3.456, verify the published Core/feed remotely, then request the next warm TT startup report with Test Loader 0.3.12.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
     "Stable Loader 0.3.9 unchanged",
     "Permanent Bootstrap 1.0.6 unchanged",
-    "No Stable promotion; 0.3.455 is a Test-only measurement candidate",
-    "Do not parallelize or reorder module startup until measured dependency and timing evidence exists",
+    "No Stable promotion; 0.3.456 is a Test-only performance candidate",
+    "Preserve module activation order and serial package registration until measured substage data justifies a change",
+    "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ]
 }
