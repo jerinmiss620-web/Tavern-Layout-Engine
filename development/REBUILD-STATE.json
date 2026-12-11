@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "ci-passed-awaiting-guarded-test-release",
+  "phase": "core-version-bump-committed-awaiting-bundle-sync",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,7 +19,7 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.452 · CI PASS; guarded Test-only release pending",
+    "test_core_candidate": "0.3.452 · runtime package version updated; generated bundle and CI pending",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
@@ -203,7 +203,7 @@
     "latest_incremental_status": "FAIL · checkpoint schema metadata only; debugger test step not reached",
     "latest_validation_status": "PASS",
     "latest_release_regression_status": "PASS",
-    "latest_test_release_status": "PENDING",
+    "latest_test_release_status": "PENDING · release selection corrected to publish 0.3.452",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
       "release_regression_run": 48692245702,
@@ -867,21 +867,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T02:30:00.000Z",
+  "updated_at": "2026-12-11T02:40:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T02:30:00.000Z",
+    "updated_at": "2026-12-11T02:40:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.452",
     "task": "Test Core 0.3.452 — compact mobile debugger close control",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
-    "phase": "ci-passed-awaiting-guarded-test-release",
+    "recorded_at_commit": "7baac43b2b4157736db3397a5222e73beb4302c5",
+    "phase": "core-version-bump-committed-awaiting-bundle-sync",
     "status": "in-progress",
     "pr": "152",
-    "ci": "PASS push full regression 48696139564 and PR full regression 48696148073; both explicitly passed the mobile debugger close-control test.",
+    "ci": "Previous release guard safely stopped before publication because runtime/packages.json still identified Development Core as 0.3.451; version is now advanced to 0.3.452 so the guarded workflow selects publish, not resume.",
     "completed": [
       "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
       "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
@@ -891,15 +891,17 @@
       "PR and push clean-clone checkpoint validation passed.",
       "Affected Runtime scopes and full npm test passed on push run 48696139564.",
       "PR full regression and actual Core API v3 classic-script artifact verification passed on run 48696148073.",
-      "Dedicated mobile debugger regression passed: 30×30 px close control, 17 px Font Awesome xmark, native hamburger size comparison, conflicting-theme override and functional close action."
+      "Dedicated mobile debugger regression passed: 30×30 px close control, 17 px Font Awesome xmark, native hamburger size comparison, conflicting-theme override and functional close action.",
+      "Confirmed the first guarded release attempt did not publish or modify either Test or Stable feeds.",
+      "Corrected runtime/packages.json Core package version to 0.3.452; generated Core API v3 bundles and CI verification are pending."
     ],
     "pending": [
-      "Run guarded Test-only release for Core 0.3.452.",
-      "Verify immutable Core and all 11 Runtime package artifacts, Test manifest, compatibility feed, Test Loader 0.3.12 and remote SHA-256/byte lengths.",
-      "User verifies the 30×30 px close button and 17 px xmark on iPhone TT.",
-      "Continue remaining host acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
+      "Regenerate development/core/TLE-v3.js and development/organizer/TLE.js from Core 0.3.452 via the guarded bundle-sync workflow.",
+      "Pass push full regression, Core API v3 classic-script artifact verification and PR full regression.",
+      "Run guarded Test-only release for Core 0.3.452; verify all immutable remote artifacts and compatibility feeds.",
+      "User verifies the 30×30 px close button and 17 px xmark on iPhone TT; continue remaining ST/TT acceptance."
     ],
-    "next_step": "Trigger guarded Test-only release Core 0.3.452 with [release-test], then verify all remote immutable artifacts and compatibility feeds. Keep PR #152 Draft and Stable unchanged.",
+    "next_step": "Wait for generated Core bundle synchronization and CI. Then trigger guarded Test-only release with [release-test]; verify remote Test Core 0.3.452 and all 11 Runtime package pins. Stable stays frozen.",
     "guardrails": [
       "Stable Core 0.3.369 unchanged",
       "Stable Loader 0.3.9 unchanged",
@@ -1068,7 +1070,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "recorded_at_commit": "7baac43b2b4157736db3397a5222e73beb4302c5",
   "pr": "152",
   "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
   "latest_ui_parity_audit": {
@@ -1510,7 +1512,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "latest_source_commit": "7baac43b2b4157736db3397a5222e73beb4302c5",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -1527,7 +1529,7 @@
   },
   "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
   "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
-  "source_core_candidate": "0.3.451",
+  "source_core_candidate": "0.3.452",
   "next_test_candidate": "0.3.452",
   "planned_test_core_candidate": "0.3.423",
   "latest_test_release_0_3_417": {
@@ -2073,18 +2075,18 @@
   "test_artifact_size_bytes": 806938,
   "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
   "test_loader_artifact_size_bytes": 50792,
-  "working_core_bundle_version": "0.3.451 · regenerated and verified; release build will pin 0.3.452",
+  "working_core_bundle_version": "0.3.452 · bundle regeneration pending",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "PASS · push and PR full regression, Core API v3 artifact and mobile debugger test; guarded Test release pending",
+  "candidate_core_build_status": "VERSION BUMP COMMITTED · generated bundle sync and CI pending",
   "latest_incremental_status": "PASS",
   "stable_promotion": false,
   "latest_validation_run": 48691068129,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "latest_feature_source_commit": "7baac43b2b4157736db3397a5222e73beb4302c5",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+  "latest_ui_fix_commit": "7baac43b2b4157736db3397a5222e73beb4302c5",
   "real_host_acceptance_pending": [
     "TT iPhone: verify debugger close button is 30×30 px like the workspace hamburger and the xmark is visibly 17 px.",
     "Diagnostic floating button: successful copy shows the success Toast; failed copy never shows success.",
@@ -2093,7 +2095,7 @@
   ],
   "latest_validation_status": "PASS",
   "latest_release_regression_status": "PASS · full npm test on push and PR",
-  "latest_test_release_status": "PENDING · guarded Test-only release for 0.3.452",
+  "latest_test_release_status": "PENDING · first release guard stopped before publish because Development Core version was still 0.3.451; corrected to 0.3.452",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T02:30:00.000Z",
+  "updated_at": "2026-12-11T02:40:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.452",
   "task": "Test Core 0.3.452 — compact mobile debugger close control",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
-  "phase": "ci-passed-awaiting-guarded-test-release",
+  "recorded_at_commit": "7baac43b2b4157736db3397a5222e73beb4302c5",
+  "phase": "core-version-bump-committed-awaiting-bundle-sync",
   "status": "in-progress",
   "pr": "152",
-  "ci": "PASS push full regression 48696139564 and PR full regression 48696148073; both explicitly passed the mobile debugger close-control test.",
+  "ci": "Previous release guard safely stopped before publication because runtime/packages.json still identified Development Core as 0.3.451; version is now advanced to 0.3.452 so the guarded workflow selects publish, not resume.",
   "completed": [
     "User confirmed Organizer background previews now display images on the 0.3.451 Test candidate; no repeat work is required for that item.",
     "Reduced the mobile debugger close control from 44×44 px to 30×30 px, matching the TLE workspace-header hamburger button.",
@@ -20,15 +20,17 @@
     "PR and push clean-clone checkpoint validation passed.",
     "Affected Runtime scopes and full npm test passed on push run 48696139564.",
     "PR full regression and actual Core API v3 classic-script artifact verification passed on run 48696148073.",
-    "Dedicated mobile debugger regression passed: 30×30 px close control, 17 px Font Awesome xmark, native hamburger size comparison, conflicting-theme override and functional close action."
+    "Dedicated mobile debugger regression passed: 30×30 px close control, 17 px Font Awesome xmark, native hamburger size comparison, conflicting-theme override and functional close action.",
+    "Confirmed the first guarded release attempt did not publish or modify either Test or Stable feeds.",
+    "Corrected runtime/packages.json Core package version to 0.3.452; generated Core API v3 bundles and CI verification are pending."
   ],
   "pending": [
-    "Run guarded Test-only release for Core 0.3.452.",
-    "Verify immutable Core and all 11 Runtime package artifacts, Test manifest, compatibility feed, Test Loader 0.3.12 and remote SHA-256/byte lengths.",
-    "User verifies the 30×30 px close button and 17 px xmark on iPhone TT.",
-    "Continue remaining host acceptance: diagnostic success Toast, World Info filter capsules, Theme Manager Lite group sync and TT Companion operations."
+    "Regenerate development/core/TLE-v3.js and development/organizer/TLE.js from Core 0.3.452 via the guarded bundle-sync workflow.",
+    "Pass push full regression, Core API v3 classic-script artifact verification and PR full regression.",
+    "Run guarded Test-only release for Core 0.3.452; verify all immutable remote artifacts and compatibility feeds.",
+    "User verifies the 30×30 px close button and 17 px xmark on iPhone TT; continue remaining ST/TT acceptance."
   ],
-  "next_step": "Trigger guarded Test-only release Core 0.3.452 with [release-test], then verify all remote immutable artifacts and compatibility feeds. Keep PR #152 Draft and Stable unchanged.",
+  "next_step": "Wait for generated Core bundle synchronization and CI. Then trigger guarded Test-only release with [release-test]; verify remote Test Core 0.3.452 and all 11 Runtime package pins. Stable stays frozen.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
     "Stable Loader 0.3.9 unchanged",
