@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-diagnostic-candidate-release",
+  "phase": "real-host-substage-validation",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,17 +19,17 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.458 · currently published and remotely verified; 0.3.459 candidate staged next",
+    "test_core_candidate": "0.3.459 · published and remotely verified",
     "organizer_pr": 152,
     "test_release_workflow_run": 48804765440,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.458 · 11 immutable packages remotely verified",
+    "test_runtime_package_feed_version": "0.3.459 · 11 immutable packages remotely verified",
     "test_loader_candidate": "0.3.12 · published and remotely verified",
     "latest_release_regression_run": 48696139564,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
-    "test_branch_runtime_feed_version": "0.3.458 · 11 immutable packages remotely verified",
+    "test_branch_runtime_feed_version": "0.3.459 · 11 immutable packages remotely verified",
     "latest_incremental_run": 48804765212,
     "test_artifact_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
     "test_manifest_commit": "c520fd60e39719c058fd60dd06e8519523c1bee4",
@@ -80,9 +80,9 @@
     "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
     "visual_restoration_issue": 141,
     "test_loader_artifact_size_bytes": 47511,
-    "latest_test_release_workflow_run": 48804765440,
-    "latest_push_release_regression_run": 48804765166,
-    "latest_push_incremental_run": 48816820485,
+    "latest_test_release_workflow_run": 48818296334,
+    "latest_push_release_regression_run": 48818296266,
+    "latest_push_incremental_run": 48818296227,
     "latest_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
     "next_test_candidate": "0.3.459 · expanded startup diagnostics only",
     "ui_restoration_issue": 141,
@@ -203,7 +203,7 @@
     "latest_incremental_status": "PASS",
     "latest_validation_status": "PASS",
     "latest_release_regression_status": "PASS",
-    "latest_test_release_status": "remote-verified · Test Core 0.3.458 / Loader 0.3.12",
+    "latest_test_release_status": "remote-verified · 0.3.459",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
       "release_regression_run": 48692245702,
@@ -308,7 +308,7 @@
     },
     "test_loader": "0.3.12 · published and remotely verified",
     "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified",
-    "real_host_acceptance": "COMPLETE · five 0.3.458 runs per host",
+    "real_host_acceptance": "0.3.459 detailed substage reports pending on ST Windows and TT iPhone",
     "latest_blob_diagnostics_commit": "4adfdc2171f0dd280dde980dc2a33ddc41ded758",
     "latest_generated_core_sync_commit": "94600d4045c729a76203130863fd60f5949bd086",
     "latest_pr_incremental_status": "PASS",
@@ -384,10 +384,11 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Run guarded Test Core release for 0.3.459; confirm the workflow uses runtime/packages.json packages.core.version=0.3.459 and the matching release notes file.",
-    "Verify remote Test Core manifest and immutable artifact bytes, 11-package Runtime feed, compatibility feed and Test Loader 0.3.12.",
-    "Install Test Core 0.3.459 on ST Windows and TT iPhone and collect new startupPerformance reports with Blob create, Script element create, synchronous append, async load-wait, module resolve and URL revoke timings.",
-    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged; no Stable promotion."
+    "Collect a fresh warm-start startupPerformance report from ST Windows on Test Core 0.3.459 / Test Loader 0.3.12.",
+    "Collect a fresh warm-start startupPerformance report from TT iPhone on Test Core 0.3.459 / Test Loader 0.3.12.",
+    "Compare each package's blob-create, script-element-create, script-append-wait aggregate, script-append synchronous insertion, script-load-wait, module-resolve and blob-revoke durations. The 0.3.458 five-run samples remain the baseline for overall stage timings; new substage fields have no 0.3.458 counterpart.",
+    "Only after identifying whether ST cost is in script insertion or browser load/parse/execute wait, design a targeted optimization and run a new Test-only candidate through full CI.",
+    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and permanent Bootstrap 1.0.6 unchanged; no Stable promotion."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -398,7 +399,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Development Core version fields are bumped to 0.3.459 and a [release-test] commit triggers the guarded release workflow. Verify actual run reports 0.3.459 and remote manifest before claiming publication.",
+  "next_step": "Install Test Core 0.3.459 through Test Loader 0.3.12 on ST Windows and TT iPhone. Collect one fresh warm-start startupPerformance report per host to inspect the new per-package script-append and script-load-wait stages. Repeat only if a stage shows material variance; do not repeat the old five-run 0.3.458 baseline.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -935,7 +936,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T15:52:35.814Z",
+  "updated_at": "2026-12-11T15:54:32.473Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1128,7 +1129,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "49b576ed759b941c59b700d8bef3603b8f43c265",
+  "recorded_at_commit": "952e5fedeb7784665367a05c8e3a15127b396296",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -1280,8 +1281,8 @@
     "status": "SOURCE FIXES, PUSH/PR FULL+INCREMENTAL CI, GUARDED TEST RELEASE AND REMOTE INTEGRITY PASS; HOST VISUAL ACCEPTANCE PENDING",
     "next_step": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance."
   },
-  "latest_push_incremental_run": 48816820485,
-  "latest_push_release_regression_run": 48619207526,
+  "latest_push_incremental_run": 48818296227,
+  "latest_push_release_regression_run": 48818296266,
   "latest_test_release_0_3_412": {
     "workflow_run": 47959426868,
     "status": "superseded-invalid-package-definition",
@@ -2122,7 +2123,7 @@
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
   },
-  "latest_test_release_workflow_run": 48817820250,
+  "latest_test_release_workflow_run": 48818296334,
   "test_core_version": "0.3.457",
   "test_loader_version": "0.3.12",
   "runtime_package_feed_version": "0.3.457",
@@ -2156,7 +2157,7 @@
   ],
   "latest_validation_status": "PASS · full affected-runtime regression",
   "latest_release_regression_status": "PASS · Test Core 0.3.457 guarded release, full npm test, local Test-channel verification, compatibility-feed synchronization, remote SHA-256 / UTF-8 byte-length and Loader verification",
-  "latest_test_release_status": "NO-OP resume · workflow defaulted to existing Core version 0.3.458; confirmed already remotely verified; no new artifact was published",
+  "latest_test_release_status": "remote-verified · Test Core 0.3.459 / Test Loader 0.3.12 / 11 Runtime packages",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],
@@ -2915,12 +2916,23 @@
       "full_regression": "PASS on both push and PR workflows",
       "generated_core_sync": "PASS; bot-generated Core bundle commit 94600d4045c729a76203130863fd60f5949bd086 was included in push-run checkout"
     },
-    "next": "Publish Test-only Core 0.3.459 and remotely verify immutable Test artifacts; then collect new ST/TT substage timings.",
+    "next": "Collect one fresh warm-start startupPerformance report per host on 0.3.459 to inspect new Blob/Script substage timings.",
     "latest_source_commit": "4adfdc2171f0dd280dde980dc2a33ddc41ded758",
     "latest_generated_core_commit": "94600d4045c729a76203130863fd60f5949bd086",
-    "test_assertions_commit": "fbcf5179f4e12089204529d6cd1e325cc83d2775"
+    "test_assertions_commit": "fbcf5179f4e12089204529d6cd1e325cc83d2775",
+    "release": {
+      "version": "0.3.459",
+      "workflow_run": 48818296334,
+      "artifact_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+      "sha256": "7ecdadd38f3938fa9a7c1f5a6d46bd860363b45ab2309f95952220c2d1abd1b4",
+      "size_bytes": 828312,
+      "loader_version": "0.3.12",
+      "loader_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "runtime_package_count": 11,
+      "status": "remote-verified"
+    }
   },
-  "latest_push_incremental_status": "PASS · current generated Core head checked out and full regression passed",
+  "latest_push_incremental_status": "PASS",
   "latest_diagnostic_test_commit": "fbcf5179f4e12089204529d6cd1e325cc83d2775",
   "latest_diagnostic_test_status": "PASS · package-updater.test.mjs 5 tests, 0 failures, including seven-stage Blob timing metadata/order assertions",
   "latest_test_release_attempt": {
@@ -2930,5 +2942,33 @@
     "result": "resume-existing-release",
     "published_new_artifact": false,
     "reason": "Push workflow has no inputs and defaults TEST_VERSION from runtime/packages.json packages.core.version; that field was still 0.3.458."
-  }
+  },
+  "latest_test_release_0_3_459": {
+    "workflow_run": 48818296334,
+    "push_incremental_run": 48818296227,
+    "push_release_regression_run": 48818296266,
+    "status": "remote-verified",
+    "artifact_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+    "manifest_commit": "a9b9eed303a60b1a67770cd5e7a95b3805ce18bd",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "core": {
+      "version": "0.3.459",
+      "source_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+      "sha256": "7ecdadd38f3938fa9a7c1f5a6d46bd860363b45ab2309f95952220c2d1abd1b4",
+      "size_bytes": 828312
+    },
+    "loader": {
+      "version": "0.3.12",
+      "source_commit": "25bd7fd28a46cd88a256a70e8a8e093bf3098428",
+      "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "size_bytes": 50792
+    },
+    "runtime_package_feed_version": "0.3.459",
+    "runtime_package_count": 11,
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_push_release_regression_status": "PASS"
 }
