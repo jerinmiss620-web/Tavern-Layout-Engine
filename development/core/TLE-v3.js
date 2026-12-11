@@ -16307,7 +16307,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       remoteController = controller;
       const task = (async () => {
         let timer = null;
-        const request = Promise.resolve().then(() => fetcher(manifestUrl, { cache: "no-cache", signal }));
+        let request;
+        try {
+          request = Promise.resolve(fetcher(manifestUrl, { cache: "no-cache", signal }));
+        } catch (error) {
+          request = Promise.reject(error);
+        }
         const timeout = new Promise((_, reject) => {
           timer = setTimer(() => {
             const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms.");
