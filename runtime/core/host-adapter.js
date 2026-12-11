@@ -323,8 +323,14 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
           const source = String(helper.call(assets, type, file) || '').trim();
           if (!source) return '';
           const resolved = new URL(source, hostWindow.location.href);
-          if (resolved.origin !== hostWindow.location.origin ||
-              !['http:', 'https:'].includes(resolved.protocol)) return '';
+          const tauriHost = id === 'tt' && hostWindow.location?.protocol === 'tauri:';
+          const sameOrigin = tauriHost
+            ? resolved.protocol === 'tauri:' &&
+              resolved.host === hostWindow.location.host &&
+              !resolved.username && !resolved.password
+            : resolved.origin === hostWindow.location.origin &&
+              ['http:', 'https:'].includes(resolved.protocol);
+          if (!sameOrigin) return '';
           return resolved.href;
         }
         const hostContext = context || adapter.getContext();
