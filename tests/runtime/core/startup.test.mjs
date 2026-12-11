@@ -44,9 +44,21 @@ function makeHarness(options = {}) {
         ready: coreOptions.ready, state: coreOptions.state,
         hostWindow, hostDocument: hostWindow.document,
         setPackageUpdater() { order.push('updater.attach'); },
-        async restorePackages() { order.push('packages.restore'); return { failed: [] }; },
+        async restorePackages() {
+          order.push('packages.restore');
+          if (options.restoredPackages) {
+            statuses.set('navigation', { status: 'active', enabled: true });
+            if (!options.missingOrganizer) {
+              statuses.set('organizer', options.disabledOrganizer
+                ? { status: 'inactive', enabled: false }
+                : { status: 'active', enabled: true });
+            }
+          }
+          return { failed: [] };
+        },
         async updatePackages() {
           order.push('packages.update');
+          if (options.updateGate) await options.updateGate.promise;
           statuses.set('navigation', { status: 'active', enabled: true });
           if (!options.missingOrganizer) {
             statuses.set('organizer', options.disabledOrganizer
@@ -91,6 +103,22 @@ test('v3 startup publishes a non-healthy placeholder, then stops v2 before loadi
   assert.ok(harness.order.indexOf('packages.update') < harness.order.indexOf('core.activate'));
   assert.equal(core.state.destroyed, false);
   assert.equal(core.state.ready, true);
+});
+
+test('warm cached required packages reach Core Ready without waiting for the remote package feed', async () => {
+  const gate = deferred();
+  const harness = makeHarness({ previous: false, restoredPackages: true, updateGate: gate });
+  const core = await Promise.race([
+    harness.startup,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('warm startup waited for remote package feed')), 500)),
+  ]);
+  await harness.ready;
+  assert.ok(core);
+  assert.equal(core.state.ready, true);
+  assert.ok(harness.order.indexOf('core.activate') < harness.order.indexOf('packages.update'));
+  assert.equal(harness.order.includes('packages.update'), true);
+  assert.equal(harness.coreDestroyed, false);
+  gate.resolve(true);
 });
 
 test('v3 startup records Loader-to-Core timing and the fully activated Core-ready barrier', async () => {

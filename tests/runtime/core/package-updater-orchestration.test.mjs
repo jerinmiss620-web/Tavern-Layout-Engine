@@ -188,3 +188,40 @@ test('remote package manifest fetches are serialized and aborted when the update
   await core.destroy();
   dom.window.close();
 });
+
+test('remote package manifest fetch has a bounded timeout and aborts the pending request', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://package-updater-timeout.test/',
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.456' });
+  let requestedSignal = null;
+  const updater = createPackageUpdater({
+    hostWindow: win,
+    hostDocument: win.document,
+    channel: 'test',
+    manifestTimeoutMs: 20,
+    fetcher: (_url, options) => new Promise((_resolve, reject) => {
+      requestedSignal = options.signal;
+      options.signal?.addEventListener('abort', () => {
+        const error = new Error('manifest fetch aborted');
+        error.name = 'AbortError';
+        reject(error);
+      }, { once: true });
+    }),
+  });
+  core.setPackageUpdater(updater);
+  const startedAt = Date.now();
+  await assert.rejects(
+    () => updater.updateFromRemote(core),
+    error => error?.name === 'TimeoutError' && /20 ms/.test(error.message),
+  );
+  assert.ok(Date.now() - startedAt < 1000);
+  assert.equal(requestedSignal?.aborted, true);
+  updater.destroy();
+  await core.destroy();
+  dom.window.close();
+});

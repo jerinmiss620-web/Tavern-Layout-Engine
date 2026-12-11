@@ -103,30 +103,71 @@ export function startTLECore(options = {}) {
       let restoreError = null;
       try { await startupTrace.measure('core.packages.restore', () => core.restorePackages()); } catch (error) { restoreError = error; }
       assertActive();
-      let updateError = null;
-      let updateResult = null;
-      try { updateResult = await startupTrace.measure('core.packages.update', () => core.updatePackages()); } catch (error) { updateError = error; }
-      assertActive();
-      const unavailable = startupTrace.measure('core.required-package-check', () => requiredPackageIds.filter(id => {
+
+      const checkUnavailable = () => startupTrace.measure('core.required-package-check', () => requiredPackageIds.filter(id => {
         const status = core.getStatus(id);
         return !status || (status.enabled !== false && status.status !== 'active');
       }));
+      let unavailable = checkUnavailable();
+      let updateError = null;
+      let updateResult = null;
+      let updateWasRequiredForStartup = false;
+
+      // A verified LKG cache is sufficient for a warm start. Only block on the
+      // remote feed when cache restore left a required package unavailable.
+      if (unavailable.length) {
+        updateWasRequiredForStartup = true;
+        try { updateResult = await startupTrace.measure('core.packages.update', () => core.updatePackages()); }
+        catch (error) { updateError = error; }
+        assertActive();
+        unavailable = checkUnavailable();
+      }
+
       const navigation = core.getStatus('navigation');
       if (unavailable.length || navigation?.status !== 'active') {
         const details = unavailable.length ? '未就绪功能包：' + unavailable.join(', ') : '侧边导航未进入 active 状态';
         throw new Error('[TLE Core v3] 必需功能包未通过启动检查：' + details +
           (updateError ? '；更新错误：' + String(updateError?.message || updateError) : ''));
       }
+
+      const updateFailureDetail = (error, result) => error?.message ||
+        result?.failed?.map(item => item.id + ': ' + (item.error || item.message || '更新失败')).join('；') ||
+        '使用已验证的 LKG 功能包继续运行';
+      const warnUpdateFailure = (error, result) => {
+        if (core?.state?.destroyed || controller.signal.aborted) return;
+        if (!error && !result?.failed?.length) return;
+        try {
+          options.onWarning?.('[TLE Core v3] 远程更新未完全成功，已验证的功能包仍然健康：' +
+            updateFailureDetail(error, result));
+        } catch {}
+      };
+
       if (restoreError || updateError || updateResult?.failed?.length) {
-        const detail = updateError?.message || restoreError?.message ||
-          updateResult?.failed?.map(item => item.id + ': ' + item.message).join('；') || '使用已验证的 LKG 功能包继续运行';
-        try { options.onWarning?.('[TLE Core v3] 远程更新未完全成功，已验证的功能包仍然健康：' + detail); } catch {}
+        warnUpdateFailure(updateError || restoreError, updateResult);
       }
+
       startupTrace.measure('core.activate', () => core.activate());
       core.state.ready = true;
       startupTrace.finishCoreReady();
       settled = true;
       resolveReady(true);
+
+      // On warm starts, remote package checks run after Core Ready. The
+      // verified local packages stay usable even if the network is slow.
+      if (!updateWasRequiredForStartup) {
+        try {
+          const backgroundUpdate = startupTrace.measure(
+            'core.packages.update.background',
+            () => core.updatePackages(),
+          );
+          Promise.resolve(backgroundUpdate).then(
+            result => warnUpdateFailure(null, result),
+            error => warnUpdateFailure(error, null),
+          );
+        } catch (error) {
+          warnUpdateFailure(error, null);
+        }
+      }
       return exposedCore;
     } catch (error) {
       try { startupTrace.record('core.startup-failed', 0, { status: 'failed' }); } catch {}

@@ -216,6 +216,12 @@ export function createPackageUpdater(options = {}) {
   const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
   const fetcher = options.fetcher || hostWindow?.fetch?.bind(hostWindow);
   const TextEncoderCtor = options.TextEncoder || hostWindow?.TextEncoder || globalThis.TextEncoder;
+  const setTimer = hostWindow?.setTimeout?.bind(hostWindow) || globalThis.setTimeout.bind(globalThis);
+  const clearTimer = hostWindow?.clearTimeout?.bind(hostWindow) || globalThis.clearTimeout.bind(globalThis);
+  const configuredManifestTimeout = Number(options.manifestTimeoutMs);
+  const manifestTimeoutMs = Number.isFinite(configuredManifestTimeout) && configuredManifestTimeout > 0
+    ? Math.min(60000, Math.max(1, Math.round(configuredManifestTimeout)))
+    : 12000;
   const cache = options.cache || createPackageCache(hostWindow?.indexedDB);
   const executeOverride = typeof options.executeSource === 'function' ? options.executeSource : null;
   const onVerifiedModuleSource = typeof options.onVerifiedModuleSource === 'function' ? options.onVerifiedModuleSource : null;
@@ -603,19 +609,37 @@ export function createPackageUpdater(options = {}) {
     const signal = controller?.signal || null;
     remoteController = controller;
     const task = (async () => {
-      const response = await measureStartup('package.update.manifest-fetch', () => fetcher(manifestUrl, { cache: 'no-cache', signal }), { source: 'network' });
-      assertAlive();
-      assertSignal(signal);
-      if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
-      const raw = await measureStartup('package.update.manifest-read', () => response.text(), { source: 'network' });
-      assertSignal(signal);
-      const byteLength = typeof TextEncoderCtor === 'function'
-        ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
-      if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
-      let manifest;
-      try { manifest = await measureStartup('package.update.manifest-parse', () => JSON.parse(raw)); }
-      catch { throw new Error('Package manifest JSON is invalid.'); }
-      return update(core, manifest, { fromRemote: true, signal });
+      let timer = null;
+      const request = Promise.resolve().then(() => fetcher(manifestUrl, { cache: 'no-cache', signal }));
+      const timeout = new Promise((_, reject) => {
+        timer = setTimer(() => {
+          const error = new Error('Package manifest request timed out after ' + manifestTimeoutMs + ' ms.');
+          error.name = 'TimeoutError';
+          reject(error);
+          try { controller?.abort(); } catch {}
+        }, manifestTimeoutMs);
+      });
+      try {
+        const response = await measureStartup(
+          'package.update.manifest-fetch',
+          () => Promise.race([request, timeout]),
+          { source: 'network' },
+        );
+        assertAlive();
+        assertSignal(signal);
+        if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
+        const raw = await measureStartup('package.update.manifest-read', () => response.text(), { source: 'network' });
+        assertSignal(signal);
+        const byteLength = typeof TextEncoderCtor === 'function'
+          ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+        if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
+        let manifest;
+        try { manifest = await measureStartup('package.update.manifest-parse', () => JSON.parse(raw)); }
+        catch { throw new Error('Package manifest JSON is invalid.'); }
+        return update(core, manifest, { fromRemote: true, signal });
+      } finally {
+        if (timer !== null) clearTimer(timer);
+      }
     })();
     remotePromise = task;
     try { return await task; }

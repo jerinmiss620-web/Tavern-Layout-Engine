@@ -143,8 +143,9 @@ export function createStartupPerformanceTrace(hostWindow, coreVersion = null) {
       packages: slowestPackages,
       notes: [
         '起点来自 Loader diagnostics.startedAt；不包含酒馆助手在执行 Loader 前的脚本调度时间。',
-        'Core ready 表示必需包已 active 且 Engine Hub UI Root 已激活。',
-        'Loader startup completion 单独记录，可能包含 Core ready 后的静默远程更新检查。',
+        'Core ready 表示必需功能包已 active 且 Engine Hub UI Root 已激活；缓存满足启动条件时不等待远程更新。',
+        '缓存可用时，远程功能包更新在 Core Ready 后后台执行，单独记录为 core.packages.update.background。',
+        'Loader startup completion 单独记录 Loader 自身的收尾阶段，不代表后台功能包更新已经结束。',
         '网络、缓存与模块 init 分阶段统计；本报告不推断 CPU 时间。',
       ],
     };
