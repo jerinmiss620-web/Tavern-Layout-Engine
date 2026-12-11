@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-candidate-release",
+  "phase": "real-host-validation",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,24 +19,24 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.457 published; 0.3.458 Test-only candidate release triggered after PR #152 CI PASS",
+    "test_core_candidate": "0.3.458 · published and remotely verified",
     "organizer_pr": 152,
-    "test_release_workflow_run": null,
+    "test_release_workflow_run": 48804765440,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.457 · current published; 0.3.458 pending",
-    "test_loader_candidate": "0.3.12 · unchanged",
+    "test_runtime_package_feed_version": "0.3.458 · 11 immutable packages remotely verified",
+    "test_loader_candidate": "0.3.12 · published and remotely verified",
     "latest_release_regression_run": 48696139564,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.35 · unchanged",
     "last_test_release_workflow_run": 48139346673,
-    "test_branch_runtime_feed_version": "0.3.457 · current published; 0.3.458 pending",
-    "latest_incremental_run": 48700281721,
-    "test_artifact_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
-    "test_manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
+    "test_branch_runtime_feed_version": "0.3.458 · 11 immutable packages remotely verified",
+    "latest_incremental_run": 48804765212,
+    "test_artifact_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
+    "test_manifest_commit": "c520fd60e39719c058fd60dd06e8519523c1bee4",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
-    "latest_pr_release_regression_run": 48619207526,
-    "latest_pr_incremental_run": 48700287599,
+    "latest_pr_release_regression_run": 48804780229,
+    "latest_pr_incremental_run": 48804780202,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.450",
     "source_core_candidate": "0.3.417",
@@ -49,14 +49,14 @@
     "test_manifest_blob_sha": "1ad10651bd878c0a90e764a9e6136db1b205fbf2",
     "test_runtime_feed_blob_sha": "c44f801ea30176e2dd9c2d6195b079160a07986a",
     "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
-    "test_core_artifact_sha256": "57353702e8d9a6415ed32a4ad9088212beda0ced9afb1041782ac757e03f5949",
-    "test_loader_artifact_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+    "test_core_artifact_sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
+    "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "gallery_home_package": "1.0.0",
     "host_workspaces_package": "1.0.2",
     "session_companion_package": "1.0.1",
     "latest_validation_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
-    "test_core_artifact_size_bytes": 823280,
-    "test_artifact_sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
+    "test_core_artifact_size_bytes": 826970,
+    "test_artifact_sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
     "latest_full_regression_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
     "latest_full_regression_run": 48692245651,
     "latest_checkpoint_mirror_run": 47828961204,
@@ -64,10 +64,10 @@
     "latest_verified_run": 48692245651,
     "compatibility_branch_head": "add8a78271af2134b707d9728e2340f2a0f9ce13",
     "stable_promotion": false,
-    "test_artifact_size_bytes": 706561,
+    "test_artifact_size_bytes": 826970,
     "ui_source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
     "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
-    "test_core_artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+    "test_core_artifact_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
     "planned_test_core_candidate": "0.3.417 built and CI-verified; awaiting explicit Test-only release approval",
     "planned_feature_package_versions": {
       "navigation": "1.0.19",
@@ -80,8 +80,8 @@
     "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
     "visual_restoration_issue": 141,
     "test_loader_artifact_size_bytes": 47511,
-    "latest_test_release_workflow_run": 48692245651,
-    "latest_push_release_regression_run": 48692245702,
+    "latest_test_release_workflow_run": 48804765440,
+    "latest_push_release_regression_run": 48804765166,
     "latest_push_incremental_run": 48136769588,
     "latest_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
     "next_test_candidate": "0.3.417",
@@ -203,7 +203,7 @@
     "latest_incremental_status": "PASS",
     "latest_validation_status": "PASS",
     "latest_release_regression_status": "PASS",
-    "latest_test_release_status": "PENDING",
+    "latest_test_release_status": "remote-verified",
     "latest_test_release_0_3_451": {
       "workflow_run": 48692245651,
       "release_regression_run": 48692245702,
@@ -377,10 +377,10 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Publish guarded Test-only Core 0.3.458 with the cache-read batch optimization; keep Test Loader 0.3.12 unchanged.",
-    "Verify the Test manifest, Runtime package feed, immutable Core artifact SHA-256 and remote Loader source.",
-    "Collect at least five warm-start reports on the same ST Windows and TT iPhone hosts, comparing package.restore and cache-read / cache-batch-read stages against 0.3.457.",
-    "Do not promote Stable until the real-host comparison supports the optimization and no regressions are found."
+    "Collect at least five warm-start startupPerformance reports on the same SillyTavern Windows host using Test Core 0.3.458 / Test Loader 0.3.12; compare with the 0.3.457 baseline.",
+    "Collect at least five warm-start reports on the same TauriTavern iPhone host under the same settings.",
+    "Compare median and P95 Core Ready, package.restore, cache-read, cache-batch-read, Blob load and Core start; confirm package order, LKG fallback and no new runtime errors.",
+    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged; no Stable promotion until host comparison is accepted."
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -391,7 +391,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Trigger guarded Test Core 0.3.458 release from this feature branch. Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+  "next_step": "Install Test Core 0.3.458 through Test Loader 0.3.12 on the same ST Windows and TT iPhone hosts. Collect at least five warm-start reports per host against the 0.3.457 baseline; do not promote Stable.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -928,7 +928,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T14:41:03.213Z",
+  "updated_at": "2026-12-11T14:43:01.848Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1119,7 +1119,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "c53c77408b0489e6edf483b713b220dda4d953a2",
+  "recorded_at_commit": "2d4d2a9e5f5a8a2db10033c672277abe040c35f7",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -2319,11 +2319,49 @@
       "sequential fallback after batch failure"
     ],
     "ci": {
-      "push_run": 48802594451,
-      "pull_request_run": 48802606511,
-      "status": "success"
+      "prior_push_run": 48802594451,
+      "prior_pull_request_run": 48802606511,
+      "candidate_release_run": 48804765440,
+      "candidate_release_regression_run": 48804765166,
+      "candidate_incremental_run": 48804765212,
+      "status": "PASS · candidate release remotely verified"
     },
-    "real_host_validation": "pending",
-    "stable_promotion": false
+    "real_host_validation": "pending on ST Windows and TT iPhone",
+    "stable_promotion": false,
+    "release": {
+      "status": "remote-verified",
+      "test_core": "0.3.458",
+      "test_loader": "0.3.12",
+      "runtime_packages": 11,
+      "core_sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
+      "source_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
+      "workflow_run": 48804765440
+    }
+  },
+  "latest_test_release_0_3_458": {
+    "workflow_run": 48804765440,
+    "release_regression_run": 48804765166,
+    "incremental_run": 48804765212,
+    "status": "remote-verified",
+    "artifact_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
+    "manifest_commit": "c520fd60e39719c058fd60dd06e8519523c1bee4",
+    "checkpoint_commit": "2d4d2a9e5f5a8a2db10033c672277abe040c35f7",
+    "test_core": {
+      "version": "0.3.458",
+      "source_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
+      "sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
+      "size_bytes": 826970
+    },
+    "test_loader": {
+      "version": "0.3.12",
+      "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "size_bytes": 50792
+    },
+    "runtime_package_count": 11,
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "real_host_acceptance": "pending on ST Windows and TT iPhone"
   }
 }
