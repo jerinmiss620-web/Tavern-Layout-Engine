@@ -7313,7 +7313,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         '<header class="tle-debug-head">',
         "<strong>TLE Debugger</strong>",
         "<span>\u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0</span>",
-        '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="\u5173\u95ED">\xD7</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="\u5173\u95ED"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>',
         "</header>",
         '<div class="tle-debug-body">',
         '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u53EF\u4F7F\u7528 window\u3001document\uFF0C\u4EE5\u53CA TLE \u8F85\u52A9\u67E5\u8BE2\u5BF9\u8C61\u3002</p>',
@@ -7904,7 +7904,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;
       }
       #tle-mobile-debugger .tle-debug-head span { opacity: .7; }
-      #tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid !important; flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; aspect-ratio: 1 / 1 !important; box-sizing: border-box !important; margin: 0 0 0 auto !important; padding: 0 !important; place-items: center !important; text-align: center !important; line-height: 1 !important; }
+      #tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid !important; flex: 0 0 30px !important; width: 30px !important; min-width: 30px !important; height: 30px !important; min-height: 30px !important; aspect-ratio: 1 / 1 !important; box-sizing: border-box !important; margin: 0 0 0 auto !important; padding: 0 !important; place-items: center !important; text-align: center !important; font-size: 17px !important; line-height: 1 !important; }
       #tle-mobile-debugger .tle-debug-body {
         display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;
         gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;
