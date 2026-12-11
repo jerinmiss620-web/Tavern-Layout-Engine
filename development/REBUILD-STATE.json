@@ -6,7 +6,7 @@
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "real-host-substage-validation",
+  "phase": "real-host-diagnostic-analysis-complete",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -314,7 +314,17 @@
     "latest_pr_incremental_status": "PASS",
     "latest_pr_release_regression_status": "expected skip · PR base rebuild/**",
     "latest_successful_diagnostic_pr_run": 48811136301,
-    "latest_push_incremental_status": "PASS"
+    "latest_push_incremental_status": "PASS",
+    "latest_real_host_report_core": "0.3.459",
+    "latest_real_host_report_ST": "粘贴的文本 (1)(2).txt",
+    "latest_real_host_report_TT": "粘贴的文本 (2)(2).txt",
+    "latest_real_host_diagnostic_comment": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/158#issuecomment-7626796345",
+    "latest_startup_bottleneck": "ST Windows · sequential memory/Blob script-load-wait",
+    "latest_startup_bottleneck_ms": 1417.2,
+    "latest_startup_append_total_ms": 1.7,
+    "latest_startup_TT_blob_wait_ms": 63,
+    "latest_startup_TT_append_total_ms": 2,
+    "startup_0_3_459_regression_vs_0_3_458": "no material regression; both new host samples within/near prior five-run baseline"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -384,10 +394,10 @@
     "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed"
   ],
   "pending": [
-    "Collect a fresh warm-start startupPerformance report from ST Windows on Test Core 0.3.459 / Test Loader 0.3.12.",
-    "Collect a fresh warm-start startupPerformance report from TT iPhone on Test Core 0.3.459 / Test Loader 0.3.12.",
-    "Compare each package's blob-create, script-element-create, script-append-wait aggregate, script-append synchronous insertion, script-load-wait, module-resolve and blob-revoke durations. The 0.3.458 five-run samples remain the baseline for overall stage timings; new substage fields have no 0.3.458 counterpart.",
-    "Only after identifying whether ST cost is in script insertion or browser load/parse/execute wait, design a targeted optimization and run a new Test-only candidate through full CI.",
+    "Inspect the existing opt-in PerformanceSampler lifecycle. Its current longtask/LoAF observers use buffered:false; determine whether it can be started before package restore without adding a permanent observer or changing Stable/Bootstrap.",
+    "Determine whether Blob Resource Timing is available on ST Chrome and TT WebKit for the exact Blob script URLs. If unavailable, add a narrowly scoped Test-only evaluation/parse attribution measurement without modifying verified package source bytes.",
+    "Obtain a comparable Stable Core 0.3.369 warm-start baseline using an external lightweight probe; do not modify Stable Loader 0.3.9 or Bootstrap 1.0.6.",
+    "Only after the source of the ST Blob onload wait is established, choose one bounded optimization and verify sequential execution order, per-package failure isolation, required-package readiness, LKG rollback and fallback behavior.",
     "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and permanent Bootstrap 1.0.6 unchanged; no Stable promotion."
   ],
   "guardrails": [
@@ -399,7 +409,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Install Test Core 0.3.459 through Test Loader 0.3.12 on ST Windows and TT iPhone. Collect one fresh warm-start startupPerformance report per host to inspect the new per-package script-append and script-load-wait stages. Repeat only if a stage shows material variance; do not repeat the old five-run 0.3.458 baseline.",
+  "next_step": "Inspect whether the existing opt-in PerformanceSampler can be armed before Runtime package restore. The current 0.3.459 reports prove that synchronous DOM append is negligible and ST is dominated by sequential Blob script-load/onload waits, but those waits still combine resource completion, parse/compile/evaluation and event-loop scheduling. Do not change package loading order until that boundary is separated. Prepare an external lightweight Stable Core 0.3.369 baseline probe before selecting an optimization.",
   "latest_verified_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -936,7 +946,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T15:54:32.473Z",
+  "updated_at": "2026-12-11T16:14:00.585Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1129,7 +1139,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "952e5fedeb7784665367a05c8e3a15127b396296",
+  "recorded_at_commit": "1737a47c4739944da7af56212f61572055977940",
   "pr": "152",
   "ci": "Guarded Test Core release 48793185700 SUCCESS; release regression 48793185714 SUCCESS; rebuild incremental 48793185655 SUCCESS. Startup affected-runtime and PR incremental runs 48791942740 / 48791951930 SUCCESS.",
   "latest_ui_parity_audit": {
@@ -2970,5 +2980,127 @@
     "bootstrap": "1.0.6",
     "stable_promotion": false
   },
-  "latest_push_release_regression_status": "PASS"
+  "latest_push_release_regression_status": "PASS",
+  "startup_performance_0_3_459_host_results": {
+    "received_at": "2026-12-11",
+    "core_version": "0.3.459",
+    "loader_version": "0.3.12",
+    "captures": {
+      "ST_Windows_Chrome_158": {
+        "report_file": "粘贴的文本 (1)(2).txt",
+        "generated_at": "2026-12-11T15:55:40.213Z",
+        "total_to_core_ready_ms": 2826.3,
+        "loader_to_core_entry_ms": 1090,
+        "core_to_ready_ms": 1736.3,
+        "core_packages_restore_ms": 1695.5,
+        "indexeddb_cache_open_ms": 34.2,
+        "indexeddb_state_list_ms": 8.2,
+        "indexeddb_batch_read_ms": 2.8,
+        "blob_script_load_wait_sum_ms": 1417.2,
+        "script_append_sum_ms": 1.7,
+        "all_11_packages_status": "success",
+        "restore_source": "memory",
+        "restore_route": "blob",
+        "top_script_load_waits": [
+          {
+            "package_id": "organizer",
+            "duration_ms": 453,
+            "size_bytes": 291040
+          },
+          {
+            "package_id": "navigation",
+            "duration_ms": 200.1,
+            "size_bytes": 118293
+          },
+          {
+            "package_id": "session.floor",
+            "duration_ms": 151.8,
+            "size_bytes": 92061
+          },
+          {
+            "package_id": "session.shortcuts",
+            "duration_ms": 145.9,
+            "size_bytes": 68134
+          },
+          {
+            "package_id": "session.mask",
+            "duration_ms": 142,
+            "size_bytes": 84157
+          }
+        ],
+        "effective_connection": "2g",
+        "post_ready_background_manifest_fetch_ms": 704.4,
+        "performance_sampling_active": false
+      },
+      "TT_iPhone_iOS_18_7_WebKit": {
+        "report_file": "粘贴的文本 (2)(2).txt",
+        "generated_at": "2026-12-11T15:57:00.826Z",
+        "total_to_core_ready_ms": 1478,
+        "loader_to_core_entry_ms": 984,
+        "core_to_ready_ms": 494,
+        "core_packages_restore_ms": 360,
+        "indexeddb_cache_open_ms": 5,
+        "indexeddb_state_list_ms": 6,
+        "indexeddb_batch_read_ms": 7,
+        "blob_script_load_wait_sum_ms": 63,
+        "script_append_sum_ms": 2,
+        "all_11_packages_status": "success",
+        "restore_source": "memory",
+        "restore_route": "blob",
+        "top_script_load_waits": [
+          {
+            "package_id": "navigation",
+            "duration_ms": 16
+          },
+          {
+            "package_id": "session.companion",
+            "duration_ms": 13
+          },
+          {
+            "package_id": "session.floor",
+            "duration_ms": 10
+          },
+          {
+            "package_id": "organizer",
+            "duration_ms": 8
+          },
+          {
+            "package_id": "information-station",
+            "duration_ms": 7
+          }
+        ],
+        "performance_sampling_active": false
+      }
+    },
+    "comparison_to_0_3_458_five_run_medians": {
+      "ST": {
+        "total_to_core_ready_median_ms": 2670.5,
+        "total_to_core_ready_p95_estimate_ms": 3020.1,
+        "package_restore_median_ms": 1681,
+        "package_restore_p95_estimate_ms": 1725.8,
+        "blob_script_load_sum_median_ms": 1162,
+        "blob_script_load_sum_p95_estimate_ms": 1459.8,
+        "current_total_delta_ms": 155.8,
+        "current_restore_delta_ms": 14.5,
+        "conclusion": "within prior five-run P95; no material 0.3.459 regression"
+      },
+      "TT": {
+        "total_to_core_ready_median_ms": 1453,
+        "total_to_core_ready_p95_estimate_ms": 1457.6,
+        "package_restore_median_ms": 359,
+        "package_restore_p95_estimate_ms": 367.6,
+        "blob_script_load_sum_median_ms": 74,
+        "blob_script_load_sum_p95_estimate_ms": 83.2,
+        "current_total_delta_ms": 25,
+        "current_restore_delta_ms": 1,
+        "conclusion": "near prior baseline; no material 0.3.459 regression"
+      }
+    },
+    "conclusion": "The ST bottleneck is sequential local Blob script-load/onload wait, not DOM append, IndexedDB batch read, module resolve or remote package download. script-load-wait still combines Blob resource completion, browser parse/compile/evaluation and event-loop/onload scheduling; exact sub-cause remains unproven. TT WebKit completes the same waits much faster.",
+    "issue_comment": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/158#issuecomment-7626796345",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  }
 }
