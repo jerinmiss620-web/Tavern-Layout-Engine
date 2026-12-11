@@ -15652,6 +15652,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
   var CACHE_READ_BATCH_SIZE = 16;
   var RESTORE_PRELOAD_CONCURRENCY = 3;
+  var TEST_RESTORE_ACTIVATION_BUDGET_MS = 32;
   async function runBounded(items, concurrency, callback) {
     let cursor = 0;
     const workerCount = Math.min(items.length, Math.max(1, Math.floor(concurrency) || 1));
@@ -16308,9 +16309,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }
         });
       }
+      const activationClock = hostWindow2?.performance?.now?.bind(hostWindow2.performance) || Date.now;
+      let activationSliceStart = activationClock();
+      let completedActivation = false;
       for (const state of states) {
         const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) => typeof value === "string" && all.indexOf(value) === index);
         if (!versions.length) continue;
+        assertAlive();
+        if (channel === "test" && completedActivation && activationClock() - activationSliceStart >= TEST_RESTORE_ACTIVATION_BUDGET_MS) {
+          await measureStartup("package.restore.activation-yield", () => new Promise((resolve) => setTimer(resolve, 0)));
+          assertAlive();
+          activationSliceStart = activationClock();
+        }
         let loaded = false;
         let lastError = null;
         for (const version2 of versions) {
@@ -16367,6 +16377,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }
         }
         if (!loaded) failed.push({ id: state.id, error: safeString(lastError?.message || lastError) });
+        completedActivation = true;
       }
       return Object.freeze({
         restored: Object.freeze(restored),
