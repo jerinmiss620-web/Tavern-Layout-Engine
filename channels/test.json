@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.460",
+  "latest_version": "0.3.461",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.460",
-    "source_path": "test-releases/v0.3.460/TLE.js",
-    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5186f9f8577415328acd3e716e5d007efced9e21/test-releases/v0.3.460/TLE.js",
-    "changelog_path": "test-releases/v0.3.460/CHANGELOG.md",
-    "sha256": "bb201ff7f626b7c05053a4a9f7a709414d96976b303054e9332a74b4bea9ff47",
-    "size_bytes": 829107
+    "version": "0.3.461",
+    "source_path": "test-releases/v0.3.461/TLE.js",
+    "source_commit": "89c9bc2126ced2a02c60ba1e6d9c042e42068e44",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/89c9bc2126ced2a02c60ba1e6d9c042e42068e44/test-releases/v0.3.461/TLE.js",
+    "changelog_path": "test-releases/v0.3.461/CHANGELOG.md",
+    "sha256": "ccd99d236941e3573a4c1e326f1721ffd38110237751942213afac98389d89c6",
+    "size_bytes": 833273
   },
-  "status": "TEST Core v0.3.460 · # Test Core 0.3.460 Adds an optional one-time startup performance capture for diagnosing slow Runtim",
+  "status": "TEST Core v0.3.461 · # Test Core 0.3.461 本次为启动性能验证版本，重点调整启动时的功能包恢复流程。 - 已验证的功能包源码最多并发预加载 3 个，减少逐个等待。 - 功能包注册、初始化与启用顺序保持不变",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "f9c28de5f2e0bbdc652740aa077dc435c44fe96f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f9c28de5f2e0bbdc652740aa077dc435c44fe96f/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "f9c28de5f2e0bbdc652740aa077dc435c44fe96f",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f9c28de5f2e0bbdc652740aa077dc435c44fe96f/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.460：# Test Core 0.3.460 Adds an optional one-time startup performance capture for diagnosing slow Runtime package restoration on SillyTavern. To arm the next Test startup, run this once in the browser console: ```js localStorage.setItem('tle.test.startupPerformanceSampleOnce', 'true'); ``` Then reload the Tavern. The existing Performance Sampler starts before Core package restoration and records supported Long Task / Lon Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.461：# Test Core 0.3.461 本次为启动性能验证版本，重点调整启动时的功能包恢复流程。 - 已验证的功能包源码最多并发预加载 3 个，减少逐个等待。 - 功能包注册、初始化与启用顺序保持不变。 - 单个模块加载失败时，继续使用原有 SRI 回退与上一可用版本恢复机制。 本版本仅用于 Test 通道实测，不代表正式版发布。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
