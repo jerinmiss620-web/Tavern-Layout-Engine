@@ -16729,6 +16729,25 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/startup.js
+  var TEST_STARTUP_SAMPLE_KEY = "tle.test.startupPerformanceSampleOnce";
+  function consumeTestStartupSampleRequest(hostWindow2) {
+    try {
+      if (!hostWindow2?.__TLE_REMOTE_LOADER_TEST_V1__) return false;
+      const storage = hostWindow2.localStorage;
+      if (storage?.getItem(TEST_STARTUP_SAMPLE_KEY) !== "true") return false;
+      try {
+        storage.removeItem(TEST_STARTUP_SAMPLE_KEY);
+      } catch {
+        try {
+          storage.setItem(TEST_STARTUP_SAMPLE_KEY, "false");
+        } catch {
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
   function startTLECore(options = {}) {
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
@@ -16793,6 +16812,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       destroy: destroyPending
     });
     hostWindow2[globalKey] = pendingApi;
+    if (consumeTestStartupSampleRequest(hostWindow2)) {
+      try {
+        startupTrace.measure("core.startup-performance-sampler.start", () => performanceSampler.start());
+      } catch {
+      }
+    }
     const startup = (async () => {
       try {
         assertActive();
@@ -16949,7 +16974,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.458";
+  var version = "0.3.460";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
