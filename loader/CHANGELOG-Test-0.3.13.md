@@ -13,3 +13,5 @@
 - 只更新独立 Test Loader；不修改 Stable Loader 0.3.9、Stable Core 0.3.369 或 Permanent Bootstrap 1.0.6。
 - Test Core 0.3.463 与 11 个 Runtime 功能包字节保持不变。
 - 测试时仍须先禁用 Permanent Bootstrap / Stable Loader，并完整刷新酒馆，再启用 Test Loader。
+
+- Release checkpoint metadata follows the repository schema: PR references are stored as strings.
