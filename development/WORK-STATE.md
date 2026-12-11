@@ -709,3 +709,14 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Full `npm test`: PASS. Affected-runtime run `48714862041`: PASS, including 14/14 Host Service tests and ST / TT native popup capability checks.
 - Issue #156 remains open for real TT iPhone keyboard acceptance. Issue #155 remains open for ST / TT scrollbar-theme visual acceptance. Issue #144 remains open only for ST Theme Manager Lite group-sync acceptance.
 - Next code task: Issue #157 Organizer resource-workspace layout redesign. PR #152 remains Draft; Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` unchanged.
+
+
+## 2026-12-11 · Issue #158 startup performance tracing · Test Core 0.3.455 candidate
+
+- Added a low-overhead startup trace to Core API v3. The trace starts from the existing Loader diagnostics.startedAt timestamp exposed by Stable Loader 0.3.9 and Test Loader 0.3.12. Permanent Bootstrap 1.0.6, Stable Loader 0.3.9 and Stable Core 0.3.369 are unchanged.
+- The Engine Hub copied diagnostics JSON now includes startupPerformance: Loader entry → Core entry, Host Adapter / package feed / updater setup, old Core teardown, Core creation, package restore, remote update, required-package check, activation, Core ready, Loader ready completion, and per-Runtime-package init timing / ranking.
+- Core ready and Loader startup completion are separate measurements; the latter can include post-ready silent update checks and must not be confused with the time until the UI is usable.
+- Instrumentation uses bounded performance.now() records only. No recurring timer, polling, MutationObserver, PerformanceObserver, extra network request or chat-content collection was added.
+- Candidate Core `0.3.455` source commit `d06405ba56343bdf79448179b1102a6cd4e77a73`; generated Core IIFE includes the new trace. Affected-runtime run `48721626318`: **PASS** (full Core scope, Core artifact contract, full regression suite).
+- This first pass measures package restore/update as separate aggregate phases and each package's init. If restore/update dominates, a second slice will instrument per-package IndexedDB/cache/download/hash/execute stages. No startup optimization is selected before real measurements.
+- Next: guarded Test Core `0.3.455` release, then collect a warm-start startupPerformance report from TT and compare with a same-condition Stable `0.3.369` baseline. Issue #158 remains open pending real-host data and measured optimization.

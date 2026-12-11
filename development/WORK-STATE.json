@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T04:43:00Z",
+  "updated_at": "2026-12-11T05:42:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.454",
-  "task": "Test Core v0.3.454 release",
+  "task_id": "test-release-v0.3.455",
+  "task": "Test Core 0.3.455 · startup performance diagnostics",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "e5c376e46771178958f5bc1ddc182960ea62e887",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "d06405ba56343bdf79448179b1102a6cd4e77a73",
+  "phase": "release-prepared",
+  "status": "in_progress",
   "pr": "152",
-  "ci": "Guarded Test Core release 48714527506 SUCCESS; Test Core 0.3.454 and 11-package Runtime feed remotely verified. Full npm test passed. Incremental regression 48714862041 SUCCESS, including Organizer and Host Service ST / TT popup capability tests.",
+  "ci": "Affected-runtime run 48721626318 SUCCESS; Core build and all startup trace tests passed. Guarded Test Core 0.3.455 release pending.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
@@ -27,19 +27,29 @@
     "Added Host Service popup capability tests for both SillyTavern and TT ABI v2",
     "Published and remotely verified Test Core 0.3.454 and Runtime feed 0.3.454; Organizer 1.0.37; 11 immutable packages",
     "Full npm test passed in guarded Test release run 48714527506",
-    "Full affected-runtime regression passed in run 48714862041"
+    "Full affected-runtime regression passed in run 48714862041",
+    "Implemented low-overhead startup performance tracing in Core startup lifecycle",
+    "Measured Loader entry to Core entry using existing Stable/Test Loader diagnostics.startedAt without changing Bootstrap 1.0.6",
+    "Measured Core Host Adapter, package feed/updater setup, old Core teardown, Core creation, package restore, remote update, required-package check, activation and Core-ready phases",
+    "Measured each Runtime package init duration and generated slowest-module ranking",
+    "Added startupPerformance to the existing Engine Hub copied diagnostics JSON",
+    "Added bounded performance.now() tracing with no recurring timers, MutationObserver, PerformanceObserver or additional network requests",
+    "Added startup trace unit tests and startup lifecycle integration coverage",
+    "Full affected-runtime regression passed in run 48721626318; generated Core IIFE includes startup tracing"
   ],
   "pending": [
-    "Issue #156: TT iPhone real-host acceptance of the native rename popup with the system keyboard open; verify input and Confirm / Cancel remain visible. Also spot-check ST mobile.",
-    "Issue #155: ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar.",
-    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT synchronization is user-confirmed."
+    "Run guarded Test Core 0.3.455 release and verify immutable Core artifact / Test package feed remotely.",
+    "After publishing, have the user export the Engine Hub copied diagnostics JSON with startupPerformance from TT; optionally collect the same from ST.",
+    "Analyze cold / warm startup reports and identify whether Loader pre-Core, package restore, remote update, or specific module init dominates.",
+    "If package restore/update dominates, add a second measurement slice for per-package IndexedDB reads, cache verification, downloads and source execution."
   ],
-  "next_step": "Proceed with Issue #157 as a separate, targeted Organizer resource-workspace layout redesign; keep #156 open for TT iPhone keyboard acceptance, #155 open for ST / TT scrollbar visual acceptance, and #144 open only for ST theme-group verification. Do not promote Stable.",
+  "next_step": "Complete the guarded Test Core 0.3.455 release. Then request one warm-start startupPerformance report from TT and analyze the measured bottleneck before changing startup scheduling.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
     "Stable Loader 0.3.9 unchanged",
     "Permanent Bootstrap 1.0.6 unchanged",
-    "No Stable promotion without explicit user acceptance",
-    "Do not reopen Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
+    "No Stable promotion; this candidate adds measurement only",
+    "Do not parallelize or reorder module startup until measured dependency and timing evidence exists",
+    "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ]
 }
