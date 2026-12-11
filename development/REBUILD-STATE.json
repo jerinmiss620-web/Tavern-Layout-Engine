@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "task_id": "test-release-v0.3.453",
-  "task": "Test Core v0.3.453 release",
+  "task_id": "test-release-v0.3.454",
+  "task": "Test Core v0.3.454 release",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
@@ -19,7 +19,7 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.453 · published and remotely verified",
+    "test_core_candidate": "0.3.454 · published and remotely verified",
     "organizer_pr": 152,
     "test_release_workflow_run": null,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
@@ -44,7 +44,7 @@
     "bootstrap": "1.0.6",
     "navigation_package": "1.0.19",
     "information_station_package": "1.0.13",
-    "organizer_package": "1.0.36",
+    "organizer_package": "1.0.37",
     "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
     "test_manifest_blob_sha": "1ad10651bd878c0a90e764a9e6136db1b205fbf2",
     "test_runtime_feed_blob_sha": "c44f801ea30176e2dd9c2d6195b079160a07986a",
@@ -189,7 +189,7 @@
     },
     "test_core_version": "0.3.417",
     "test_loader_version": "0.3.11",
-    "runtime_package_feed_version": "0.3.453",
+    "runtime_package_feed_version": "0.3.454",
     "navigation_package_version": "1.0.19",
     "session_shortcuts_package_version": "1.0.1",
     "latest_feature_pr": 148,
@@ -307,7 +307,7 @@
       "pr_draft": true
     },
     "test_loader": "0.3.12 · published and remotely verified",
-    "test_runtime_package_feed": "0.3.453 · 11 immutable packages remotely verified"
+    "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -332,32 +332,45 @@
     "Issue #136 Information Station streaming quick-control enable switch confirmed complete and closed",
     "Issue #137 Chat Scroll Bottom button appearance confirmed complete and closed",
     "Issue #153 Session Companion TT resource access confirmed resolved after TT UI-theme read fix and closed",
-    "Issue #141 TLE panel appearance/layout restoration temporarily accepted by user and closed; later concrete omissions will be handled as targeted tasks"
+    "Issue #141 TLE panel appearance/layout restoration temporarily accepted by user and closed; later concrete omissions will be handled as targeted tasks",
+    "Core source built",
+    "Immutable Test artifacts committed and pushed",
+    "Pinned Test manifest committed and pushed",
+    "Full npm test passed",
+    "Local Test channel verification passed",
+    "Compatibility feed pushed",
+    "Remote SHA-256 and byte length verified",
+    "Remote Loader verification passed",
+    "Implemented mobile-only native background rename popup; PC inline editor remains unchanged",
+    "Added Organizer-only Host Service showNativeInputPopup capability without exposing raw Tavern Context",
+    "Added VisualViewport resize/scroll positioning and popup-close listener cleanup",
+    "Added Organizer mobile popup cancellation, extension preservation, real rename and keyboard-reposition regression tests",
+    "Added Host Service popup capability tests for both SillyTavern and TT ABI v2",
+    "Published and remotely verified Test Core 0.3.454 and Runtime feed 0.3.454; Organizer 1.0.37; 11 immutable packages",
+    "Full npm test passed in guarded Test release run 48714527506",
+    "Full affected-runtime regression passed in run 48714862041"
   ],
   "pending": [
-    "ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar",
-    "ST verification of Theme Manager Lite group synchronization (Issue #144); TT theme-group synchronization is user-confirmed",
-    "ST verification of background grid, preview and real single-file rename",
-    "TT iPhone verification of the background rename editor keyboard-occlusion issue (Issue #156)",
-    "TT iPhone verification of the mobile debugger close control and text alignment",
-    "Verify diagnostic success Toast only appears after successful report copy",
-    "Verify Organizer World Info filter capsules and selected-state contrast in light and dark themes"
+    "Issue #156: TT iPhone real-host acceptance of the native rename popup with the system keyboard open; verify input and Confirm / Cancel remain visible. Also spot-check ST mobile.",
+    "Issue #155: ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar.",
+    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT synchronization is user-confirmed.",
+    "Issue #157: implement the Organizer resource-workspace layout redesign as a separate targeted task"
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
     "Stable Loader 0.3.9 unchanged",
     "Permanent Bootstrap 1.0.6 unchanged",
     "No Stable promotion without explicit user acceptance",
-    "Do not restart completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
+    "Do not reopen Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Continue remaining concrete work from Issue #155 scrollbar host-theme visual acceptance and Issue #156 TT iPhone rename-editor keyboard occlusion; keep Issue #144 open only for the separate ST theme-group regression. Do not repeat or reopen #133, #136, #137, #141, #153, #127 or #146 unless the user reports a new concrete regression.",
+  "next_step": "Proceed with Issue #157 as a separate, targeted Organizer resource-workspace layout redesign; keep #156 open for TT iPhone keyboard acceptance, #155 open for ST / TT scrollbar visual acceptance, and #144 open only for ST theme-group verification. Do not promote Stable.",
   "latest_verified_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "current_rebuild_candidates": {
-    "test_core": "0.3.453",
+    "test_core": "0.3.454",
     "test_core_active_api": 3,
     "staged_runtime_api": 3,
     "runtime_packages": 11,
-    "runtime_package_feed_version": "0.3.453",
+    "runtime_package_feed_version": "0.3.454",
     "runtime_package_feed_status": "Shared Test compatibility feed points to Core 0.3.444; all 11 immutable Runtime package pins remotely verified.",
     "test_loader": "0.3.12",
     "stable_core": "0.3.369",
@@ -371,7 +384,7 @@
     "test_loader_candidate_status": "Published and remotely verified.",
     "test_loader_manifest_pointer_status": "Shared Test manifest points to Core 0.3.444 and Test Loader 0.3.12.",
     "bootstrap_immutable": true,
-    "core": "0.3.453",
+    "core": "0.3.454",
     "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
     "test_published": true,
     "test_artifact_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
@@ -380,7 +393,7 @@
     "test_artifact_size_bytes": 755406,
     "session_shortcuts_package": "1.0.4",
     "information_station_package": "1.0.26",
-    "organizer_package": "1.0.36",
+    "organizer_package": "1.0.37",
     "session_companion_package": "1.0.5",
     "session_floor_package": "1.0.2",
     "gallery_home_package": "1.0.3",
@@ -390,9 +403,9 @@
     "chat_scroll_bottom_package": "1.0.2",
     "host_workspaces_package": "1.0.2",
     "test_loader_source_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
-    "test_core_version": "0.3.453",
+    "test_core_version": "0.3.454",
     "stable_promotion": false,
-    "candidate_core_build_status": "Test Core 0.3.453 published and remotely verified; 15-scope PR incremental regression passed."
+    "candidate_core_build_status": "Test Core 0.3.454 published and remotely verified; full npm test and affected-runtime regression passed."
   },
   "verified_runs": {
     "session_floor": {
@@ -678,7 +691,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "ff532837fdf703049191fdbc2fa537b69da09769",
+  "latest_checkpoint_commit": "e5c376e46771178958f5bc1ddc182960ea62e887",
   "latest_verified_run": 48700281721,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -885,21 +898,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T04:37:52.036Z",
+  "updated_at": "2026-12-11T04:43:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T04:37:52.036Z",
+    "updated_at": "2026-12-11T04:43:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.454",
     "task": "Test Core v0.3.454 release",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "31e467a7413296c87a57fc821d9b5a2b9e88dcac",
+    "recorded_at_commit": "e5c376e46771178958f5bc1ddc182960ea62e887",
     "phase": "remote-verified",
     "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48714527506",
+    "pr": "152",
+    "ci": "Guarded Test Core release 48714527506 SUCCESS; Test Core 0.3.454 and 11-package Runtime feed remotely verified. Full npm test passed. Incremental regression 48714862041 SUCCESS, including Organizer and Host Service ST / TT popup capability tests.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
@@ -908,14 +921,28 @@
       "Local Test channel verification passed",
       "Compatibility feed pushed",
       "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Remote Loader verification passed",
+      "Implemented mobile-only native background rename popup; PC inline editor remains unchanged",
+      "Added Organizer-only Host Service showNativeInputPopup capability without exposing raw Tavern Context",
+      "Added VisualViewport resize/scroll positioning and popup-close listener cleanup",
+      "Added Organizer mobile popup cancellation, extension preservation, real rename and keyboard-reposition regression tests",
+      "Added Host Service popup capability tests for both SillyTavern and TT ABI v2",
+      "Published and remotely verified Test Core 0.3.454 and Runtime feed 0.3.454; Organizer 1.0.37; 11 immutable packages",
+      "Full npm test passed in guarded Test release run 48714527506",
+      "Full affected-runtime regression passed in run 48714862041"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Issue #156: TT iPhone real-host acceptance of the native rename popup with the system keyboard open; verify input and Confirm / Cancel remain visible. Also spot-check ST mobile.",
+      "Issue #155: ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar.",
+      "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT synchronization is user-confirmed."
+    ],
+    "next_step": "Proceed with Issue #157 as a separate, targeted Organizer resource-workspace layout redesign; keep #156 open for TT iPhone keyboard acceptance, #155 open for ST / TT scrollbar visual acceptance, and #144 open only for ST theme-group verification. Do not promote Stable.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Stable Core 0.3.369 unchanged",
+      "Stable Loader 0.3.9 unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "No Stable promotion without explicit user acceptance",
+      "Do not reopen Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
     ]
   },
   "self_audit": {
@@ -1031,7 +1058,7 @@
   },
   "next": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "latest_pr_release_regression_run": 48700287599,
-  "latest_pr_incremental_run": 48708962758,
+  "latest_pr_incremental_run": 48714862041,
   "latest_test_candidate": {
     "version": "0.3.446",
     "status": "source-integrated-awaiting-ci-and-publication",
@@ -1078,9 +1105,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "ff532837fdf703049191fdbc2fa537b69da09769",
+  "recorded_at_commit": "e5c376e46771178958f5bc1ddc182960ea62e887",
   "pr": "152",
-  "ci": "Guarded Test Core release 48707769021 SUCCESS; Test Core/runtime feed 0.3.453 remotely verified. PR incremental run 48708962758 SUCCESS across all 15 selected Runtime scopes. User-confirmed issue statuses synchronized on 2026-12-11.",
+  "ci": "Guarded Test Core release 48714527506 SUCCESS; Test Core 0.3.454 and 11-package Runtime feed remotely verified. Full npm test passed. Incremental regression 48714862041 SUCCESS, including Organizer and Host Service ST / TT popup capability tests.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1503,8 +1530,8 @@
     ]
   },
   "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
-  "latest_incremental_run": 48708962758,
-  "nextStep": "Continue remaining concrete work from Issue #155 scrollbar host-theme visual acceptance and Issue #156 TT iPhone rename-editor keyboard occlusion; keep Issue #144 open only for the separate ST theme-group regression. Do not repeat or reopen #133, #136, #137, #141, #153, #127 or #146 unless the user reports a new concrete regression.",
+  "latest_incremental_run": 48714862041,
+  "nextStep": "Proceed with Issue #157 as a separate, targeted Organizer resource-workspace layout redesign; keep #156 open for TT iPhone keyboard acceptance, #155 open for ST / TT scrollbar visual acceptance, and #144 open only for ST theme-group verification. Do not promote Stable.",
   "active_feature_pr": {
     "number": null,
     "branch": "rebuild/organizer-test-integration-20261211",
@@ -1520,7 +1547,7 @@
     "organizer_package": "1.0.32",
     "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
-  "latest_source_commit": "ff532837fdf703049191fdbc2fa537b69da09769",
+  "latest_source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "latest_test_release_0_3_416": {
     "version": "0.3.416",
     "status": "remote-verified-published",
@@ -2072,41 +2099,40 @@
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
   },
-  "latest_test_release_workflow_run": 48707769021,
-  "test_core_version": "0.3.453",
+  "latest_test_release_workflow_run": 48714527506,
+  "test_core_version": "0.3.454",
   "test_loader_version": "0.3.12",
-  "runtime_package_feed_version": "0.3.453",
-  "organizer_package_version": "1.0.36",
-  "test_core_artifact_sha256": "0a02f771f9dbbeff29d8619d0fe1db1411b00958d3c56fdb882fb97c0ed2366e",
-  "test_artifact_sha256": "0a02f771f9dbbeff29d8619d0fe1db1411b00958d3c56fdb882fb97c0ed2366e",
-  "test_core_artifact_size_bytes": 806810,
-  "test_artifact_size_bytes": 806810,
+  "runtime_package_feed_version": "0.3.454",
+  "organizer_package_version": "1.0.37",
+  "test_core_artifact_sha256": "8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7",
+  "test_artifact_sha256": "8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7",
+  "test_core_artifact_size_bytes": 807916,
+  "test_artifact_size_bytes": 807916,
   "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
   "test_loader_artifact_size_bytes": 50792,
   "working_core_bundle_version": "0.3.452 · bundle regeneration pending",
   "candidate_core_artifact_bytes": 806938,
   "candidate_core_build_status": "VERSION BUMP COMMITTED · generated bundle sync and CI pending",
-  "latest_incremental_status": "PASS · PR #152 incremental regression; all 15 selected Runtime scopes",
+  "latest_incremental_status": "PASS · full affected-runtime regression; Host Service ST / TT popup bridge and Organizer mobile rename tests included",
   "stable_promotion": false,
-  "latest_validation_run": 48708962758,
+  "latest_validation_run": 48714862041,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 152,
   "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "ff532837fdf703049191fdbc2fa537b69da09769",
+  "latest_feature_source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_ui_fix_commit": "ff532837fdf703049191fdbc2fa537b69da09769",
+  "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": [
-    "ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar",
-    "ST verification of Theme Manager Lite group synchronization (Issue #144); TT theme-group synchronization is user-confirmed",
-    "ST verification of background grid, preview and real single-file rename",
-    "TT iPhone verification of the background rename editor keyboard-occlusion issue (Issue #156)",
-    "TT iPhone verification of the mobile debugger close control and text alignment",
-    "Verify diagnostic success Toast only appears after successful report copy",
-    "Verify Organizer World Info filter capsules and selected-state contrast in light and dark themes"
+    "Issue #156: TT iPhone real-host acceptance of the native rename popup with the system keyboard open; verify input and Confirm / Cancel remain visible. Also spot-check ST mobile.",
+    "Issue #155: ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar.",
+    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT synchronization is user-confirmed.",
+    "TT iPhone: verify mobile debugger close button and text alignment",
+    "Diagnostic feedback: verify success Toast only after successful report copy",
+    "Organizer World Info filter capsules: verify native theme colors and selected-state contrast in light and dark themes"
   ],
-  "latest_validation_status": "PASS · all 15 selected Runtime scopes",
-  "latest_release_regression_status": "PASS · guarded Test release and full npm test; generated artifacts remotely verified",
-  "latest_test_release_status": "PUBLISHED AND REMOTELY VERIFIED · Test Core 0.3.453 / Runtime feed 0.3.453",
+  "latest_validation_status": "PASS · full affected-runtime regression",
+  "latest_release_regression_status": "PASS · full npm test; Test Core and all 11 immutable Runtime packages remotely verified",
+  "latest_test_release_status": "PUBLISHED AND REMOTELY VERIFIED · Test Core 0.3.454 / Runtime feed 0.3.454",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],
@@ -2130,6 +2156,25 @@
     "organizer_package": "1.0.36",
     "organizer_sha256": "a7f8e99d7cbf65b20ba71d326bdad3114cfad960452054c5dd1805301fe4ccdb",
     "organizer_size_bytes": 285637,
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_test_release_0_3_454": {
+    "status": "published-and-remotely-verified",
+    "workflow_run": 48714527506,
+    "incremental_run": 48714862041,
+    "source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
+    "core_artifact": "test-releases/v0.3.454/TLE.js",
+    "core_sha256": "8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7",
+    "core_size_bytes": 807916,
+    "runtime_feed_version": "0.3.454",
+    "runtime_package_count": 11,
+    "organizer_package": "1.0.37",
+    "organizer_sha256": "01dedaa3bc4fb4e79594a80f8f4c9361e0255fd259c5eeb813b613474c6bb8f2",
+    "organizer_size_bytes": 291040,
     "test_loader": "0.3.12",
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",

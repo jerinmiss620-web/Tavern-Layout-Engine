@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T04:37:52.036Z",
+  "updated_at": "2026-12-11T04:43:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.454",
   "task": "Test Core v0.3.454 release",
   "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "31e467a7413296c87a57fc821d9b5a2b9e88dcac",
+  "recorded_at_commit": "e5c376e46771178958f5bc1ddc182960ea62e887",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48714527506",
+  "pr": "152",
+  "ci": "Guarded Test Core release 48714527506 SUCCESS; Test Core 0.3.454 and 11-package Runtime feed remotely verified. Full npm test passed. Incremental regression 48714862041 SUCCESS, including Organizer and Host Service ST / TT popup capability tests.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
@@ -19,13 +19,27 @@
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Implemented mobile-only native background rename popup; PC inline editor remains unchanged",
+    "Added Organizer-only Host Service showNativeInputPopup capability without exposing raw Tavern Context",
+    "Added VisualViewport resize/scroll positioning and popup-close listener cleanup",
+    "Added Organizer mobile popup cancellation, extension preservation, real rename and keyboard-reposition regression tests",
+    "Added Host Service popup capability tests for both SillyTavern and TT ABI v2",
+    "Published and remotely verified Test Core 0.3.454 and Runtime feed 0.3.454; Organizer 1.0.37; 11 immutable packages",
+    "Full npm test passed in guarded Test release run 48714527506",
+    "Full affected-runtime regression passed in run 48714862041"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Issue #156: TT iPhone real-host acceptance of the native rename popup with the system keyboard open; verify input and Confirm / Cancel remain visible. Also spot-check ST mobile.",
+    "Issue #155: ST / TT real-host visual acceptance that Engine Hub, Session Companion, Organizer and nested scroll areas inherit the active Tavern UI-theme scrollbar.",
+    "Issue #144: ST real-host verification of Theme Manager Lite group synchronization; TT synchronization is user-confirmed."
+  ],
+  "next_step": "Proceed with Issue #157 as a separate, targeted Organizer resource-workspace layout redesign; keep #156 open for TT iPhone keyboard acceptance, #155 open for ST / TT scrollbar visual acceptance, and #144 open only for ST theme-group verification. Do not promote Stable.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "No Stable promotion without explicit user acceptance",
+    "Do not reopen Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ]
 }

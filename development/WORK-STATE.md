@@ -696,3 +696,16 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Test Core `0.3.453` / Runtime feed `0.3.453` 已发布并远程验证；Organizer `1.0.36`；Test Loader `0.3.12`。PR #152 增量回归 `48708962758` 的 15 个 Runtime scopes 全部 PASS。
 - 仍待实机验收 / 跟进：#155 滚动条继承 UI 主题（ST / TT）；#144 仅剩 ST 主题分组同步；#156 TT iPhone 重命名编辑器键盘遮挡；移动端调试台、诊断成功 Toast、世界书筛选胶囊主题状态，以及 ST 对 #127 / #146 的独立验收。
 - 不得重复启动 #127、#133、#136、#137、#141、#146、#153；除非用户之后报告新的具体回归。
+
+
+## 2026-12-11 · Issue #156 mobile rename popup · Test Core 0.3.454
+
+- Mobile background rename now uses Tavern's native input popup via a narrowly scoped `showNativeInputPopup` Host Service capability available only to Organizer. Raw Tavern Context is not exposed to Organizer or other modules.
+- On mobile, the popup retains the filename stem and original extension, exposes Confirm / Cancel, includes the existing reference warning, and repositions against `window.visualViewport` resize / scroll events while the iOS keyboard opens. Listeners are removed when the popup closes. PC keeps the existing inline editor.
+- Added resource-workspace tests for mobile cancellation, extension length, keyboard-driven repositioning, listener cleanup, successful real rename and list refresh. Added Host Service tests for both ST and TT ABI v2.
+- Guarded Test release run `48714527506`: **SUCCESS**. Test Core `0.3.454` and Runtime feed `0.3.454` published and remotely verified; 11 immutable packages; Organizer `1.0.37`; Test Loader `0.3.12`.
+- Core artifact: `test-releases/v0.3.454/TLE.js`, source commit `6ab53fbb67b6e5d6084264a879e28e9c26782c48`, `807916` bytes, SHA-256 `8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7`.
+- Organizer `1.0.37` artifact: `291040` bytes, SHA-256 `01dedaa3bc4fb4e79594a80f8f4c9361e0255fd259c5eeb813b613474c6bb8f2`.
+- Full `npm test`: PASS. Affected-runtime run `48714862041`: PASS, including 14/14 Host Service tests and ST / TT native popup capability checks.
+- Issue #156 remains open for real TT iPhone keyboard acceptance. Issue #155 remains open for ST / TT scrollbar-theme visual acceptance. Issue #144 remains open only for ST Theme Manager Lite group-sync acceptance.
+- Next code task: Issue #157 Organizer resource-workspace layout redesign. PR #152 remains Draft; Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` unchanged.
