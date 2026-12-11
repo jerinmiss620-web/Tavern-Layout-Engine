@@ -108,8 +108,9 @@ test('mobile debugger layout overrides centered popup theme rules with a square 
     'output colors and borders must come from Tavern .text_pole');
 
   const alignmentStart = source.indexOf('#tle-mobile-debugger .tle-debug-head,');
-  const closeStart = source.indexOf('#tle-mobile-debugger .tle-debug-head > .menu_button {', alignmentStart);
-  const alignmentRules = source.slice(alignmentStart, closeStart);
+  const alignmentEnd = source.indexOf('#tle-mobile-debugger .tle-debug-hint {', alignmentStart);
+  const closeStart = source.indexOf('#tle-mobile-debugger .tle-debug-head > .menu_button {');
+  const alignmentRules = source.slice(alignmentStart, alignmentEnd);
   assert.match(alignmentRules, /#tle-mobile-debugger \.tle-debug-body/);
   assert.match(alignmentRules, /text-align: left !important/);
   assert.match(alignmentRules, /#tle-mobile-debugger \.tle-debug-label/);
