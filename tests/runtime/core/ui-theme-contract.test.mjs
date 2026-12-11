@@ -23,7 +23,7 @@ test('TLE preserves proprietary control styling and delegates only native contro
   const hostWorkspaces = read('runtime/features/host-workspaces/styles.js');
   const scrollbarStyleSources = [
     engine, chat, diagnostics, quick, info, navigation, workspaceHeader,
-    organizer, hostWorkspaces, gallery, companion, shortcuts,
+    organizer, resourceWorkspace, hostWorkspaces, gallery, companion, shortcuts,
   ];
   for (const source of scrollbarStyleSources) {
     assert.doesNotMatch(source, /\bscrollbar-width\s*:/i,

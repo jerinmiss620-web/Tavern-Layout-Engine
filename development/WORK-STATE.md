@@ -660,3 +660,12 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Candidate CI routing was corrected so unpublished `loader/candidates/**` files run the Loader scope; published Loader artifacts still require full validation.
 - Publication guardrails unchanged: Test Loader 0.3.11, Stable Loader 0.3.9, Stable Core 0.3.369, Test Core 0.3.442, Permanent Bootstrap 1.0.6. No public pointer moved and no Bootstrap bytes changed.
 - Next: inspect the guarded Test-feed publication path for Test Loader 0.3.12, including manifest minimum/recommended versions, immutable source pin, installer JSON byte identity, and remote verification. Do not publish until the entire guard passes. Stable Loader 0.3.10 remains candidate-only pending separate ST / TT host validation.
+
+
+## 2026-12-11 · Scrollbar theme inheritance · Test Core 0.3.453 candidate
+
+- Branch `rebuild/organizer-test-integration-20261211`; PR #152 remains Draft. Previous candidate commit `99fbcb1c0d600c169363e52637aad4e82eb0d7e0` removed the Core-wide thin/5px scrollbar skin and four Organizer `scrollbar-width: thin` declarations; added source-level regression coverage. Issue #155 tracks this work.
+- CI diagnosis: guarded release failed because `runtime/packages.json` Core package was `0.3.453` while its root `version` remained `0.3.452`, and Organizer package manifest was advanced to `1.0.36` while `runtime/features/organizer/entry.js` still declared `1.0.35`. The incremental Bootstrap smoke also ran against the still-published `0.3.452` Test package feed and reported Organizer not active; it must be re-evaluated after the guarded candidate pipeline stages the matching `0.3.453` Core and `1.0.36` package feed.
+- Corrective source checkpoint: align root Runtime version to `0.3.453`, Organizer entry version to `1.0.36`, and include `resource-workspace.js` in the scrollbar skin regression scan. This is a version-contract correction, not a feature rollback.
+- User acceptance recorded: Issue #127 responsive background grid and corrected layout complete; TT background preview works. Issue #146 single-file real rename complete. TT theme-group synchronization works; Issue #144 remains open only for separate ST regression.
+- Guardrails: Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Permanent Bootstrap `1.0.6` remain unchanged. Do not promote Stable before same-candidate ST/TT acceptance.
