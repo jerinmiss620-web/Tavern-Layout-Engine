@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.459",
+  "latest_version": "0.3.460",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.459",
-    "source_path": "test-releases/v0.3.459/TLE.js",
-    "source_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d0950ebb2d9b047239d9d6ad33693f66b255e142/test-releases/v0.3.459/TLE.js",
-    "changelog_path": "test-releases/v0.3.459/CHANGELOG.md",
-    "sha256": "7ecdadd38f3938fa9a7c1f5a6d46bd860363b45ab2309f95952220c2d1abd1b4",
-    "size_bytes": 828312
+    "version": "0.3.460",
+    "source_path": "test-releases/v0.3.460/TLE.js",
+    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5186f9f8577415328acd3e716e5d007efced9e21/test-releases/v0.3.460/TLE.js",
+    "changelog_path": "test-releases/v0.3.460/CHANGELOG.md",
+    "sha256": "bb201ff7f626b7c05053a4a9f7a709414d96976b303054e9332a74b4bea9ff47",
+    "size_bytes": 829107
   },
-  "status": "TEST Core v0.3.459 · # Test Core 0.3.459 This Test-only update adds more detailed startup timing for locally restored Run",
+  "status": "TEST Core v0.3.460 · # Test Core 0.3.460 Adds an optional one-time startup performance capture for diagnosing slow Runtim",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "25bd7fd28a46cd88a256a70e8a8e093bf3098428",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/25bd7fd28a46cd88a256a70e8a8e093bf3098428/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "25bd7fd28a46cd88a256a70e8a8e093bf3098428",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/25bd7fd28a46cd88a256a70e8a8e093bf3098428/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/aa16ef69b7775a3fc9a1dbb73ba6ea65d3152009/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.459：# Test Core 0.3.459 This Test-only update adds more detailed startup timing for locally restored Runtime packages. The startup report now separates: - Creating the Blob and its object URL. - Creating the script element. - Inserting the script into the page. - Waiting for the browser to finish loading and executing it. - Resolving the package definition. - Releasing the Blob URL. The existing overall timing measuremen Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.460：# Test Core 0.3.460 Adds an optional one-time startup performance capture for diagnosing slow Runtime package restoration on SillyTavern. To arm the next Test startup, run this once in the browser console: ```js localStorage.setItem('tle.test.startupPerformanceSampleOnce', 'true'); ``` Then reload the Tavern. The existing Performance Sampler starts before Core package restoration and records supported Long Task / Lon Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
