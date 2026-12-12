@@ -353,6 +353,35 @@ async function verifyStableV3() {
   assert.equal((await readLoaderCache('previous')).sha256, previous.sha256);
   console.log('PASS existing Stable 0.3.369 / Loader 0.3.9 upgrades through original Bootstrap 1.0.6');
 
+  // A cached pre-v3 Loader can be too old to bootstrap Core while the user
+  // has opted out of automatic upgrades and there is no working Core cache.
+  db = new IDBFactory();
+  storage = new Map([[AUTO, 'false']]);
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', { ...oldLoader, source: read(oldLoader.source_path) });
+  await boot();
+  await waitFor(() => host[B].getInfo().startupFailure?.stage === 'Core 加载', 'old Loader blocked by new minimum');
+  assert.equal(host[C], undefined);
+  assert.equal(host[L].version, oldLoader.version);
+  assert.equal(host[B].getInfo().autoUpdateEnabled, false);
+  assert.match(host[L].getInfo().lastStatus.message, /低于清单要求/);
+  const prompts = [];
+  frame.confirm = message => { prompts.push(message); return true; };
+  const recovered = await host.__TLE_REMOTE_BOOTSTRAP_V1__.loadRemote() &&
+    await host.__TLE_REMOTE_LOADER_STABLE_V1__.loadRemote();
+  assert.equal(recovered, true, JSON.stringify(host[L].getInfo()));
+  assert.equal(prompts.length, 2);
+  assert.ok(prompts[0].includes(plan.loader));
+  assert.ok(prompts[1].includes(plan.core));
+  assert.equal(host.localStorage.getItem(AUTO), 'false');
+  await ready();
+  offline = true;
+  await boot();
+  assert.equal(host[B].getInfo().autoUpdateEnabled, false);
+  await ready();
+  offline = false;
+  console.log('PASS manual Loader and Core recovery with automatic updates off survives offline restart');
+  storage = new Map([['tle.loader.test.autoRestore.v1','true']]);
+
   db = new IDBFactory();
   await writeCache('TLE_Remote_Loader_Test_Cache', 'lkg', { ...previous, source: read(previous.source_path) });
   const navUrl = feed.packages.find(item => item.id === 'navigation').source_url;

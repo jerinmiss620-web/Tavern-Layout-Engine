@@ -69,6 +69,26 @@ AI 助手、代码生成工具及自动化编程代理在将本仓库作为其�
 
 下载和缓存源码都验证固定仓库、来源路径、40 位 Commit、SHA-256 与 UTF-8 字节数；新版本启动并持久写入成功才算更新成功，失败自动恢复 Last Known Good / Previous。首次安装需要网络；已有可用缓存时可离线恢复。Bootstrap 自 v1.0.4 起提供有限重试；当前 v1.0.6 对清单和源码请求最多尝试三条线路，失败间隔为 250ms、500ms，仅自身定时器触发才认定超时；主动取消不重试，安全验证失败拒绝执行。首次临时失败恢复后自动继续 Loader/Core 启动，无需发送消息。沿用启动失败独立诊断弹窗，区分旧 Loader 冲突、Loader 未加载与 Core 未加载，并显示请求阶段、尝试次数、错误类型，支持复制诊断和刷新重试。此提示只在 Bootstrap 确实执行、能访问宿主 DOM、且启动失败时出现。浏览器清空站点数据后需要联网重新取得源码，仍不需要重新导入 Bootstrap。
 
+### 关闭自动更新后提示「Loader v0.3.9 低于清单要求」
+
+如果同时显示「发现较新 Loader」「自动更新已关闭」和「Core 未启动」，刷新仍会沿用缓存的旧 Loader。已经可以打开 TLE 面板的用户可在「版本与更新」中先更新 Loader，再更新 Core。
+
+在 Windows 版 Chrome 中，若面板无法打开，可通过已安装的 Bootstrap 1.0.6 手动更新一次。
+
+1. 关闭报错弹窗，保持酒馆页面和 Bootstrap 启用。按 **Ctrl + Shift + J** 打开控制台，在执行上下文中选择酒馆主页所在的 `top`。
+2. 确认当前页面是自己的酒馆。下面的命令依次调用已安装的 Bootstrap 和正式 Loader 的手动更新接口。第一步取消或失败时不会执行第二步。
+
+```js
+await window.__TLE_REMOTE_BOOTSTRAP_V1__.loadRemote() && await window.__TLE_REMOTE_LOADER_STABLE_V1__.loadRemote()
+```
+
+3. 核对提示中的版本，依次确认两次更新。返回 `true` 后打开「版本与更新」核对实际版本。本次正式版为 Loader 0.3.10 和 Core 0.3.467。手动更新不会打开自动更新开关，无需清除站点数据或重新导入。
+4. 如果返回 `false`，查看两层的最新状态。若提示 `undefined`，先检查执行上下文及 Bootstrap 是否启用。
+
+```js
+[window.__TLE_REMOTE_BOOTSTRAP_V1__?.getInfo().lastStatus?.message, window.__TLE_REMOTE_LOADER_STABLE_V1__?.getInfo().lastStatus?.message]
+```
+
 ## 第三方布局插件兼容性
 
 TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，并负责主题层面的视觉兼容修复。若同时启用其他会改写顶栏、菜单或导航结构的第三方脚本（例如菜单精简器），可能发生布局管理权限冲突。请自行关闭第三方脚本中与 TLE 重叠的管理功能。TLE 不保证与第三方布局管理插件同时启用时的兼容性，也不负责修复其他脚本接管或改写布局后产生的问题。
