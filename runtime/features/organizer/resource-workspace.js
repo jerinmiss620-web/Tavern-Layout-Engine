@@ -175,11 +175,10 @@ export function createOrganizerResourceView(options = {}) {
           </div>
         </div>
         <div class="flex-container flexWrap alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作" hidden>
-          <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
-          <button type="button" class="menu_button menu_button_icon" data-action="assign" title="归入目标分组" aria-label="归入目标分组" disabled><i class="fa-solid fa-folder-plus" aria-hidden="true"></i><span>归入目标分组</span></button>
-          <button type="button" class="menu_button menu_button_icon" data-action="ungroup" title="移回未分组" aria-label="移回未分组" disabled><i class="fa-solid fa-folder-minus" aria-hidden="true"></i><span>移回未分组</span></button>
+          <button type="button" class="menu_button menu_button_icon" data-action="toggle-move-targets" aria-controls="tle-organizer-move-targets" aria-expanded="false" disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>移动到分组</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon" data-action="delete" title="批量删除资源" aria-label="批量删除资源" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
           <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" title="清空选择" aria-label="清空选择" disabled><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>清空选择</span></button>
+          <div id="tle-organizer-move-targets" data-role="move-targets" role="group" aria-label="选择目标分组，点击即移动" hidden></div>
         </div>
         <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
@@ -228,12 +227,12 @@ export function createOrganizerResourceView(options = {}) {
   const deleteSelectedGroupsButton = element.querySelector('[data-action="delete-selected-groups"]');
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const searchInput = element.querySelector('[data-role="search"]');
-  const assignSelect = element.querySelector('[data-role="assign-group"]');
   const selectionActions = element.querySelector('[data-role="selection-actions"]');
-  const assignButton = element.querySelector('[data-action="assign"]');
+  const moveButton = element.querySelector('[data-action="toggle-move-targets"]');
+  const moveTargets = element.querySelector('[data-role="move-targets"]');
+  let moveTargetsOpen = false;
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
   const clearSelectionButton = element.querySelector('[data-action="clear-selection"]');
-  const ungroupButton = element.querySelector('[data-action="ungroup"]');
   const deleteButton = element.querySelector('[data-action="delete"]');
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
@@ -301,6 +300,10 @@ export function createOrganizerResourceView(options = {}) {
   function switchPage(page) {
     if (!['resources', 'content'].includes(page) || contentBusy || signal.aborted) return false;
     currentPage = page;
+    if (page !== 'resources') {
+      moveTargetsOpen = false;
+      renderMoveTargets();
+    }
     resourcePage.hidden = page !== 'resources';
     contentSlot.hidden = page !== 'content';
     if (contentPage) contentPage.element.hidden = page !== 'content';
@@ -333,6 +336,7 @@ export function createOrganizerResourceView(options = {}) {
 
   function resetCategoryState(nextCategory) {
     category = nextCategory;
+    moveTargetsOpen = false;
     editingBackground = null;
     managingGroups = false;
     selectedGroupIds.clear();
@@ -562,31 +566,36 @@ export function createOrganizerResourceView(options = {}) {
     }
   }
 
-  function renderAssignOptions() {
-    assignSelect.replaceChildren();
+  function renderMoveTargets() {
     const module = moduleId();
-    if (!module) {
-      assignSelect.hidden = true;
-      assignButton.hidden = true;
-      return;
-    }
-    assignSelect.hidden = false;
-    assignButton.hidden = false;
-    const placeholder = doc.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = '移出分组';
-    assignSelect.appendChild(placeholder);
-    for (const group of resourceCatalog.groupsFor(groups, module)) {
-      const option = doc.createElement('option');
-      option.value = group.id;
-      option.textContent = (group.icon ? group.icon + ' ' : '') + group.name;
-      assignSelect.appendChild(option);
+    if (!module || !selected.size || busy) moveTargetsOpen = false;
+    moveButton.hidden = !module;
+    moveButton.disabled = !module || !selected.size || busy;
+    moveButton.setAttribute('aria-expanded', String(moveTargetsOpen));
+    moveButton.classList.toggle('active', moveTargetsOpen);
+    moveTargets.hidden = !moveTargetsOpen;
+    moveTargets.replaceChildren();
+    if (!moveTargetsOpen) return;
+    const destinations = [{ id: '', name: '未分组' }, ...resourceCatalog.groupsFor(groups, module)];
+    const selectedKeys = [...selected];
+    for (const group of destinations) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'menu_button menu_button_icon';
+      button.dataset.action = 'move-to-group';
+      button.dataset.groupId = group.id;
+      button.textContent = (group.icon ? group.icon + ' ' : '') + group.name;
+      const alreadyThere = selectedKeys.every(key => (resourceCatalog.assignmentFor(groups, module, key) || '') === group.id);
+      button.disabled = alreadyThere;
+      button.title = alreadyThere ? '所选资源已在此分组' : '将所选资源移动到「' + group.name + '」';
+      moveTargets.appendChild(button);
     }
   }
 
   function renderResources() {
     const filtered = visibleResources();
     selectionActions.hidden = selected.size === 0;
+    renderMoveTargets();
     const isBackgrounds = category === 'backgrounds';
     const isBackgroundGrid = isBackgrounds && backgroundView === 'grid';
     backgroundViewSwitch.hidden = !isBackgrounds;
@@ -597,7 +606,6 @@ export function createOrganizerResourceView(options = {}) {
     }
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
     clearSelectionButton.disabled = busy || selected.size === 0;
-    ungroupButton.disabled = busy || !moduleId() || selected.size === 0;
     const fragment = doc.createDocumentFragment();
     for (const item of filtered) {
       const row = doc.createElement('div');
@@ -807,13 +815,11 @@ export function createOrganizerResourceView(options = {}) {
     deleteButton.hidden = !deleteSupported;
     deleteButton.disabled = busy || !selected.size || !deleteSupported || reservedOnly;
     deleteButton.title = reservedOnly ? 'GUI 预设是酒馆原生保留项，不能删除。' : '删除选中资源';
-    assignButton.disabled = busy || !selected.size || !moduleId();
   }
 
   function render() {
     renderCategories();
     renderGroupList();
-    renderAssignOptions();
     renderWorldInfoFilters();
     renderResources();
     refreshButton.disabled = busy;
@@ -1306,18 +1312,6 @@ export function createOrganizerResourceView(options = {}) {
     return count > 0;
   }
 
-  function ungroupSelected() {
-    const module = moduleId();
-    if (!module || !selected.size) return false;
-    const count = selected.size;
-    let next = groups;
-    for (const key of selected) next = resourceCatalog.setAssignment(next, module, key, '');
-    saveGroups(next);
-    setStatus('已将 ' + count + ' 项资源移回未分组。');
-    render();
-    return true;
-  }
-
   function autoGroupResources() {
     const module = moduleId();
     if (!module || busy || !resources.length) return false;
@@ -1445,13 +1439,17 @@ export function createOrganizerResourceView(options = {}) {
     return importThemeManagerGroups();
   }
 
-  function assignSelected() {
+  function moveSelectedToGroup(groupId) {
     const module = moduleId();
-    if (!module || !selected.size) return false;
+    if (busy || !module || !selected.size || !moveTargetsOpen) return false;
+    const target = groupId === '' ? { name: '未分组' } : resourceCatalog.groupsFor(groups, module).find(group => group.id === groupId);
+    if (!target) return false;
+    const keys = [...selected];
     let next = groups;
-    for (const key of selected) next = resourceCatalog.setAssignment(next, module, key, assignSelect.value);
+    for (const key of keys) next = resourceCatalog.setAssignment(next, module, key, groupId);
+    moveTargetsOpen = false;
     saveGroups(next);
-    setStatus(assignSelect.value ? '已更新分组归属。' : '已移出分组。');
+    setStatus('已将 ' + keys.length + ' 项资源移动到「' + target.name + '」。');
     return true;
   }
 
@@ -1637,10 +1635,14 @@ export function createOrganizerResourceView(options = {}) {
       worldInfoFilter = button.dataset.filter || 'all';
       selected.clear();
       render();
-    } else if (action === 'assign') assignSelected();
+    } else if (action === 'toggle-move-targets') {
+      if (moduleId() && selected.size) {
+        moveTargetsOpen = !moveTargetsOpen;
+        renderMoveTargets();
+      }
+    } else if (action === 'move-to-group') moveSelectedToGroup(button.dataset.groupId);
     else if (action === 'select-visible') selectVisibleResources();
     else if (action === 'clear-selection') clearSelectedResources();
-    else if (action === 'ungroup') ungroupSelected();
     else if (action === 'manage-groups') setGroupManagementMode(!managingGroups);
     else if (action === 'rename-selected-group') renameSelectedGroup();
     else if (action === 'delete-selected-groups') beginDeleteGroups();

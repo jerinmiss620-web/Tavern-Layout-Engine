@@ -337,7 +337,10 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.ok(resourceSearchRow?.parentElement?.classList.contains('tle-quick-toolbar'),
       'resource search is integrated into the compact resource toolbar');
     assert.equal(panel.querySelector('.tle-quick-batch-bar'), null);
-    assert.ok(panel.querySelector('[data-role="assign-group"]')?.closest('[data-role="selection-actions"]'));
+    assert.equal(panel.querySelector('[data-role="assign-group"]'), null, 'the old target-group dropdown is removed');
+    assert.equal(panel.querySelector('[data-action="assign"], [data-action="ungroup"]'), null, 'there are no duplicate assignment or removal actions');
+    assert.ok(panel.querySelector('[data-action="toggle-move-targets"]')?.closest('[data-role="selection-actions"]'));
+    assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, true);
     assert.equal(panel.querySelector('[data-role="selection-actions"]')?.hidden, true,
       'native inline controls are shown only when resources are selected');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
@@ -456,8 +459,11 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.match(panel.querySelector('[data-role="status"]').textContent, /已选 [1-9]/);
     assert.equal(panel.querySelector('.tle-quick-list').classList.contains('has-selection'), false);
     assert.equal(selectionActions.parentElement, panel.querySelector('.tle-organizer-resource-pane'));
+    selectionActions.querySelector('[data-action="toggle-move-targets"]').click();
+    assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, false);
     selectionActions.querySelector('[data-action="clear-selection"]').click();
     assert.equal(selectionActions.hidden, true);
+    assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, true);
     const contentTab = panel.querySelector('[data-page="content"]');
     const syncButton = panel.querySelector('[data-action="import-theme-manager"]');
     panel.querySelector('[data-category="backgrounds"]').click();
@@ -515,7 +521,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       }
       assert.ok([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent.includes(label)),
         'category did not load native resource: ' + id);
-      assert.equal(panel.querySelector('[data-role="assign-group"]').hidden, false,
+      assert.equal(panel.querySelector('[data-action="toggle-move-targets"]').hidden, false,
         'category must retain its own grouping: ' + id);
       assert.equal(panel.querySelector('[data-action="delete"]').hidden, false,
         'all legacy delete-capable categories must expose their native delete action: ' + id);
@@ -678,11 +684,17 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const skyCheckbox = currentSkyRow.querySelector('input');
     skyCheckbox.checked = true;
     skyCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
-    const assign = panel.querySelector('[data-role="assign-group"]');
-    assert.ok([...assign.options].some(option => option.value === group.id),
-      'new groups are immediately available in the resource assignment selector');
-    assign.value = group.id;
-    panel.querySelector('[data-action="assign"]').click();
+    const moveTargets = panel.querySelector('[data-role="move-targets"]');
+    const moveButton = panel.querySelector('[data-action="toggle-move-targets"]');
+    const beforeMove = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    moveButton.click();
+    assert.equal(moveTargets.hidden, false);
+    assert.deepEqual(JSON.parse(win.localStorage.getItem('tle.quickGroups.v2')), beforeMove,
+      'opening destination choices does not change assignments');
+    const destination = [...moveTargets.querySelectorAll('[data-action="move-to-group"]')].find(button => button.dataset.groupId === group.id);
+    assert.ok(destination, 'new groups are immediately available as direct destination buttons');
+    destination.click();
+    assert.equal(moveTargets.hidden, true, 'one click assigns the resource and closes the choices');
     const saved = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(saved.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
 
@@ -697,7 +709,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const skyCheckboxForUngroup = skyRowForUngroup.querySelector('input');
     skyCheckboxForUngroup.checked = true;
     skyCheckboxForUngroup.dispatchEvent(new win.Event('change', { bubbles: true }));
-    panel.querySelector('[data-action="ungroup"]').click();
+    moveButton.click();
+    moveTargets.querySelector('[data-action="move-to-group"][data-group-id=""]').click();
     const ungrouped = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(Object.hasOwn(ungrouped.assignments.backgrounds, JSON.stringify(['background', 'sky.jpg'])), false,
       'ungroup moves the selected resource back to the ungrouped list without deleting it');
@@ -1143,8 +1156,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const characterCheckbox = characterRow.querySelector('input');
     characterCheckbox.checked = true;
     characterCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
-    panel.querySelector('[data-role="assign-group"]').value = characterGroup.id;
-    panel.querySelector('[data-action="assign"]').click();
+    panel.querySelector('[data-action="toggle-move-targets"]').click();
+    [...panel.querySelectorAll('[data-action="move-to-group"]')].find(button => button.dataset.groupId === characterGroup.id).click();
     const assignedCharacter = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(assignedCharacter.assignments.character['alice.png'], characterGroup.id);
     panel.querySelector('[data-action="delete"]').click();
