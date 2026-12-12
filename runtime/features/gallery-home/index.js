@@ -198,6 +198,8 @@ function createTLEGalleryHome(window, document, hostBridge) {
         summary: null,
         observer: null,
         waitObserver: null,
+        observedChatRoot: null,
+        pendingPanel: null,
         countObserver: null,
         refreshTimer: null,
         requestController: null,
@@ -2372,6 +2374,8 @@ function createTLEGalleryHome(window, document, hostBridge) {
     }
 
     function unmountPanel() {
+        if (state.refreshTimer) window.clearTimeout(state.refreshTimer);
+        state.refreshTimer = null;
         if (state.resizeHandler) {
             window.removeEventListener('resize', state.resizeHandler);
             state.resizeHandler = null;
@@ -2379,6 +2383,7 @@ function createTLEGalleryHome(window, document, hostBridge) {
         if (state.requestController) {
             try { state.requestController.abort(); } catch (error) { /* ignore */ }
         }
+        state.requestController = null;
         state.generation += 1;
         if (state.countObserver) state.countObserver.disconnect();
         state.countObserver = null;
@@ -2421,54 +2426,96 @@ function createTLEGalleryHome(window, document, hostBridge) {
     }
 
     function syncPanel() {
-        if (typeof document === 'undefined') return;
-        if (!state.enabled) {
-            if (state.panel) unmountPanel();
-            return;
-        }
-        const panel = document.querySelector('#chat > .welcomePanel') || document.querySelector('#chat .welcomePanel');
-        if (panel && panel !== state.panel) {
-            unmountPanel();
-            mountPanel(panel);
-        } else if (!panel && state.panel) {
-            unmountPanel();
-        }
+        if (!state.started || !state.enabled || typeof document === 'undefined') return false;
+        const root = document.getElementById('chat');
+        const panel = root?.querySelector(':scope > .welcomePanel') || root?.querySelector('.welcomePanel') || null;
+        const recent = panel?.querySelector('.welcomeRecent') || null;
+        const nativeList = recent && Array.from(recent.children).find(element =>
+            element.classList.contains('recentChatList') && !element.classList.contains(GRID_CLASS));
+        // ST/TT may insert the welcome shell first, replace #chat entirely, or
+        // reuse the same shell and rebuild its children. Object identity alone
+        // is not a sufficient mounting contract.
+        const healthy = panel && panel === state.panel && recent === state.welcomeRecent &&
+            nativeList === state.nativeList && panel.classList.contains(ACTIVE_CLASS) &&
+            state.grid?.parentNode === recent && state.paginationRoot?.parentNode === recent &&
+            state.detailRoot?.parentNode === recent && state.filesRoot?.parentNode === recent &&
+            (!panel.querySelector('.welcomeHeaderTitle') || panel.contains(state.titleGroup)) &&
+            (!panel.querySelector('.welcomeHeader') || (panel.contains(state.backButton) && panel.contains(state.summary)));
+        if (healthy) return false;
+        if (state.panel) unmountPanel();
+        state.pendingPanel = panel;
+        if (!panel || !recent || !nativeList) return false;
+        mountPanel(panel);
+        state.pendingPanel = null;
+        return true;
     }
 
     function observeChatRoot() {
-        if (typeof document === 'undefined' || !window.MutationObserver) return;
+        if (!state.started || typeof document === 'undefined' || !window.MutationObserver) return false;
         const chatRoot = document.getElementById('chat');
+        if (state.waitObserver && chatRoot === state.observedChatRoot) return syncPanel();
+        state.observer?.disconnect();
+        state.waitObserver?.disconnect();
+        state.observer = null;
+        state.waitObserver = null;
+        state.observedChatRoot = chatRoot;
+
+        // Watch only the root's ancestor chain for replacement. The broad
+        // subtree wait is used solely while #chat does not exist.
+        state.waitObserver = new window.MutationObserver(() => {
+            if (!state.started) return;
+            if (document.getElementById('chat') !== state.observedChatRoot) observeChatRoot();
+        });
         if (!chatRoot) {
-            if (document.body) {
-                state.waitObserver = new window.MutationObserver(function () {
-                    if (document.getElementById('chat')) {
-                        state.waitObserver.disconnect();
-                        state.waitObserver = null;
-                        observeChatRoot();
-                    }
-                });
-                state.waitObserver.observe(document.body, { childList: true, subtree: true });
-            }
-            return;
+            state.waitObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });
+            return syncPanel();
+        }
+        for (let ancestor = chatRoot.parentNode; ancestor; ancestor = ancestor.parentNode) {
+            state.waitObserver.observe(ancestor, { childList: true });
         }
 
-        state.observer = new window.MutationObserver(function (records) {
-            const changed = records.some(record => {
-                const nodes = Array.from(record.addedNodes).concat(Array.from(record.removedNodes));
-                return nodes.some(node => node.nodeType === 1
-                    && (node.matches('.welcomePanel') || (node.querySelector && node.querySelector('.welcomePanel'))));
-            });
+        const contains = (node, element) => Boolean(element && (node === element || node.contains?.(element)));
+        const isWelcomeShell = node => node.nodeType === 1 &&
+            (node.matches('.welcomePanel') || node.querySelector?.('.welcomePanel'));
+        const isNativeStructure = node => node.nodeType === 1 &&
+            (node.matches('.welcomeRecent, .recentChatList:not(.freesia-gallery-grid), .welcomeHeader, .welcomeHeaderTitle') ||
+             node.querySelector?.('.welcomeRecent, .recentChatList:not(.freesia-gallery-grid), .welcomeHeader, .welcomeHeaderTitle'));
+        state.observer = new window.MutationObserver(records => {
+            if (!state.started) return;
+            if (document.getElementById('chat') !== chatRoot) { observeChatRoot(); return; }
+            let changed = false;
+            let departed = false;
+            for (const record of records) {
+                const removed = Array.from(record.removedNodes);
+                const added = Array.from(record.addedNodes);
+                if (removed.some(node => contains(node, state.panel))) departed = true;
+                if (departed || added.some(isWelcomeShell) || removed.some(isWelcomeShell)) changed = true;
+                const panel = state.panel || state.pendingPanel;
+                if (!panel || !(record.target === panel || panel.contains(record.target))) continue;
+                if (state.pendingPanel || added.some(isNativeStructure) ||
+                    removed.some(node => [state.welcomeRecent, state.nativeList, state.grid,
+                        state.paginationRoot, state.detailRoot, state.filesRoot, state.titleGroup,
+                        state.backButton, state.summary].some(element => contains(node, element)))) changed = true;
+            }
+            // A shell can be detached and reinserted within a single mutation
+            // batch. Clear old detail state and pending requests in that case.
+            if (departed && state.panel) unmountPanel();
             if (changed) syncPanel();
         });
-        state.observer.observe(chatRoot, { childList: true });
-        syncPanel();
+        state.observer.observe(chatRoot, { childList: true, subtree: true });
+        return syncPanel();
     }
 
     function subscribeContextEvents() {
         if (!hostBridge.chatContext || typeof hostBridge.chatContext.subscribeEvents !== 'function') return;
         const unsubscribe = hostBridge.chatContext.subscribeEvents(
             ['APP_READY', 'CHAT_CHANGED', 'CHAT_RENAMED', 'CHAT_DELETED', 'CHARACTER_RENAMED', 'CHARACTER_DELETED'],
-            () => scheduleRefresh(220)
+            () => {
+                // The native event may arrive before or after the home DOM.
+                // Always reconcile first, even when no panel is mounted.
+                const mounted = observeChatRoot();
+                if (!mounted) scheduleRefresh(220);
+            }
         );
         state.eventCleanups.push(unsubscribe);
     }
@@ -2498,6 +2545,8 @@ function createTLEGalleryHome(window, document, hostBridge) {
         if (state.waitObserver) state.waitObserver.disconnect();
         state.observer = null;
         state.waitObserver = null;
+        state.observedChatRoot = null;
+        state.pendingPanel = null;
         if (state.refreshTimer) window.clearTimeout(state.refreshTimer);
         state.refreshTimer = null;
         state.eventCleanups.forEach(cleanup => {
