@@ -85,17 +85,17 @@
     function normalizeDefinition(input) {
       if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("\u8FC1\u79FB\u5B9A\u4E49\u5FC5\u987B\u662F\u5BF9\u8C61\u3002");
       const id = String(input.id || "").trim();
-      const version2 = String(input.version || "").trim();
+      const version3 = String(input.version || "").trim();
       const description = String(input.description || "").trim();
       if (!ID_PATTERN.test(id)) throw new Error("\u8FC1\u79FB ID \u65E0\u6548\uFF1A" + id);
-      if (!VERSION_PATTERN.test(version2)) throw new Error("\u8FC1\u79FB\u7248\u672C\u53F7\u65E0\u6548\uFF1A" + version2);
+      if (!VERSION_PATTERN.test(version3)) throw new Error("\u8FC1\u79FB\u7248\u672C\u53F7\u65E0\u6548\uFF1A" + version3);
       if (description.length > 200) throw new Error("\u8FC1\u79FB\u8BF4\u660E\u4E0D\u80FD\u8D85\u8FC7 200 \u4E2A\u5B57\u7B26\u3002");
       if (typeof input.inspect !== "function" || typeof input.migrate !== "function" || typeof input.verify !== "function") {
         throw new Error("\u8FC1\u79FB\u5B9A\u4E49\u5FC5\u987B\u63D0\u4F9B inspect\u3001migrate \u548C verify\u3002");
       }
       return Object.freeze({
         id,
-        version: version2,
+        version: version3,
         description,
         inspect: input.inspect,
         migrate: input.migrate,
@@ -401,11 +401,11 @@
       return { available: false, keys: [] };
     }
   }
-  function openExistingDatabase(factory, name, version2) {
+  function openExistingDatabase(factory, name, version3) {
     return new Promise((resolve, reject) => {
       let request;
       try {
-        request = factory.open(name, version2);
+        request = factory.open(name, version3);
       } catch (error) {
         reject(error);
         return;
@@ -9399,9 +9399,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const row = makeNode(hostDocument2, "div", "tle-module-health-row");
         row.dataset.tleModuleId = item.id || "unknown";
         const name = makeNode(hostDocument2, "span", "", item.name || item.id || "unknown");
-        const version2 = makeNode(hostDocument2, "span", "", item.version || "\u2014");
+        const version3 = makeNode(hostDocument2, "span", "", item.version || "\u2014");
         const state = makeNode(hostDocument2, "span", "", item.status || (item.enabled === false ? "inactive" : "unknown"));
-        row.append(name, version2, state);
+        row.append(name, version3, state);
         modules.appendChild(row);
       }
     }
@@ -11378,10 +11378,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const name = String(value || "");
       return /^[A-Za-z_$][A-Za-z0-9_$.]{0,100}$/.test(name) ? name : "[anonymous-or-redacted]";
     }
-    function registerVerifiedModuleSource(url, id, version2) {
-      if (typeof url !== "string" || !url.startsWith("blob:") || url.length > 2048 || !/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(id) || !/^\d+\.\d+\.\d+$/.test(version2)) return;
+    function registerVerifiedModuleSource(url, id, version3) {
+      if (typeof url !== "string" || !url.startsWith("blob:") || url.length > 2048 || !/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(id) || !/^\d+\.\d+\.\d+$/.test(version3)) return;
       if (verifiedModuleSources.size >= 256 && !verifiedModuleSources.has(url)) verifiedModuleSources.delete(verifiedModuleSources.keys().next().value);
-      verifiedModuleSources.set(url, { moduleId: id, moduleVersion: version2 });
+      verifiedModuleSources.set(url, { moduleId: id, moduleVersion: version3 });
     }
     function identifySource(value) {
       const raw = String(value || "");
@@ -12478,11 +12478,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         };
         state.records.set(img, rec);
       }
-      const version2 = token(rec.info);
-      if (rec.failed === version2) return;
+      const version3 = token(rec.info);
+      if (rec.failed === version3) return;
       suppress(img, rec);
       const url = new WIN.URL(rec.info.hd);
-      url.searchParams.set("hd_avatar", version2);
+      url.searchParams.set("hd_avatar", version3);
       url.searchParams.delete("file");
       rec.applied = `${url.href}&file=${encodeURIComponent(rec.info.file)}`;
       setAttr(img, "src", rec.applied);
@@ -13455,11 +13455,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return value.slice(0, 64).map((item) => {
       const id = String(item?.id || "");
       if (!SAFE_ID.test(id)) return null;
-      const version2 = String(item?.version || "");
+      const version3 = String(item?.version || "");
       return {
         id,
         name: safeText(item?.name || id, 80),
-        version: /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version2) ? version2 : null,
+        version: /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version3) ? version3 : null,
         status: ["registered", "starting", "active", "stopping", "failed", "inactive"].includes(item?.status) ? item.status : "unknown",
         enabled: typeof item?.enabled === "boolean" ? item.enabled : null
       };
@@ -13813,14 +13813,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const releases = [];
     for (const entry of raw.releases.slice(0, 50)) {
       const id = String(entry?.id || "");
-      const version2 = String(entry?.version || "");
+      const version3 = String(entry?.version || "");
       const title = String(entry?.title || "").trim();
       const date = String(entry?.published_at || "");
-      if (!/^[a-z][a-z0-9.-]*@\d+\.\d+\.\d+$/.test(id) || !VERSION.test(version2) || !id.endsWith("@" + version2) || !title || seen.has(id) || !Number.isFinite(Date.parse(date)) || !Array.isArray(entry.items)) continue;
+      if (!/^[a-z][a-z0-9.-]*@\d+\.\d+\.\d+$/.test(id) || !VERSION.test(version3) || !id.endsWith("@" + version3) || !title || seen.has(id) || !Number.isFinite(Date.parse(date)) || !Array.isArray(entry.items)) continue;
       seen.add(id);
       releases.push(Object.freeze({
         id,
-        version: version2,
+        version: version3,
         title: title.slice(0, 80),
         publishedAt: date,
         items: Object.freeze(entry.items.filter((item) => typeof item === "string" && item.trim()).slice(0, 12).map((item) => item.trim().slice(0, 400)))
@@ -13843,8 +13843,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var LOADER_STATE_EVENT = "tle-loader-state-change";
   var BOOTSTRAP_STATE_EVENT = "tle-loader-bootstrap-state-change";
   function normalizeVersion(value) {
-    const version2 = String(value || "").trim();
-    return VERSION_PATTERN2.test(version2) ? version2 : null;
+    const version3 = String(value || "").trim();
+    return VERSION_PATTERN2.test(version3) ? version3 : null;
   }
   function compareVersions2(left, right) {
     const a = String(left || "").split(/[+-]/, 1)[0].split(".").map((value) => Number(value) || 0);
@@ -14250,12 +14250,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const id = String(input.id || "").trim();
       const name = String(input.name || id).trim();
-      const version2 = String(input.version || "").trim();
+      const version3 = String(input.version || "").trim();
       const permissions = input.permissions === void 0 ? [] : input.permissions;
       const settingsSchemaVersion = input.settingsSchemaVersion === void 0 ? 1 : Number(input.settingsSchemaVersion);
       if (!ID_PATTERN3.test(id)) throw makeError("\u65E0\u6548\u529F\u80FD\u5305 ID\uFF1A" + id);
       if (!name || name.length > 100) throw makeError("\u529F\u80FD\u5305\u540D\u79F0\u5FC5\u987B\u4E3A 1\u2013100 \u4E2A\u5B57\u7B26\uFF1A" + id);
-      if (!VERSION_PATTERN3.test(version2)) throw makeError("\u529F\u80FD\u5305\u7248\u672C\u53F7\u65E0\u6548\uFF1A" + id + "@" + version2);
+      if (!VERSION_PATTERN3.test(version3)) throw makeError("\u529F\u80FD\u5305\u7248\u672C\u53F7\u65E0\u6548\uFF1A" + id + "@" + version3);
       if (input.apiVersion !== apiVersion) throw makeError("\u529F\u80FD\u5305 " + id + " \u5FC5\u987B\u4F7F\u7528 Core API v" + apiVersion + "\u3002");
       if (!Array.isArray(permissions) || permissions.some((value) => !PERMISSION_PATTERN.test(String(value)))) {
         throw makeError("\u529F\u80FD\u5305 " + id + " \u58F0\u660E\u4E86\u65E0\u6548\u6743\u9650\u3002");
@@ -14268,7 +14268,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return Object.freeze({
         id,
         name,
-        version: version2,
+        version: version3,
         settingsSchemaVersion,
         enabledByDefault: input.enabledByDefault === true,
         permissions: Object.freeze([...permissions]),
@@ -15960,7 +15960,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const packages = input.packages.map((item) => {
       if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Package record must be an object.");
       const id = String(item.id || "");
-      const version2 = String(item.version || "");
+      const version3 = String(item.version || "");
       const name = String(item.name || "").trim();
       const commit = String(item.source_commit || "");
       const path = String(item.source_path || "");
@@ -15972,7 +15972,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const sha = String(item.sha256 || "").toLowerCase();
       if (!ID_PATTERN4.test(id) || ids.has(id)) throw new Error("Package ID is invalid or duplicated: " + id);
       ids.add(id);
-      if (!VERSION_PATTERN4.test(version2)) throw new Error("Package version is invalid: " + id);
+      if (!VERSION_PATTERN4.test(version3)) throw new Error("Package version is invalid: " + id);
       if (!name || name.length > 64) throw new Error("Package name is invalid: " + id);
       if (item.api_version !== 3) throw new Error("Package API version must be 3: " + id);
       if (!Number.isInteger(settingsVersion) || settingsVersion < 1) throw new Error("Package settings schema version is invalid: " + id);
@@ -15985,7 +15985,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         throw new Error("Package global_name is invalid: " + id);
       }
       if (!commit || !/^[a-f0-9]{40}$/.test(commit)) throw new Error("Package source commit is invalid: " + id);
-      const expectedPrefix = "runtime/packages/" + id + "/v" + version2 + "/";
+      const expectedPrefix = "runtime/packages/" + id + "/v" + version3 + "/";
       if (!path.startsWith(expectedPrefix) || path.includes("..") || !/\.js$/.test(path)) {
         throw new Error("Package source_path is invalid: " + id);
       }
@@ -15998,7 +15998,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return Object.freeze({
         id,
         name,
-        version: version2,
+        version: version3,
         api_version: 3,
         settings_schema_version: settingsVersion,
         enabled_by_default: item.enabled_by_default,
@@ -16091,8 +16091,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (!saved || saved.key !== record.key) throw new Error("Package cache read-back failed: " + record.key);
       return saved;
     }
-    async function getModule(channel, id, version2) {
-      return request(STORE_MODULES, "readonly", "get", makeKey(channel, id, version2));
+    async function getModule(channel, id, version3) {
+      return request(STORE_MODULES, "readonly", "get", makeKey(channel, id, version3));
     }
     async function getModules(channel, items, measureRead) {
       const requests = Array.isArray(items) ? items : [];
@@ -16188,6 +16188,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const channel = String(options.channel || "stable");
     if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error("Unsupported package update channel: " + channel);
     const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
+    const expectedManifestVersion = String(options.coreVersion || "").trim();
     const fetcher = options.fetcher || hostWindow2?.fetch?.bind(hostWindow2);
     const TextEncoderCtor = options.TextEncoder || hostWindow2?.TextEncoder || globalThis.TextEncoder;
     const setTimer = hostWindow2?.setTimeout?.bind(hostWindow2) || globalThis.setTimeout.bind(globalThis);
@@ -16641,10 +16642,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         let loaded = false;
         let lastError = null;
-        for (const version2 of versions) {
-          const metadata = { packageId: state.id, version: version2, source: "indexeddb" };
-          const cacheKey = makeKey(channel, state.id, version2);
-          const cached = version2 === state.activeVersion && activeCache.has(cacheKey) ? activeCache.get(cacheKey) : await measureStartup("runtime.package.restore.cache-read", () => cache.getModule(channel, state.id, version2), metadata);
+        for (const version3 of versions) {
+          const metadata = { packageId: state.id, version: version3, source: "indexeddb" };
+          const cacheKey = makeKey(channel, state.id, version3);
+          const cached = version3 === state.activeVersion && activeCache.has(cacheKey) ? activeCache.get(cacheKey) : await measureStartup("runtime.package.restore.cache-read", () => cache.getModule(channel, state.id, version3), metadata);
           if (!cached) {
             lastError = new Error("Cached Package record missing.");
             continue;
@@ -16653,7 +16654,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             const record = { ...cached, channel };
             const enabled = state.enabled !== false;
             let prepared = null;
-            const active = version2 === state.activeVersion ? activePreparation.get(cacheKey) : null;
+            const active = version3 === state.activeVersion ? activePreparation.get(cacheKey) : null;
             if (active) {
               if (active.verifyError) throw active.verifyError;
               let module = active.module;
@@ -16673,21 +16674,21 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             } else {
               await measureStartup("runtime.package.restore.cache-verify", () => verifyCached(cached), {
                 packageId: state.id,
-                version: version2,
+                version: version3,
                 source: "lkg"
               });
             }
             await applyRecord(core, record, cached.source, enabled, null, "restore", prepared);
-            if (version2 !== state.activeVersion) {
+            if (version3 !== state.activeVersion) {
               await measureStartup("runtime.package.restore.state-write", () => cache.putState({
                 ...state,
-                activeVersion: version2,
+                activeVersion: version3,
                 previousVersion: state.activeVersion,
                 failedVersion: state.activeVersion,
                 updatedAt: now()
-              }), { packageId: state.id, version: version2, source: "indexeddb" });
-              rolledBack.push({ id: state.id, from: state.activeVersion, to: version2 });
-            } else restored.push({ id: state.id, version: version2 });
+              }), { packageId: state.id, version: version3, source: "indexeddb" });
+              rolledBack.push({ id: state.id, from: state.activeVersion, to: version3 });
+            } else restored.push({ id: state.id, version: version3 });
             loaded = true;
             break;
           } catch (error) {
@@ -16865,7 +16866,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             } catch {
               throw new Error("Package manifest JSON is invalid.");
             }
-            return validateManifest(manifest);
+            const validated = validateManifest(manifest);
+            if (expectedManifestVersion && validated.version !== expectedManifestVersion) {
+              throw new Error("Package manifest version mismatch: expected Core " + expectedManifestVersion + ", received " + validated.version + ".");
+            }
+            return validated;
           })();
           const timeout = new Promise((_, reject) => {
             timer = setTimer(() => {
@@ -17061,9 +17066,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   function cleanMetadata(input = {}) {
     const output = {};
     const packageId = String(input.packageId || "");
-    const version2 = String(input.version || "");
+    const version3 = String(input.version || "");
     if (ID_PATTERN5.test(packageId)) output.packageId = packageId;
-    if (VERSION_PATTERN5.test(version2)) output.version = version2;
+    if (VERSION_PATTERN5.test(version3)) output.version = version3;
     if (["indexeddb", "network", "lkg", "memory", "unknown"].includes(input.source)) output.source = input.source;
     if (["blob", "jsdelivr", "fastly", "raw"].includes(input.route)) output.route = input.route;
     if (Number.isSafeInteger(input.bytes) && input.bytes >= 0) output.bytes = input.bytes;
@@ -17215,13 +17220,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     const globalKey = String(options.globalKey || "__TAVERN_LAYOUT_ENGINE_V02__");
-    const version2 = String(options.version || "");
+    const version3 = String(options.version || "");
     const requiredPackageIds2 = Array.isArray(options.requiredPackageIds) ? [...new Set(options.requiredPackageIds.map((value) => String(value || "").trim()).filter(Boolean))] : [];
     const AbortControllerCtor = options.AbortController || hostWindow2?.AbortController || globalThis.AbortController;
-    if (!hostWindow2 || !hostDocument2 || !version2 || !requiredPackageIds2.length || typeof AbortControllerCtor !== "function" || typeof options.resolveHostAdapter !== "function" || typeof options.createCore !== "function" || typeof options.createPackageUpdater !== "function" || typeof options.resolvePackageFeed !== "function") throw new Error("[TLE Core v3] \u542F\u52A8\u53C2\u6570\u6216\u5BBF\u4E3B\u80FD\u529B\u4E0D\u5B8C\u6574\u3002");
-    const startupTrace = options.startupTrace || createStartupPerformanceTrace(hostWindow2, version2);
+    if (!hostWindow2 || !hostDocument2 || !version3 || !requiredPackageIds2.length || typeof AbortControllerCtor !== "function" || typeof options.resolveHostAdapter !== "function" || typeof options.createCore !== "function" || typeof options.createPackageUpdater !== "function" || typeof options.resolvePackageFeed !== "function") throw new Error("[TLE Core v3] \u542F\u52A8\u53C2\u6570\u6216\u5BBF\u4E3B\u80FD\u529B\u4E0D\u5B8C\u6574\u3002");
+    const startupTrace = options.startupTrace || createStartupPerformanceTrace(hostWindow2, version3);
     const controller = new AbortControllerCtor();
-    const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => version2);
+    const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => version3);
     const previous = hostWindow2[globalKey] || null;
     const pendingState = { destroyed: true, ready: false };
     let core = null;
@@ -17265,7 +17270,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return true;
     }
     const pendingApi = Object.freeze({
-      version: version2,
+      version: version3,
       apiVersion: 3,
       remoteLoaderManaged: true,
       ready,
@@ -17291,6 +17296,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           hostWindow: hostWindow2,
           hostDocument: hostDocument2,
           ...packageFeed,
+          coreVersion: version2,
           startupTrace,
           onVerifiedModuleSource: (url, id, moduleVersion) => {
             performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
@@ -17310,8 +17316,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           hostDocument: hostDocument2,
           hostAdapter,
           scriptWindow: options.scriptWindow || hostWindow2,
-          version: version2,
-          rootId: "tle-v3-root-" + version2.replaceAll(".", "-"),
+          version: version3,
+          rootId: "tle-v3-root-" + version3.replaceAll(".", "-"),
           staged: true,
           ready,
           state: coreState,
