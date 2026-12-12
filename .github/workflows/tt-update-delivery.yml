@@ -6,6 +6,7 @@ on:
     paths:
       - 'loader/latest.json'
       - 'latest.json'
+      - 'channels/stable.json'
       - 'channels/test.json'
       - '.github/workflows/tt-update-delivery.yml'
 permissions:
@@ -23,7 +24,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import concurrent.futures, json, pathlib, time, urllib.request, urllib.error
+          import concurrent.futures, json, pathlib, subprocess, time, urllib.request, urllib.error
           repo = "jerinmiss620-web/Tavern-Layout-Engine"
           compat = "integration/phase-3.6.3-scroll-bottom-20261130"
           def get(url):
@@ -34,6 +35,18 @@ jobs:
               return (doc["channel"], doc["latest_version"], doc["release"]["source_commit"], doc["release"]["sha256"], doc["release"]["size_bytes"])
           def verify(branch, path, hosts):
               expected = json.loads(pathlib.Path(path).read_text())
+              if branch == compat:
+                  # Test can advance independently. Compare Raw to the actual Git
+                  # tip, while retaining main as a floor and rejecting repins.
+                  subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", "refs/heads/" + compat], check=True)
+                  published = json.loads(subprocess.check_output(["git", "show", "FETCH_HEAD:" + path]))
+                  def version(doc):
+                      return tuple(map(int, doc["latest_version"].split(".")))
+                  if published["channel"] != "test" or version(published) < version(expected):
+                      raise ValueError("Test feed behind main or wrong channel")
+                  if version(published) == version(expected) and identity(published) != identity(expected):
+                      raise ValueError("Test feed repinned an existing release")
+                  expected = published
               expected_id = identity(expected)
               results = []
               suffix = repo + "@" + branch + "/" + path
@@ -55,8 +68,12 @@ jobs:
                       except Exception as exc:
                           print(f"CDN purge unavailable {suffix}: {exc}", flush=True)
                   try:
-                      actual = get(url + "?_tle=" + str(int(time.time()*1000)))
-                      current = identity(actual) == expected_id
+                      for pause in (2, 6, 12, 25):
+                          time.sleep(pause)
+                          actual = get(url + "?_tle=" + str(int(time.time()*1000)))
+                          current = identity(actual) == expected_id
+                          if current:
+                              break
                       print(f"Recheck {host} {branch}/{path}: {actual['latest_version']} match={current}", flush=True)
                       results.append(current)
                   except Exception as exc:
@@ -66,6 +83,7 @@ jobs:
           tasks = [
               ("main", "loader/latest.json", ["raw", "cdn.jsdelivr.net", "fastly.jsdelivr.net"]),
               ("main", "latest.json", ["raw", "cdn.jsdelivr.net", "fastly.jsdelivr.net"]),
+              ("main", "channels/stable.json", ["raw"]),
               (compat, "channels/test.json", ["raw"]),
           ]
           with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
