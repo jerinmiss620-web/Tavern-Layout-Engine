@@ -69,8 +69,10 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   validateRuntimePackageManifest(localFeed, 'Local Test Runtime package feed');
   validateRuntimePackageManifest(remoteFeed, 'Published Test Runtime package feed');
 
-  assert.equal(localFeed.version, localCore.latest_version,
-    'Local Test Core and Runtime package feed versions must match');
+  // An independent Test package release may advance the shared Runtime feed
+  // while this rebuild branch intentionally remains behind the latest Core
+  // release. The published Core and Runtime feed are authoritative; validate
+  // each local manifest against its corresponding remote manifest below.
   assert.equal(remoteFeed.version, remoteCore.latest_version,
     'Published Test Core and Runtime package feed versions must match');
   assert.ok(compareVersions(localCore.latest_version, remoteCore.latest_version) <= 0,

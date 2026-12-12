@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createIndependentRuntimeCandidate, buildIndependentRuntimeArtifact } from '../../../scripts/prepare-runtime-package-release.mjs';
+import { assertIndependentReleaseBaseline } from '../../../scripts/release-runtime-package-test.mjs';
 import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '../../../scripts/sync-test-feed-compat.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
 const catalog = read('runtime/packages.json');
+const localCore = read('channels/test.json');
 const packageId = 'chat.scroll-bottom';
 function fixture() {
   const pinned = structuredClone(current);
@@ -43,6 +45,34 @@ function newerPublishedFeed() {
   info.size_bytes = 46044;
   return remote;
 }
+function newerPublishedCore() {
+  const remote = structuredClone(localCore);
+  remote.latest_version = '0.3.464';
+  remote.release.version = '0.3.464';
+  remote.release.source_path = 'test-releases/v0.3.464/TLE.js';
+  remote.release.changelog_path = 'test-releases/v0.3.464/CHANGELOG.md';
+  remote.release.source_commit = 'e'.repeat(40);
+  remote.release.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+    remote.release.source_commit + '/' + remote.release.source_path;
+  remote.release.sha256 = 'f'.repeat(64);
+  remote.release.size_bytes = 100;
+  return remote;
+}
+test('independent package baseline accepts a newer published Runtime feed than the local Core manifest', () => {
+  const remoteCore = newerPublishedCore();
+  const remoteFeed = newerPublishedFeed();
+  assert.equal(localCore.latest_version, '0.3.463');
+  assert.equal(current.version, '0.3.464');
+  assert.equal(remoteCore.latest_version, remoteFeed.version);
+  assert.equal(assertIndependentReleaseBaseline({
+    localCore,
+    remoteCore,
+    localFeed: current,
+    remoteFeed,
+    catalog,
+    packageId: 'organizer',
+  }), true);
+});
 test('single-package build returns only the requested independent artifact', async () => {
   const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId });
   assert.equal(artifact.id, packageId);
