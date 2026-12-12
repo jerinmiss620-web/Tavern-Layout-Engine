@@ -1,4 +1,6 @@
-import { PACKAGE_MANIFEST_URLS } from './package-channel.js';
+import { PACKAGE_MANIFEST_URLS, getPackageManifestRoutes } from './package-channel.js';
+
+// Stable hotfix: fetch the mutable Runtime manifest from multiple origins before activating packages.
 
 const DB_NAME = 'TLE_Core_Module_Cache';
 const DB_VERSION = 1;
@@ -274,6 +276,7 @@ export function createPackageUpdater(options = {}) {
   const channel = String(options.channel || 'stable');
   if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error('Unsupported package update channel: ' + channel);
   const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
+  const expectedManifestVersion = String(options.coreVersion || '').trim();
   const fetcher = options.fetcher || hostWindow?.fetch?.bind(hostWindow);
   const TextEncoderCtor = options.TextEncoder || hostWindow?.TextEncoder || globalThis.TextEncoder;
   const setTimer = hostWindow?.setTimeout?.bind(hostWindow) || globalThis.setTimeout.bind(globalThis);
@@ -853,49 +856,115 @@ export function createPackageUpdater(options = {}) {
     if (updatePromise || remotePromise) throw new Error('Package update 已在执行。');
     if (typeof fetcher !== 'function') throw new Error('Package manifest fetch is unavailable.');
     const AbortControllerCtor = hostWindow?.AbortController || globalThis.AbortController;
-    const controller = typeof AbortControllerCtor === 'function' ? new AbortControllerCtor() : null;
-    const signal = controller?.signal || null;
-    remoteController = controller;
+    const routes = getPackageManifestRoutes(channel, manifestUrl);
+    const routeNames = channel === 'stable' ? ['jsdelivr', 'fastly', 'raw'] : ['raw'];
     const task = (async () => {
-      let timer = null;
-      let request;
-      try { request = Promise.resolve(fetcher(manifestUrl, { cache: 'no-cache', signal })); }
-      catch (error) { request = Promise.reject(error); }
-      const timeout = new Promise((_, reject) => {
-        timer = setTimer(() => {
-          const error = new Error('Package manifest request timed out after ' + manifestTimeoutMs + ' ms.');
-          error.name = 'TimeoutError';
-          reject(error);
-          try { controller?.abort(); } catch {}
-        }, manifestTimeoutMs);
-      });
-      try {
-        const response = await measureStartup(
-          'package.update.manifest-fetch',
-          () => Promise.race([request, timeout]),
-          { source: 'network' },
-        );
+      const routeErrors = [];
+      let lastRouteError = null;
+      let selectedManifest = null;
+      let selectedController = null;
+
+      // Try independent origins. A timed-out request is aborted and discarded;
+      // it must not cancel the next route or turn every package into "not ready".
+      for (let index = 0; index < routes.length; index++) {
         assertAlive();
-        assertSignal(signal);
-        if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
-        const raw = await measureStartup('package.update.manifest-read', () => response.text(), { source: 'network' });
-        assertSignal(signal);
-        const byteLength = typeof TextEncoderCtor === 'function'
-          ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
-        if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
-        let manifest;
-        try { manifest = await measureStartup('package.update.manifest-parse', () => JSON.parse(raw)); }
-        catch { throw new Error('Package manifest JSON is invalid.'); }
-        return update(core, manifest, { fromRemote: true, signal });
+        const url = routes[index];
+        const routeName = routeNames[index] || ('route-' + (index + 1));
+        const controller = typeof AbortControllerCtor === 'function' ? new AbortControllerCtor() : null;
+        const signal = controller?.signal || null;
+        let timer = null;
+        let timedOut = false;
+        let timeoutError = null;
+        let routeAccepted = false;
+        if (controller) remoteController = controller;
+
+        const request = (async () => {
+          const metadata = { source: 'network', route: routeName };
+          const response = await measureStartup(
+            'package.update.manifest-fetch',
+            () => fetcher(url, {
+              method: 'GET',
+              cache: 'no-store',
+              credentials: 'omit',
+              redirect: 'follow',
+              signal,
+            }),
+            metadata,
+          );
+          if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
+          const raw = await measureStartup(
+            'package.update.manifest-read',
+            () => response.text(),
+            metadata,
+          );
+          const byteLength = typeof TextEncoderCtor === 'function'
+            ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+          if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
+          let manifest;
+          try {
+            manifest = await measureStartup('package.update.manifest-parse', () => JSON.parse(raw), metadata);
+          } catch {
+            throw new Error('Package manifest JSON is invalid.');
+          }
+          const validated = validateManifest(manifest);
+          if (expectedManifestVersion && validated.version !== expectedManifestVersion) {
+            throw new Error('Package manifest version mismatch: expected Core ' + expectedManifestVersion +
+              ', received ' + validated.version + '.');
+          }
+          return validated;
+        })();
+
+        const timeout = new Promise((_, reject) => {
+          timer = setTimer(() => {
+            timedOut = true;
+            timeoutError = new Error('Package manifest request timed out after ' + manifestTimeoutMs +
+              ' ms (' + routeName + ').');
+            timeoutError.name = 'TimeoutError';
+            reject(timeoutError);
+            try { controller?.abort(); } catch {}
+          }, manifestTimeoutMs);
+        });
+
+        try {
+          selectedManifest = await Promise.race([request, timeout]);
+          assertAlive();
+          assertSignal(signal);
+          selectedController = controller;
+          routeAccepted = true;
+          break;
+        } catch (error) {
+          const routeError = timedOut && timeoutError ? timeoutError : error;
+          if (destroyed || (signal?.aborted && !timedOut) || (routeError?.name === 'AbortError' && !timedOut)) {
+            throw routeError;
+          }
+          lastRouteError = routeError;
+          routeErrors.push(routeName + ': ' + safeString(routeError?.message || routeError, 360));
+        } finally {
+          if (timer !== null) clearTimer(timer);
+          if (!routeAccepted && remoteController === controller) remoteController = null;
+        }
+      }
+
+      if (!selectedManifest) {
+        if (routes.length === 1 && lastRouteError) throw lastRouteError;
+        throw new Error('Package manifest unavailable from all routes: ' + routeErrors.join('；'));
+      }
+
+      // Keep the successful route controller alive while package source requests
+      // run, so destroy() can still cancel the complete remote update transaction.
+      try {
+        return await update(core, selectedManifest, {
+          fromRemote: true,
+          signal: selectedController?.signal || null,
+        });
       } finally {
-        if (timer !== null) clearTimer(timer);
+        if (remoteController === selectedController) remoteController = null;
       }
     })();
     remotePromise = task;
     try { return await task; }
     finally {
       if (remotePromise === task) remotePromise = null;
-      if (remoteController === controller) remoteController = null;
     }
   }
 

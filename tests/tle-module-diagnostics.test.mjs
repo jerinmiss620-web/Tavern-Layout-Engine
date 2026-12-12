@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
@@ -40,9 +41,20 @@ if (isV3) {
 }
 if (developmentVersion === stableManifest.release.version) {
   assert.equal(stableCore, core, 'A promoted Stable candidate must match Development Core byte-for-byte, including on its release branch.');
-  assert.equal(stableManifest.release.sha256, testManifest.release.sha256,
-    'Same-version promotion must preserve the verified Test Core hash.');
-  assert.equal(stableManifest.release.size_bytes, testManifest.release.size_bytes);
+  const stableBytes = Buffer.byteLength(stableCore, 'utf8');
+  const stableSha256 = createHash('sha256').update(stableCore, 'utf8').digest('hex');
+  assert.equal(stableManifest.release.size_bytes, stableBytes,
+    'Stable release metadata must match the exact immutable Core byte length.');
+  assert.equal(stableManifest.release.sha256, stableSha256,
+    'Stable release metadata must match the exact immutable Core SHA-256.');
+  if (developmentVersion === testManifest.release.version) {
+    assert.equal(stableManifest.release.sha256, testManifest.release.sha256,
+      'Same-version promotion must preserve the verified Test Core hash.');
+    assert.equal(stableManifest.release.size_bytes, testManifest.release.size_bytes);
+  } else {
+    assert.ok(compareVersions(developmentVersion, testManifest.release.version) > 0,
+      'A Stable-only hotfix must be strictly newer than the immutable Test Core.');
+  }
 } else {
   assert.ok(compareVersions(developmentVersion, testManifest.release.version) >= 0,
     'A Test-only candidate must not be older than the immutable pinned Test artifact.');
