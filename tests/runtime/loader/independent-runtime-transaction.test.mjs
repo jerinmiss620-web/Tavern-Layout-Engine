@@ -7,19 +7,85 @@ const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 
 const core = JSON.parse(read('channels/test.json'));
 const feed = JSON.parse(read('channels/test-runtime-packages.json'));
 const catalog = JSON.parse(read('runtime/packages.json'));
+
+function newerRemoteBaseline() {
+  const remoteCore = structuredClone(core);
+  remoteCore.latest_version = '0.3.464';
+  remoteCore.release.version = '0.3.464';
+  remoteCore.release.source_path = 'test-releases/v0.3.464/TLE.js';
+  remoteCore.release.source_commit = 'a'.repeat(40);
+  remoteCore.release.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+    remoteCore.release.source_commit + '/' + remoteCore.release.source_path;
+  remoteCore.release.changelog_path = 'test-releases/v0.3.464/CHANGELOG.md';
+  remoteCore.release.sha256 = 'b'.repeat(64);
+  remoteCore.release.size_bytes = 835683;
+  const remoteFeed = structuredClone(feed);
+  remoteFeed.version = '0.3.464';
+  remoteFeed.revision = (remoteFeed.revision ?? 0) + 1;
+  const info = remoteFeed.packages.find(item => item.id === 'information-station');
+  info.version = '1.0.27';
+  info.source_path = 'runtime/packages/information-station/v1.0.27/information-station.js';
+  info.source_commit = 'a'.repeat(40);
+  info.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+    info.source_commit + '/' + info.source_path;
+  info.sha256 = 'c'.repeat(64);
+  info.size_bytes = 46044;
+  return { remoteCore, remoteFeed };
+}
+
 test('independent release has explicit feature-only scope and rejects Core/Loader/unknown', () => {
   assert.equal(releaseScope('chat.scroll-bottom'), 'chat-scroll-bottom');
   assert.equal(releaseScope('organizer'), 'organizer');
   for (const id of ['core', 'loader', 'unknown', 'constructor', '../core']) assert.throws(() => releaseScope(id));
 });
-test('publication baseline refuses stale feeds and pending Core changes', () => {
-  const working = structuredClone(catalog);
-  working.version = core.latest_version;
-  working.packages.find(x => x.id === 'core').version = core.latest_version;
-  const args = { localCore: core, remoteCore: structuredClone(core), localFeed: feed, remoteFeed: structuredClone(feed), catalog: working };
-  assertIndependentReleaseBaseline(args);
-  assert.throws(() => assertIndependentReleaseBaseline({ ...args, remoteFeed: { ...feed, revision: (feed.revision ?? 0) + 1 } }), /Runtime feed changed/);
-  assert.throws(() => assertIndependentReleaseBaseline({ ...args, catalog: { ...working, version: '99.0.0' } }), /Core candidate pending/);
+test('publication baseline accepts an already-published newer Core/feed without merging its feature branch', () => {
+  const newer = newerRemoteBaseline();
+  const args = {
+    localCore: core, remoteCore: newer.remoteCore,
+    localFeed: feed, remoteFeed: newer.remoteFeed,
+    catalog, packageId: 'organizer',
+  };
+  assert.equal(assertIndependentReleaseBaseline(args), true);
+  assert.throws(() => assertIndependentReleaseBaseline({
+    ...args, remoteFeed: { ...newer.remoteFeed, version: '0.3.462' },
+  }), /Published Test Core and Runtime package feed versions must match/);
+  assert.throws(() => assertIndependentReleaseBaseline({
+    ...args, localFeed: { ...feed, version: '0.3.465' },
+  }), /Local Test Core and Runtime package feed versions must match/);
+  const oldTarget = structuredClone(catalog);
+  oldTarget.packages.find(item => item.id === 'organizer').version = '1.0.36';
+  assert.throws(() => assertIndependentReleaseBaseline({ ...args, catalog: oldTarget }),
+    /Target package catalog cannot be older/);
+  const unrelatedAhead = structuredClone(catalog);
+  unrelatedAhead.packages.find(item => item.id === 'navigation').version = '99.0.0';
+  assert.throws(() => assertIndependentReleaseBaseline({ ...args, catalog: unrelatedAhead }),
+    /Unrelated local package version cannot be newer/);
+});
+test('publication baseline rejects a newer local Core candidate and mismatched same-version Core bytes', () => {
+  const args = {
+    localCore: core, remoteCore: structuredClone(core),
+    localFeed: feed, remoteFeed: structuredClone(feed),
+    catalog, packageId: 'organizer',
+  };
+  const newerCore = structuredClone(core);
+  newerCore.latest_version = '0.3.465';
+  newerCore.release.version = '0.3.465';
+  newerCore.release.source_path = 'test-releases/v0.3.465/TLE.js';
+  newerCore.release.source_commit = 'f'.repeat(40);
+  newerCore.release.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+    newerCore.release.source_commit + '/' + newerCore.release.source_path;
+  newerCore.release.changelog_path = 'test-releases/v0.3.465/CHANGELOG.md';
+  newerCore.release.sha256 = 'e'.repeat(64);
+  newerCore.release.size_bytes = 835683;
+  const newerFeed = structuredClone(feed);
+  newerFeed.version = '0.3.465';
+  assert.throws(() => assertIndependentReleaseBaseline({
+    ...args, localCore: newerCore, localFeed: newerFeed,
+  }), /Local Test Core cannot be newer than the published Test Core/);
+  const changedCore = structuredClone(core);
+  changedCore.release.sha256 = 'e'.repeat(64);
+  assert.throws(() => assertIndependentReleaseBaseline({ ...args, localCore: changedCore }),
+    /same Test Core version points to different immutable bytes/);
 });
 test('remote verification checks exact Core and entire feed plus target bytes', () => {
   const candidate = structuredClone(feed);
