@@ -229,7 +229,9 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   function ensurePanelInViewport(){}
   function updateTabUI() {
     tabBtns.forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.tab === state.activeTab);
+      const active = btn.dataset.tab === state.activeTab;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
     });
   }
 
