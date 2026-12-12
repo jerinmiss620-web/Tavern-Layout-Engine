@@ -648,6 +648,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(group.icon, '✦');
 
     const manageGroupsButton = panel.querySelector('[data-action="manage-groups"]');
+    assert.ok(manageGroupsButton.querySelector('i.fa-folder-open'));
+    manageGroupsButton.click();
+    assert.ok(manageGroupsButton.querySelector('i.fa-check'), 'finish management uses the standard Font Awesome check icon');
+    assert.equal(manageGroupsButton.title, '完成管理');
+    manageGroupsButton.click();
+    assert.ok(manageGroupsButton.querySelector('i.fa-folder-open'));
+    assert.equal(manageGroupsButton.title, '管理分组');
     manageGroupsButton.click();
     assert.equal(panel.querySelector('[data-role="selected-group-name"]').textContent, '全部项目');
     assert.equal(panel.querySelector('[data-role="selected-group-count"]').textContent,

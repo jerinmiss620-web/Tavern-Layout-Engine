@@ -1155,7 +1155,7 @@ export function createOrganizerResourceView(options = {}) {
 
   function syncManageGroupsButton() {
     const icon = manageGroupsButton.querySelector('i');
-    if (icon) icon.className = managingGroups ? 'fa-solid fa-folder-check' : 'fa-solid fa-folder-open';
+    if (icon) icon.className = managingGroups ? 'fa-solid fa-check' : 'fa-solid fa-folder-open';
     manageGroupsButton.setAttribute('aria-pressed', String(managingGroups));
     manageGroupsButton.classList.toggle('active', managingGroups);
     manageGroupsButton.title = managingGroups ? '完成管理' : '管理分组';
