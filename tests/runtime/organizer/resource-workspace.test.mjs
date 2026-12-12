@@ -263,7 +263,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'mobile Organizer grid matches the Stable 0.3.369 row structure');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-category-bar\s*\{/,
       'resource categories render in a dedicated top navigation row');
-    assert.match(organizerStyle, /grid-template-columns:\s*minmax\(190px,\s*240px\)\s+minmax\(0,\s*1fr\)/,
+    assert.match(organizerStyle, /grid-template-columns:\s*minmax\(300px,\s*350px\)\s+minmax\(0,\s*1fr\)/,
       'desktop layout uses a group sidebar and a wide resource pane');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-organizer-workspace\s*\{[^}]*flex-direction:\s*column/,
       'mobile layout stacks the group directory above the resource list');
@@ -279,7 +279,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'Organizer does not define its own color palette or literal RGB colors');
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
-    assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search view selection";/,
+    assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search selection";/,
       'desktop and mobile use the same single-row toolbar order');
     assert.match(organizerStyle, /\[data-role="move-targets"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0, 42%\) minmax\(0, 1fr\)/,
       'the second move row reserves a compact selector and status message');
@@ -303,12 +303,21 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'resource categories no longer consume a desktop workspace column');
     assert.equal(panel.querySelector('.tle-organizer-workspace')?.children.length, 2,
       'the workspace contains only the group sidebar and resource list');
-    assert.equal(panel.querySelector('[data-role="background-view-switch"]').hidden, true,
-      'the list/grid switch is only shown for the Backgrounds category');
-    assert.equal(panel.querySelector('.tle-content-heading [data-role="background-view-switch"]'), null,
-      'the list/grid switch is not embedded in the resource title bar');
-    assert.equal(panel.querySelector('.tle-quick-toolbar [data-role="background-view-switch"]')?.hidden, true,
-      'the list/grid switch is owned by the compact resource toolbar');
+    const viewSwitch = panel.querySelector('.tle-content-heading [data-role="resource-view-switch"]');
+    assert.ok(viewSwitch, 'all categories have a view switch in the resource title row');
+    assert.deepEqual([...viewSwitch.querySelectorAll('button')].map(b => b.dataset.view), ['auto', 'two', 'list', 'grid']);
+    assert.equal(panel.querySelector('.tle-quick-toolbar [data-role="resource-view-switch"]'), null,
+      'the single-line operation toolbar is not expanded by the layout switch');
+    const resourceList = panel.querySelector('[data-role="list"]');
+    for (const mode of ['two', 'auto', 'grid', 'list']) {
+      const control = viewSwitch.querySelector('[data-view="' + mode + '"]');
+      control.click();
+      assert.equal(resourceList.dataset.view, mode);
+      assert.equal(control.getAttribute('aria-pressed'), 'true');
+    }
+    assert.match(organizerStyle, /@container tle-resource-pane \(min-width: 540px\)\s*\{[\s\S]*?\[data-view="two"\][^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    assert.match(organizerStyle, /@container tle-resource-pane \(min-width: 580px\)\s*\{[\s\S]*?\[data-view="auto"\][^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    assert.match(organizerStyle, /@container tle-resource-pane \(min-width: 1020px\)\s*\{[\s\S]*?\[data-view="auto"\][^}]*repeat\(3, minmax\(0, 1fr\)\)/);
     assert.match(organizerStyle, /\.tle-quick-list\[data-view="grid"\]\s*\{\s*display:\s*grid;/,
       'background grid view uses CSS Grid');
     assert.match(organizerStyle, /grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(min\(100%,\s*190px\),\s*1fr\)\)/,
@@ -360,7 +369,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'compact categories use a single horizontal CSS Grid row with horizontal scrolling');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar\s*\{[^}]*display:\s*grid;[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
       'mobile groups use a single horizontal CSS Grid row with horizontal scrolling');
-    assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search view selection";/,
+    assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search selection";/,
       'resource toolbar uses one compact grid row at every width');
     assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*grid-area:\s*search;/,
       'mobile input occupies the remaining grid column after the controls');
@@ -418,7 +427,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'the World Info scan action remains inside the resource-operations group');
     assert.equal(resourceOperations.parentElement, targetGroupToolbar,
       'the resource-operations group is nested in the compact toolbar');
-    assert.equal(panel.querySelector('[data-role="background-view-switch"]')?.parentElement, targetGroupToolbar,
+    assert.equal(panel.querySelector('[data-role="resource-view-switch"]')?.parentElement, targetGroupToolbar.parentElement.querySelector('.tle-content-heading'),
       'the background list/grid switch is nested in the compact toolbar');
     assert.equal(worldInfoFilterBar.querySelector('[data-action="scan-world-info"]'), null,
       'the filter bar contains only filter controls, not the scan action');
@@ -886,7 +895,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     for (let i = 0; i < 20 && !panel.querySelector('.tle-quick-item'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
-    const backgroundViewSwitch = panel.querySelector('[data-role="background-view-switch"]');
+    const backgroundViewSwitch = panel.querySelector('[data-role="resource-view-switch"]');
     const backgroundList = panel.querySelector('[data-role="list"]');
     const listViewButton = backgroundViewSwitch.querySelector('[data-view="list"]');
     const gridViewButton = backgroundViewSwitch.querySelector('[data-view="grid"]');

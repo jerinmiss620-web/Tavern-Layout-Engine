@@ -154,6 +154,12 @@ export function createOrganizerResourceView(options = {}) {
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter">
           <strong>资源列表</strong>
+          <div class="tle-quick-resource-view-switch" data-role="resource-view-switch" role="group" aria-label="资源列表查看方式">
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="auto" aria-pressed="false" title="自适应多列" aria-label="自适应多列"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="two" aria-pressed="false" title="锁定双列" aria-label="锁定双列"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="list" aria-pressed="true" title="单列视图" aria-label="单列视图"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="grid" aria-pressed="false" title="卡片网格" aria-label="卡片网格"><i class="fa-solid fa-th" aria-hidden="true"></i></button>
+          </div>
         </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
         <div class="tle-quick-toolbar" role="group" aria-label="资源列表工具">
@@ -168,10 +174,6 @@ export function createOrganizerResourceView(options = {}) {
                 autocomplete="off" spellcheck="false" placeholder="搜索、筛选…"
                 aria-label="筛选当前分类资源名称、备注或标签">
             </div>
-          </div>
-          <div class="tle-quick-background-view-switch" data-role="background-view-switch" aria-label="背景图片查看方式" hidden>
-            <button type="button" class="menu_button" data-action="background-view" data-view="list" aria-pressed="true">列表</button>
-            <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
           </div>
           <div class="flex-container alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作" hidden>
             <button type="button" class="menu_button menu_button_icon" data-action="toggle-move-targets" title="移动到分组" aria-label="移动到分组" aria-controls="tle-organizer-move-targets" aria-expanded="false" disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>移动</span></button>
@@ -240,7 +242,7 @@ export function createOrganizerResourceView(options = {}) {
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
   const list = element.querySelector('[data-role="list"]');
-  const backgroundViewSwitch = element.querySelector('[data-role="background-view-switch"]');
+  const resourceViewSwitch = element.querySelector('[data-role="resource-view-switch"]');
   const importFile = element.querySelector('[data-role="import-file"]');
   const worldInfoToolbar = element.querySelector('[data-role="world-info-toolbar"]');
   const worldInfoFilters = worldInfoToolbar;
@@ -262,6 +264,7 @@ export function createOrganizerResourceView(options = {}) {
 
   let category = 'themes';
   let backgroundView = 'list';
+  let resourceView = 'list';
   let groupFilter = 'all';
   let characterFilter = 'all';
   let worldInfoFilter = 'all';
@@ -622,10 +625,13 @@ export function createOrganizerResourceView(options = {}) {
     renderMoveTargets();
     const isBackgrounds = category === 'backgrounds';
     const isBackgroundGrid = isBackgrounds && backgroundView === 'grid';
-    backgroundViewSwitch.hidden = !isBackgrounds;
-    list.dataset.view = isBackgrounds ? backgroundView : 'list';
-    for (const button of backgroundViewSwitch.querySelectorAll('button[data-view]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.view === backgroundView));
+    const view = isBackgrounds ? backgroundView : resourceView;
+    list.dataset.view = view;
+    list.dataset.category = category;
+    for (const button of resourceViewSwitch.querySelectorAll('button[data-view]')) {
+      const active = button.dataset.view === view;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('active', active);
       button.disabled = busy;
     }
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
@@ -1664,11 +1670,11 @@ export function createOrganizerResourceView(options = {}) {
     const action = button.dataset.action;
     if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
-    else if (action === 'background-view') {
-      if (category !== 'backgrounds') return;
+    else if (action === 'resource-view') {
       const view = button.dataset.view;
-      if (view === 'list' || view === 'grid') {
-        backgroundView = view;
+      if (['auto', 'two', 'list', 'grid'].includes(view)) {
+        if (category === 'backgrounds') backgroundView = view;
+        else resourceView = view;
         renderResources();
       }
     }

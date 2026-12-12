@@ -145,7 +145,7 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     assert.ok(workspaceStyle.includes('@media (max-width: 700px)'),
       'Stable Organizer mobile layout rules must be retained');
 
-    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(190px,\s*240px\)\s+minmax\(0,\s*1fr\)/,
+    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(300px,\s*350px\)\s+minmax\(0,\s*1fr\)/,
       'PC Organizer uses a group sidebar and a wide resource pane');
     const mobileResourceLayout = workspaceStyle.slice(
       workspaceStyle.indexOf('@media (max-width: 1000px)'),
@@ -155,7 +155,7 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'compact resource categories use one horizontally scrollable grid row');
     assert.match(mobileResourceLayout, /\.tle-quick-filter-bar\s*\{[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
       'mobile group directory uses one horizontally scrollable grid row');
-    assert.match(workspaceStyle, /\.tle-quick-toolbar\s*\{[^}]*grid-template-areas:\s*"actions search view selection";/,
+    assert.match(workspaceStyle, /\.tle-quick-toolbar\s*\{[^}]*grid-template-areas:\s*"actions search selection";/,
       'resource toolbar uses one grid row on all devices while the outer workspace remains flexible');
     assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-workspace\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/,
       'mobile layout stacks the group directory above the resource list');
