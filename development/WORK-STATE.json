@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T17:40:12.283Z",
+  "updated_at": "2026-12-12T17:40:15.110Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.467",
   "task": "Test Core v0.3.467 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-  "phase": "artifacts-pushed",
+  "recorded_at_commit": "e80b8219f5ca14806bb37410c8d725b1fb5808ea",
+  "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": null,
   "ci": "GitHub Actions run 49005136097",
   "completed": [
     "Core source built",
-    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
+    "Immutable Test artifacts committed and pushed",
+    "Manifest pinned to the immutable source commit and pushed"
   ],
   "pending": [
-    "Pinned Test manifest",
     "Full regression",
     "Compatibility feed",
     "Remote byte verification"
   ],
-  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit d84fe87d1769afbbae08893ba8d7b3301cc5c5e9.",
+  "next_step": "Run the full regression suite and local Test channel verifier.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
