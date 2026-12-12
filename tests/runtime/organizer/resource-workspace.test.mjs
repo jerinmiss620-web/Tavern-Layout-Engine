@@ -956,6 +956,11 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     skyAltForRename.querySelector('[data-action="rename-background"]').click();
     let backgroundRenameInput = panel.querySelector('[data-role="background-rename-name"]');
     assert.ok(backgroundRenameInput);
+    const backgroundEditor = backgroundRenameInput.closest('[data-role="background-rename-editor"]');
+    assert.ok(backgroundEditor.classList.contains('tle-quick-background-rename-row'));
+    assert.deepEqual([...backgroundEditor.querySelectorAll('button')].map(button => button.dataset.action), ['confirm-background-rename', 'cancel-background-rename']);
+    assert.match(organizerStyle, /\.tle-quick-list\[data-view="grid"\] \.tle-quick-background-rename-row\s*\{[^}]*grid-template-columns:\s*max-content max-content minmax\(0, 1fr\)/);
+    assert.match(organizerStyle, /\.tle-quick-list\[data-view="grid"\] \.tle-quick-background-rename-row > input\s*\{[^}]*grid-column:\s*1 \/ -1/);
     assert.equal(backgroundRenameInput.value, 'sky-alt',
       'the editor exposes the filename stem and keeps the extension separate');
     const skyAltEditorRow = [...panel.querySelectorAll('.tle-quick-item')]

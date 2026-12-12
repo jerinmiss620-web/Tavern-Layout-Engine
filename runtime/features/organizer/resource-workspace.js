@@ -693,7 +693,7 @@ export function createOrganizerResourceView(options = {}) {
       if (detail.textContent) copy.appendChild(detail);
       if (category === 'backgrounds' && editingBackground?.key === item.key) {
         const editor = doc.createElement('div');
-        editor.className = 'tle-quick-group-rename-row';
+        editor.className = 'tle-quick-background-rename-row';
         editor.dataset.role = 'background-rename-editor';
         const input = doc.createElement('input');
         input.type = 'text';
