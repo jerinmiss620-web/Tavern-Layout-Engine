@@ -112,6 +112,25 @@ export function createOrganizerResourceView(options = {}) {
       <section class="tle-organizer-pane tle-organizer-group-pane" aria-label="分组目录">
         <div class="tle-quick-group-heading">
           <strong class="tle-organizer-pane-title standoutHeader" data-role="group-title">分组目录</strong>
+        <div data-role="character-directory-controls" class="flex-container flexFlowColumn" hidden>
+          <div class="flex-container flexWrap tle-character-directory-tabs" role="group" aria-label="角色目录视图">
+            <button type="button" class="menu_button" data-action="character-directory" data-source="tags">标签</button>
+            <button type="button" class="menu_button" data-action="character-directory" data-source="custom">分组</button>
+            <button type="button" class="menu_button" data-action="character-directory" data-source="world">世界书</button>
+          </div>
+          <small data-role="character-tag-status" hidden></small>
+          <div data-role="native-tag-tools" class="flex-container flexWrap alignItemsCenter" hidden>
+            <button type="button" class="menu_button" data-action="native-tag-create">新建标签</button>
+            <button type="button" class="menu_button" data-action="native-tag-rename">重命名</button>
+            <button type="button" class="menu_button" data-action="native-tag-delete">删除标签</button>
+          </div>
+          <div data-role="native-tag-editor" class="flex-container flexWrap alignItemsCenter" hidden>
+            <input class="text_pole flex1" data-role="native-tag-name" maxlength="80" placeholder="标签名称" aria-label="标签名称">
+            <small data-role="native-tag-confirm-text" class="flex1"></small>
+            <button type="button" class="menu_button" data-action="native-tag-confirm">确定</button>
+            <button type="button" class="menu_button" data-action="native-tag-cancel">取消</button>
+          </div>
+        </div>
           <div class="tle-quick-group-actions" data-role="group-tools" hidden>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="add-group" aria-label="新建分组" title="新建分组"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="auto-group" aria-label="自动分组" title="自动分组" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
@@ -147,25 +166,6 @@ export function createOrganizerResourceView(options = {}) {
                 <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="cancel-delete-groups" title="取消删除" aria-label="取消删除"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
               </div>
             </div>
-          </div>
-        </div>
-        <div data-role="character-directory-controls" class="flex-container flexFlowColumn" hidden>
-          <div class="flex-container flexWrap tle-character-directory-tabs" role="group" aria-label="角色目录视图">
-            <button type="button" class="menu_button" data-action="character-directory" data-source="tags">标签</button>
-            <button type="button" class="menu_button" data-action="character-directory" data-source="custom">分组</button>
-            <button type="button" class="menu_button" data-action="character-directory" data-source="world">世界书</button>
-          </div>
-          <small data-role="character-tag-status" hidden></small>
-          <div data-role="native-tag-tools" class="flex-container flexWrap alignItemsCenter" hidden>
-            <button type="button" class="menu_button" data-action="native-tag-create">新建标签</button>
-            <button type="button" class="menu_button" data-action="native-tag-rename">重命名</button>
-            <button type="button" class="menu_button" data-action="native-tag-delete">删除标签</button>
-          </div>
-          <div data-role="native-tag-editor" class="flex-container flexWrap alignItemsCenter" hidden>
-            <input class="text_pole flex1" data-role="native-tag-name" maxlength="80" placeholder="标签名称" aria-label="标签名称">
-            <small data-role="native-tag-confirm-text" class="flex1"></small>
-            <button type="button" class="menu_button" data-action="native-tag-confirm">确定</button>
-            <button type="button" class="menu_button" data-action="native-tag-cancel">取消</button>
           </div>
         </div>
         <div class="tle-quick-filter-bar" data-role="groups"></div>

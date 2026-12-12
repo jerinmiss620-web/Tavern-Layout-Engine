@@ -299,9 +299,11 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'desktop layout uses a group sidebar and a wide resource pane');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-organizer-workspace\s*\{[^}]*flex-direction:\s*column/,
       'mobile layout stacks the group directory above the resource list');
-    assert.match(organizerStyle, /\\.tle-character-directory-tabs\\s*\\{[^}]*display:\\s*flex;/,
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-group-heading > \[data-role="character-directory-controls"\]\s*\{[^}]*order:\s*3;[^}]*flex:\s*1 0 100%;/,
+      'mobile keeps the group title and actions on the first row and moves the three view controls to the next row');
+    assert.match(organizerStyle, /\.tle-character-directory-tabs\s*\{[^}]*display:\s*flex;/,
       'the character directory uses a shared three-mode tab row');
-    assert.match(organizerStyle, /@media \\(max-width: 700px\\)[\\s\\S]*?\\.tle-character-directory-tabs\\s*\\{[^}]*overflow-x:\\s*auto;/,
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-character-directory-tabs\s*\{[^}]*overflow-x:\s*auto;/,
       'the three directory modes stay in one horizontal row on mobile');
     assert.doesNotMatch(organizerStyle, /character-world-filters/,
       'there is no separate world-book filter row to compress the mobile directory');
@@ -1233,6 +1235,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     const directoryControls = panel.querySelector('[data-role="character-directory-controls"]');
+    assert.equal(directoryControls.parentElement.classList.contains('tle-quick-group-heading'), true,
+      'desktop directory tabs share the left-pane heading row with its group actions');
     const directoryTabs = [...directoryControls.querySelectorAll('[data-action="character-directory"]')];
     assert.deepEqual(directoryTabs.map(button => button.dataset.source), ['tags', 'custom', 'world']);
     assert.deepEqual(directoryTabs.map(button => button.textContent.trim()), ['标签', '分组', '世界书']);
