@@ -77,7 +77,7 @@
     {
       "id": "organizer",
       "name": "整理侠",
-      "version": "1.0.51",
+      "version": "1.0.52",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -90,11 +90,11 @@
         "service:resource-catalog"
       ],
       "global_name": "TLEPackages.organizer",
-      "source_path": "runtime/packages/organizer/v1.0.51/organizer.js",
-      "source_commit": "865fe4c0ae6a21cdcda41fad55d1dc9d91e347ca",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/865fe4c0ae6a21cdcda41fad55d1dc9d91e347ca/runtime/packages/organizer/v1.0.51/organizer.js",
-      "sha256": "5a52dfc32b653880e27caa613b7c46f9f02491ccfde2fa3f872a64ec08ffc3d0",
-      "size_bytes": 307336,
+      "source_path": "runtime/packages/organizer/v1.0.52/organizer.js",
+      "source_commit": "00ac5364ba648c1c8479a7ee71eb3a8c2b730c7a",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/00ac5364ba648c1c8479a7ee71eb3a8c2b730c7a/runtime/packages/organizer/v1.0.52/organizer.js",
+      "sha256": "b0ca8ba64e5dc4922814def56ee6b38214a7c4bc144fbf5685626f2e450b390a",
+      "size_bytes": 307992,
       "order": 30
     },
     {
@@ -240,5 +240,5 @@
       "order": 60
     }
   ],
-  "revision": 16
+  "revision": 17
 }
