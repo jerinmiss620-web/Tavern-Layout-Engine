@@ -26,3 +26,19 @@ test('history reads only the requested channel and handles missing history', asy
   assert.deepEqual(await readUpdateHistory('stable', async () => ({ status: 404 })), []);
   await assert.rejects(readUpdateHistory('test', async () => ({ status: 503 })), /无法读取/);
 });
+
+test('Stable shows five dated releases with user-facing notes on its own channel', async () => {
+  const stable = JSON.parse(readFileSync(new URL('../../../channels/stable-update-history.json', import.meta.url), 'utf8'));
+  const entries = await readUpdateHistory('stable', async url => {
+    assert.match(url, /\/main\/channels\/stable-update-history\.json$/);
+    return { ok: true, json: async () => stable };
+  });
+  assert.equal(entries.length, 5);
+  assert.equal(new Set(entries.map(item => item.id)).size, 5);
+  for (const [index, entry] of entries.entries()) {
+    assert.ok(entry.items.length > 0);
+    assert.ok(entry.items.every(note => !/\b[a-f0-9]{40}\b|test-releases\/|\.js\b/.test(note)));
+    if (index) assert.ok(Date.parse(entry.publishedAt) <= Date.parse(entries[index - 1].publishedAt));
+  }
+  assert.throws(() => normalizeUpdateHistory(stable, 'test'), /通道/);
+});
