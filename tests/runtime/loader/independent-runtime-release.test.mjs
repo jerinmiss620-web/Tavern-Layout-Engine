@@ -1,3 +1,4 @@
+import { newerBaseline } from './independent-runtime-fixtures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -44,38 +45,9 @@ function fixture() {
     size_bytes: Buffer.byteLength(source, 'utf8') };
   return { current: pinned, catalog: working, artifact, sourceCommit: 'a'.repeat(40), packageId };
 }
-function newerPublishedFeed() {
-  const remote = structuredClone(current);
-  remote.version = '0.3.464';
-  remote.revision = (remote.revision ?? 0) + 1;
-  const organizer = remote.packages.find(item => item.id === 'organizer');
-  organizer.version = '1.0.39';
-  organizer.source_path = 'runtime/packages/organizer/v1.0.39/organizer.js';
-  organizer.source_commit = '817e7bf8cc14dd5d92ffe07ca1ee0cf0b89f13d7';
-  organizer.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-    organizer.source_commit + '/' + organizer.source_path;
-  organizer.sha256 = 'd63129f7541e5ca01d17c531e68e3f6fddb15523549e95d125952812f5098d65';
-  organizer.size_bytes = 289350;
-  return remote;
-}
-function newerPublishedCore() {
-  const remote = structuredClone(localCore);
-  remote.latest_version = '0.3.464';
-  remote.release.version = '0.3.464';
-  remote.release.source_path = 'test-releases/v0.3.464/TLE.js';
-  remote.release.changelog_path = 'test-releases/v0.3.464/CHANGELOG.md';
-  remote.release.source_commit = 'e'.repeat(40);
-  remote.release.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-    remote.release.source_commit + '/' + remote.release.source_path;
-  remote.release.sha256 = 'f'.repeat(64);
-  remote.release.size_bytes = 100;
-  return remote;
-}
 test('independent package baseline accepts a newer published Runtime feed than the local Core manifest', () => {
-  const remoteCore = newerPublishedCore();
-  const remoteFeed = newerPublishedFeed();
-  assert.equal(localCore.latest_version, '0.3.463');
-  assert.equal(current.version, '0.3.464');
+  const { remoteCore, remoteFeed } = newerBaseline(localCore, current);
+  assert.notEqual(localCore.latest_version, remoteFeed.version);
   assert.equal(remoteCore.latest_version, remoteFeed.version);
   assert.equal(assertIndependentReleaseBaseline({
     localCore,
@@ -113,7 +85,13 @@ test('candidate advances only target package and feed revision; no Core version 
   assert.equal(chooseRuntimePackageManifest(before, next), next);
 });
 test('Organizer can publish on the newer remote Test baseline without changing Core or Information Station', () => {
-  const remote = newerPublishedFeed();
+  const { remoteFeed: remote } = newerBaseline(localCore, current);
+  const catalog = read('runtime/packages.json');
+  pinOtherPackages(catalog, remote, 'organizer');
+  const target = catalog.packages.find(item => item.id === 'organizer');
+  const parts = remote.packages.find(item => item.id === 'organizer').version.split('.').map(Number);
+  parts[2]++;
+  target.version = parts.join('.');
   const packageId = 'organizer';
   const version = catalog.packages.find(item => item.id === packageId).version;
   const source = '/* candidate 整理侠 ' + version + ' */';
@@ -128,9 +106,10 @@ test('Organizer can publish on the newer remote Test baseline without changing C
   const next = createIndependentRuntimeCandidate({
     current: remote, catalog, artifact, sourceCommit: 'd'.repeat(40), packageId,
   });
-  assert.equal(next.version, '0.3.464');
+  assert.equal(next.version, remote.version);
   assert.equal(next.revision, remote.revision + 1);
-  assert.equal(next.packages.find(item => item.id === 'information-station').version, '1.0.27');
+  assert.deepEqual(next.packages.find(item => item.id === 'information-station'),
+    remote.packages.find(item => item.id === 'information-station'));
   assert.equal(next.packages.find(item => item.id === 'organizer').version, version);
   for (const item of remote.packages) {
     if (item.id === packageId) continue;
@@ -166,10 +145,10 @@ test('compatibility selection rejects revision collisions, downgrades and mutati
   assert.throws(() => validateRuntimePackageManifest({ ...next, revision: -1 }), /revision/);
 });
 
-test('only session.shortcuts 1.0.4 → 1.0.5 can add the helper menu Quick UI service', async () => {
+test('only session.shortcuts 1.0.4 → 1.0.5 can add the helper menu Quick UI service', () => {
   const packageId = 'session.shortcuts';
   const catalog = read('runtime/packages.json');
-  const current = read('channels/test-runtime-packages.json');
+  const { remoteCore, remoteFeed: current } = newerBaseline(localCore, read('channels/test-runtime-packages.json'));
   pinOtherPackages(catalog, current, packageId);
   const old = current.packages.find(item => item.id === packageId);
   old.version = '1.0.4';
@@ -180,10 +159,18 @@ test('only session.shortcuts 1.0.4 → 1.0.5 can add the helper menu Quick UI se
   old.size_bytes = 68134;
   old.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + old.source_commit + '/' + old.source_path;
   const target = catalog.packages.find(item => item.id === packageId);
-  const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId });
+  // Exercise the original permission migration with its immutable 1.0.5 bundle.
+  target.version = '1.0.5';
+  const path = 'runtime/packages/session.shortcuts/v1.0.5/session.shortcuts.js';
+  const source = readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
+  const artifact = { id: packageId, version: target.version, path, source,
+    sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
+    size_bytes: Buffer.byteLength(source, 'utf8') };
   const args = { current, catalog, artifact, sourceCommit: 'd'.repeat(40), packageId };
-  const baseline = { localCore, remoteCore: newerPublishedCore(), localFeed: current,
-    remoteFeed: current, catalog, packageId };
+  const baseline = { localCore, remoteCore, localFeed: current, remoteFeed: current, catalog, packageId };
+  target.version = '1.0.6';
+  assert.throws(() => assertIndependentReleaseBaseline(baseline), /permissions/);
+  target.version = artifact.version;
   assert.equal(assertIndependentReleaseBaseline(baseline), true);
   const next = createIndependentRuntimeCandidate(args);
   assert.deepEqual(next.packages.find(item => item.id === packageId).permissions,

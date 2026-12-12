@@ -1,3 +1,4 @@
+import { newerBaseline } from './independent-runtime-fixtures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -19,32 +20,13 @@ function pinOtherPackages(catalog, feed, targetId) {
   }
 }
 pinOtherPackages(catalog, feed, 'organizer');
-
-
-function newerRemoteBaseline() {
-  const remoteCore = structuredClone(core);
-  remoteCore.latest_version = '0.3.464';
-  remoteCore.release.version = '0.3.464';
-  remoteCore.release.source_path = 'test-releases/v0.3.464/TLE.js';
-  remoteCore.release.source_commit = 'a'.repeat(40);
-  remoteCore.release.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-    remoteCore.release.source_commit + '/' + remoteCore.release.source_path;
-  remoteCore.release.changelog_path = 'test-releases/v0.3.464/CHANGELOG.md';
-  remoteCore.release.sha256 = 'b'.repeat(64);
-  remoteCore.release.size_bytes = 835683;
-  const remoteFeed = structuredClone(feed);
-  remoteFeed.version = '0.3.464';
-  remoteFeed.revision = (remoteFeed.revision ?? 0) + 1;
-  return { remoteCore, remoteFeed };
-}
-
 test('independent release has explicit feature-only scope and rejects Core/Loader/unknown', () => {
   assert.equal(releaseScope('chat.scroll-bottom'), 'chat-scroll-bottom');
   assert.equal(releaseScope('organizer'), 'organizer');
   for (const id of ['core', 'loader', 'unknown', 'constructor', '../core']) assert.throws(() => releaseScope(id));
 });
 test('publication baseline accepts an already-published newer Core/feed without merging its feature branch', () => {
-  const newer = newerRemoteBaseline();
+  const newer = newerBaseline(core, feed);
   const args = {
     localCore: core, remoteCore: newer.remoteCore,
     localFeed: feed, remoteFeed: newer.remoteFeed,
@@ -52,10 +34,10 @@ test('publication baseline accepts an already-published newer Core/feed without 
   };
   assert.equal(assertIndependentReleaseBaseline(args), true);
   assert.throws(() => assertIndependentReleaseBaseline({
-    ...args, remoteFeed: { ...newer.remoteFeed, version: '0.3.462' },
+    ...args, remoteFeed: { ...newer.remoteFeed, version: core.latest_version },
   }), /Published Test Core and Runtime package feed versions must match/);
   assert.throws(() => assertIndependentReleaseBaseline({
-    ...args, localFeed: { ...feed, version: '0.3.465' },
+    ...args, localFeed: { ...feed, version: newerBaseline(core, feed, 2).remoteFeed.version },
   }), /Local Test Runtime feed cannot be newer than the published Test Runtime feed/);
   const oldTarget = structuredClone(catalog);
   oldTarget.packages.find(item => item.id === 'organizer').version = '1.0.36';
@@ -67,24 +49,13 @@ test('publication baseline accepts an already-published newer Core/feed without 
     /Unrelated local package version cannot be newer/);
 });
 test('publication baseline rejects a newer local Core candidate and mismatched same-version Core bytes', () => {
-  const newer = newerRemoteBaseline();
+  const newer = newerBaseline(core, feed);
   const args = {
     localCore: core, remoteCore: newer.remoteCore,
     localFeed: feed, remoteFeed: newer.remoteFeed,
     catalog, packageId: 'organizer',
   };
-  const newerCore = structuredClone(core);
-  newerCore.latest_version = '0.3.465';
-  newerCore.release.version = '0.3.465';
-  newerCore.release.source_path = 'test-releases/v0.3.465/TLE.js';
-  newerCore.release.source_commit = 'f'.repeat(40);
-  newerCore.release.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-    newerCore.release.source_commit + '/' + newerCore.release.source_path;
-  newerCore.release.changelog_path = 'test-releases/v0.3.465/CHANGELOG.md';
-  newerCore.release.sha256 = 'e'.repeat(64);
-  newerCore.release.size_bytes = 835683;
-  const newerFeed = structuredClone(newer.remoteFeed);
-  newerFeed.version = '0.3.465';
+  const { remoteCore: newerCore, remoteFeed: newerFeed } = newerBaseline(core, feed, 2);
   assert.throws(() => assertIndependentReleaseBaseline({
     ...args, localCore: newerCore, localFeed: newerFeed,
   }), /Local Test Core cannot be newer than the published Test Core/);

@@ -9,7 +9,7 @@ import { definition as sessionShortcuts } from '../../../runtime/features/sessio
 
 assert.equal(sessionShortcuts.id, 'session.shortcuts');
 assert.equal(sessionShortcuts.apiVersion, 3);
-assert.equal(sessionShortcuts.version, '1.0.5');
+assert.equal(sessionShortcuts.version, '1.0.6');
 assert.equal(sessionShortcuts.dependencies, undefined);
 
 function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0, scriptTrees = null } = {}) {
@@ -473,14 +473,38 @@ const result = await f.api.open('tavern-helper');
   assert.ok(f.calls.scriptTreeWrites>0,'Sorting persists through updateScriptTreesWith.');
   rows=[...modal.querySelectorAll('.thq-folder-children > .thq-script-row')];
   const beta=rows.find(row=>row.querySelector('.thq-script-name')?.textContent==='Beta Script');
-  const betaToggle=beta.querySelector('input[type="checkbox"]');betaToggle.checked=false;
-  betaToggle.dispatchEvent(new f.window.Event('change',{bubbles:true}));await wait(0);
-  assert.equal(f.scriptTrees.global[0].scripts.find(item=>item.id==='script-beta').enabled,false);
+  assert.equal(modal.querySelector('input[type="checkbox"]'), null);
+  function assertSwitch(container, enabled) {
+    const button = container.querySelector('button.thq-switch[role="switch"]');
+    assert.equal(button.getAttribute('aria-checked'), String(enabled));
+    const icon = button.querySelector('i.fa-solid');
+    assert.ok(icon.classList.contains(enabled ? 'fa-toggle-on' : 'fa-toggle-off'));
+    assert.ok(!icon.classList.contains(enabled ? 'fa-toggle-off' : 'fa-toggle-on'));
+    return icon;
+  }
+  const betaEnabled = () => f.scriptTrees.global[0].scripts.find(item=>item.id==='script-beta').enabled;
+  const writes = f.calls.scriptTreeWrites;
+  assertSwitch(beta, true).click(); await wait(0);
+  assert.equal(betaEnabled(), false);
+  assert.equal(f.calls.scriptTreeWrites, writes + 1);
+  assertSwitch(beta, false).click(); await wait(0);
+  assert.equal(betaEnabled(), true);
+  assertSwitch(beta, true);
+  const header = modal.querySelector('.thq-folder-header');
+  assertSwitch(header, true).click(); await wait(0);
+  assert.equal(f.scriptTrees.global[0].enabled, false);
+  assert.equal(betaEnabled(), true);
+  assertSwitch(header, false).click(); await wait(0);
+  assert.equal(f.scriptTrees.global[0].enabled, true);
   modal.querySelector('.thq-btn-search').click();
   const search=modal.querySelector('.thq-search-input');search.value='Alpha Script';
   search.dispatchEvent(new f.window.Event('input',{bubbles:true}));
   assert.equal(modal.querySelectorAll('.thq-body .thq-script-row').length,1);
   assert.match(modal.querySelector('.thq-body').textContent,/Alpha Script/);
+  const result = modal.querySelector('.thq-script-row');
+  assertSwitch(result, true).click(); await wait(0);
+  assertSwitch(result, false);
+  assert.equal(f.scriptTrees.global[0].scripts.find(item=>item.id==='script-alpha').enabled, false);
   modal.querySelector('.thq-btn-jump').click();
   assert.equal(
     await waitFor(() => f.document.querySelector('#last-script')?.dataset.scrolled === 'true'),
