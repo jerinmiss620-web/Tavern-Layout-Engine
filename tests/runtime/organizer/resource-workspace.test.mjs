@@ -304,6 +304,12 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.match(navigationStyle, /\.tle-search-location\s*\{/,
       'Navigation owns the resource search location style');
     const organizerStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
+    assert.match(organizerStyle, /\.tle-quick-filter-label\s*\{[^}]*flex:\s*1 1 auto;[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/,
+      'all directory labels shrink and truncate on one line');
+    assert.match(organizerStyle, /\.tle-quick-filter-count\s*\{[^}]*flex:\s*0 0 auto;[^}]*white-space:\s*nowrap;/,
+      'directory counts cannot shrink or wrap');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar > \.tle-quick-filter-item\s*\{[^}]*max-width:\s*min\(72vw, 280px\);/,
+      'mobile directory chips have a bounded width even for very long names');
     assert.doesNotMatch(organizerStyle, /#tle-global-search-panel|\.tle-search-highlight|\.tle-search-location/,
       'Organizer does not duplicate Navigation-owned global-search and focus-marker styles');
     assert.doesNotMatch(organizerStyle, /grouphead grouphead/,
@@ -1248,6 +1254,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     for (let i = 0; i < 20 && !panel.querySelector('.tle-quick-item'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
+    const chatDirectory = panel.querySelector('[data-role="groups"]');
+    const allChatFilter = chatDirectory.querySelector('[data-character-id="all"]');
+    const aliceChatFilter = chatDirectory.querySelector('[data-character-id="alice.png"]');
+    assert.equal(allChatFilter.querySelector('.tle-quick-filter-count').textContent, '3个');
+    assert.equal(aliceChatFilter.querySelector('.tle-quick-filter-count').textContent, '3个');
+    assert.equal(aliceChatFilter.querySelector('.tle-quick-filter-label').title, 'Alice');
+    assert.match(aliceChatFilter.getAttribute('aria-label'), /3个聊天文件/);
     const currentRow = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('main'));
     const oldRow = [...panel.querySelectorAll('.tle-quick-item')]

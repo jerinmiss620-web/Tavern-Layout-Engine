@@ -574,7 +574,9 @@ export function createOrganizerResourceView(options = {}) {
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
       choose.classList.toggle('active', selectedState);
-      const accessibleMeta = category === 'chats' ? meta : (meta ? meta + ' 项' : '');
+      const accessibleMeta = category === 'chats'
+        ? (/^\d+个$/.test(meta) ? meta + '聊天文件' : meta)
+        : (meta ? meta + ' 项' : '');
       choose.setAttribute('aria-label', label + (accessibleMeta ? '，' + accessibleMeta : ''));
       choose.title = worldBindingMode()
         ? ({ all: '查看全部角色', bound: '查看已绑定世界书的角色', unbound: '查看未绑定世界书的角色', unknown: '查看绑定状态待核对的角色' }[id] || label)
@@ -589,6 +591,7 @@ export function createOrganizerResourceView(options = {}) {
       const labelNode = doc.createElement('span');
       labelNode.className = 'tle-quick-filter-label';
       labelNode.textContent = label;
+      labelNode.title = label;
       choose.appendChild(labelNode);
       if (meta) {
         const countNode = doc.createElement('small');
@@ -630,9 +633,9 @@ export function createOrganizerResourceView(options = {}) {
         const id = failure.avatar;
         if (!characterMap.has(id)) characterMap.set(id, { label: failure.characterName || id, count: 0, failed: true });
       }
-      makeRow('all', '全部角色', resources.length + ' 个聊天文件', characterFilter === 'all');
+      makeRow('all', '全部角色', resources.length + '个', characterFilter === 'all');
       for (const [id, item] of characterMap) {
-        makeRow(id, item.label, item.failed ? '读取失败' : item.count + ' 个聊天文件', characterFilter === id);
+        makeRow(id, item.label, item.failed ? '读取失败' : item.count + '个', characterFilter === id);
       }
       return;
     }
