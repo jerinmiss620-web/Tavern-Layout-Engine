@@ -155,8 +155,8 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'compact resource categories use one horizontally scrollable grid row');
     assert.match(mobileResourceLayout, /\.tle-quick-filter-bar\s*\{[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
       'mobile group directory uses one horizontally scrollable grid row');
-    assert.match(mobileResourceLayout, /\.tle-quick-toolbar\s*\{[^}]*grid-template-areas:\s*"actions search view";/,
-      'mobile resource toolbar uses a single grid row while the outer workspace remains flexible');
+    assert.match(workspaceStyle, /\.tle-quick-toolbar\s*\{[^}]*grid-template-areas:\s*"actions search view selection";/,
+      'resource toolbar uses one grid row on all devices while the outer workspace remains flexible');
     assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-workspace\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/,
       'mobile layout stacks the group directory above the resource list');
     assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-group-pane\s*\{[^}]*border-bottom:\s*1px solid var\(--SmartThemeBorderColor\)/,

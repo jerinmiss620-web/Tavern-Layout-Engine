@@ -157,10 +157,15 @@ export function createOrganizerResourceView(options = {}) {
         </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
         <div class="tle-quick-toolbar" role="group" aria-label="资源列表工具">
+          <div class="flex-container flexWrap tle-quick-operations">
+            <button type="button" class="menu_button menu_button_icon" data-action="select-visible" title="全选当前结果" aria-label="全选当前结果"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>全选</span></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="refresh" title="刷新列表" aria-label="刷新列表"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>刷新</span></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" title="扫描绑定" aria-label="扫描绑定" hidden><i class="fa-solid fa-link" aria-hidden="true"></i><span>扫描绑定</span></button>
+          </div>
           <div class="tle-organizer-resource-search-row">
             <div class="tle-search-input-wrap flex-container flexnowrap flex1">
               <input class="tle-search-field text_pole flex1" data-role="search" type="search" size="1" enterkeyhint="search"
-                autocomplete="off" spellcheck="false" placeholder="筛选当前分类资源名称、备注或标签…"
+                autocomplete="off" spellcheck="false" placeholder="搜索、筛选…"
                 aria-label="筛选当前分类资源名称、备注或标签">
             </div>
           </div>
@@ -168,30 +173,25 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" class="menu_button" data-action="background-view" data-view="list" aria-pressed="true">列表</button>
             <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
           </div>
-          <div class="flex-container flexWrap tle-quick-operations">
-            <button type="button" class="menu_button menu_button_icon" data-action="select-visible" title="全选当前结果" aria-label="全选当前结果"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>全选当前结果</span></button>
-            <button type="button" class="menu_button menu_button_icon" data-action="refresh" title="刷新列表" aria-label="刷新列表"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>刷新列表</span></button>
-            <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" title="扫描绑定" aria-label="扫描绑定" hidden><i class="fa-solid fa-link" aria-hidden="true"></i><span>扫描绑定</span></button>
+          <div class="flex-container alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作" hidden>
+            <button type="button" class="menu_button menu_button_icon" data-action="toggle-move-targets" title="移动到分组" aria-label="移动到分组" aria-controls="tle-organizer-move-targets" aria-expanded="false" disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>移动</span></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="delete" title="删除选中资源" aria-label="删除选中资源" aria-expanded="false" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>删除</span></button>
           </div>
         </div>
-        <div class="flex-container flexWrap alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作" hidden>
-          <button type="button" class="menu_button menu_button_icon" data-action="toggle-move-targets" aria-controls="tle-organizer-move-targets" aria-expanded="false" disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>移动到分组</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
-          <button type="button" class="menu_button menu_button_icon" data-action="delete" title="批量删除资源" aria-label="批量删除资源" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
-          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" title="清空选择" aria-label="清空选择" disabled><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>清空选择</span></button>
-          <div id="tle-organizer-move-targets" data-role="move-targets" role="group" aria-label="选择目标分组，点击即移动" hidden></div>
+        <div id="tle-organizer-move-targets" data-role="move-targets" role="group" aria-label="移动资源" hidden>
+          <select class="text_pole" data-role="move-destination" aria-label="选择目标分组"></select>
+          <small data-role="move-message" role="status" aria-live="polite"></small>
+        </div>
+        <div class="tle-quick-delete-confirm" data-role="delete-confirm" hidden>
+          <button type="button" class="menu_button menu_button_icon" data-action="confirm-delete">确定</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="cancel-delete">取消</button>
+          <small data-role="delete-message" role="status" aria-live="polite"></small>
         </div>
         <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
           <div class="tle-quick-transfer-actions flex-container">
             <button type="button" class="menu_button menu_button_icon" data-action="cancel-transfer">取消</button>
             <button type="button" class="menu_button menu_button_icon" data-action="confirm-transfer">确认导入</button>
-          </div>
-        </div>
-        <div class="tle-quick-transfer-confirm tle-quick-delete-confirm" data-role="delete-confirm" hidden>
-          <p class="tle-quick-transfer-message" data-role="delete-message"></p>
-          <div class="tle-quick-transfer-actions flex-container">
-            <button type="button" class="menu_button menu_button_icon" data-action="cancel-delete">取消</button>
-            <button type="button" class="menu_button menu_button_icon" data-action="confirm-delete">确认删除</button>
           </div>
         </div>
         <div class="tle-quick-list" data-role="list"></div>
@@ -230,9 +230,12 @@ export function createOrganizerResourceView(options = {}) {
   const selectionActions = element.querySelector('[data-role="selection-actions"]');
   const moveButton = element.querySelector('[data-action="toggle-move-targets"]');
   const moveTargets = element.querySelector('[data-role="move-targets"]');
+  const moveDestination = element.querySelector('[data-role="move-destination"]');
+  const moveMessage = element.querySelector('[data-role="move-message"]');
   let moveTargetsOpen = false;
+  let moveResult = '';
+  let deleteSnapshot = null;
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
-  const clearSelectionButton = element.querySelector('[data-action="clear-selection"]');
   const deleteButton = element.querySelector('[data-action="delete"]');
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
@@ -301,8 +304,7 @@ export function createOrganizerResourceView(options = {}) {
     if (!['resources', 'content'].includes(page) || contentBusy || signal.aborted) return false;
     currentPage = page;
     if (page !== 'resources') {
-      moveTargetsOpen = false;
-      renderMoveTargets();
+      resetResourceOperation();
     }
     resourcePage.hidden = page !== 'resources';
     contentSlot.hidden = page !== 'content';
@@ -335,8 +337,8 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function resetCategoryState(nextCategory) {
+    resetResourceOperation();
     category = nextCategory;
-    moveTargetsOpen = false;
     editingBackground = null;
     managingGroups = false;
     selectedGroupIds.clear();
@@ -568,28 +570,50 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderMoveTargets() {
     const module = moduleId();
-    if (!module || !selected.size || busy) moveTargetsOpen = false;
-    moveButton.hidden = !module;
+    if (!module || !selected.size || busy) {
+      moveTargetsOpen = false;
+      moveResult = '';
+    }
+    moveButton.hidden = !module || !selected.size;
     moveButton.disabled = !module || !selected.size || busy;
     moveButton.setAttribute('aria-expanded', String(moveTargetsOpen));
     moveButton.classList.toggle('active', moveTargetsOpen);
     moveTargets.hidden = !moveTargetsOpen;
-    moveTargets.replaceChildren();
     if (!moveTargetsOpen) return;
-    const destinations = [{ id: '', name: '未分组' }, ...resourceCatalog.groupsFor(groups, module)];
+    const available = resourceCatalog.groupsFor(groups, module);
+    const groupNames = new Map(available.map(group => [group.id, group.name]));
     const selectedKeys = [...selected];
+    const sourceIds = new Set(selectedKeys.map(key => resourceCatalog.assignmentFor(groups, module, key) || ''));
+    const source = sourceIds.size === 1 ? (groupNames.get([...sourceIds][0]) || '未分组') : '多个分组';
+    moveDestination.replaceChildren();
+    const placeholder = doc.createElement('option');
+    placeholder.textContent = '选择分组';
+    placeholder.disabled = true;
+    placeholder.value = '';
+    placeholder.selected = true;
+    moveDestination.appendChild(placeholder);
+    const destinations = [{ id: '', name: '未分组' }, ...available];
     for (const group of destinations) {
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.className = 'menu_button menu_button_icon';
-      button.dataset.action = 'move-to-group';
-      button.dataset.groupId = group.id;
-      button.textContent = (group.icon ? group.icon + ' ' : '') + group.name;
-      const alreadyThere = selectedKeys.every(key => (resourceCatalog.assignmentFor(groups, module, key) || '') === group.id);
-      button.disabled = alreadyThere;
-      button.title = alreadyThere ? '所选资源已在此分组' : '将所选资源移动到「' + group.name + '」';
-      moveTargets.appendChild(button);
+      const option = doc.createElement('option');
+      option.value = 'group:' + group.id;
+      option.textContent = (group.icon ? group.icon + ' ' : '') + group.name;
+      option.disabled = selectedKeys.every(key => (resourceCatalog.assignmentFor(groups, module, key) || '') === group.id);
+      moveDestination.appendChild(option);
     }
+    moveDestination.value = '';
+    moveMessage.textContent = moveResult || ('将 ' + selectedKeys.length + ' 项从「' + source + '」移入所选分组');
+  }
+
+  function resetResourceOperation() {
+    moveTargetsOpen = false;
+    moveResult = '';
+    renderMoveTargets();
+    cancelDeleteSelected();
+  }
+
+  function allVisibleSelected() {
+    const visible = visibleResources().filter(item => !item.disabled && !item.isCurrent);
+    return selected.size > 0 && (!visible.length || visible.every(item => selected.has(item.key)));
   }
 
   function renderResources() {
@@ -605,7 +629,6 @@ export function createOrganizerResourceView(options = {}) {
       button.disabled = busy;
     }
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
-    clearSelectionButton.disabled = busy || selected.size === 0;
     const fragment = doc.createDocumentFragment();
     for (const item of filtered) {
       const row = doc.createElement('div');
@@ -798,7 +821,13 @@ export function createOrganizerResourceView(options = {}) {
       list.appendChild(empty);
     }
     const selectable = filtered.filter(item => !item.disabled && !item.isCurrent);
-    selectVisibleButton.disabled = busy || selectable.length === 0;
+    const allSelected = allVisibleSelected();
+    selectVisibleButton.disabled = busy || (!selectable.length && !selected.size);
+    selectVisibleButton.setAttribute('aria-pressed', String(allSelected));
+    selectVisibleButton.title = allSelected ? '清空选择' : '全选当前结果';
+    selectVisibleButton.setAttribute('aria-label', selectVisibleButton.title);
+    selectVisibleButton.querySelector('span').textContent = allSelected ? '取消全选' : '全选';
+    selectVisibleButton.querySelector('i').className = allSelected ? 'fa-solid fa-square-xmark' : 'fa-solid fa-list-check';
     listSummary = filtered.length + ' / ' + resources.length + ' 项 · 已选 ' + selected.size + ' 项' +
       (groupFilter === 'all' ? '' : ' · 已按分组筛选');
     if (category === 'worldInfo' && worldInfoMeta.unloadedCount) {
@@ -812,9 +841,13 @@ export function createOrganizerResourceView(options = {}) {
         String(item.value || '').toLocaleLowerCase() === 'gui' ||
         String(item.label || '').toLocaleLowerCase() === 'gui'
       );
-    deleteButton.hidden = !deleteSupported;
+    deleteButton.hidden = !deleteSupported || !selected.size;
     deleteButton.disabled = busy || !selected.size || !deleteSupported || reservedOnly;
     deleteButton.title = reservedOnly ? 'GUI 预设是酒馆原生保留项，不能删除。' : '删除选中资源';
+    if (deleteSnapshot && (busy || deleteSnapshot.category !== category ||
+        deleteSnapshot.keys.length !== selected.size || deleteSnapshot.keys.some(key => !selected.has(key)))) {
+      cancelDeleteSelected();
+    }
   }
 
   function render() {
@@ -1297,6 +1330,8 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function selectVisibleResources() {
+    if (allVisibleSelected()) return clearSelectedResources();
+    resetResourceOperation();
     const visible = visibleResources().filter(item => !item.disabled && !item.isCurrent);
     for (const item of visible) selected.add(item.key);
     render();
@@ -1305,6 +1340,7 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function clearSelectedResources() {
+    resetResourceOperation();
     const count = selected.size;
     selected.clear();
     render();
@@ -1352,7 +1388,7 @@ export function createOrganizerResourceView(options = {}) {
 
   function confirmGroupTransfer(message, okLabel) {
     if (resolveTransferConfirm) settleTransferConfirm(false);
-    deleteConfirm.hidden = true;
+    resetResourceOperation();
     transferMessage.textContent = message;
     transferConfirmButton.textContent = okLabel || '确认导入';
     transferConfirm.hidden = false;
@@ -1375,15 +1411,24 @@ export function createOrganizerResourceView(options = {}) {
     const warning = category === 'worldInfo'
       ? '将通过酒馆原生接口删除，并先清理、保存角色卡的额外世界书绑定；主要绑定由酒馆原生逻辑处理。'
       : '此操作不可撤销。';
-    deleteMessage.textContent = '确定删除选中的 ' + chosen.length + ' 个' + title + '吗？' + warning;
-    deleteConfirmButton.textContent = '确认删除 ' + chosen.length + ' 项';
+    moveTargetsOpen = false;
+    moveResult = '';
+    renderMoveTargets();
+    deleteSnapshot = { category, keys: [...selected] };
+    deleteMessage.textContent = '将删除 ' + chosen.length + ' 项' + title + '。' + warning;
+    deleteConfirmButton.textContent = '确定';
     settleTransferConfirm(false);
     deleteConfirm.hidden = false;
+    deleteButton.setAttribute('aria-expanded', 'true');
+    deleteButton.classList.add('active');
     return true;
   }
 
   function cancelDeleteSelected() {
+    deleteSnapshot = null;
     deleteConfirm.hidden = true;
+    deleteButton.setAttribute('aria-expanded', 'false');
+    deleteButton.classList.remove('active');
   }
 
   async function importThemeManagerGroups() {
@@ -1445,11 +1490,14 @@ export function createOrganizerResourceView(options = {}) {
     const target = groupId === '' ? { name: '未分组' } : resourceCatalog.groupsFor(groups, module).find(group => group.id === groupId);
     if (!target) return false;
     const keys = [...selected];
+    const previous = new Set(keys.map(key => resourceCatalog.assignmentFor(groups, module, key) || ''));
+    const sourceId = [...previous][0];
+    const source = previous.size === 1 ? (resourceCatalog.groupsFor(groups, module).find(group => group.id === sourceId)?.name || '未分组') : '多个分组';
     let next = groups;
     for (const key of keys) next = resourceCatalog.setAssignment(next, module, key, groupId);
-    moveTargetsOpen = false;
+    moveResult = '已将 ' + keys.length + ' 项从「' + source + '」移入「' + target.name + '」。';
     saveGroups(next);
-    setStatus('已将 ' + keys.length + ' 项资源移动到「' + target.name + '」。');
+    setStatus(moveResult);
     return true;
   }
 
@@ -1496,13 +1544,15 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   async function deleteSelected() {
-    if (busy || signal.aborted) return false;
+    if (busy || signal.aborted || deleteConfirm.hidden || !deleteSnapshot ||
+        deleteSnapshot.category !== category || deleteSnapshot.keys.length !== selected.size ||
+        deleteSnapshot.keys.some(key => !selected.has(key))) return false;
     const chosen = resources.filter(item => selected.has(item.key) && !item.disabled && !item.isCurrent);
     if (!chosen.length) {
       cancelDeleteSelected();
       return false;
     }
-    deleteConfirm.hidden = true;
+    cancelDeleteSelected();
     busy = true;
     render();
     setStatus('正在删除资源…');
@@ -1625,7 +1675,10 @@ export function createOrganizerResourceView(options = {}) {
     else if (action === 'rename-background') void beginRenameBackground(button.dataset.resourceKey);
     else if (action === 'confirm-background-rename') void confirmBackgroundRename();
     else if (action === 'cancel-background-rename') cancelBackgroundRename();
-    else if (action === 'delete') beginDeleteSelected();
+    else if (action === 'delete') {
+      if (deleteConfirm.hidden) beginDeleteSelected();
+      else cancelDeleteSelected();
+    }
     else if (action === 'confirm-delete') void deleteSelected();
     else if (action === 'cancel-delete') cancelDeleteSelected();
     else if (action === 'confirm-transfer') settleTransferConfirm(true);
@@ -1637,12 +1690,13 @@ export function createOrganizerResourceView(options = {}) {
       render();
     } else if (action === 'toggle-move-targets') {
       if (moduleId() && selected.size) {
+        cancelDeleteSelected();
+        settleTransferConfirm(false);
         moveTargetsOpen = !moveTargetsOpen;
+        moveResult = '';
         renderMoveTargets();
       }
-    } else if (action === 'move-to-group') moveSelectedToGroup(button.dataset.groupId);
-    else if (action === 'select-visible') selectVisibleResources();
-    else if (action === 'clear-selection') clearSelectedResources();
+    } else if (action === 'select-visible') selectVisibleResources();
     else if (action === 'manage-groups') setGroupManagementMode(!managingGroups);
     else if (action === 'rename-selected-group') renameSelectedGroup();
     else if (action === 'delete-selected-groups') beginDeleteGroups();
@@ -1679,6 +1733,10 @@ export function createOrganizerResourceView(options = {}) {
   element.addEventListener('change', event => {
     const target = event.target;
     if (target === importFile) { void importGroups(); return; }
+    if (target === moveDestination) {
+      if (target.value.startsWith('group:')) moveSelectedToGroup(target.value.slice(6));
+      return;
+    }
     const selectedGroupId = target?.dataset?.groupSelectId;
     if (selectedGroupId) {
       if (target.checked) selectedGroupIds.add(selectedGroupId);
@@ -1688,6 +1746,7 @@ export function createOrganizerResourceView(options = {}) {
     }
     const key = target?.dataset?.resourceKey;
     if (key) {
+      resetResourceOperation();
       if (target.checked) selected.add(key);
       else selected.delete(key);
       renderResources();

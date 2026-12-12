@@ -279,12 +279,10 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'Organizer does not define its own color palette or literal RGB colors');
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-toolbar\s*\{[^}]*display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
-      'the resource toolbar wraps naturally when its available width requires it');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-operations\s*\{[^}]*display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
-      'resource operations share a compact wrapping flex group');
-    assert.doesNotMatch(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/,
-      'the assign-group select is not forced into a standalone grid row');
+    assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search view selection";/,
+      'desktop and mobile use the same single-row toolbar order');
+    assert.match(organizerStyle, /\[data-role="move-targets"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0, 42%\) minmax\(0, 1fr\)/,
+      'the second move row reserves a compact selector and status message');
     assert.doesNotMatch(organizerStyle, /\.tle-content-heading\s*\{[^}]*display:\s*block/,
       'the resource title bar has no display:block override');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
@@ -337,7 +335,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.ok(resourceSearchRow?.parentElement?.classList.contains('tle-quick-toolbar'),
       'resource search is integrated into the compact resource toolbar');
     assert.equal(panel.querySelector('.tle-quick-batch-bar'), null);
-    assert.equal(panel.querySelector('[data-role="assign-group"]'), null, 'the old target-group dropdown is removed');
+    assert.equal(panel.querySelector('[data-role="assign-group"]'), null, 'the old always-visible dropdown is removed');
+    assert.ok(panel.querySelector('[data-role="move-targets"] > select[data-role="move-destination"]'));
     assert.equal(panel.querySelector('[data-action="assign"], [data-action="ungroup"]'), null, 'there are no duplicate assignment or removal actions');
     assert.ok(panel.querySelector('[data-action="toggle-move-targets"]')?.closest('[data-role="selection-actions"]'));
     assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, true);
@@ -361,8 +360,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'compact categories use a single horizontal CSS Grid row with horizontal scrolling');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar\s*\{[^}]*display:\s*grid;[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
       'mobile groups use a single horizontal CSS Grid row with horizontal scrolling');
-    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search view";/,
-      'mobile resource toolbar uses a compact single-row grid');
+    assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search view selection";/,
+      'resource toolbar uses one compact grid row at every width');
     assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*grid-area:\s*search;/,
       'mobile input occupies the remaining grid column after the controls');
     assert.match(organizerStyle, /\.tle-search-heading-tools \.tle-quick-icon-action\s*\{[^}]*height:\s*28px;/,
@@ -433,9 +432,9 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'tle-content-heading',
       'tle-worldbook-filter-bar',
       'tle-quick-toolbar',
-      'selection-actions',
-      'tle-quick-import-confirm',
+      'move-targets',
       'tle-quick-delete-confirm',
+      'tle-quick-import-confirm',
       'tle-quick-list',
       'tle-quick-status',
     ], 'the category bar is outside the workspace and inline selection controls follow the toolbar');
@@ -458,10 +457,16 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(selectionActions.hidden, false);
     assert.match(panel.querySelector('[data-role="status"]').textContent, /已选 [1-9]/);
     assert.equal(panel.querySelector('.tle-quick-list').classList.contains('has-selection'), false);
-    assert.equal(selectionActions.parentElement, panel.querySelector('.tle-organizer-resource-pane'));
+    assert.equal(selectionActions.parentElement, panel.querySelector('.tle-quick-toolbar'));
     selectionActions.querySelector('[data-action="toggle-move-targets"]').click();
     assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, false);
-    selectionActions.querySelector('[data-action="clear-selection"]').click();
+    selectionActions.querySelector('[data-action="delete"]').click();
+    assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, true);
+    assert.equal(panel.querySelector('[data-role="delete-confirm"]').hidden, false);
+    selectionActions.querySelector('[data-action="toggle-move-targets"]').click();
+    assert.equal(panel.querySelector('[data-role="delete-confirm"]').hidden, true);
+    assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, false);
+    panel.querySelector('[data-action="select-visible"]').click();
     assert.equal(selectionActions.hidden, true);
     assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, true);
     const contentTab = panel.querySelector('[data-page="content"]');
@@ -521,10 +526,10 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       }
       assert.ok([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent.includes(label)),
         'category did not load native resource: ' + id);
-      assert.equal(panel.querySelector('[data-action="toggle-move-targets"]').hidden, false,
-        'category must retain its own grouping: ' + id);
-      assert.equal(panel.querySelector('[data-action="delete"]').hidden, false,
-        'all legacy delete-capable categories must expose their native delete action: ' + id);
+      assert.equal(panel.querySelector('[data-action="toggle-move-targets"]').hidden, true,
+        'move is hidden until a resource is selected: ' + id);
+      assert.equal(panel.querySelector('[data-action="delete"]').hidden, true,
+        'delete is hidden until a resource is selected: ' + id);
       if (id === 'preset') {
         const defaultRow = [...panel.querySelectorAll('.tle-quick-item')]
           .find(row => row.querySelector('.tle-quick-item-title')?.textContent.includes('Default'));
@@ -691,17 +696,19 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(moveTargets.hidden, false);
     assert.deepEqual(JSON.parse(win.localStorage.getItem('tle.quickGroups.v2')), beforeMove,
       'opening destination choices does not change assignments');
-    const destination = [...moveTargets.querySelectorAll('[data-action="move-to-group"]')].find(button => button.dataset.groupId === group.id);
-    assert.ok(destination, 'new groups are immediately available as direct destination buttons');
-    destination.click();
-    assert.equal(moveTargets.hidden, true, 'one click assigns the resource and closes the choices');
+    const destination = moveTargets.querySelector('select');
+    assert.ok([...destination.options].some(option => option.value === 'group:' + group.id));
+    destination.value = 'group:' + group.id;
+    destination.dispatchEvent(new win.Event('change', { bubbles: true }));
+    assert.equal(moveTargets.hidden, false, 'the move row retains its result message');
+    assert.match(moveTargets.querySelector('[data-role="move-message"]').textContent, /已将 1 项从.*移入/);
     const saved = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(saved.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
 
     panel.querySelector('[data-action="select-visible"]').click();
     assert.ok([...panel.querySelectorAll('.tle-quick-item input')].some(input => input.checked),
       'select-visible selects the currently filtered resource results');
-    panel.querySelector('[data-action="clear-selection"]').click();
+    panel.querySelector('[data-action="select-visible"]').click();
     assert.equal([...panel.querySelectorAll('.tle-quick-item input')].some(input => input.checked), false,
       'clear-selection clears the resource selection');
     const skyRowForUngroup = [...panel.querySelectorAll('.tle-quick-item')]
@@ -710,7 +717,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     skyCheckboxForUngroup.checked = true;
     skyCheckboxForUngroup.dispatchEvent(new win.Event('change', { bubbles: true }));
     moveButton.click();
-    moveTargets.querySelector('[data-action="move-to-group"][data-group-id=""]').click();
+    destination.value = 'group:';
+    destination.dispatchEvent(new win.Event('change', { bubbles: true }));
     const ungrouped = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(Object.hasOwn(ungrouped.assignments.backgrounds, JSON.stringify(['background', 'sky.jpg'])), false,
       'ungroup moves the selected resource back to the ungrouped list without deleting it');
@@ -1157,7 +1165,9 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     characterCheckbox.checked = true;
     characterCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
     panel.querySelector('[data-action="toggle-move-targets"]').click();
-    [...panel.querySelectorAll('[data-action="move-to-group"]')].find(button => button.dataset.groupId === characterGroup.id).click();
+    const characterDestination = panel.querySelector('[data-role="move-destination"]');
+    characterDestination.value = 'group:' + characterGroup.id;
+    characterDestination.dispatchEvent(new win.Event('change', { bubbles: true }));
     const assignedCharacter = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(assignedCharacter.assignments.character['alice.png'], characterGroup.id);
     panel.querySelector('[data-action="delete"]').click();
