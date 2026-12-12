@@ -103,7 +103,7 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer positioning must come from the native Drawer contract');
     assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel\.drawer-content(?:\.openDrawer)?\s*\{[^}]*width:\s*var\(--tle-drawer-width/s,
       'Organizer must not override the native Drawer width');
-    assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\.openDrawer\s*\{[\s\S]*?display:\s*flex\s*!important;[\s\S]*?flex-direction:\s*column;[\s\S]*?gap:\s*12px/);
+    assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\.openDrawer\s*\{[\s\S]*?display:\s*flex\s*!important;[\s\S]*?flex-direction:\s*column;[\s\S]*?gap:\s*8px/);
     assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel\s*\{\s*display:\s*flex\s*!important;/,
       'Organizer must not force the drawer visible while its native closedDrawer state is active.');
     assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\s*>\s*\.tle-search-heading/,
