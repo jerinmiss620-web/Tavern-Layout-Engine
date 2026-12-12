@@ -16,6 +16,7 @@ function functionBlock(name) {
 if (isNonMainBranch()) {
   const entry = readFileSync(new URL('../runtime/features/session-shortcuts/entry.js', import.meta.url), 'utf8');
   const moduleSource = readFileSync(new URL('../runtime/features/session-shortcuts/index.js', import.meta.url), 'utf8');
+  const helperMenuSource = readFileSync(new URL('../runtime/features/session-shortcuts/helper-script-menu.js', import.meta.url), 'utf8');
   const coreSource = readFileSync(new URL('../runtime/core/index.js', import.meta.url), 'utf8');
   const manifest = JSON.parse(readFileSync(new URL('../runtime/packages.json', import.meta.url), 'utf8'));
   const packageRecord = manifest.packages.find(item => item.id === 'session.shortcuts');
@@ -29,6 +30,10 @@ if (isNonMainBranch()) {
   assert.ok(entry.includes("'service:quick-ui'"));
   assert.ok(moduleSource.includes("context.services.get('native-navigation')"));
   assert.ok(moduleSource.includes("context.services.get('quick-ui')"));
+  assert.doesNotMatch(helperMenuSource, /\\bball:|thq-ball|function clamp\\(/,
+    'The integrated menu must not retain the standalone floating-ball UI or positioning helper.');
+  assert.doesNotMatch(helperMenuSource, /\\b(?:exportScript|deleteScript|markScript)\\b/,
+    'The integrated menu must not retain script export, deletion or marking actions.');
   assert.ok(moduleSource.includes('function handleEllipsisClick('));
   assert.ok(moduleSource.includes('function requiresEllipsisTrigger('));
   assert.ok(moduleSource.includes('function syncPresentation('));
