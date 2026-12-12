@@ -6,14 +6,13 @@ export function createSessionShortcutsModule(context) {
   const host = context.services.get('host');
   const WIN = host?.hostWindow, DOC = host?.hostDocument, signal = context.signal;
   const nav = context.services.get('native-navigation');
-  const quickUI = context.services.get('quick-ui');
+  const quickView = context.services.get('quick-ui');
   if (!host?.getLegacyStorageItem || !host?.setLegacyStorageItem
     || !WIN || !DOC || !signal || signal.aborted
     || !nav?.openPanel || !nav?.openCharacterWorldBook || !nav?.getCharacterWorldBookInfo
-    || !quickUI?.createModuleView) {
+    || !quickView?.makePanel || !quickView?.isCurrentPanel || !quickView?.closePanel || !quickView?.destroy) {
     throw new Error('Session Shortcuts is missing a required Core API v3 service.');
   }
-  const quickView=quickUI.createModuleView({id:'session.shortcuts',signal});
   const performanceSampler = WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
   const VERSION='1.0.5', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
