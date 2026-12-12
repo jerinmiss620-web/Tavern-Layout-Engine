@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T17:40:15.110Z",
+  "updated_at": "2026-12-12T17:55:07.800Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.467",
   "task": "Test Core v0.3.467 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "e80b8219f5ca14806bb37410c8d725b1fb5808ea",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "9a96945088a19b590e050bd3cc2327251407c643",
+  "phase": "local-regression-passed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 49005136097",
+  "ci": "GitHub Actions run 49006578135",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed"
+    "Candidate source and immutable artifact commit verified",
+    "Full npm test passed",
+    "Local Test channel verification passed"
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Compatibility feed synchronization",
+    "Remote byte verification",
+    "Remote Loader verification"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
