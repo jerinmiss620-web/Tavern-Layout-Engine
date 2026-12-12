@@ -258,7 +258,7 @@ function verifyCandidateCommit(manifest) {
 
 async function stageCandidate(version, notesPath, baseline) {
   assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
-  const stable = json('latest.json');
+  const stable = json('channels/stable.json');
   const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
   assert.ok(developmentVersion, 'Cannot determine the Core API v3 development version.');
   assertCandidateVersion(version, baseline.latest_version, stable.latest_version, developmentVersion);
@@ -303,7 +303,7 @@ function commitCandidateArtifacts(version) {
 }
 
 async function commitCandidateManifest(base, version, source, sourceCommit, notes, runtimeArtifacts = null) {
-  const stableVersion = json('latest.json').latest_version;
+  const stableVersion = json('channels/stable.json').latest_version;
   const manifest = buildTestManifest(base, version, source, sourceCommit, notes, stableVersion);
   const artifacts = runtimeArtifacts || await buildRuntimeArtifacts({ root: ROOT, write: false });
   const runtimeFeed = createTestPackageManifest(json('runtime/packages.json'), artifacts, sourceCommit, version);
@@ -480,7 +480,7 @@ async function resumeManifestAfterArtifactCommit() {
   if (manifest.latest_version !== version) {
     const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
     const baseline = chooseTestManifest(manifest, compatibility);
-    const stableVersion = json('latest.json').latest_version;
+    const stableVersion = json('channels/stable.json').latest_version;
     const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
     assert.ok(developmentVersion, 'Cannot determine the Core API v3 development version while resuming.');
     assert.ok(compareVersions(version, baseline.latest_version) > 0,

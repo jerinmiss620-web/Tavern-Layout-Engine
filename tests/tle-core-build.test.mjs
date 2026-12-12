@@ -7,7 +7,7 @@ import { buildSessionPageRegistryBundle } from '../scripts/build-session-page-re
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const plan = JSON.parse(read('release-plan.json'));
-const stable = JSON.parse(read('latest.json'));
+const stable = JSON.parse(read('channels/stable.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
 const testVersion = testManifest.release.version;
 const usesV3 = read('development/organizer/TLE.js').includes('channels/test-runtime-packages.json');
@@ -360,7 +360,7 @@ if (!usesV3) {
 assert.equal(
   coreVersion(stableCore, 'Stable Core'),
   stable.release.version,
-  'Stable Core header must match latest.json',
+  'Stable Core header must match channels/stable.json',
 );
 
 const releaseScript = read('scripts/release.mjs');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { normalizeCoreSource } from './helpers/core-test-context.mjs';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const legacyFiles = {
@@ -14,7 +14,7 @@ const legacyFiles = {
 };
 const read = path => readFileSync(new URL('../' + (legacyFiles[path] || path), import.meta.url), 'utf8');
 const manifest = JSON.parse(read('channels/mask-hero-test.json'));
-const stable = JSON.parse(read('latest.json'));
+const stable = JSON.parse(read(existsSync(new URL('../channels/stable.json', import.meta.url)) ? 'channels/stable.json' : 'latest.json'));
 const plan = JSON.parse(read('release-plan.json'));
 const currentTest = JSON.parse(read('channels/test.json'));
 const testVersion = currentTest.release.version;

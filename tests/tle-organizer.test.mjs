@@ -67,7 +67,7 @@ if (usesRuntimeV3()) {
   console.log('TLE Core API v3 Organizer boundaries passed: independent Navigation and Organizer packages, native Drawer registration, Core resource services, group persistence and backup.');
 } else {
   const plan = JSON.parse(readFileSync('release-plan.json', 'utf8'));
-  const stableManifest = JSON.parse(readFileSync('latest.json', 'utf8'));
+  const stableManifest = JSON.parse(readFileSync('channels/stable.json', 'utf8'));
   const testManifest = JSON.parse(readFileSync('channels/test.json', 'utf8'));
   const hasWorkingSource = existsSync('development/organizer/TLE.js');
   const sourcePath = hasWorkingSource

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
-const manifest = JSON.parse(read('latest.json'));
+const manifest = JSON.parse(read('channels/stable.json'));
 const stableModules = JSON.parse(read('modules/stable-v2.json'));
 const legacyModules = JSON.parse(read('modules/stable.json'));
 const testModules = JSON.parse(read('modules/test.json'));
@@ -147,11 +147,11 @@ if (remote) {
   const remoteBase = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + remoteRef + '/';
   // Raw GitHub can briefly serve a cached branch manifest after a rapid sequence
   // of commits. A cache-busting query keeps PR verification pinned to this head.
-  const manifestUrl = remoteBase + 'latest.json?_tle=' + Date.now();
+  const manifestUrl = remoteBase + 'channels/stable.json?_tle=' + Date.now();
   const manifestResponse = await fetch(manifestUrl, { cache: 'no-store' });
-  assert.ok(manifestResponse.ok, 'Could not fetch remote latest.json: HTTP ' + manifestResponse.status);
+  assert.ok(manifestResponse.ok, 'Could not fetch remote channels/stable.json: HTTP ' + manifestResponse.status);
   const remoteManifest = await manifestResponse.json();
-  assert.deepEqual(remoteManifest, manifest, 'Remote stable manifest differs from local latest.json');
+  assert.deepEqual(remoteManifest, manifest, 'Remote stable manifest differs from local channels/stable.json');
 
   const sourceResponse = await fetch(release.source_url, { cache: 'no-store' });
   assert.ok(sourceResponse.ok, 'Could not fetch pinned source: HTTP ' + sourceResponse.status);

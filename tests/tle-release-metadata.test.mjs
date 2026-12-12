@@ -57,7 +57,7 @@ function checkRelease(channel, version, sourceDir, installerPath) {
   assert.match(read(dir + 'CHANGELOG.md'), new RegExp('v' + version.replaceAll('.', '\\.') + '\\b'), channel + ': wrong changelog version');
 }
 
-const stable = json('latest.json');
+const stable = json('channels/stable.json');
 const test = json('channels/test.json');
 const plan = json('release-plan.json');
 assert.equal(stable.channel, 'stable');
