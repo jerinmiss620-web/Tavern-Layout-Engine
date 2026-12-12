@@ -15,7 +15,7 @@ function confirmResourceDeletion(panel) {
   button.click();
 }
 
-test('Organizer three-pane workspace preserves groups and safely manages backgrounds and character chat files', async () => {
+test('Organizer responsive category bar and two-pane resource workspace preserves groups and resource operations', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div>
     <div id="bg_menu_content"></div>
@@ -261,13 +261,16 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'Organizer does not duplicate Navigation-owned global-search and focus-marker styles');
     assert.doesNotMatch(organizerStyle, /grouphead grouphead/,
       'mobile Organizer grid matches the Stable 0.3.369 row structure');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-category-pane > \.tle-organizer-pane-title \{\s*display: none;/,
-      'the mobile category heading is omitted to preserve the compact resource picker');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-group-pane \.tle-organizer-pane-title \{\s*display: block;/,
-      'the mobile group heading remains visible beside its action buttons');
-    const desktopOrganizerStyle = organizerStyle.slice(organizerStyle.indexOf('@media screen and (min-width: 1001px)'));
-    assert.match(desktopOrganizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: block;/,
-      'desktop pane headings remain visible exactly as in Stable 0.3.369');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-category-bar\s*\{/,
+      'resource categories render in a dedicated top navigation row');
+    assert.match(organizerStyle, /grid-template-columns:\s*minmax\(190px,\s*240px\)\s+minmax\(0,\s*1fr\)/,
+      'desktop layout uses a group sidebar and a wide resource pane');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-organizer-workspace\s*\{[^}]*flex-direction:\s*column/,
+      'mobile layout stacks the group directory above the resource list');
+    assert.match(organizerStyle, /\.tle-quick-batch-bar\s*\{[^}]*position:\s*absolute/,
+      'batch actions float over the resource list only when resources are selected');
+    assert.doesNotMatch(organizerStyle, /#[0-9a-f]{3,8}\b|\brgba?\(/i,
+      'Organizer does not define its own color palette or literal RGB colors');
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-toolbar\s*\{[^}]*display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
@@ -287,7 +290,15 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('.tle-search-heading .tle-search-title')?.textContent, '整理侠');
     assert.equal(panel.querySelector('[data-page="resources"]')?.textContent, '资源整理');
     assert.equal(panel.querySelector('[data-page="content"]')?.textContent, '查找替换');
-    assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步');
+    assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步主题');
+    assert.equal(panel.querySelector('[data-action="import-theme-manager"]').hidden, false,
+      'the Theme Manager sync action remains visible in the global Organizer toolbar');
+    assert.equal(panel.querySelector('.tle-organizer-category-bar')?.tagName, 'NAV');
+    assert.ok(panel.querySelector('.tle-organizer-category-bar [data-role="categories"]'));
+    assert.equal(panel.querySelector('.tle-organizer-category-pane'), null,
+      'resource categories no longer consume a desktop workspace column');
+    assert.equal(panel.querySelector('.tle-organizer-workspace')?.children.length, 2,
+      'the workspace contains only the group sidebar and resource list');
     assert.equal(panel.querySelector('[data-role="background-view-switch"]').hidden, true,
       'the list/grid switch is only shown for the Backgrounds category');
     assert.equal(panel.querySelector('.tle-content-heading [data-role="background-view-switch"]'), null,
@@ -316,8 +327,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'refresh remains in the resource operations group');
     assert.ok(operations.closest('.tle-quick-toolbar'),
       'operation buttons, assign-group select and background view switch share one toolbar');
-    assert.equal(panel.querySelector('[data-role="search"]')?.closest('.tle-organizer-resource-search-row')?.parentElement?.classList.contains('tle-organizer-resource-pane'), true,
-      'the resource search input stays in the original resource-list column below its heading');
+    const resourceSearchRow = panel.querySelector('[data-role="search"]')?.closest('.tle-organizer-resource-search-row');
+    assert.ok(resourceSearchRow?.parentElement?.classList.contains('tle-quick-toolbar'),
+      'resource search is integrated into the compact resource toolbar');
+    assert.equal(panel.querySelector('[data-role="assign-group"]')?.closest('.tle-quick-batch-bar') !== null, true,
+      'the target-group selector is shown with the conditional batch actions');
+    assert.equal(panel.querySelector('[data-role="batch-bar"]')?.hidden, true,
+      'the floating batch bar stays hidden until a resource is selected');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
       'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
@@ -361,10 +377,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').hidden, true,
       'bulk group actions stay inside the explicit management mode');
     assert.equal(panel.querySelector('[data-action="auto-group"]').hidden, false);
-    assert.equal(panel.querySelector('.tle-organizer-category-pane')?.tagName, 'SECTION',
-      'the category pane retains the original Stable section element');
     assert.equal(panel.querySelector('.tle-organizer-group-pane')?.tagName, 'SECTION',
-      'the group pane retains the original Stable section element');
+      'the group sidebar retains its section element');
     const worldInfoFilterBar = panel.querySelector('[data-role="world-info-toolbar"]');
     const targetGroupToolbar = panel.querySelector('.tle-quick-toolbar');
     const resourceOperations = panel.querySelector('.tle-quick-operations');
@@ -387,20 +401,20 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'the filter bar contains only filter controls, not the scan action');
     const resourcePane = panel.querySelector('.tle-organizer-resource-pane');
     const resourcePaneOrder = [...resourcePane.children].map(node =>
-      ['tle-organizer-resource-heading', 'tle-organizer-resource-search-row', 'tle-worldbook-filter-bar',
-        'tle-quick-toolbar', 'tle-quick-import-confirm', 'tle-quick-delete-confirm',
+      ['tle-organizer-resource-heading', 'tle-worldbook-filter-bar', 'tle-quick-toolbar',
+        'tle-quick-batch-bar', 'tle-quick-import-confirm', 'tle-quick-delete-confirm',
         'tle-quick-list', 'tle-quick-status']
         .find(className => node.classList.contains(className)) || node.classList[0]);
     assert.deepEqual(resourcePaneOrder, [
       'tle-content-heading',
-      'tle-organizer-resource-search-row',
       'tle-worldbook-filter-bar',
       'tle-quick-toolbar',
+      'tle-quick-batch-bar',
       'tle-quick-import-confirm',
       'tle-quick-delete-confirm',
       'tle-quick-list',
       'tle-quick-status',
-    ], 'the compact toolbar precedes confirmations and the resource list');
+    ], 'the category bar is outside the two-column workspace and the batch bar follows the toolbar');
     const initialResourceRow = panel.querySelector('.tle-quick-item');
     assert.equal(initialResourceRow?.tagName, 'DIV',
       'resource entries retain the original div row instead of inheriting checkbox_label centering');
@@ -742,8 +756,20 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     panel.querySelector('[data-role="group-keyword"]').value = '';
     panel.querySelector('[data-role="group-icon"]').value = '';
     panel.querySelector('[data-action="save-group"]').click();
-    assert.equal(panel.querySelector('[data-action="import-theme-manager"]').hidden, false);
-    panel.querySelector('[data-action="import-theme-manager"]').click();
+    const syncThemeButton = panel.querySelector('[data-action="import-theme-manager"]');
+    assert.equal(syncThemeButton.hidden, false);
+    panel.querySelector('[data-category="backgrounds"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('.tle-quick-item'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(syncThemeButton.hidden, false,
+      'the theme sync action remains visible while another resource category is selected');
+    syncThemeButton.click();
+    for (let i = 0; i < 30 && panel.querySelector('[data-role="transfer-confirm"]').hidden; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(panel.querySelector('[data-category="themes"]')?.getAttribute('aria-pressed'), 'true',
+      'clicking the global sync action switches to UI Themes before reading theme resources');
     const themeConfirm = panel.querySelector('[data-role="transfer-confirm"]');
     assert.equal(themeConfirm?.hidden, false, 'Theme Manager import uses the original inline transfer confirmation');
     themeConfirm.querySelector('[data-action="confirm-transfer"]').click();
