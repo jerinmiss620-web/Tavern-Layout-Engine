@@ -3253,6 +3253,7 @@
     const nativeNavigation = options.nativeNavigation || null;
     let destroyed = false;
     let worldInfoCatalogMeta = Object.freeze({ totalCharacters: 0, unloadedCount: 0, unloadedIndices: [] });
+    let characterDirectoryMeta = Object.freeze({ tagsAvailable: false, tags: [], canEditMembership: false });
     let reasoningQueue = Promise.resolve();
     let lastKnownReasoningFormat = "";
     function assertAlive() {
@@ -3883,8 +3884,123 @@
       }
       return quickSelectItems(selectId);
     }
+    async function nativeCharacterTags(signal) {
+      const ctx = context();
+      let native = null;
+      try {
+        native = await hostAdapter.importHostModule("/scripts/tags.js");
+      } catch {
+      }
+      assertSignal4(signal);
+      const tags = Array.isArray(ctx.tags) ? ctx.tags : native?.tags;
+      const map = ctx.tagMap ?? native?.tag_map;
+      if (!Array.isArray(tags) || !map || typeof map !== "object" || Array.isArray(map)) return null;
+      let script = null;
+      try {
+        script = await hostAdapter.importHostModule("/script.js");
+      } catch {
+      }
+      assertSignal4(signal);
+      const canEditDefinitions = native?.tags === tags && native?.tag_map === map && typeof script?.saveSettingsDebounced === "function" && typeof script?.printCharactersDebounced === "function";
+      return { tags, map, native, script, canEditDefinitions };
+    }
+    async function characterManagementCatalog(signal) {
+      const ctx = context();
+      const rows = await quickCatalog("character", { mount: false, signal });
+      const tagSource = await nativeCharacterTags(signal);
+      const definitions = tagSource ? tagSource.tags.filter((tag) => typeof tag?.id === "string" && tag.id && typeof tag.name === "string" && tag.name.trim()) : [];
+      const known = new Map(definitions.map((tag) => [tag.id, tag.name]));
+      characterDirectoryMeta = Object.freeze({
+        tagsAvailable: Boolean(tagSource),
+        canEditDefinitions: Boolean(tagSource?.canEditDefinitions),
+        tags: Object.freeze([...known].map(([id, name]) => Object.freeze({ id, name }))),
+        canEditMembership: Boolean(tagSource && typeof tagSource.native?.addTagsToEntity === "function" && typeof tagSource.native?.removeTagFromEntity === "function")
+      });
+      let world = null;
+      try {
+        world = await hostAdapter.importHostModule("/scripts/world-info.js");
+      } catch {
+      }
+      assertSignal4(signal);
+      const names = Array.isArray(world?.world_names) ? new Set(world.world_names) : null;
+      const extras = Array.isArray(world?.world_info?.charLore) ? world.world_info.charLore : null;
+      const cards = new Map((ctx.characters || []).map((card) => [card.avatar, card]));
+      return rows.map((row) => {
+        const card = cards.get(row.key);
+        const raw = tagSource && Object.hasOwn(tagSource.map, row.key) ? tagSource.map[row.key] : [];
+        const nativeTagIds = tagSource && Array.isArray(raw) ? [...new Set(raw.filter((id) => known.has(id)))] : [];
+        const tagNames = nativeTagIds.map((id) => known.get(id));
+        const primary = String(card?.data?.extensions?.world || card?.json_data?.extensions?.world || "").trim();
+        const owner = row.key.replace(/\.[^/.]+$/, "");
+        const extra = (extras || []).filter((record) => record?.name === owner).flatMap((record) => Array.isArray(record.extraBooks) ? record.extraBooks : []);
+        const bound = Boolean(names && [primary, ...extra].some((book) => book && names.has(book)));
+        const missing = Boolean(primary || extra.length) && !bound;
+        const worldBinding = bound ? "bound" : names && extras && isCharacterCardLoaded(card) && !missing ? "unbound" : "unknown";
+        return {
+          ...row,
+          nativeTagIds,
+          nativeTagsKnown: Boolean(tagSource && Array.isArray(raw)),
+          worldBinding,
+          ...tagSource ? { tags: tagNames.slice(0, 3), detail: tagNames.slice(0, 3).join(" \xB7 ") + (tagNames.length > 3 ? " +" + (tagNames.length - 3) : ""), search: tagNames.join(" ") } : {}
+        };
+      });
+    }
+    async function changeCharacterTagMembership(action, tagId, keys, signal) {
+      const source = await nativeCharacterTags(signal);
+      if (!source || !["add", "remove"].includes(action)) throw fail4("\u539F\u751F\u6807\u7B7E\u64CD\u4F5C\u4E0D\u53EF\u7528\u3002");
+      const tag = source.tags.find((item) => item?.id === tagId);
+      const avatars = new Set((context().characters || []).map((card) => card.avatar));
+      const ids = [...new Set(Array.isArray(keys) ? keys : [])];
+      if (!tag || !ids.length || ids.some((id) => !avatars.has(id))) throw fail4("\u6807\u7B7E\u6216\u89D2\u8272\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u3002");
+      const fn = action === "add" ? source.native?.addTagsToEntity : source.native?.removeTagFromEntity;
+      if (typeof fn !== "function") throw fail4("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u539F\u751F\u6807\u7B7E\u5199\u5165\u3002");
+      assertSignal4(signal);
+      await fn(tag, ids);
+      assertSignal4(signal);
+      const fresh = await nativeCharacterTags(signal);
+      if (!fresh || ids.some((id) => Boolean(fresh.map[id]?.includes(tagId)) !== (action === "add"))) throw fail4("\u5BBF\u4E3B\u672A\u786E\u8BA4\u6807\u7B7E\u53D8\u66F4\uFF0C\u8BF7\u5237\u65B0\u6838\u5BF9\u3002");
+      return characterManagementCatalog(signal);
+    }
+    async function editCharacterTagDefinition(action, id, requestedName, signal) {
+      const source = await nativeCharacterTags(signal);
+      if (!source?.canEditDefinitions) throw fail4("\u5F53\u524D\u5BBF\u4E3B\u6CA1\u6709\u53EF\u9760\u7684\u539F\u751F\u6807\u7B7E\u7BA1\u7406\u63A5\u53E3\u3002");
+      if (!["create", "rename", "delete"].includes(action)) throw fail4("\u672A\u77E5\u6807\u7B7E\u64CD\u4F5C\u3002");
+      const tag = source.tags.find((item) => item.id === id);
+      const name = String(requestedName || "").trim();
+      if (action !== "create" && !tag) throw fail4("\u6807\u7B7E\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u3002");
+      if (action !== "delete" && (!name || name.length > 80)) throw fail4("\u8BF7\u8F93\u5165 1\u201380 \u5B57\u7B26\u7684\u6807\u7B7E\u540D\u79F0\u3002");
+      if (action !== "delete" && source.tags.some((item) => item !== tag && String(item.name).trim().toLocaleLowerCase() === name.toLocaleLowerCase())) throw fail4("\u540C\u540D\u6807\u7B7E\u5DF2\u5B58\u5728\u3002");
+      assertSignal4(signal);
+      if (action === "create") {
+        const crypto = hostWindow2?.crypto;
+        if (!crypto?.randomUUID) throw fail4("\u5BBF\u4E3B\u65E0\u6CD5\u751F\u6210\u5B89\u5168\u6807\u7B7E ID\u3002");
+        source.tags.push({
+          id: crypto.randomUUID(),
+          name,
+          folder_type: "NONE",
+          filter_state: "UNDEFINED",
+          sort_order: Math.max(0, ...source.tags.map((item) => Number(item.sort_order) || 0)) + 1,
+          is_hidden_on_character_card: false,
+          color: "",
+          color2: "",
+          create_date: Date.now()
+        });
+      } else if (action === "rename") {
+        tag.name = name;
+      } else {
+        for (const key of Object.keys(source.map)) {
+          if (Array.isArray(source.map[key]) && source.map[key].includes(id)) source.map[key] = source.map[key].filter((value) => value !== id);
+        }
+        source.tags.splice(source.tags.indexOf(tag), 1);
+      }
+      await source.script.saveSettingsDebounced();
+      source.script.printCharactersDebounced();
+      source.native.applyCharacterTagsToMessageDivs?.();
+      return characterManagementCatalog(signal);
+    }
     async function quickManagerCatalog(id, { signal } = {}) {
       assertSignal4(signal);
+      if (id === "character") return characterManagementCatalog(signal);
       if (id !== "worldInfo") return quickCatalog(id, { mount: false, signal });
       const hostContext = context();
       let native = null;
@@ -4092,6 +4208,20 @@
           getWorldInfoMeta() {
             assertActive();
             return worldInfoCatalogMeta;
+          },
+          getCharacterDirectoryMeta() {
+            assertActive();
+            return characterDirectoryMeta;
+          },
+          editCharacterTagDefinition(action, id2, name) {
+            assertActive();
+            if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u53EF\u4EE5\u7BA1\u7406\u539F\u751F\u89D2\u8272\u6807\u7B7E\u3002");
+            return editCharacterTagDefinition(action, id2, name, signal);
+          },
+          changeCharacterTagMembership(action, tagId, keys) {
+            assertActive();
+            if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u53EF\u4EE5\u6279\u91CF\u7BA1\u7406\u89D2\u8272\u6807\u7B7E\u3002");
+            return changeCharacterTagMembership(action, tagId, keys, signal);
           },
           readGroups() {
             assertActive();
@@ -17252,7 +17382,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.465";
+  var version = "0.3.466";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
