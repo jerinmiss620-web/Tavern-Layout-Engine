@@ -9,11 +9,18 @@ import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '..
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
 const catalog = read('runtime/packages.json');
-// Model an Organizer-only release with unrelated packages at their published pins.
-const shortcuts = catalog.packages.find(item => item.id === 'session.shortcuts');
-const publishedShortcuts = current.packages.find(item => item.id === shortcuts.id);
-shortcuts.version = publishedShortcuts.version;
-shortcuts.permissions = [...publishedShortcuts.permissions];
+// Give each single-package fixture its own baseline. Release code still
+// rejects unrelated upgrades, including the negative cases below.
+function pinOtherPackages(catalog, feed, targetId) {
+  for (const item of catalog.packages) {
+    if (item.id === targetId) continue;
+    const pin = feed.packages.find(record => record.id === item.id);
+    if (!pin) continue;
+    item.version = pin.version;
+    item.permissions = [...pin.permissions];
+  }
+}
+pinOtherPackages(catalog, current, 'organizer');
 
 const localCore = read('channels/test.json');
 const packageId = 'chat.scroll-bottom';
@@ -163,6 +170,7 @@ test('only session.shortcuts 1.0.4 → 1.0.5 can add the helper menu Quick UI se
   const packageId = 'session.shortcuts';
   const catalog = read('runtime/packages.json');
   const current = read('channels/test-runtime-packages.json');
+  pinOtherPackages(catalog, current, packageId);
   const old = current.packages.find(item => item.id === packageId);
   old.version = '1.0.4';
   old.permissions = ['service:host', 'service:native-navigation'];

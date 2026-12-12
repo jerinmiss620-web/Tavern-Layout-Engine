@@ -7,11 +7,18 @@ const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 
 const core = JSON.parse(read('channels/test.json'));
 const feed = JSON.parse(read('channels/test-runtime-packages.json'));
 const catalog = JSON.parse(read('runtime/packages.json'));
-// Model an Organizer-only release with unrelated packages at their published pins.
-const shortcuts = catalog.packages.find(item => item.id === 'session.shortcuts');
-const publishedShortcuts = feed.packages.find(item => item.id === shortcuts.id);
-shortcuts.version = publishedShortcuts.version;
-shortcuts.permissions = [...publishedShortcuts.permissions];
+// Give each single-package fixture its own baseline. Release code still
+// rejects unrelated upgrades, including the negative cases below.
+function pinOtherPackages(catalog, feed, targetId) {
+  for (const item of catalog.packages) {
+    if (item.id === targetId) continue;
+    const pin = feed.packages.find(record => record.id === item.id);
+    if (!pin) continue;
+    item.version = pin.version;
+    item.permissions = [...pin.permissions];
+  }
+}
+pinOtherPackages(catalog, feed, 'organizer');
 
 
 function newerRemoteBaseline() {

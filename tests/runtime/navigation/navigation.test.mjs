@@ -211,13 +211,20 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(navigationStyle.includes('body[data-tle-nav="info"] #top-settings-holder#top-settings-holder > .tle-sidebar-info {\n  margin-block-start: 12px;\n}'), 'only the information group receives extra separation');
   assert.ok(navigationStyle.includes(`@media screen and (min-width: 1000px) {
   .zoomed_avatar.draggable { z-index: 31 !important; }
-
+}
+@media screen and (min-width: 1000px) {
   .zoomed_avatar {
+    top: 50dvh;
     --leftPosition: 50dvw !important;
     translate: -50% -50% !important;
-    left: var(--leftPosition) !important;
+    width: max(400px,30dvw);
+    height: max(600px,45dvw);
   }
-}`), 'the zoomed avatar position adjustment is PC-only and uses the approved values');
+}`), 'the zoomed avatar uses the exact approved desktop-only position and dimensions');
+  assert.equal((navigationStyle.match(/\.zoomed_avatar\s*\{/g) || []).length, 1,
+    'the navigation stylesheet contains only one desktop zoomed-avatar positioning rule');
+  assert.ok(!navigationStyle.includes('left: var(--leftPosition) !important;'),
+    'the superseded left override is removed');
   const menuButtonNoWrapStart = navigationStyle.indexOf('[id^="tle-"] .menu_button,');
   const menuButtonNoWrapEnd = navigationStyle.indexOf('}', menuButtonNoWrapStart);
   assert.ok(menuButtonNoWrapStart >= 0 && menuButtonNoWrapEnd > menuButtonNoWrapStart,
