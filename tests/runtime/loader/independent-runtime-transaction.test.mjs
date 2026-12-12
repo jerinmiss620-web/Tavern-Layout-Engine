@@ -107,6 +107,8 @@ test('package release is reachable from rebuild branch commits and shares Core p
   assert.doesNotMatch(single, /workflow_dispatch:/);
   assert.match(single, /startsWith\(github\.ref, 'refs\/heads\/rebuild\/issue-'\)/);
   assert.match(script, /git\('merge-base', '--is-ancestor', publishedTarget\.source_commit, originalHead\)/);
+  assert.match(script, /pinned\(stableHead, 'channels\/stable\.json'\)/);
+  assert.match(script, /pinned\(stableHead, 'runtime\/packages\/latest\.json'\)/);
   assert.match(script, /head\(\) \+ ':refs\/heads\/' \+ sourceBranch/);
   assert.match(single, /sed -nE/);
   assert.match(script, /git\('push', '--atomic', 'origin'/);
