@@ -206,3 +206,54 @@ test('Stable Package Updater falls through timed-out and failed manifest origins
   }
 });
 
+test('Stable Package Updater rejects a stale CDN manifest and continues to the next origin', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://package-feed-stable-stale.test/',
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+
+  const routes = getPackageManifestRoutes('stable', PACKAGE_MANIFEST_URLS.stable, 'stale-test');
+  const requests = [];
+  const currentManifest = {
+    schema_version: 1,
+    project: 'Tavern Layout Engine',
+    api_version: 3,
+    version: '0.3.468',
+    channel: 'stable',
+    packages: [],
+  };
+  const staleManifest = { ...currentManifest, version: '0.3.467' };
+  const fetcher = async url => {
+    requests.push(String(url));
+    const manifest = requests.length === 1 ? staleManifest : currentManifest;
+    return { ok: true, status: 200, async text() { return JSON.stringify(manifest); } };
+  };
+
+  const core = createTLECoreRuntime({
+    hostWindow: win,
+    hostDocument: win.document,
+    version: '0.3.468',
+  });
+  const updater = createPackageUpdater({
+    hostWindow: win,
+    hostDocument: win.document,
+    channel: 'stable',
+    manifestUrl: PACKAGE_MANIFEST_URLS.stable,
+    coreVersion: '0.3.468',
+    fetcher,
+  });
+  core.setPackageUpdater(updater);
+  try {
+    const report = await core.updatePackages();
+    assert.equal(report.channel, 'stable');
+    assert.deepEqual(requests.map(url => url.split('?')[0]), routes.slice(0, 2).map(url => url.split('?')[0]));
+  } finally {
+    updater.destroy();
+    await core.destroy();
+    win.close();
+  }
+});
+
