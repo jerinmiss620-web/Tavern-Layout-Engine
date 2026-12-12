@@ -70,7 +70,7 @@ export class OrganizerContent {
         try { await action(); } catch (error) { this.message(error.message); }
     }
     disclosureSummary(text = '', meta = '') {
-        const summary = this.node('summary');
+        const summary = this.node('summary', 'flex-container alignItemsCenter');
         const icon = this.node('i', 'fa-solid fa-chevron-right tle-content-chevron');
         icon.setAttribute('aria-hidden', 'true');
         summary.append(icon);

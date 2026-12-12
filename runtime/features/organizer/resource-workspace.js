@@ -174,13 +174,12 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" title="扫描绑定" aria-label="扫描绑定" hidden><i class="fa-solid fa-link" aria-hidden="true"></i><span>扫描绑定</span></button>
           </div>
         </div>
-        <div class="tle-quick-batch-bar" data-role="batch-bar" hidden>
-          <span class="tle-quick-batch-count" data-role="selected-count">已选 0 项</span>
+        <div class="flex-container flexWrap alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作" hidden>
           <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
-          <button type="button" class="menu_button menu_button_icon" data-action="assign" disabled>归入目标分组</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="ungroup" disabled>移回未分组</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
-          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="assign" title="归入目标分组" aria-label="归入目标分组" disabled><i class="fa-solid fa-folder-plus" aria-hidden="true"></i><span>归入目标分组</span></button>
+          <button type="button" class="menu_button menu_button_icon" data-action="ungroup" title="移回未分组" aria-label="移回未分组" disabled><i class="fa-solid fa-folder-minus" aria-hidden="true"></i><span>移回未分组</span></button>
+          <button type="button" class="menu_button menu_button_icon" data-action="delete" title="批量删除资源" aria-label="批量删除资源" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
+          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" title="清空选择" aria-label="清空选择" disabled><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>清空选择</span></button>
         </div>
         <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
@@ -230,8 +229,7 @@ export function createOrganizerResourceView(options = {}) {
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const searchInput = element.querySelector('[data-role="search"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
-  const batchBar = element.querySelector('[data-role="batch-bar"]');
-  const batchCount = element.querySelector('[data-role="selected-count"]');
+  const selectionActions = element.querySelector('[data-role="selection-actions"]');
   const assignButton = element.querySelector('[data-action="assign"]');
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
   const clearSelectionButton = element.querySelector('[data-action="clear-selection"]');
@@ -588,9 +586,7 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderResources() {
     const filtered = visibleResources();
-    batchBar.hidden = selected.size === 0;
-    batchCount.textContent = '已选 ' + selected.size + ' 项';
-    list.classList.toggle('has-selection', selected.size > 0);
+    selectionActions.hidden = selected.size === 0;
     const isBackgrounds = category === 'backgrounds';
     const isBackgroundGrid = isBackgrounds && backgroundView === 'grid';
     backgroundViewSwitch.hidden = !isBackgrounds;

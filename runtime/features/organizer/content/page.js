@@ -189,6 +189,7 @@ const STYLE = `
 #tle-v3-organizer-content-page summary::marker { content: ""; }
 #tle-v3-organizer-content-page summary::-webkit-details-marker { display: none; }
 #tle-v3-organizer-content-page summary > .tle-content-chevron {
+  display: flex;
   flex: 0 0 auto;
   font-size: clamp(12px, 0.8em, 14px);
 }
@@ -539,7 +540,7 @@ export function createOrganizerContentPage(options = {}) {
       return button;
     },
     resourceRow(entry, selection) {
-      const row = createNode(doc, 'summary', 'tle-v3-resource-row');
+      const row = createNode(doc, 'summary', 'tle-v3-resource-row flex-container alignItemsCenter');
       const checkbox = createNode(doc, 'input', 'tle-v3-resource-check');
       checkbox.type = 'checkbox';
       checkbox.checked = selection.checked;
