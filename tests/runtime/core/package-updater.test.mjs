@@ -669,3 +669,18 @@ test('verified Blob fallback registers the exact module source identity only aft
     dom.window.close();
   }
 });
+
+test('remote stale manifests cannot downgrade an installed package', async () => {
+  const h = makeHarness(new IDBFactory());
+  const newer = makeRecord('demo', '1.0.5', 'newer');
+  const older = makeRecord('demo', '1.0.4', 'older');
+  addSource(h, newer, 'newer');
+  addSource(h, older, 'older');
+  await h.core.updatePackages(makeManifest([newer]));
+  h.sourceByUrl.set('/channels/test-runtime-packages.json', JSON.stringify(makeManifest([older])));
+  try {
+    const report = await h.core.updatePackages();
+    assert.equal(h.core.getStatus('demo').version, '1.0.5');
+    assert.equal(report.updated.length, 0);
+  } finally { await h.core.destroy(); h.win.close(); }
+});

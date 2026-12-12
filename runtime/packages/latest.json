@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "api_version": 3,
-  "version": "0.3.468",
+  "version": "0.3.469",
   "channel": "stable",
   "packages": [
     {
@@ -240,5 +240,5 @@
       "order": 60
     }
   ],
-  "revision": 9
+  "revision": 10
 }

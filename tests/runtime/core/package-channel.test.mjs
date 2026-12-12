@@ -122,7 +122,7 @@ async function assertResolvedManifestRoute(testLoader, expectedChannel, expected
     const report = await core.updatePackages();
     assert.equal(report.channel, expectedChannel);
     assert.deepEqual(report.updated, []);
-    const expectedRouteBases = getPackageManifestRoutes(expectedChannel, expectedUrl, 'test').slice(0, 1)
+    const expectedRouteBases = getPackageManifestRoutes(expectedChannel, expectedUrl, 'test')
     .map(url => url.split('?')[0]);
   assert.deepEqual(requests.map(url => url.split('?')[0]), expectedRouteBases);
   assert.match(requests[0], /\?_tle=\d+$/);
@@ -249,7 +249,7 @@ test('Stable Package Updater rejects a stale CDN manifest and continues to the n
   try {
     const report = await core.updatePackages();
     assert.equal(report.channel, 'stable');
-    assert.deepEqual(requests.map(url => url.split('?')[0]), routes.slice(0, 2).map(url => url.split('?')[0]));
+    assert.deepEqual(requests.map(url => url.split('?')[0]), routes.map(url => url.split('?')[0]));
   } finally {
     updater.destroy();
     await core.destroy();
@@ -257,3 +257,26 @@ test('Stable Package Updater rejects a stale CDN manifest and continues to the n
   }
 });
 
+
+test('Stable chooses newest revision even when a same-Core CDN response arrives first', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://revision.test/' });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const base = { schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
+    version: CORE_VERSION, channel: 'stable', packages: [] };
+  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: CORE_VERSION });
+  const updater = createPackageUpdater({ hostWindow: win, channel: 'stable', coreVersion: CORE_VERSION,
+    fetcher: async url => ({ ok: true, async text() {
+      const raw = String(url).includes('raw.githubusercontent.com');
+      if (raw) await new Promise(resolve => win.setTimeout(resolve, 10));
+      return JSON.stringify({ ...base, revision: raw ? 9 : 8 });
+    } }) });
+  core.setPackageUpdater(updater);
+  try {
+    const report = await core.updatePackages();
+    assert.equal(report.manifestRevision, 9);
+    assert.equal(report.manifestRoute, 'raw');
+  } finally { await core.destroy(); win.close(); }
+});

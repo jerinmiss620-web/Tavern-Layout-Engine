@@ -13,5 +13,5 @@
     "sha256": "bae6f4543ea9858b7fae6c942a60b50d24751759d82935d1461c5982ba99b2f2",
     "size_bytes": 366808
   },
-  "notes": "Stable Loader 0.3.11 · 保留 Bootstrap 1.0.6，无可用 Core 且联网启动失败时恢复 0.3.369 面板。"
+  "notes": "Verified full-source runtime simulation; real ST/TT device validation remains outstanding. See VALIDATION.md."
 }

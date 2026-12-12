@@ -15926,6 +15926,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var ID_PATTERN4 = /^[a-z][a-z0-9.-]{0,95}$/;
   var VERSION_PATTERN4 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
   var PERMISSION_PATTERN2 = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
+  function versionParts(value) {
+    return String(value).split(/[+-]/, 1)[0].split(".").map(Number);
+  }
+  function compareVersions3(left, right) {
+    const a = versionParts(left), b = versionParts(right);
+    for (let index = 0; index < 3; index++) {
+      const av = Number.isFinite(a[index]) ? a[index] : 0;
+      const bv = Number.isFinite(b[index]) ? b[index] : 0;
+      if (av !== bv) return av > bv ? 1 : -1;
+    }
+    return 0;
+  }
   function safeString(value, limit = 160) {
     return String(value ?? "").slice(0, limit);
   }
@@ -16019,6 +16031,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       api_version: 3,
       version: String(input.version),
       channel: input.channel,
+      revision: Number.isSafeInteger(input.revision) && input.revision >= 0 ? input.revision : 0,
       packages: Object.freeze(packages)
     });
   }
@@ -16719,6 +16732,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const state = await measureStartup("runtime.package.update.state-read", () => cache.getState(channel, record.id), metadata);
           const current = core.getStatus(record.id);
           const enabled = state?.enabled ?? record.enabled_by_default;
+          const installedVersion = current?.version || state?.activeVersion;
+          if (internalOptions.fromRemote === true && installedVersion && compareVersions3(record.version, installedVersion) < 0) {
+            unchanged.push({ id: record.id, version: installedVersion, enabled });
+            continue;
+          }
           if (current?.version === record.version) {
             try {
               if (enabled && current.status !== "active") await core.start(record.id);
@@ -16796,6 +16814,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           key: manifestKey(channel),
           channel,
           version: manifest.version,
+          revision: manifest.revision,
           packageIds: manifest.packages.map((item) => item.id),
           updatedAt: now()
         }), { source: "indexeddb" });
@@ -16804,6 +16823,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return Object.freeze({
           channel,
           manifestVersion: manifest.version,
+          manifestRevision: manifest.revision,
+          manifestRoute: internalOptions.route || null,
           updated: Object.freeze(updated),
           unchanged: Object.freeze(unchanged),
           disabled: Object.freeze(disabled),
@@ -16824,105 +16845,75 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (typeof fetcher !== "function") throw new Error("Package manifest fetch is unavailable.");
       const AbortControllerCtor = hostWindow2?.AbortController || globalThis.AbortController;
       const routes = getPackageManifestRoutes(channel, manifestUrl);
-      const routeNames = channel === "stable" ? ["jsdelivr", "fastly", "raw"] : ["raw"];
+      const controller = typeof AbortControllerCtor === "function" ? new AbortControllerCtor() : null;
+      remoteController = controller;
+      const signal = controller?.signal || null;
       const task = (async () => {
-        const routeErrors = [];
-        let lastRouteError = null;
-        let selectedManifest = null;
-        let selectedController = null;
-        for (let index = 0; index < routes.length; index++) {
-          assertAlive();
-          const url = routes[index];
-          const routeName = routeNames[index] || "route-" + (index + 1);
-          const controller = typeof AbortControllerCtor === "function" ? new AbortControllerCtor() : null;
-          const signal = controller?.signal || null;
-          let timer = null;
-          let timedOut = false;
-          let timeoutError = null;
-          let routeAccepted = false;
-          if (controller) remoteController = controller;
+        const candidates = await Promise.allSettled(routes.map(async (url) => {
+          const route = url.includes("fastly.jsdelivr.net") ? "fastly" : url.includes("cdn.jsdelivr.net") ? "jsdelivr" : "raw";
+          const local = typeof AbortControllerCtor === "function" ? new AbortControllerCtor() : null;
+          const localSignal = local?.signal || signal;
+          let timer;
+          let rejectAbort;
+          const abort = () => {
+            local?.abort();
+            rejectAbort?.(Object.assign(new Error("Package update \u5DF2\u53D6\u6D88\u3002"), { name: "AbortError" }));
+          };
+          const cancelled = new Promise((_, reject) => {
+            rejectAbort = reject;
+          });
+          signal?.addEventListener("abort", abort, { once: true });
+          const metadata = { source: "network", route };
           const request = (async () => {
-            const metadata = { source: "network", route: routeName };
             const response = await measureStartup(
               "package.update.manifest-fetch",
-              () => fetcher(url, {
-                method: "GET",
-                cache: "no-store",
-                credentials: "omit",
-                redirect: "follow",
-                signal
-              }),
+              () => fetcher(url, { method: "GET", cache: "no-store", credentials: "omit", redirect: "follow", signal: localSignal }),
               metadata
             );
             if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
-            const raw = await measureStartup(
-              "package.update.manifest-read",
-              () => response.text(),
-              metadata
-            );
+            const raw = await measureStartup("package.update.manifest-read", () => response.text(), metadata);
             const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
             if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
-            let manifest;
-            try {
-              manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw), metadata);
-            } catch {
-              throw new Error("Package manifest JSON is invalid.");
-            }
-            const validated = validateManifest(manifest);
-            if (expectedManifestVersion && validated.version !== expectedManifestVersion) {
-              throw new Error("Package manifest version mismatch: expected Core " + expectedManifestVersion + ", received " + validated.version + ".");
-            }
-            return validated;
+            const manifest = await measureStartup("package.update.manifest-parse", () => validateManifest(JSON.parse(raw)), metadata);
+            if (manifest.channel !== channel) throw new Error("Package manifest channel mismatch.");
+            if (expectedManifestVersion && manifest.version !== expectedManifestVersion)
+              throw new Error("Package manifest version mismatch: expected Core " + expectedManifestVersion + ", received " + manifest.version + ".");
+            return { manifest, route };
           })();
           const timeout = new Promise((_, reject) => {
             timer = setTimer(() => {
-              timedOut = true;
-              timeoutError = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms (" + routeName + ").");
-              timeoutError.name = "TimeoutError";
-              reject(timeoutError);
-              try {
-                controller?.abort();
-              } catch {
-              }
+              const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms (" + route + ").");
+              error.name = "TimeoutError";
+              reject(error);
+              local?.abort();
             }, manifestTimeoutMs);
           });
           try {
-            selectedManifest = await Promise.race([request, timeout]);
-            assertAlive();
-            assertSignal4(signal);
-            selectedController = controller;
-            routeAccepted = true;
-            break;
-          } catch (error) {
-            const routeError = timedOut && timeoutError ? timeoutError : error;
-            if (destroyed || signal?.aborted && !timedOut || routeError?.name === "AbortError" && !timedOut) {
-              throw routeError;
-            }
-            lastRouteError = routeError;
-            routeErrors.push(routeName + ": " + safeString(routeError?.message || routeError, 360));
+            if (signal?.aborted) abort();
+            return await Promise.race([request, timeout, cancelled]);
           } finally {
-            if (timer !== null) clearTimer(timer);
-            if (!routeAccepted && remoteController === controller) remoteController = null;
+            clearTimer(timer);
+            signal?.removeEventListener("abort", abort);
           }
+        }));
+        assertAlive();
+        assertSignal4(signal);
+        const valid = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
+        valid.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
+        if (!valid.length) {
+          const errors = candidates.map((result) => result.reason);
+          if (errors.length === 1) throw errors[0];
+          throw new Error("Package manifest unavailable from all routes: " + errors.map((error) => safeString(error?.message || error, 360)).join("\uFF1B"));
         }
-        if (!selectedManifest) {
-          if (routes.length === 1 && lastRouteError) throw lastRouteError;
-          throw new Error("Package manifest unavailable from all routes: " + routeErrors.join("\uFF1B"));
-        }
-        try {
-          return await update(core, selectedManifest, {
-            fromRemote: true,
-            signal: selectedController?.signal || null
-          });
-        } finally {
-          if (remoteController === selectedController) remoteController = null;
-        }
+        const selected = valid[0];
+        return update(core, selected.manifest, { fromRemote: true, signal, route: selected.route });
       })();
       remotePromise = task;
       try {
         return await task;
       } finally {
         if (remotePromise === task) remotePromise = null;
+        if (remoteController === controller) remoteController = null;
       }
     }
     async function rollbackFailedEnable(core, key, state, current) {
@@ -17448,7 +17439,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.468";
+  var version = "0.3.469";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
