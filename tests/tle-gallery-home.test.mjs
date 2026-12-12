@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const manifest = JSON.parse(read('latest.json'));
+const manifest = JSON.parse(read('channels/stable.json'));
 const version = manifest.release.version;
 const stableCore = read(manifest.release.source_path);
 const core = read('development/organizer/TLE.js');
@@ -14,7 +14,7 @@ const usesV3 = core.includes('channels/test-runtime-packages.json');
 
 assert.match(version, /^\d+\.\d+\.\d+$/);
 assert.ok(stableCore.includes('var version = "' + version + '"'),
-  'The Stable Core snapshot remains pinned to latest.json');
+  'The Stable Core snapshot remains pinned to channels/stable.json');
 assert.ok(developmentVersion, 'The development Core exposes its own version');
 const galleryVersionAnchor = moduleSource.match(/const VERSION = '([^']+)';/);
 assert.ok(galleryVersionAnchor, 'The maintained Gallery source exposes its own component version');

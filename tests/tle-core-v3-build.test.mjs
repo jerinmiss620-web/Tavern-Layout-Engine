@@ -9,7 +9,7 @@ const branchRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
 const isFeatureBranch = Boolean(branchRef) && branchRef !== 'main' && branchRef !== 'refs/heads/main';
 const runtimeManifest = JSON.parse(read('runtime/packages.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
-const stableManifest = JSON.parse(read('latest.json'));
+const stableManifest = JSON.parse(read('channels/stable.json'));
 const workingCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
 assert.ok(workingCoreVersion, 'Runtime build manifest must declare a working Core version');
 assert.equal(runtimeManifest.version, workingCoreVersion,

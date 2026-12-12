@@ -8,7 +8,7 @@ const read = path => readFileSync(path, 'utf8');
 const runtimeManifest = JSON.parse(read('runtime/packages.json'));
 const developmentCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
 assert.ok(developmentCoreVersion, 'Runtime catalog must declare the active Core version');
-const stableManifestBefore = read('latest.json');
+const stableManifestBefore = read('channels/stable.json');
 const releasePlanBefore = read('release-plan.json');
 const developmentV2ReferenceBefore = read('development/organizer/TLE.js');
 const stableCoreBefore = read('releases/v0.3.369/TLE.js');
@@ -26,7 +26,7 @@ try {
 }
 assert.ok(failure, 'Stable Core staging must be blocked during the API v3 rebuild.');
 assert.match(String(failure.stderr), /Stable Core v2 staging is frozen/);
-assert.equal(read('latest.json'), stableManifestBefore);
+assert.equal(read('channels/stable.json'), stableManifestBefore);
 assert.equal(read('release-plan.json'), releasePlanBefore);
 assert.equal(read('development/organizer/TLE.js'), developmentV2ReferenceBefore,
   'The old Core source is retained as a reference and must not be silently regenerated.');

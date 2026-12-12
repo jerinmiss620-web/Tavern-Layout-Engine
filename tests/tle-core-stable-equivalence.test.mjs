@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { normalizeCoreSource } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const stableManifest = JSON.parse(read('latest.json'));
+const stableManifest = JSON.parse(read(existsSync(new URL('../channels/stable.json', import.meta.url)) ? 'channels/stable.json' : 'latest.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
 const stableCore = read(stableManifest.release.source_path);
 const testCore = read(testManifest.release.source_path);

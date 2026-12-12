@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { normalizeCoreSource } from './helpers/core-test-context.mjs';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readRaw = relative => readFileSync(path.join(root, relative), 'utf8');
 const manifest = JSON.parse(readRaw('channels/test.json'));
-const stableManifest = JSON.parse(readRaw('latest.json'));
+const stableManifest = JSON.parse(readRaw(existsSync(new URL('../channels/stable.json', import.meta.url)) ? 'channels/stable.json' : 'latest.json'));
 const legacyFiles = manifest.release.version === '0.3.204' ? {
   'releases/v0.3.204/TLE.js': 'tests/fixtures/legacy/core-v0.3.204.js',
   'loader/TLE-Remote-Loader-Test-0.3.0.js': 'tests/fixtures/legacy/test-loader-v0.3.0.js',
