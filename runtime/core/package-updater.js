@@ -1,4 +1,4 @@
-import { PACKAGE_MANIFEST_URLS } from './package-channel.js';
+import { PACKAGE_MANIFEST_URLS, getPackageManifestRoutes } from './package-channel.js';
 
 const DB_NAME = 'TLE_Core_Module_Cache';
 const DB_VERSION = 1;
@@ -853,49 +853,93 @@ export function createPackageUpdater(options = {}) {
     if (updatePromise || remotePromise) throw new Error('Package update 已在执行。');
     if (typeof fetcher !== 'function') throw new Error('Package manifest fetch is unavailable.');
     const AbortControllerCtor = hostWindow?.AbortController || globalThis.AbortController;
-    const controller = typeof AbortControllerCtor === 'function' ? new AbortControllerCtor() : null;
-    const signal = controller?.signal || null;
-    remoteController = controller;
+    const routes = getPackageManifestRoutes(channel, manifestUrl);
+    const routeNames = channel === 'stable' ? ['jsDelivr', 'Fastly', 'GitHub Raw'] : ['GitHub Raw'];
     const task = (async () => {
-      let timer = null;
-      let request;
-      try { request = Promise.resolve(fetcher(manifestUrl, { cache: 'no-cache', signal })); }
-      catch (error) { request = Promise.reject(error); }
-      const timeout = new Promise((_, reject) => {
-        timer = setTimer(() => {
-          const error = new Error('Package manifest request timed out after ' + manifestTimeoutMs + ' ms.');
-          error.name = 'TimeoutError';
-          reject(error);
-          try { controller?.abort(); } catch {}
-        }, manifestTimeoutMs);
-      });
-      try {
-        const response = await measureStartup(
-          'package.update.manifest-fetch',
-          () => Promise.race([request, timeout]),
-          { source: 'network' },
-        );
+      const routeErrors = [];
+      let selectedManifest = null;
+      let selectedController = null;
+
+      // Try independent origins. A timed-out request is aborted and discarded;
+      // it must not cancel the next route or turn every package into "not ready".
+      for (let index = 0; index < routes.length; index++) {
         assertAlive();
-        assertSignal(signal);
-        if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
-        const raw = await measureStartup('package.update.manifest-read', () => response.text(), { source: 'network' });
-        assertSignal(signal);
-        const byteLength = typeof TextEncoderCtor === 'function'
-          ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
-        if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
-        let manifest;
-        try { manifest = await measureStartup('package.update.manifest-parse', () => JSON.parse(raw)); }
-        catch { throw new Error('Package manifest JSON is invalid.'); }
-        return update(core, manifest, { fromRemote: true, signal });
+        const url = routes[index];
+        const routeName = routeNames[index] || ('route-' + (index + 1));
+        const controller = typeof AbortControllerCtor === 'function' ? new AbortControllerCtor() : null;
+        const signal = controller?.signal || null;
+        let timer = null;
+        let timedOut = false;
+        let routeAccepted = false;
+        if (controller) remoteController = controller;
+
+        const request = (async () => {
+          const response = await fetcher(url, {
+            method: 'GET',
+            cache: 'no-store',
+            credentials: 'omit',
+            redirect: 'follow',
+            signal,
+          });
+          if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
+          const raw = await response.text();
+          const byteLength = typeof TextEncoderCtor === 'function'
+            ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+          if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
+          let manifest;
+          try { manifest = JSON.parse(raw); }
+          catch { throw new Error('Package manifest JSON is invalid.'); }
+          return validateManifest(manifest);
+        })();
+
+        const timeout = new Promise((_, reject) => {
+          timer = setTimer(() => {
+            timedOut = true;
+            try { controller?.abort(); } catch {}
+            const error = new Error('Package manifest request timed out after ' + manifestTimeoutMs +
+              ' ms (' + routeName + ').');
+            error.name = 'TimeoutError';
+            reject(error);
+          }, manifestTimeoutMs);
+        });
+
+        try {
+          selectedManifest = await Promise.race([request, timeout]);
+          assertAlive();
+          assertSignal(signal);
+          selectedController = controller;
+          routeAccepted = true;
+          break;
+        } catch (error) {
+          if (destroyed || (signal?.aborted && !timedOut) || (error?.name === 'AbortError' && !timedOut)) {
+            throw error;
+          }
+          routeErrors.push(routeName + ': ' + safeString(error?.message || error, 360));
+        } finally {
+          if (timer !== null) clearTimer(timer);
+          if (!routeAccepted && remoteController === controller) remoteController = null;
+        }
+      }
+
+      if (!selectedManifest) {
+        throw new Error('Package manifest unavailable from all routes: ' + routeErrors.join('；'));
+      }
+
+      // Keep the successful route controller alive while package source requests
+      // run, so destroy() can still cancel the complete remote update transaction.
+      try {
+        return await update(core, selectedManifest, {
+          fromRemote: true,
+          signal: selectedController?.signal || null,
+        });
       } finally {
-        if (timer !== null) clearTimer(timer);
+        if (remoteController === selectedController) remoteController = null;
       }
     })();
     remotePromise = task;
     try { return await task; }
     finally {
       if (remotePromise === task) remotePromise = null;
-      if (remoteController === controller) remoteController = null;
     }
   }
 
