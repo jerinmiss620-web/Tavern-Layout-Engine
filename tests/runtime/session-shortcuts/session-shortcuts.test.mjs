@@ -184,6 +184,14 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   return {dom,window,document,api:apiProxy,context,calls,observerMetrics,core,adapter,quickUI,scriptTrees:scriptTreeStore,start};
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const waitFor = async (predicate, timeout = 6000) => {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await wait(10);
+  }
+  return Boolean(predicate());
+};
 function mountTauriExtensionStructure(f){
   const {document}=f;
   const settings=document.querySelector('#extensions_settings');
@@ -468,7 +476,12 @@ const result = await f.api.open('tavern-helper');
   search.dispatchEvent(new f.window.Event('input',{bubbles:true}));
   assert.equal(modal.querySelectorAll('.thq-body .thq-script-row').length,1);
   assert.match(modal.querySelector('.thq-body').textContent,/Alpha Script/);
-  modal.querySelector('.thq-btn-jump').click();await wait(450);
+  modal.querySelector('.thq-btn-jump').click();
+  assert.equal(
+    await waitFor(() => f.document.querySelector('#last-script')?.dataset.scrolled === 'true'),
+    true,
+    'Native jump should finish its asynchronous navigation and scroll before the assertions continue.'
+  );
   assert.equal(f.document.querySelector('#tle-quick-picker'),null,'Native jump closes the menu first.');
   assert.equal(f.calls.extension,1);
   assert.equal(f.document.querySelector('#helper-content').style.display,'block');
