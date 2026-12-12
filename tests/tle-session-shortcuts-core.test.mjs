@@ -30,10 +30,16 @@ if (isNonMainBranch()) {
   assert.ok(entry.includes("'service:quick-ui'"));
   assert.ok(moduleSource.includes("context.services.get('native-navigation')"));
   assert.ok(moduleSource.includes("context.services.get('quick-ui')"));
-  assert.doesNotMatch(helperMenuSource, /\\bball:|thq-ball|function clamp\\(/,
-    'The integrated menu must not retain the standalone floating-ball UI or positioning helper.');
-  assert.doesNotMatch(helperMenuSource, /\\b(?:exportScript|deleteScript|markScript)\\b/,
-    'The integrated menu must not retain script export, deletion or marking actions.');
+  assert.equal(helperMenuSource.includes('ball:'), false,
+    'The integrated menu must not retain the standalone floating-ball icon.');
+  assert.equal(helperMenuSource.includes('thq-ball'), false,
+    'The integrated menu must not retain the standalone floating-ball UI.');
+  assert.equal(helperMenuSource.includes('function clamp('), false,
+    'The integrated menu must not retain unused floating-ball positioning logic.');
+  for (const removedAction of ['exportScript', 'deleteScript', 'markScript']) {
+    assert.equal(helperMenuSource.includes(removedAction), false,
+      'The integrated menu must not retain script export, deletion or marking actions.');
+  }
   assert.ok(moduleSource.includes('function handleEllipsisClick('));
   assert.ok(moduleSource.includes('function requiresEllipsisTrigger('));
   assert.ok(moduleSource.includes('function syncPresentation('));
