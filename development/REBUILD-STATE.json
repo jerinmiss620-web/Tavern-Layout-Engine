@@ -3,7 +3,7 @@
   "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
   "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/organizer-test-integration-20261211",
+  "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
   "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
@@ -964,7 +964,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T21:53:06.521Z",
+  "updated_at": "2026-12-12T05:16:09.501Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -972,13 +972,13 @@
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
     "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
-    "branch": "rebuild/organizer-test-integration-20261211",
+    "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "recorded_at_commit": "1683ce79b4fff47778c1ebb663153c3b62f53158",
     "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
     "status": "in-progress",
-    "pr": "152",
-    "ci": "Test Core release 48874448699 PASS; Test Loader 0.3.14 release 48882999084 PASS; push incremental 48882998917 PASS; PR incremental 48883006776 failed only at clean-clone checkpoint validation because WORK-STATE and REBUILD-STATE task_id diverged; state files are being realigned.",
+    "pr": "125",
+    "ci": "PR #152 merged into PR #125 parent rebuild branch at a8a52beb5f050e3496c812f7d2e04adcfaa461cc. Post-merge clean-clone resume check exposed stale branch metadata; WORK-STATE and REBUILD-STATE checkpoints are being migrated to the parent branch without changing the Issue #158 pending real-host work.",
     "completed": [
       "Analyzed the ST Windows / Chrome 158 Test Core 0.3.462 startup report against 0.3.461.",
       "Identified four setTimeout(0) activation handoffs adding 610.8 ms total to package restore.",
@@ -1171,8 +1171,8 @@
     "full_visual_parity": false
   },
   "recorded_at_commit": "1683ce79b4fff47778c1ebb663153c3b62f53158",
-  "pr": "152",
-  "ci": "Test release 48874448699 PASS; release regression 48874448695 PASS; full push regression 48875381744 PASS; PR regression 48875391901 PASS.",
+  "pr": "125",
+  "ci": "PR #152 merged into PR #125 parent rebuild branch at a8a52beb5f050e3496c812f7d2e04adcfaa461cc. Post-merge clean-clone resume check exposed stale branch metadata; WORK-STATE and REBUILD-STATE checkpoints are being migrated to the parent branch without changing the Issue #158 pending real-host work.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
