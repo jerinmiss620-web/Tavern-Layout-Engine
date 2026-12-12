@@ -342,14 +342,14 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(panel.querySelector('.tle-quick-tab-count'), null,
       'category navigation never shows counts or unloaded placeholders');
     assert.equal(panel.querySelector('[data-category="themes"]').getAttribute('aria-label'), 'UI 主题');
-    assert.match(organizerStyle, /@media \(max-width: 1000px\)[\s\S]*?\.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/,
-      'mobile categories scroll horizontally without wrapping');
-    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/,
-      'mobile groups scroll horizontally without wrapping');
-    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-toolbar\s*\{[^}]*flex-wrap:\s*nowrap;/,
-      'mobile resource toolbar fits a single row');
-    assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*order:\s*1;[^}]*flex:\s*1 1 0;/,
-      'mobile input uses remaining width after the controls');
+    assert.match(organizerStyle, /@media \(max-width: 1000px\)[\s\S]*?\.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*display:\s*grid;[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
+      'compact categories use a single horizontal CSS Grid row with horizontal scrolling');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar\s*\{[^}]*display:\s*grid;[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
+      'mobile groups use a single horizontal CSS Grid row with horizontal scrolling');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search view";/,
+      'mobile resource toolbar uses a compact single-row grid');
+    assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*grid-area:\s*search;/,
+      'mobile input occupies the remaining grid column after the controls');
     assert.match(organizerStyle, /\.tle-search-heading-tools \.tle-quick-icon-action\s*\{[^}]*height:\s*28px;/,
       'all three header actions share the same height');
     assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,

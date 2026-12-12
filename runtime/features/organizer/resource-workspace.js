@@ -105,7 +105,7 @@ export function createOrganizerResourceView(options = {}) {
   <section class="tle-organizer-resource-page" aria-label="资源整理">
     <nav class="tle-organizer-category-bar" aria-label="资源类型">
       <div class="tle-quick-category-row">
-        <div class="flex-container tle-quick-tabs" data-role="categories"></div>
+        <div class="flex-container flexWrap tle-quick-tabs" data-role="categories"></div>
       </div>
     </nav>
     <div class="tle-organizer-workspace">
@@ -169,9 +169,9 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
           </div>
           <div class="flex-container flexWrap tle-quick-operations">
-            <button type="button" class="menu_button menu_button_icon" data-action="select-visible" title="全选当前结果" aria-label="全选当前结果"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>全选当前结果</span></button>
-            <button type="button" class="menu_button menu_button_icon" data-action="refresh" title="刷新列表" aria-label="刷新列表"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>刷新列表</span></button>
-            <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" title="扫描绑定" aria-label="扫描绑定" hidden><i class="fa-solid fa-link" aria-hidden="true"></i><span>扫描绑定</span></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
           </div>
         </div>
         <div class="tle-quick-batch-bar" data-role="batch-bar" hidden>
@@ -270,6 +270,7 @@ export function createOrganizerResourceView(options = {}) {
   let worldInfoScanProgress = '';
   let groups = resourceCatalog.readGroups();
   let resources = [];
+  const categoryCounts = new Map();
   let loadedResourcesCategory = null;
   let chatFailures = [];
   let selected = new Set();
@@ -424,14 +425,20 @@ export function createOrganizerResourceView(options = {}) {
       button.setAttribute('aria-current', category === item.id ? 'page' : 'false');
       button.setAttribute('aria-pressed', String(category === item.id));
       button.classList.toggle('active', category === item.id);
+      const count = categoryCounts.get(item.id);
       const icon = doc.createElement('i');
       icon.className = item.icon;
       icon.setAttribute('aria-hidden', 'true');
       const label = doc.createElement('span');
       label.className = 'tle-quick-tab-label';
       label.textContent = item.label;
-      button.setAttribute('aria-label', item.label);
-      button.append(icon, label);
+      const countNode = doc.createElement('small');
+      countNode.className = 'tle-quick-tab-count';
+      countNode.textContent = Number.isInteger(count) ? String(count) : '—';
+      countNode.title = Number.isInteger(count) ? count + ' 项' : '切换分类后读取数量';
+      button.setAttribute('aria-label', item.label + '，' +
+        (Number.isInteger(count) ? count + ' 项' : '数量尚未读取'));
+      button.append(icon, label, countNode);
       categoriesRoot.appendChild(button);
     }
   }
@@ -812,6 +819,7 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function render() {
+    if (loadedResourcesCategory === category) categoryCounts.set(category, resources.length);
     renderCategories();
     renderGroupList();
     renderAssignOptions();
@@ -1097,6 +1105,7 @@ export function createOrganizerResourceView(options = {}) {
       resources = [];
       chatFailures = [];
       loadedResourcesCategory = null;
+      categoryCounts.delete(requestedCategory);
       render();
       return false;
     } finally {
@@ -1736,6 +1745,7 @@ export function createOrganizerResourceView(options = {}) {
         style.remove();
         element.remove();
         resources = [];
+        categoryCounts.clear();
         loadedResourcesCategory = null;
         selected.clear();
         selectedGroupIds.clear();
