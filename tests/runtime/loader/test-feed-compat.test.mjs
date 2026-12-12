@@ -113,9 +113,9 @@ test('an independent Runtime revision may change package permissions only with a
   assert.equal(chooseRuntimePackageManifest(older, newer), newer);
 
   const sameVersionPermissionChange = {
-    ...newer,
-    revision: 3,
-    packages: [{ ...newer.packages[0], version: oldPackage.version }],
+    ...older,
+    revision: 2,
+    packages: [{ ...oldPackage, permissions: [...oldPackage.permissions, 'service:native-navigation'] }],
   };
   assert.throws(() => chooseRuntimePackageManifest(older, sameVersionPermissionChange),
     /cannot change immutable bytes or metadata/);
