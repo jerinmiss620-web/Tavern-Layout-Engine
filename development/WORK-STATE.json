@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T02:30:00.000Z",
+  "updated_at": "2026-12-12T03:30:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-160-helper-quick-menu-20261212",
   "task": "Issue #160 · Integrate the optional Tavern Helper script quick-operation menu into Session Shortcuts.",
   "branch": "rebuild/issue-160-helper-quick-menu-20261212",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "2310d0b371682e6db118905a6b3883b320168073",
-  "phase": "final-ci-validation",
+  "recorded_at_commit": "da5407091aefba5f7c88c148c78dc133a268c051",
+  "phase": "awaiting-shared-test-candidate-and-real-host-acceptance",
   "status": "in-progress",
-  "pr": null,
-  "ci": "PR run 48919075762: checkpoint and package builds passed. Loader compatibility confirmed the Core Quick UI module-scoped view is correctly injected; removed an invalid redundant destroy call. Independent release candidate then exposed the feed-arbitration contract still forbade target package permission changes. Updated arbitration to permit permission changes only when that package version advances, with same-version records remaining immutable; tests added.",
+  "pr": "164",
+  "ci": "PR incremental 48924470153 PASS: detect-impact, affected-runtime, Loader/checkpoint validation, clean-clone resume, session.shortcuts@1.0.5 build/tests and full npm test. Push incremental 48924465790 PASS. Separate release-regression 48924470167 and independent package-release workflow were skipped by their branch guards, not failed; release-regression is expected to skip for rebuild/** PR bases. Test package release is gated to rebuild/tle-runtime-20261206 with [release-package:<id>].",
   "completed": [
     "Reviewed the supplied Tavern Helper script quick-menu v3 source and identified the existing script-tree read/update APIs.",
     "Confirmed Session Shortcuts already owns the optional custom-entry target list and preserves the existing native Tavern Helper jump route.",
@@ -26,21 +26,27 @@
     "Updated release tests to cover target-only permission changes and preserve unrelated package metadata.",
     "Removed the redundant Quick UI view destroy call; the service view now closes its owned panel through its own AbortSignal lifecycle.",
     "Updated Test Runtime feed arbitration to allow a permission change only when the same package version advances with a new immutable artifact; same-version package records remain fully immutable.",
-    "Added regression coverage for versioned permission changes and rejection of same-version permission mutations."
+    "Added regression coverage for versioned permission changes and rejection of same-version permission mutations.",
+    "Latest PR incremental run 48924470153 passed: impact classification, Test Loader compatibility, durable checkpoint validation, clean-clone resume, affected Session Shortcuts package build/tests and full npm regression suite.",
+    "Latest push incremental run 48924465790 passed.",
+    "Confirmed the separate release-regression workflow skip is expected for a PR targeting rebuild/**; the PR incremental affected-runtime job itself ran and passed the full regression suite.",
+    "Confirmed independent Test package publication is intentionally gated to rebuild/tle-runtime-20261206 with a [release-package:<id>] commit marker; the Issue #160 task branch does not publish a Test artifact.",
+    "Confirmed PR #164 is stacked into integration branch rebuild/organizer-test-integration-20261211, which is the head branch of integration PR #152 targeting rebuild/tle-runtime-20261206."
   ],
   "pending": [
-    "Rerun affected-runtime build and all loader/session-shortcuts tests.",
-    "Fix any remaining menu implementation or lifecycle failures.",
-    "Keep PR #164 Draft until CI is green; then perform ST Windows and TT iPhone acceptance.",
-    "Publish the Test package through the guarded independent package release path after all feature Issues are complete."
+    "Keep PR #164 Draft and stacked on rebuild/organizer-test-integration-20261211; do not merge it separately while the shared functional-issue integration is still in progress.",
+    "After the remaining functional Issues are integrated and the shared branch reaches rebuild/tle-runtime-20261206, publish only session.shortcuts@1.0.5 through the guarded independent Test package release path and verify the remote artifact hash and byte length.",
+    "On the resulting Test candidate, complete ST Windows acceptance: optional entry position, lazy open/close, script/group reads, toggles, drag-sort persistence, native jump, repeat open/close and chat-change refresh.",
+    "On the same Test candidate, complete TT iPhone acceptance for the same behaviors and mobile layout/touch interaction."
   ],
-  "next_step": "Run the complete affected-runtime and loader regression suite after the feed-arbitration permission contract fix.",
+  "next_step": "Continue the remaining functional Issues on their existing stacked branches; when the shared Test candidate includes session.shortcuts@1.0.5, run ST Windows and TT iPhone acceptance before closing Issue #160.",
   "guardrails": [
-    "PR #161 remains paused until all feature Issues are complete and the Accelerator diagnostics upgrade is ready.",
+    "PR #161 performance work remains deferred until the remaining functional Issues are complete and the Accelerator diagnostics upgrade is ready.",
     "Do not create a floating ball or draggable free-position menu panel.",
     "Keep the original tavern-helper native jump target unchanged.",
     "Do not add marking, export or delete actions to this menu.",
     "Use Tavern UI theme controls; CSS is limited to menu layout.",
-    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 unchanged."
+    "Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 unchanged.",
+    "Do not publish a Test package from the Issue #160 task branch; use the guarded central rebuild release path after integration."
   ]
 }
