@@ -3,9 +3,9 @@
   "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
   "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/tle-runtime-20261206",
+  "branch": "rebuild/stable-package-feed-failover-20261213",
   "base_branch": "rebuild/tle-runtime-20261206",
-  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+  "base_commit": "2b63eda9aa8ca803513dfde49b0317a3d1484e8d",
   "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
   "status": "in-progress",
   "bootstrap_contract": {
@@ -964,35 +964,40 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-12T17:55:13.566Z",
+  "updated_at": "2026-12-13T04:18:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-12T17:55:13.566Z",
+    "updated_at": "2026-12-13T04:18:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.467",
-    "task": "Test Core v0.3.467 release",
-    "branch": "rebuild/tle-runtime-20261206",
-    "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "9dea2dc3fc6a4f21e4f440db5402e3f7294e40cc",
-    "phase": "remote-verified",
-    "status": "complete",
+    "task_id": "stable-package-feed-failover-20261213",
+    "task": "Stable Core 0.3.468 · Package manifest multi-origin failover and Gallery Home API v3 repair",
+    "branch": "rebuild/stable-package-feed-failover-20261213",
+    "base_commit": "2b63eda9aa8ca803513dfde49b0317a3d1484e8d",
+    "recorded_at_commit": "d48786fdaa3430607adfc9cb8fd8ef33d730dcc2",
+    "phase": "generated-core-0.3.468-awaiting-full-regression",
+    "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 49006578135",
+    "ci": "GitHub Actions run 49025280217 · Core bundle generation passed; branch checkpoint mirror corrected in this commit",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Core package manifest now tries jsDelivr, Fastly and GitHub Raw independently with per-route timeout and cancellation.",
+      "Gallery Home exposes the Core API v3 setEnabled control; package 1.0.4 artifact built and pinned in the hotfix branch.",
+      "Runtime catalog and release plan advanced to Core 0.3.468 without changing Bootstrap 1.0.6.",
+      "GitHub Actions generated development/core/TLE-v3.js and development/organizer/TLE.js at 0.3.468."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Rerun affected Runtime tests after correcting the inherited checkpoint branch metadata.",
+      "Run full regression and remote verification.",
+      "Stage immutable releases/v0.3.468/TLE.js and its changelog from the generated Core bundle.",
+      "Pin Stable Runtime feed to 0.3.468 and Gallery Home 1.0.4.",
+      "Verify Stable manifests and remote immutable bytes, then merge the hotfix PR."
+    ],
+    "next_step": "Re-run rebuild incremental CI with the branch-specific WORK-STATE and REBUILD-STATE checkpoint mirror, then complete package-feed and Stable artifact verification.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Do not modify or re-import Permanent Bootstrap 1.0.6.",
+      "Do not overwrite immutable Core 0.3.467 or existing package artifacts.",
+      "Do not alter Test Loader or the Test compatibility feed.",
+      "Do not advance Stable pointers until Core 0.3.468 and Gallery Home 1.0.4 pass full and remote verification."
     ]
   },
   "self_audit": {
