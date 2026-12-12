@@ -15,9 +15,9 @@ const catalog = read('runtime/packages.json');
 function pinOtherPackages(catalog, feed, targetId) {
   // These fixtures model a Test package publication, not the newer Stable
   // candidate that may coexist in the shared source catalog.
-  catalog.version = feed.version;
+  catalog.version = localCore.latest_version;
   const core = catalog.packages.find(item => item.id === 'core');
-  if (core) core.version = feed.version;
+  if (core) core.version = localCore.latest_version;
   for (const item of catalog.packages) {
     if (item.id === targetId) continue;
     const pin = feed.packages.find(record => record.id === item.id);
