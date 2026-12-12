@@ -295,8 +295,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'desktop layout uses a group sidebar and a wide resource pane');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-organizer-workspace\s*\{[^}]*flex-direction:\s*column/,
       'mobile layout stacks the group directory above the resource list');
-    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-group-heading > \[data-role="character-directory-controls"\]\s*\{[^}]*order:\s*3;[^}]*flex:\s*1 0 100%;/,
-      'mobile keeps the group title and actions on the first row and moves the three view controls to the next row');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-group-heading > \[data-role="character-directory-controls"\]\s*\{[^}]*order:\s*2;[^}]*flex:\s*1 1 auto;/,
+      'mobile keeps the three view controls beside the group title without a forced full-width row');
     assert.match(organizerStyle, /\.tle-character-directory-tabs\s*\{[^}]*display:\s*flex;/,
       'the character directory uses a shared three-mode tab row');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-character-directory-tabs\s*\{[^}]*overflow-x:\s*auto;/,
