@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { releaseScope, assertIndependentReleaseBaseline, assertRemoteReleaseResult } from '../../../scripts/release-runtime-package-test.mjs';
+import { releaseScope, assertIndependentReleaseSource, assertIndependentReleaseBaseline, assertRemoteReleaseResult } from '../../../scripts/release-runtime-package-test.mjs';
 const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 const core = JSON.parse(read('channels/test.json'));
 const feed = JSON.parse(read('channels/test-runtime-packages.json'));
@@ -29,6 +29,20 @@ test('independent release has explicit feature-only scope and rejects Core/Loade
   assert.equal(releaseScope('organizer'), 'organizer');
   for (const id of ['core', 'loader', 'unknown', 'constructor', '../core']) assert.throws(() => releaseScope(id));
 });
+test('issue-branch publication is explicit, feature-only and cannot combine release types', () => {
+  const branch = 'rebuild/issue-175-organizer-directory-width-20261213';
+  const marker = 'fix(organizer): directory width [release-package:organizer]';
+  assert.equal(assertIndependentReleaseSource('rebuild/tle-runtime-20261206', '', 'organizer'), false);
+  assert.equal(assertIndependentReleaseSource(branch, marker, 'organizer'), true);
+  for (const invalid of ['main', 'integration/phase-3.6.3-scroll-bottom-20261130', 'rebuild/other', 'rebuild/issue-abc', 'rebuild/issue-0-a', '']) {
+    assert.throws(() => assertIndependentReleaseSource(invalid, marker, 'organizer'), /explicit issue branch/);
+  }
+  for (const invalid of ['', '[release-package:navigation]', marker + ' [release-package:organizer]', marker + ' [release-test]']) {
+    assert.throws(() => assertIndependentReleaseSource(branch, invalid, 'organizer'));
+  }
+  assert.throws(() => assertIndependentReleaseSource(branch, '[release-package:core]', 'core'));
+});
+
 test('publication baseline accepts an already-published newer Core/feed without merging its feature branch', () => {
   const newer = newerBaseline(core, feed);
   const args = {
@@ -91,6 +105,9 @@ test('package release is reachable from rebuild branch commits and shares Core p
   assert.match(single, /rebuild\/\*\*/);
   assert.match(single, /contains\(github\.event\.head_commit\.message, '\[release-package:'/);
   assert.doesNotMatch(single, /workflow_dispatch:/);
+  assert.match(single, /startsWith\(github\.ref, 'refs\/heads\/rebuild\/issue-'\)/);
+  assert.match(script, /git\('merge-base', '--is-ancestor', publishedTarget\.source_commit, originalHead\)/);
+  assert.match(script, /head\(\) \+ ':refs\/heads\/' \+ sourceBranch/);
   assert.match(single, /sed -nE/);
   assert.match(script, /git\('push', '--atomic', 'origin'/);
   assert.doesNotMatch(script, /git\('push', '--force/);
