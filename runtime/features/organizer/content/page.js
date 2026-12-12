@@ -3,6 +3,7 @@ import { createBatchClient } from './batch-runtime.js';
 
 const STYLE_ID = 'tle-v3-organizer-content-style';
 const STYLE = `
+
 #tle-v3-organizer-content-page {
   display: flex;
   flex: 1 1 auto;
@@ -13,17 +14,47 @@ const STYLE = `
   overflow: hidden;
 }
 #tle-v3-organizer-content-page[hidden] { display: none !important; }
-#tle-v3-organizer-content-page :is(input,select,textarea) {
+#tle-v3-organizer-content-page :is(input, select, textarea) {
   min-width: 0;
-  padding: 6px 9px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 30%));
-  border-radius: 8px;
-  color: inherit;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 22%, transparent);
+  max-width: 100%;
   box-sizing: border-box;
 }
-#tle-v3-organizer-content-page textarea { width: 100%; resize: vertical; }
-#tle-v3-organizer-content-page .tle-content-search-row,
+#tle-v3-organizer-content-page textarea {
+  width: 100%;
+  resize: vertical;
+}
+#tle-v3-organizer-content-page .tle-content-search-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-find-row,
+#tle-v3-organizer-content-page .tle-content-replace-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 7px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-field {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-field-label {
+  font-size: .82em;
+  line-height: 1.3;
+  opacity: .72;
+}
+#tle-v3-organizer-content-page .tle-content-field > input {
+  width: 100%;
+  min-width: 0;
+}
 #tle-v3-organizer-content-page .tle-content-controls {
   display: flex;
   flex: 0 0 auto;
@@ -31,10 +62,80 @@ const STYLE = `
   gap: 7px;
   min-width: 0;
 }
-#tle-v3-organizer-content-page .tle-content-find-row,
-#tle-v3-organizer-content-page .tle-content-replace-row,
-#tle-v3-organizer-content-page .tle-content-action-row,
-#tle-v3-organizer-content-page .tle-content-rule-toolbar,
+#tle-v3-organizer-content-page .tle-content-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-scope-control {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-scope-select {
+  flex: 0 1 240px;
+  width: auto;
+  min-width: min(180px, 100%);
+  max-width: 100%;
+}
+#tle-v3-organizer-content-page .tle-content-rule-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-rule-details > summary {
+  grid-column: 1 / -1;
+  cursor: pointer;
+}
+#tle-v3-organizer-content-page .tle-content-rule-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-rule-create { grid-column: 1; }
+#tle-v3-organizer-content-page .tle-content-rule-manage {
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+#tle-v3-organizer-content-page .tle-content-rule-list {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-rule > input { width: 100%; }
+#tle-v3-organizer-content-page .tle-content-rule-help,
+#tle-v3-organizer-content-page .tle-content-path-field,
+#tle-v3-organizer-content-page .tle-content-capabilities {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-rule-help,
+#tle-v3-organizer-content-page .tle-content-capabilities {
+  font-size: .78em;
+  opacity: .72;
+}
+#tle-v3-organizer-content-page .tle-content-path-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#tle-v3-organizer-content-page .tle-content-path-field textarea { min-height: 52px; }
 #tle-v3-organizer-content-page .tle-content-selection-tools {
   display: flex;
   flex-wrap: wrap;
@@ -42,31 +143,34 @@ const STYLE = `
   gap: 6px;
   min-width: 0;
 }
-#tle-v3-organizer-content-page .tle-content-find-row > input,
-#tle-v3-organizer-content-page .tle-content-replace-row > label,
-#tle-v3-organizer-content-page .tle-content-replace-row > label > input {
-  flex: 1 1 180px;
-}
-#tle-v3-organizer-content-page .tle-content-rule-details {
+#tle-v3-organizer-content-page .tle-content-results-panel {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
-  border-radius: 9px;
-}
-#tle-v3-organizer-content-page .tle-content-rule-details > summary { cursor: pointer; font-size: .86em; font-weight: 650; }
-#tle-v3-organizer-content-page .tle-content-rule-list,
-#tle-v3-organizer-content-page .tle-content-rule {
-  display: flex;
-  flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
-#tle-v3-organizer-content-page .tle-content-rule > input { flex: 1 1 160px; }
-#tle-v3-organizer-content-page .tle-content-rule-help,
-#tle-v3-organizer-content-page [data-role="content-capabilities"] { font-size: .78em; opacity: .7; }
+#tle-v3-organizer-content-page .tle-content-results-header {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-results-title {
+  flex: 0 0 auto;
+  font-weight: 650;
+}
+#tle-v3-organizer-content-page .tle-organizer-content-status {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: .82em;
+  opacity: .78;
+  overflow-wrap: anywhere;
+}
 #tle-v3-organizer-content-page .tle-content-results {
   display: flex;
   flex: 1 1 auto;
@@ -74,9 +178,7 @@ const STYLE = `
   gap: 7px;
   min-height: 0;
   overflow: auto;
-  padding: 8px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));
-  border-radius: 10px;
+  padding: 0;
   overscroll-behavior: contain;
 }
 #tle-v3-organizer-content-page .tle-content-results > details {
@@ -84,9 +186,8 @@ const STYLE = `
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding: 7px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%));
-  border-radius: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%));
 }
 #tle-v3-organizer-content-page .tle-content-results summary { cursor: pointer; }
 #tle-v3-organizer-content-page .tle-content-results .tle-v3-resource-row {
@@ -104,7 +205,7 @@ const STYLE = `
   min-width: 0;
   padding: 7px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 20%, transparent);
+  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 14%, transparent);
 }
 #tle-v3-organizer-content-page .tle-content-match label {
   display: flex;
@@ -117,19 +218,27 @@ const STYLE = `
   font: .8em/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
 }
-#tle-v3-organizer-content-page .tle-organizer-content-status {
-  flex: 0 0 auto;
-  min-height: 1.4em;
-  font-size: .82em;
-  opacity: .78;
-  overflow-wrap: anywhere;
-}
 #tle-v3-organizer-content-page [hidden] { display: none !important; }
 @media (max-width: 760px) {
   #tle-v3-organizer-content-page { gap: 6px; }
-  #tle-v3-organizer-content-page .tle-content-rule-details { padding: 6px; }
-  #tle-v3-organizer-content-page .tle-content-results { padding: 6px; }
+  #tle-v3-organizer-content-page .tle-content-search-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  #tle-v3-organizer-content-page .tle-content-rule-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #tle-v3-organizer-content-page .tle-content-rule-details > summary,
+  #tle-v3-organizer-content-page .tle-content-rule-create,
+  #tle-v3-organizer-content-page .tle-content-rule-manage,
+  #tle-v3-organizer-content-page .tle-content-rule-list,
+  #tle-v3-organizer-content-page .tle-content-rule-help,
+  #tle-v3-organizer-content-page .tle-content-path-field,
+  #tle-v3-organizer-content-page .tle-content-capabilities {
+    grid-column: 1;
+  }
 }
+
 `;
 
 function createNode(doc, tag, className = '', text = '') {
@@ -159,17 +268,23 @@ export function createOrganizerContentPage(options = {}) {
   element.id = 'tle-v3-organizer-content-page';
   element.classList.add('tle-organizer-findreplace-page');
   element.hidden = true;
-  const searchWrap = createNode(doc, 'div', 'flex1');
+  const searchWrap = createNode(doc, 'label', 'tle-content-field flex1');
   const search = createNode(doc, 'input', 'text_pole flex1');
   search.type = 'search';
   search.size = 1;
   search.placeholder = '查找内容（普通文本）…';
-  searchWrap.append(search);
-  const list = createNode(doc, 'div', 'tle-content-results');
+  searchWrap.append(createNode(doc, 'span', 'tle-content-field-label', '查找内容'), search);
+  const resultsPanel = createNode(doc, 'section', 'tle-content-results-panel');
+  resultsPanel.setAttribute('aria-label', '匹配结果');
+  const resultsHeader = createNode(doc, 'div', 'tle-content-results-header');
+  const resultsTitle = createNode(doc, 'strong', 'tle-content-results-title', '匹配结果');
   const status = createNode(doc, 'div', 'tle-organizer-content-status');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  element.append(list, status);
+  resultsHeader.append(resultsTitle, status);
+  const list = createNode(doc, 'div', 'tle-content-results');
+  resultsPanel.append(resultsHeader, list);
+  element.append(resultsPanel);
 
   let controller = null;
   let inventory = null;
@@ -254,6 +369,7 @@ export function createOrganizerContentPage(options = {}) {
 
   controller = new OrganizerContent(pageHost);
   element.prepend(controller.searchRow, controller.controls);
+  resultsHeader.append(controller.selectionTools);
 
   async function activate() {
     if (activated || signal.aborted) return false;
