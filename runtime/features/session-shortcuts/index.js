@@ -585,9 +585,11 @@ export function createSessionShortcutsModule(context) {
     panel.abort.signal.addEventListener('abort',()=>{helperMenuInstance?.destroy();helperMenuInstance=null;if(helperMenuPanel===panel)helperMenuPanel=null;},{once:true});
     try{
       helperMenuInstance=createHelperScriptMenu({host,panel,signal:panel.abort.signal,onJump:()=>{
-        // closePanel is already scoped to this module's Quick UI view; avoid a
-        // separate current-panel precheck that can race the panel abort lifecycle.
-        quickView.closePanel(false);
+        // Prefer the scoped Core service. If it reports that this panel is no
+        // longer current, use this panel's own Core-owned close control as a
+        // narrow fallback; never close another module's Quick UI surface.
+        const closed=quickView.closePanel(false);
+        if(!closed&&panel.node?.isConnected)panel.node.querySelector('.tle-quick-close')?.click();
         void open('tavern-helper').catch(error=>notify(error));
       }});
     }catch(error){if(quickView.isCurrentPanel(panel))quickView.closePanel(false);throw error;}
