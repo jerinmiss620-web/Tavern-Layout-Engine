@@ -1,5 +1,7 @@
 import { PACKAGE_MANIFEST_URLS, getPackageManifestRoutes } from './package-channel.js';
 
+// Stable hotfix: fetch the mutable Runtime manifest from multiple origins before activating packages.
+
 const DB_NAME = 'TLE_Core_Module_Cache';
 const DB_VERSION = 1;
 const STORE_MODULES = 'modules';
