@@ -16,13 +16,23 @@ function assertPackageContract(item, record) {
   assert.equal(Number(item.order), Number(record.order));
 }
 
-export function createIndependentRuntimeCandidate({ current, catalog, artifact, sourceCommit, packageId }) {
+export function createIndependentRuntimeCandidate({
+  current, catalog, artifact, sourceCommit, packageId, stableCoreVersion = null, stableFeed = null,
+}) {
   validateRuntimePackageManifest(current);
   const catalogCore = catalog.packages.find(item => item.id === 'core');
   assert.equal(catalogCore?.version, catalog.version,
     'Local Core catalog version must match the local Core source version');
-  assert.ok(compareVersions(catalog.version, current.version) <= 0,
-    'Local Core candidate cannot be newer than the published Test feed');
+
+  // A Stable hotfix may move the shared source catalog ahead of the pinned Test
+  // Core/feed. Allow only packages whose newer bytes are already pinned by the
+  // matching Stable Runtime feed; the Test candidate itself still starts from
+  // the immutable compatibility feed and never imports those Stable-only pins.
+  const stableCandidate = Boolean(stableCoreVersion && stableFeed?.channel === 'stable' &&
+    stableFeed.version === stableCoreVersion && catalog.version === stableCoreVersion &&
+    catalogCore.version === stableCoreVersion && compareVersions(stableCoreVersion, current.version) > 0);
+  assert.ok(compareVersions(catalog.version, current.version) <= 0 || stableCandidate,
+    'Local Core candidate cannot be newer than the published Test feed without a matching Stable candidate');
 
   const managed = selectManagedPackages(catalog);
   assert.deepEqual(managed.map(item => item.id), current.packages.map(item => item.id),
@@ -37,11 +47,21 @@ export function createIndependentRuntimeCandidate({ current, catalog, artifact, 
 
   for (const item of managed) {
     const record = current.packages.find(entry => entry.id === item.id);
+    const stableRecord = stableCandidate
+      ? stableFeed.packages.find(entry => entry.id === item.id) : null;
+    const stableOnlyUpgrade = item.id !== packageId && stableRecord &&
+      stableRecord.version === item.version && compareVersions(item.version, record.version) > 0;
+    const contractRecord = stableOnlyUpgrade ? stableRecord : record;
     const upgrade = item.id === packageId && isShortcutMenuUpgrade(record, item);
-    assertPackageContract(item, upgrade ? { ...record, permissions: item.permissions } : record);
+    assertPackageContract(item, upgrade ? { ...contractRecord, permissions: item.permissions } : contractRecord);
     if (item.id !== packageId) {
-      assert.ok(compareVersions(item.version, record.version) <= 0,
-        'Unrelated local package version cannot be newer than the published feed: ' + item.id);
+      if (stableOnlyUpgrade) {
+        assert.ok(compareVersions(item.version, record.version) > 0,
+          'Stable-only package must advance beyond the Test pin: ' + item.id);
+      } else {
+        assert.ok(compareVersions(item.version, record.version) <= 0,
+          'Unrelated local package version cannot be newer than the published Test feed: ' + item.id);
+      }
     }
   }
 

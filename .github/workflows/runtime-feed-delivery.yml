@@ -1,0 +1,66 @@
+name: Stable Runtime feed delivery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'runtime/packages/latest.json'
+      - '.github/workflows/runtime-feed-delivery.yml'
+permissions:
+  contents: read
+concurrency:
+  group: stable-runtime-feed-delivery
+  cancel-in-progress: true
+jobs:
+  verify-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Purge moving Runtime feed and verify package pins on every route
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, json, pathlib, time, urllib.request, hashlib
+          repo = "jerinmiss620-web/Tavern-Layout-Engine"
+          path = "runtime/packages/latest.json"
+          suffix = repo + "@main/" + path
+          expected = json.loads(pathlib.Path(path).read_text())
+          def read(url):
+              req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "TLE-Release-Verification/1"})
+              with urllib.request.urlopen(req, timeout=12) as response:
+                  return response.read()
+          def get(url):
+              return json.loads(read(url))
+          def identity(doc):
+              return (doc["channel"], doc["version"], doc.get("revision"), sorted((p["id"],p["version"],p["source_commit"],p["sha256"],p["size_bytes"]) for p in doc["packages"]))
+          def report(host, doc):
+              gallery = next(p["version"] for p in doc["packages"] if p["id"] == "gallery.home")
+              print(f"{host}: Core {doc['version']} revision {doc.get('revision')} Gallery {gallery}; expected revision {expected.get('revision')}; match={identity(doc)==identity(expected)}", flush=True)
+          urls = {
+              "raw": "https://raw.githubusercontent.com/" + repo + "/main/" + path,
+              "jsdelivr": "https://cdn.jsdelivr.net/gh/" + suffix,
+              "fastly": "https://fastly.jsdelivr.net/gh/" + suffix,
+          }
+          # Purge the actual mutable package feed, not the legacy Core manifest.
+          try:
+              print("Purge:", get("https://purge.jsdelivr.net/gh/" + suffix), flush=True)
+          except Exception as exc:
+              print("Purge request failed:", exc, flush=True)
+          def verify(pair):
+              host, url = pair
+              for pause in (0, 2, 6, 12, 25):
+                  time.sleep(pause)
+                  try:
+                      doc = get(url + "?_tle=" + str(int(time.time()*1000)))
+                      report(host, doc)
+                      if identity(doc) == identity(expected):
+                          return True
+                  except Exception as exc:
+                      print(f"{host}: {exc}", flush=True)
+              return False
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              results = list(pool.map(verify, urls.items()))
+          if not all(results):
+              raise SystemExit("Runtime feed delivery not converged.")
+          PY

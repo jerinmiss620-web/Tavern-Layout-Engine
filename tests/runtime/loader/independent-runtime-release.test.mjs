@@ -10,9 +10,15 @@ import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '..
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
 const catalog = read('runtime/packages.json');
+const localCore = read('channels/test.json');
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
 function pinOtherPackages(catalog, feed, targetId) {
+  // These fixtures model a Test package publication, not the newer Stable
+  // candidate that may coexist in the shared source catalog.
+  catalog.version = localCore.latest_version;
+  const core = catalog.packages.find(item => item.id === 'core');
+  if (core) core.version = localCore.latest_version;
   for (const item of catalog.packages) {
     if (item.id === targetId) continue;
     const pin = feed.packages.find(record => record.id === item.id);
@@ -23,7 +29,6 @@ function pinOtherPackages(catalog, feed, targetId) {
 }
 pinOtherPackages(catalog, current, 'organizer');
 
-const localCore = read('channels/test.json');
 const packageId = 'chat.scroll-bottom';
 function fixture() {
   const pinned = structuredClone(current);

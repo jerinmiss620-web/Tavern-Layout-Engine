@@ -9,7 +9,7 @@ const branchRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
 const isFeatureBranch = Boolean(branchRef) && branchRef !== 'main' && branchRef !== 'refs/heads/main';
 const runtimeManifest = JSON.parse(read('runtime/packages.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
-const stableManifest = JSON.parse(read('latest.json'));
+const stableManifest = JSON.parse(read('channels/stable.json'));
 const workingCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
 assert.ok(workingCoreVersion, 'Runtime build manifest must declare a working Core version');
 assert.equal(runtimeManifest.version, workingCoreVersion,
@@ -83,7 +83,13 @@ const testBaselineVersion = resolveTestVersionBaseline({
 assert.notEqual(testBaselineVersion, built.version,
   'A staged candidate must be compared against a prior Test baseline, never against itself');
 if (built.version === stableManifest.latest_version) {
-  assert.equal(read(stableManifest.release.source_path), pinnedTestSource);
+  const pinnedStableSource = read(stableManifest.release.source_path);
+  assert.equal(createHash('sha256').update(pinnedStableSource, 'utf8').digest('hex'), stableManifest.release.sha256,
+    'Stable Core source must match its immutable SHA-256 pin');
+  assert.equal(Buffer.byteLength(pinnedStableSource, 'utf8'), stableManifest.release.size_bytes,
+    'Stable Core source must match its immutable UTF-8 byte size');
+  assert.equal(pinnedStableSource, built.source,
+    'The working Core source must match the immutable Stable artifact when their versions are equal');
   assert.throws(() => assertCandidateVersion(built.version, testBaselineVersion, stableManifest.latest_version, built.version), /higher than Stable Core/);
 } else {
   assertCandidateVersion(built.version, testBaselineVersion, stableManifest.latest_version, built.version);

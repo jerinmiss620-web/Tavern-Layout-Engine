@@ -33,6 +33,14 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
   const win = dom.window;
   let mobileBackgroundRenameMode = false;
   win.matchMedia = () => ({ matches: mobileBackgroundRenameMode });
+  const globalScripts = [{ type: 'script', id: 'theme-test-script', name: 'Theme test script', enabled: false, content: 'never expose' }];
+  let scriptWrites = 0;
+  win.getScriptTrees = options => { assert.deepEqual(options, { type: 'global' }); return structuredClone(globalScripts); };
+  win.updateScriptTreesWith = (updater, options) => {
+    assert.deepEqual(options, { type: 'global' }); scriptWrites++;
+    const next = updater(structuredClone(globalScripts));
+    globalScripts.splice(0, globalScripts.length, ...next);
+  };
   const confirmMessages = [];
   win.confirm = message => { confirmMessages.push(String(message || '')); return true; };
   const deletedBackgrounds = [];
@@ -449,6 +457,36 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(activeThemeRow.querySelector('input')?.disabled, true);
     assert.equal(activeThemeRow.getAttribute('aria-disabled'), 'true');
     assert.match(activeThemeRow.textContent, /正在使用/);
+    const themePanel = panel.querySelector('[data-role="theme-scripts"]');
+    activeThemeRow.querySelector('[data-action="edit-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(themePanel.hidden, false);
+    assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, true);
+    assert.ok(themePanel.querySelector('[data-theme-script-id="theme-test-script"]'));
+    themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked = true;
+    themePanel.querySelector('[data-action="save-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.hidden; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(themePanel.hidden, true);
+    assert.equal(scriptWrites, 0, 'binding alone does not execute any script');
+    const boundFilter = panel.querySelector('[data-group-id="theme-script-bound"] button');
+    assert.equal(boundFilter.querySelector('.tle-quick-filter-count').textContent, '1');
+    boundFilter.click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 1);
+    panel.querySelector('.tle-quick-item [data-action="edit-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked, true);
+    themePanel.querySelector('[data-action="toggle-theme-scripts"]').click();
+    for (let n = 0; n < 25 && themePanel.querySelector('[data-action="toggle-theme-scripts"]').getAttribute('aria-pressed') !== 'true'; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(globalScripts[0].enabled, true);
+    themePanel.querySelector('[data-action="toggle-theme-scripts"]').click();
+    for (let n = 0; n < 25 && themePanel.querySelector('[data-action="toggle-theme-scripts"]').getAttribute('aria-pressed') !== 'false'; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(globalScripts[0].enabled, false);
+    assert.equal(globalScripts[0].content, 'never expose');
+    themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked = false;
+    themePanel.querySelector('[data-action="save-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.hidden; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(panel.querySelector('[data-group-id="theme-script-bound"] .tle-quick-filter-count').textContent, '0');
+    panel.querySelector('[data-role="groups"] button[data-group-id="all"]').click();
 
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');

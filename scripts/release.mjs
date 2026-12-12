@@ -15,7 +15,7 @@ const versionRE = /^\d+\.\d+\.\d+$/;
 for (const version of Object.values(plan)) assert.match(version, versionRE);
 const compare = (a,b) => { const A=a.split('.').map(Number), B=b.split('.').map(Number); for(let i=0;i<3;i++) if(A[i]!==B[i]) return A[i]-B[i]; return 0; };
 const sourcePath = (kind, version = plan[kind]) => kind === 'core' ? `releases/v${version}/TLE.js` : `loader/runtime/v${version}/TLE-Remote-Loader.js`;
-const manifestPath = kind => kind === 'core' ? 'latest.json' : 'loader/latest.json';
+const manifestPath = kind => kind === 'core' ? 'channels/stable.json' : 'loader/latest.json';
 const bootstrapPath = `loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}`;
 const info = name => `**简介：** ${name}，TLE 一次安装自动更新系统。
 
@@ -29,7 +29,7 @@ function prepare() {
     const path = kind === 'core' ? `releases/v${plan.core}/TLE-${plan.core}-import.json` : bootstrapPath + '.json';
     const source = read(kind === 'core' ? sourcePath('core') : bootstrapPath + '.js');
     const name = kind === 'core' ? `TLE ${plan.core}（独立备份；常规安装请用 Bootstrap）` : `TLE Permanent Bootstrap ${plan.bootstrap}`;
-    const publishedCore = json('latest.json').latest_version;
+    const publishedCore = json('channels/stable.json').latest_version;
     const template = json(kind === 'core' ? `releases/v${publishedCore}/TLE-${publishedCore}-import.json` : 'loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json');
     const output = { ...template, name, enabled: false, info: info(name), content: source };
     // Existing fixed bootstrap packages are never rewritten on a Core/Loader release.
@@ -74,6 +74,16 @@ async function fetchText(url) {
   return response.text();
 }
 async function verify({ remote = false, candidate = false } = {}) {
+  const legacy = json('latest.json');
+  const baseline = json('tests/fixtures/legacy/stable-v2.json');
+  assert.deepEqual({ ...legacy, notes: baseline.notes }, baseline, 'Keep legacy Loaders on the synchronous recovery feed');
+  const recovery = read(legacy.release.source_path);
+  assert.equal(Buffer.byteLength(recovery), legacy.release.size_bytes);
+  assert.equal(createHash('sha256').update(recovery).digest('hex'), legacy.release.sha256);
+  if (remote) {
+    assert.deepEqual(JSON.parse(await fetchText(raw + (process.env.GITHUB_HEAD_REF || 'main') + '/latest.json?_tle=' + Date.now())), legacy);
+    assert.equal(await fetchText(legacy.release.source_url), read(legacy.release.source_path));
+  }
   for (const kind of ['core','loader']) {
     const manifest = json(manifestPath(kind));
     if (!candidate) {
@@ -86,8 +96,8 @@ async function verify({ remote = false, candidate = false } = {}) {
         kind === 'core' ? manifest.minimum_loader_version : manifest.minimum_bootstrap_version) >= 0);
     }
     const item = candidate ? release(kind, 'a'.repeat(40)) : manifest.release;
-    if (kind === 'core' && plan.core !== json('latest.json').latest_version) {
-      const stableVersion = json('latest.json').latest_version;
+    if (kind === 'core' && plan.core !== json('channels/stable.json').latest_version) {
+      const stableVersion = json('channels/stable.json').latest_version;
       const expectedSource = read('development/organizer/TLE.js').replaceAll(stableVersion, plan.core);
       assert.equal(read(sourcePath('core')), expectedSource,
         'Staged Core must be generated from the authoritative development source. Rebuild and stage again.');
@@ -182,7 +192,7 @@ else if (command === 'stage') {
   const commit = git('rev-parse','HEAD');
   pin(commit);
   execFileSync(process.execPath, ['scripts/test.mjs'], { stdio: 'inherit' });
-  git('add','latest.json','loader/latest.json'); git('commit','-m', 'release: atomically advance verified update manifests');
+  git('add','channels/stable.json','loader/latest.json'); git('commit','-m', 'release: atomically advance verified update manifests');
   // Both commits become visible in one fast-forward, never with a stale pointer.
   git('push','origin','HEAD:main');
   await verify({ remote: true });

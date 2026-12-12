@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable-loader",
-  "latest_version": "0.3.10",
+  "latest_version": "0.3.11",
   "minimum_bootstrap_version": "1.0.0",
   "release": {
-    "version": "0.3.10",
-    "source_path": "loader/runtime/v0.3.10/TLE-Remote-Loader.js",
-    "source_commit": "6c93123ef90ee6d42ec918400fdfadd4a488fb57",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6c93123ef90ee6d42ec918400fdfadd4a488fb57/loader/runtime/v0.3.10/TLE-Remote-Loader.js",
-    "changelog_path": "loader/runtime/v0.3.10/CHANGELOG.md",
-    "sha256": "b48a31643a78dcd7d887345f4f19be111a99e7292d98189c23b542a9d5f103b5",
-    "size_bytes": 59294
+    "version": "0.3.11",
+    "source_path": "loader/runtime/v0.3.11/TLE-Remote-Loader.js",
+    "source_commit": "85d7a8ca3e630668876a327272c41301e2856bfa",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/85d7a8ca3e630668876a327272c41301e2856bfa/loader/runtime/v0.3.11/TLE-Remote-Loader.js",
+    "changelog_path": "loader/runtime/v0.3.11/CHANGELOG.md",
+    "sha256": "bae6f4543ea9858b7fae6c942a60b50d24751759d82935d1461c5982ba99b2f2",
+    "size_bytes": 366808
   },
-  "notes": "Stable Loader v0.3.10 · 等待 Core API v3 功能包就绪后再保存缓存，兼容旧版恢复。Bootstrap 1.0.6 不变。"
+  "notes": "Verified full-source runtime simulation; real ST/TT device validation remains outstanding. See VALIDATION.md."
 }

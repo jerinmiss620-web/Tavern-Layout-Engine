@@ -44,7 +44,7 @@ if (process.argv.includes('--remote')) {
   const bootPackage = JSON.parse(await download(base + `loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.json?_tle=${Date.now()}`));
   assert.equal(bootPackage.content, bootstrap); bootstrap = bootPackage.content;
   for (const kind of ['loader','core']) {
-    const manifest = JSON.parse(await download(base + (kind === 'loader' ? 'loader/latest.json' : 'latest.json') + '?_tle=' + Date.now()));
+    const manifest = JSON.parse(await download(base + (kind === 'loader' ? 'loader/latest.json' : 'channels/stable.json') + '?_tle=' + Date.now()));
     assert.equal(manifest.latest_version, plan[kind]);
     const source = await download(manifest.release.source_url);
     assert.equal(Buffer.byteLength(source), manifest.release.size_bytes);
@@ -58,6 +58,7 @@ const B = '__TLE_REMOTE_BOOTSTRAP_V1__', L = '__TLE_REMOTE_LOADER_STABLE_V1__', 
 const AUTO = 'tle.loader.stable.autoUpdate.v1';
 const rootURL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 const sources = new Map();
+let compatManifest, blockCore = false;
 let loaderManifest, coreManifest, offline = false, corrupt = false;
 const stableModuleManifest = {
   schema_version: 1,
@@ -178,7 +179,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   host.document.elementsFromPoint = () => [];
   host.console = frame.console = { debug() {}, log() {}, info() {}, warn() {}, error(...args) { errors.push(args.map(String).join(' ')); } };
   frame.confirm = () => { throw Error('Unexpected confirmation during automatic update'); };
-  frame.TextEncoder = TextEncoder; frame.Blob = Blob;
+  frame.TextEncoder = TextEncoder; frame.Blob = Blob; frame.DecompressionStream = DecompressionStream; frame.Response = Response;
   const blobs = new Map(); let blobID = 0;
   frame.URL.createObjectURL = blob => { const key = 'blob:tle-' + ++blobID; blobs.set(key, blob); return key; };
   frame.URL.revokeObjectURL = url => blobs.delete(url);
@@ -186,6 +187,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   let timerID = 100000;
   frame.setTimeout = (fn, ms, ...args) => {
     if (ms === 21600000 || ms === 60000) { const id = ++timerID; timers.set(id, { fn, ms }); return id; }
+    if (blockCore && [3500, 5500, 5000, 8000, 12000].includes(ms)) return nativeTimeout(fn, 10, ...args);
     return nativeTimeout(fn, [250, 500, 900, 1000].includes(ms) ? 0 : [8000, 20000].includes(ms) && transient?.type === 'timeout' ? 15 : ms, ...args);
   };
   frame.clearTimeout = id => { timers.delete(id); nativeClear(id); };
@@ -193,7 +195,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   let targetedRequests = 0;
   frame.fetch = async (url, options) => {
     const requestedUrl = String(url);
-    if (/^https:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/jerinmiss620-web\/Tavern-Layout-Engine@main\/latest\.json(?:\?|$)/.test(requestedUrl)) {
+    if (/^https:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/jerinmiss620-web\/Tavern-Layout-Engine@main\/(?:latest|channels\/stable)\.json(?:\?|$)/.test(requestedUrl)) {
       staleCoreCdnRequests++;
       return { ok: true, text: async () => JSON.stringify(staleStableManifest) };
     }
@@ -217,7 +219,14 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
     if (urlText.includes('/main/modules/stable-v2.json')) {
       return { ok: true, text: async () => JSON.stringify(stableModuleManifest) };
     }
-    const manifest = urlText.includes('/main/loader/latest.json') ? loaderManifest : urlText.includes('/main/latest.json') ? coreManifest : null;
+    const isCoreFeed = urlText.includes('/main/channels/stable.json') || urlText.includes('/main/latest.json');
+    if (blockCore && (isCoreFeed || urlText.includes('/releases/v'))) {
+      return await new Promise((_, reject) => options.signal.addEventListener('abort',
+        () => reject(new frame.DOMException('Fetch is aborted', 'AbortError')), { once: true }));
+    }
+    const manifest = urlText.includes('/main/loader/latest.json') ? loaderManifest :
+      urlText.includes('/main/channels/stable.json') ? coreManifest :
+      urlText.includes('/main/latest.json') ? (compatManifest || coreManifest) : null;
     if (manifest) return { ok: true, text: async () => JSON.stringify(manifest) };
     if (!sources.has(String(url))) return { ok: false, status: 404 };
     return { ok: true, text: async () => sources.get(String(url)) + (corrupt ? '\n// corrupted' : '') };
@@ -315,7 +324,10 @@ async function versions(core, loader) {
 async function verifyStableV3() {
   const previous = JSON.parse(read('tests/fixtures/legacy/stable-v2.json')).release;
   const oldLoader = JSON.parse(read('tests/fixtures/legacy/loader-v0.3.9.json')).release;
-  const current = JSON.parse(read('latest.json'));
+  const current = JSON.parse(read('channels/stable.json'));
+  compatManifest = JSON.parse(read('latest.json'));
+  assert.deepEqual(compatManifest.release, previous);
+  sources.set(previous.source_url, read(previous.source_path));
   loaderManifest = JSON.parse(read('loader/latest.json'));
   coreManifest = current;
   sources.set(current.release.source_url, coreSource);
@@ -354,6 +366,77 @@ async function verifyStableV3() {
   console.log('PASS existing Stable 0.3.369 / Loader 0.3.9 upgrades through original Bootstrap 1.0.6');
 
   db = new IDBFactory();
+  storage = new Map([[AUTO, 'false']]);
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', { ...oldLoader, source: read(oldLoader.source_path) });
+  await boot();
+  await waitFor(() => host[C]?.version === previous.version && host[B].getInfo().updateAvailable, 'legacy recovery UI');
+  await settled();
+  assert.equal(host[L].version, oldLoader.version);
+  assert.equal(host[B].getInfo().autoUpdateEnabled, false);
+  assert.ok(!host[B].getInfo().startupFailure);
+  const prompts = [];
+  frame.confirm = message => { prompts.push(message); return true; };
+  const clickUpdate = action => {
+    const button = host.document.querySelector('[data-tle-action="' + action + '"]');
+    assert.ok(button && !button.hidden && !button.disabled, action);
+    button.click();
+  };
+  clickUpdate('install-loader-update');
+  await waitFor(() => host[L]?.version === plan.loader && host[L].getInfo().updateAvailable, 'panel Loader update');
+  await settled();
+  assert.equal(host[C].version, previous.version);
+  clickUpdate('install-update');
+  await waitFor(() => prompts.length === 2, 'panel Core update');
+  assert.ok(prompts[0].includes(plan.loader));
+  assert.ok(prompts[1].includes(plan.core));
+  assert.equal(host.localStorage.getItem(AUTO), 'false');
+  await ready();
+  offline = true;
+  await boot();
+  assert.equal(host[B].getInfo().autoUpdateEnabled, false);
+  await ready();
+  offline = false;
+  console.log('PASS Loader 0.3.9 opt-out, empty Core cache: restore 369, update via both UI buttons, offline restart');
+
+  db = new IDBFactory();
+  storage = new Map([[AUTO, 'false']]);
+  await boot();
+  assert.equal(host[B].getInfo().autoUpdateEnabled, false);
+  await ready();
+  console.log('PASS first Core install with auto-update off, preference preserved');
+
+  db = new IDBFactory();
+  storage = new Map();
+  const ten = JSON.parse(read('tests/fixtures/legacy/loader-v0.3.10.json')).release;
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', { ...ten, source: read(ten.source_path) });
+  blockCore = true;
+  await boot();
+  await waitFor(() => host[L]?.version === plan.loader && host[C]?.version === previous.version, 'TT rescue');
+  await settled();
+  assert.ok(!host[B].getInfo().startupFailure);
+  assert.equal((await readLoaderCache('lkg')).sha256, previous.sha256);
+  assert.ok(host.document.querySelector('#tle-control-panel'));
+  assert.ok(executed.some(url => url.startsWith('blob:')));
+  blockCore = false;
+  host.dispatchEvent(new host.Event('online'));
+  await tick();
+  await ready();
+  console.log('PASS cached 0.3.10 + Raw outage: embedded 369 panel then verified v3 on reconnect');
+
+  db = new IDBFactory();
+  storage = new Map();
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', { ...loaderManifest.release, source: loaderSource });
+  offline = true;
+  await boot();
+  await waitFor(() => host[C]?.version === previous.version, 'offline rescue from Loader alone');
+  await settled();
+  assert.ok(!host[B].getInfo().startupFailure);
+  close();
+  offline = false;
+  console.log('PASS no Core cache and fully offline with current Loader cached');
+  storage = new Map([['tle.loader.test.autoRestore.v1','true']]);
+
+  db = new IDBFactory();
   await writeCache('TLE_Remote_Loader_Test_Cache', 'lkg', { ...previous, source: read(previous.source_path) });
   const navUrl = feed.packages.find(item => item.id === 'navigation').source_url;
   const navSource = pinned.get(navUrl);
@@ -369,6 +452,7 @@ async function verifyStableV3() {
 }
 try {
   await verifyStableV3();
+  compatManifest = null;
   // Replay the full legacy fault matrix with the last synchronous protocol pair.
   Object.assign(plan, JSON.parse(read('tests/fixtures/legacy/release-plan-v2.json')));
   loaderSource = read('loader/runtime/v' + plan.loader + '/TLE-Remote-Loader.js');

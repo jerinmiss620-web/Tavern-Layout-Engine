@@ -1,4 +1,4 @@
-> **当前正式发布：Stable Core v0.3.467** · Stable Loader Runtime v0.3.10 · Bootstrap v1.0.6。Core API v3 使用 11 个独立功能包。
+> **当前正式发布：Stable Core v0.3.467** · Stable Loader Runtime v0.3.11 · Bootstrap v1.0.6。Core API v3 使用 11 个独立功能包。
 
 # Tavern Layout Engine (TLE)
 
@@ -57,17 +57,23 @@ AI 助手、代码生成工具及自动化编程代理在将本仓库作为其�
 
 ## 一次安装，后续自动更新
 
-正式发布：**Core v0.3.467 / Stable Loader Runtime v0.3.10 / 固定 Bootstrap v1.0.6**。
+正式发布：**Core v0.3.467 / Stable Loader Runtime v0.3.11 / 固定 Bootstrap v1.0.6**。
 
 1. 下载 [Bootstrap 安装包](loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)，在酒馆助手中导入一次。已安装 Bootstrap 1.0.6 的用户无需下载、导入或替换任何脚本；以后 Core/Loader 自动更新。
 2. 首次迁移时禁用旧独立 Stable/Test Loader、旧 Bootstrap 和独立 Core，保留为禁用备份；启用 v1.0.6 并完整刷新酒馆／重新打开 TT。已有缓存和设置会继续使用。
 3. 以后保留 Bootstrap 启用。Core 与 Loader 发布新版本只需更新 GitHub，无需重复导入、下载 Core JSON 或执行控制台命令。
 
-更新链：`固定 Bootstrap → loader/latest.json → Loader Runtime → latest.json → Core → runtime/packages/latest.json`。
+更新链：`固定 Bootstrap → loader/latest.json → Loader Runtime → channels/stable.json → Core → runtime/packages/latest.json`。
 
 两个更新层共用默认开启的持久开关；启动、恢复联网和持续运行期间自动检查。关闭后仍显示更新提示，重新开启立即继续更新。TLE 面板的「版本与更新」使用默认收起的原生折叠区，显示实际运行版本、远程版本、绿色提醒、检查/安装按钮和结果。没有第二套 Loader 面板。
 
 下载和缓存源码都验证固定仓库、来源路径、40 位 Commit、SHA-256 与 UTF-8 字节数；新版本启动并持久写入成功才算更新成功，失败自动恢复 Last Known Good / Previous。首次安装需要网络；已有可用缓存时可离线恢复。Bootstrap 自 v1.0.4 起提供有限重试；当前 v1.0.6 对清单和源码请求最多尝试三条线路，失败间隔为 250ms、500ms，仅自身定时器触发才认定超时；主动取消不重试，安全验证失败拒绝执行。首次临时失败恢复后自动继续 Loader/Core 启动，无需发送消息。沿用启动失败独立诊断弹窗，区分旧 Loader 冲突、Loader 未加载与 Core 未加载，并显示请求阶段、尝试次数、错误类型，支持复制诊断和刷新重试。此提示只在 Bootstrap 确实执行、能访问宿主 DOM、且启动失败时出现。浏览器清空站点数据后需要联网重新取得源码，仍不需要重新导入 Bootstrap。
+
+### 旧版恢复与升级
+
+保留 Bootstrap 1.0.6，联网刷新酒馆或重新打开 TT。自动更新开启时，Bootstrap 会尝试安装 Loader 0.3.11 和当前正式 Core。旧 Loader 0.3.9 仍能通过兼容清单启动 0.3.369。关闭了自动更新时，在「版本与更新」里点「更新 Loader」，再点「可更新」安装 Core。无需清空站点数据。
+
+Loader 0.3.11 优先恢复已验证的本地缓存。没有运行中的 Core 且远程启动失败时，可从 Loader 内置副本恢复 0.3.369 的面板。旧版独立模块仍依赖缓存或网络。首次取得 Loader 需要联网。若缓存的 0.3.10 已关闭自动更新且完全没有可用 Core，旧客户端自身可能无法显示更新入口。
 
 ## 第三方布局插件兼容性
 
@@ -75,8 +81,8 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 
 ## 发布与验证
 
-- [Core 正式清单](latest.json)、[Loader 正式清单](loader/latest.json)
-- [Core 变更日志](releases/v0.3.467/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.10/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
+- [Core 正式清单](channels/stable.json)、[Loader 正式清单](loader/latest.json)
+- [Core 变更日志](releases/v0.3.467/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.11/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
 - [统一发布流程](RELEASING.md)：生成安装包、运行测试、提交不可变源码、生成两份清单后，在一次推送中激活。
 - [正式功能包清单](runtime/packages/latest.json) · [实际验证范围](VALIDATION.md) · [正式更新记录](channels/stable-update-history.json)
 

@@ -1,0 +1,41 @@
+name: Stable feed revision emergency release (patch comparison corrected)
+on:
+  push:
+    branches: [fix/stable-runtime-feed-revision-20261213]
+    paths: ['.github/workflows/stable-feed-revision-hotfix.yml']
+permissions:
+  contents: write
+jobs:
+  validate-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Verify staged immutable candidate and baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git merge-base --is-ancestor origin/main HEAD
+          echo "BASE_MAIN=$(git rev-parse origin/main)" >> "$GITHUB_ENV"
+          node scripts/build-core.mjs --check
+          cmp development/organizer/TLE.js releases/v0.3.469/TLE.js
+          node --test tests/runtime/core/package-channel.test.mjs tests/runtime/core/package-updater.test.mjs tests/runtime/gallery-home/gallery-home.test.mjs
+      - name: Full regression before publishing Stable
+        run: env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main npm test
+      - name: Advance Stable atomically only after validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$BASE_MAIN"
+          git push origin HEAD:main
+          env GITHUB_HEAD_REF=main npm run verify:remote
+          env GITHUB_HEAD_REF=main node tests/tle-update-chain.test.mjs --remote

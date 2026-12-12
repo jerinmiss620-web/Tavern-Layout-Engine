@@ -171,7 +171,7 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
     release,
     status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
     notes: 'Test Core v' + version + '：' + summary
-      + ' Stable Core ' + stableVersion + '、Stable Loader ' + json('loader/latest.json').latest_version + '、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
+      + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.11、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
   };
 }
 
@@ -215,7 +215,7 @@ export function createTestInstallerInfo(version, notes, stableVersion) {
     info: '**简介：** TLE Test Core v' + version + '。' + summary
       + '\n\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
       + '\n\n**注意事项：** 推荐 Test Loader 0.3.14（最低兼容版本 0.3.11）；Stable Core ' + stableVersion
-      + '、Stable Loader ' + json('loader/latest.json').latest_version + ' 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
+      + '、Stable Loader 0.3.9 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
       + '\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
   };
 }
@@ -258,7 +258,7 @@ function verifyCandidateCommit(manifest) {
 
 async function stageCandidate(version, notesPath, baseline) {
   assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
-  const stable = json('latest.json');
+  const stable = json('channels/stable.json');
   const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
   assert.ok(developmentVersion, 'Cannot determine the Core API v3 development version.');
   assertCandidateVersion(version, baseline.latest_version, stable.latest_version, developmentVersion);
@@ -303,7 +303,7 @@ function commitCandidateArtifacts(version) {
 }
 
 async function commitCandidateManifest(base, version, source, sourceCommit, notes, runtimeArtifacts = null) {
-  const stableVersion = json('latest.json').latest_version;
+  const stableVersion = json('channels/stable.json').latest_version;
   const manifest = buildTestManifest(base, version, source, sourceCommit, notes, stableVersion);
   const artifacts = runtimeArtifacts || await buildRuntimeArtifacts({ root: ROOT, write: false });
   const runtimeFeed = createTestPackageManifest(json('runtime/packages.json'), artifacts, sourceCommit, version);
@@ -480,7 +480,7 @@ async function resumeManifestAfterArtifactCommit() {
   if (manifest.latest_version !== version) {
     const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
     const baseline = chooseTestManifest(manifest, compatibility);
-    const stableVersion = json('latest.json').latest_version;
+    const stableVersion = json('channels/stable.json').latest_version;
     const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
     assert.ok(developmentVersion, 'Cannot determine the Core API v3 development version while resuming.');
     assert.ok(compareVersions(version, baseline.latest_version) > 0,

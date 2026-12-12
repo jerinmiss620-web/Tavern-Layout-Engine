@@ -58,12 +58,26 @@ function assertFeedIsMonotonic(localFeed, remoteFeed) {
   }
 }
 
+// A task branch may publish only an explicitly requested, independent feature
+// package. Its source must descend from the currently published target.
+export function assertIndependentReleaseSource(branch, message, packageId) {
+  releaseScope(packageId);
+  if (branch === BRANCH) return false;
+  assert.match(branch, /^rebuild\/issue-[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Independent publication requires the canonical branch or an explicit issue branch');
+  const markers = [...String(message).matchAll(/\[release-package:([a-z][a-z0-9.-]*)\]/g)];
+  assert.equal(markers.length, 1, 'Issue branch requires exactly one package release marker');
+  assert.equal(markers[0][1], packageId, 'Issue branch release marker must match the target package');
+  assert.ok(!String(message).includes('[release-test]'), 'Cannot combine Core and independent package releases');
+  return true;
+}
+
 export function releaseScope(packageId) {
   assert.ok(Object.hasOwn(SCOPES, packageId), 'Unknown independent release package: ' + packageId);
   return SCOPES[packageId];
 }
 
-export function assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId }) {
+export function assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId, stableCoreVersion = null, stableFeed = null }) {
   validateTestManifest(localCore, 'Local Test Core manifest');
   validateTestManifest(remoteCore, 'Published Test Core manifest');
   validateRuntimePackageManifest(localFeed, 'Local Test Runtime package feed');
@@ -96,10 +110,14 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   assertFeedIsMonotonic(localFeed, remoteFeed);
 
   const catalogCore = catalog.packages.find(item => item.id === 'core');
-  assert.equal(catalog.version, localCore.latest_version,
-    'Local package catalog must match the local Core source version');
-  assert.equal(catalogCore?.version, localCore.latest_version,
-    'Local Core catalog entry must match the local Core source version');
+  const stableCandidate = Boolean(stableCoreVersion && stableFeed?.channel === 'stable' &&
+    stableFeed.version === stableCoreVersion && catalog.version === stableCoreVersion &&
+    catalogCore?.version === stableCoreVersion && compareVersions(stableCoreVersion, localCore.latest_version) > 0);
+  const expectedCatalogVersion = stableCandidate ? stableCoreVersion : localCore.latest_version;
+  assert.equal(catalog.version, expectedCatalogVersion,
+    'Local package catalog must match the active Core source baseline');
+  assert.equal(catalogCore?.version, expectedCatalogVersion,
+    'Local Core catalog entry must match the active Core source baseline');
   const managed = catalog.packages.filter(item => item.api_version === 3 && typeof item.globalName === 'string');
   assert.deepEqual(managed.map(item => item.id), remoteFeed.packages.map(item => item.id),
     'Local package catalog must retain the published package IDs and order');
@@ -107,16 +125,23 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   assert.ok(target, 'Unknown independent release package in local catalog: ' + packageId);
   for (const item of managed) {
     const record = remoteFeed.packages.find(entry => entry.id === item.id);
+    const stableRecord = stableCandidate
+      ? stableFeed.packages.find(entry => entry.id === item.id) : null;
+    const stableOnlyUpgrade = item.id !== packageId && stableRecord &&
+      stableRecord.version === item.version && compareVersions(item.version, record.version) > 0;
+    const contractRecord = stableOnlyUpgrade ? stableRecord : record;
     const upgrade = item.id === packageId && isShortcutMenuUpgrade(record, item);
     assertPackageContract({
       id: item.id, name: item.name, api_version: item.api_version,
       settings_schema_version: item.settings_schema_version,
       enabled_by_default: item.enabled_by_default, permissions: item.permissions,
       global_name: item.globalName, order: item.order,
-    }, upgrade ? { ...record, permissions: item.permissions } : record, 'Local catalog ' + item.id);
+    }, upgrade ? { ...contractRecord, permissions: item.permissions } : contractRecord, 'Local catalog ' + item.id);
     const order = compareVersions(item.version, record.version);
     if (item.id === packageId) {
       assert.ok(order >= 0, 'Target package catalog cannot be older than the published package');
+    } else if (stableOnlyUpgrade) {
+      assert.ok(order > 0, 'Stable-only package pin must be newer than the Test package pin: ' + item.id);
     } else {
       assert.ok(order <= 0, 'Unrelated local package version cannot be newer than the published feed: ' + item.id);
     }
@@ -152,21 +177,36 @@ async function verifyRemote(core, candidate, packageId, expectedHistory = null) 
 
 async function publish(packageId) {
   const scope = releaseScope(packageId);
-  assert.equal(git('branch', '--show-current').trim(), BRANCH, 'Only the canonical Test rebuild branch may publish');
+  const sourceBranch = git('branch', '--show-current').trim();
+  const issueBranch = assertIndependentReleaseSource(sourceBranch, git('log', '-1', '--format=%B'), packageId);
   assert.equal(git('status', '--porcelain').trim(), '', 'Release requires a clean working tree');
-  git('fetch', '--no-tags', 'origin', BRANCH, COMPAT_BRANCH, 'main');
+  git('fetch', '--no-tags', 'origin', sourceBranch, COMPAT_BRANCH, 'main');
   const originalHead = head();
-  assert.equal(originalHead, git('rev-parse', ref(BRANCH)).trim(), 'Checkout is not the latest remote source');
+  assert.equal(originalHead, git('rev-parse', ref(sourceBranch)).trim(), 'Checkout is not the latest remote source');
   const compatHead = git('rev-parse', ref(COMPAT_BRANCH)).trim();
   const localCore = json('channels/test.json');
   const localFeed = json(RUNTIME_PACKAGE_FEED_PATH);
   const catalog = json('runtime/packages.json');
+  // Issue branches may predate the Stable manifest layout. The authoritative
+  // Stable-only pins are the published main snapshot, not branch-local files.
+  const stableHead = git('rev-parse', ref('main')).trim();
+  const stableManifest = JSON.parse(pinned(stableHead, 'channels/stable.json'));
+  const stablePlan = JSON.parse(pinned(stableHead, 'release-plan.json'));
+  const stableFeed = JSON.parse(pinned(stableHead, 'runtime/packages/latest.json'));
+  const stableCoreVersion = stableManifest.latest_version === stablePlan.core &&
+    stableFeed.version === stablePlan.core ? stablePlan.core : null;
   // The fixed compatibility branch is authoritative for already-published Test
   // Core and package versions. Rebase only the selected package onto that feed;
   // never replace a newer Core, Loader, or unrelated package entry.
   const remoteCore = validateTestManifest(JSON.parse(pinned(compatHead, 'channels/test.json')));
   const remoteFeed = validateRuntimePackageManifest(JSON.parse(pinned(compatHead, RUNTIME_PACKAGE_FEED_PATH)));
-  assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId });
+  assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId, stableCoreVersion, stableFeed });
+  if (issueBranch) {
+    const publishedTarget = remoteFeed.packages.find(item => item.id === packageId);
+    assert.ok(publishedTarget?.source_commit, 'Published target source is missing');
+    assert.doesNotThrow(() => git('merge-base', '--is-ancestor', publishedTarget.source_commit, originalHead),
+      'Issue branch must descend from the published target source; rebase on the current package before release');
+  }
 
   // No Core build, no unrelated feature builds. Verify the release infrastructure
   // and target contract before writing any immutable artifact or public feed.
@@ -175,6 +215,9 @@ async function publish(packageId) {
     'tests/runtime/loader/independent-runtime-transaction.test.mjs'], { cwd: ROOT, stdio: 'inherit' });
   execFileSync(process.execPath, ['scripts/test-runtime-scope.mjs', scope], { cwd: ROOT, stdio: 'inherit' });
   verifyPinnedArtifacts(remoteFeed, pinned);
+  if (stableCoreVersion && catalog.version === stableCoreVersion) {
+    verifyPinnedArtifacts(stableFeed, pinned, { channel: 'stable' });
+  }
   const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: false });
   const existing = remoteFeed.packages.find(item => item.id === packageId);
   // A rerun after an atomic push but before successful HTTP verification is safe.
@@ -186,13 +229,13 @@ async function publish(packageId) {
     return;
   }
   // Validate all metadata before creating the artifact commit.
-  createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: originalHead, packageId });
+  createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: originalHead, packageId, stableCoreVersion, stableFeed });
   const written = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: true });
   assert.deepEqual(written, artifact, 'Build output changed during release');
   git('add', '--', artifact.path);
   git('commit', '-m', 'release(package): stage ' + packageId + '@' + artifact.version);
   const artifactCommit = head();
-  const candidate = createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: artifactCommit, packageId });
+  const candidate = createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: artifactCommit, packageId, stableCoreVersion, stableFeed });
   verifyPinnedArtifacts(candidate, pinned);
   writeFeed(ROOT, candidate);
   git('add', '--', RUNTIME_PACKAGE_FEED_PATH);
@@ -218,7 +261,7 @@ async function publish(packageId) {
     assert.deepEqual(JSON.parse(readFileSync(join(worktree, 'channels/test.json'), 'utf8')), remoteCore);
     // Non-forced, atomic multi-ref update: any concurrent source/feed change
     // rejects the entire transaction. Neither public ref is partially advanced.
-    git('push', '--atomic', 'origin', head() + ':refs/heads/' + BRANCH,
+    git('push', '--atomic', 'origin', head() + ':refs/heads/' + sourceBranch,
       compatCommit + ':refs/heads/' + COMPAT_BRANCH);
   } finally {
     try { git('worktree', 'remove', '--force', worktree); } catch {}

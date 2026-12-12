@@ -1,3 +1,10 @@
+## 2026-12-13 · Stable Core 0.3.468 · Core v3 更新链紧急修复
+
+- Stable Runtime 清单增加 jsDelivr、Fastly、GitHub Raw 多源回退；单一 Raw 请求超时不再直接使 11 个必需功能包全部未就绪。
+- 清单版本必须匹配当前 Core；拒绝 CDN 返回的陈旧版本并继续尝试其他来源。
+- Gallery Home 1.0.4 补齐 Core API v3 的 `setEnabled` 控制接口，修复 Engine Hub 将记录预览判为未就绪的问题。
+- Permanent Bootstrap 1.0.6、Stable Loader 0.3.11 不变；0.3.467 原始发布文件保持不变。
+
 ## 2026-12-13 · Stable Core 0.3.467 · Loader 0.3.10
 
 - 整理侠支持背景网格和改名、角色聊天文件管理、角色标签、自定义分组与世界书绑定筛选，调整移动端布局和查找替换。

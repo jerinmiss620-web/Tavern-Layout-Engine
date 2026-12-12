@@ -1836,135 +1836,6 @@
     });
   }
 
-  // runtime/core/theme-script-host.js
-  var KEY = "tle.organizer.themeScripts.v1";
-  var BOOTSTRAP = "c7bfb244-aa82-4460-ab3b-8edda92b4c3d";
-  function createThemeScriptHostBridge({ win, adapter, signal, assertActive }) {
-    function api() {
-      assertActive();
-      const candidates = [win, win.TavernHelper];
-      try {
-        candidates.push(win.parent, win.parent?.TavernHelper);
-      } catch {
-      }
-      for (const owner of candidates) {
-        if (typeof owner?.getScriptTrees === "function" && typeof owner?.updateScriptTreesWith === "function") {
-          return { read: owner.getScriptTrees.bind(owner), write: owner.updateScriptTreesWith.bind(owner) };
-        }
-      }
-      throw new Error("\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u9152\u9986\u52A9\u624B\u5168\u5C40\u811A\u672C\u6811\u8BFB\u5199\u63A5\u53E3\u3002");
-    }
-    const excluded = /* @__PURE__ */ new Set([BOOTSTRAP]);
-    try {
-      if (typeof win.getScriptId === "function") excluded.add(win.getScriptId());
-    } catch {
-    }
-    function protectedScript(node) {
-      return excluded.has(node.id) || /^(?:TLE(?:\s|[-·])|Tavern Layout Engine(?:\s|[-·]|$))/i.test(String(node.name || ""));
-    }
-    function project(trees) {
-      if (!Array.isArray(trees)) throw new Error("\u5168\u5C40\u811A\u672C\u76EE\u5F55\u65E0\u6548\u3002");
-      return trees.map((node) => {
-        const common = { type: node.type, id: node.id, name: node.name, enabled: node.enabled };
-        if (node.type === "folder") return { ...common, scripts: project(node.scripts) };
-        if (node.type === "script") return { ...common, excluded: protectedScript(node) };
-        return { type: "unsupported" };
-      });
-    }
-    function collect(trees, map = /* @__PURE__ */ new Map(), blocked = false) {
-      for (const node of trees) {
-        if (node?.type === "folder" && Array.isArray(node.scripts)) collect(node.scripts, map, blocked || node.enabled !== true);
-        else if (node?.type === "script") {
-          if (map.has(node.id)) map.set(node.id, null);
-          else map.set(node.id, { node, blocked });
-        }
-      }
-      return map;
-    }
-    return Object.freeze({
-      load() {
-        assertActive();
-        if (!win.localStorage) throw new Error("\u4E3B\u9898\u811A\u672C\u7ED1\u5B9A\u5B58\u50A8\u4E0D\u53EF\u7528\u3002");
-        return JSON.parse(win.localStorage.getItem(KEY) || "null");
-      },
-      save(value) {
-        assertActive();
-        if (!win.localStorage) throw new Error("\u4E3B\u9898\u811A\u672C\u7ED1\u5B9A\u5B58\u50A8\u4E0D\u53EF\u7528\u3002");
-        win.localStorage.setItem(KEY, JSON.stringify(value));
-      },
-      getTheme() {
-        assertActive();
-        return adapter.getActiveTheme();
-      },
-      async readTrees(options) {
-        if (options?.type !== "global") throw new Error("\u4EC5\u5141\u8BB8\u5168\u5C40\u811A\u672C\u3002");
-        const result = await api().read({ type: "global" });
-        assertActive();
-        return project(result);
-      },
-      async updateTrees(updater, options) {
-        if (options?.type !== "global" || typeof updater !== "function") throw new Error("\u4EC5\u5141\u8BB8\u5168\u5C40\u811A\u672C\u72B6\u6001\u66F4\u65B0\u3002");
-        await api().write((trees) => {
-          assertActive();
-          const before = project(trees);
-          const after = updater(structuredClone(before));
-          const original = collect(trees);
-          const previous = collect(before);
-          const requested = collect(after);
-          if (requested.size !== previous.size) throw new Error("\u4E0D\u5141\u8BB8\u589E\u5220\u811A\u672C\u3002");
-          const changes = [];
-          for (const [id, entry] of previous) {
-            const next = requested.get(id);
-            if (!entry || !next) {
-              if (entry !== next) throw new Error("\u811A\u672C\u8EAB\u4EFD\u51B2\u7A81\u3002");
-              continue;
-            }
-            if (entry.node.enabled === next.node.enabled) continue;
-            const target = original.get(id);
-            if (!target || protectedScript(target.node) || typeof next.node.enabled !== "boolean" || typeof target.node.enabled !== "boolean" || next.node.enabled && target.blocked) {
-              throw new Error("\u811A\u672C\u4E0D\u5141\u8BB8\u81EA\u52A8\u542F\u505C\u3002");
-            }
-            changes.push([target.node, next.node.enabled]);
-          }
-          for (const [node, enabled] of changes) node.enabled = enabled;
-          return trees;
-        }, { type: "global" });
-        assertActive();
-      },
-      subscribe(listener) {
-        assertActive();
-        let active = true, timer = null;
-        const dispatch = () => {
-          if (!active || signal.aborted || timer !== null) return;
-          timer = win.setTimeout(() => {
-            timer = null;
-            if (active && !signal.aborted) listener();
-          }, 0);
-        };
-        const onChange = (event) => {
-          if (event.target?.id === "themes") dispatch();
-        };
-        win.document.addEventListener("change", onChange, true);
-        win.addEventListener("focus", dispatch);
-        let unsubscribe = null;
-        try {
-          if (adapter.supportsEvent("SETTINGS_UPDATED")) unsubscribe = adapter.subscribe("SETTINGS_UPDATED", dispatch);
-        } catch {
-        }
-        const dispose = () => {
-          if (!active) return;
-          active = false;
-          if (timer !== null) win.clearTimeout(timer);
-          win.document.removeEventListener("change", onChange, true);
-          win.removeEventListener("focus", dispatch);
-          unsubscribe?.();
-        };
-        signal.addEventListener("abort", dispose, { once: true });
-        return dispose;
-      }
-    });
-  }
-
   // runtime/core/host-service.js
   function fail2(message) {
     return new Error("[TLE Host Service] " + message);
@@ -3023,10 +2894,6 @@
           }
         };
         if (ownerId === "organizer") {
-          view.getThemeScriptBridge = () => {
-            assertActive();
-            return createThemeScriptHostBridge({ win: rawWindow, adapter: hostAdapter, signal, assertActive });
-          };
           Object.defineProperty(view, "showNativeInputPopup", {
             enumerable: true,
             configurable: false,
@@ -3749,49 +3616,6 @@
       }
       throw fail4("\u6CA1\u6709\u627E\u5230 Theme Manager Lite \u672C\u673A\u5206\u7EC4\u6570\u636E\u3002\u8BF7\u5148\u8FD0\u884C\u8BE5\u811A\u672C\uFF0C\u6216\u5148\u5728\u5B83\u7684\u5206\u7EC4\u7BA1\u7406\u4E2D\u5EFA\u7ACB\u5206\u7EC4\u3002");
     }
-    function normalizeThemeWallpaperFilename(value) {
-      let source = String(value || "").trim();
-      if (!source) return "";
-      try {
-        if (/^https?:\/\//i.test(source) || source.includes("?")) {
-          const url = new URL(source, hostWindow2.location.href);
-          source = url.searchParams.get("file") || decodeURIComponent(url.pathname);
-        } else source = decodeURIComponent(source);
-      } catch {
-      }
-      source = source.replace(/\\/g, "/").replace(/^\/?(?:backgrounds\/)?/i, "").trim();
-      if (!source || source.split("/").some((part) => !part || part === "." || part === "..") || /[\u0000-\u001f\u007f]/u.test(source)) return "";
-      return source;
-    }
-    function readThemeWallpaperBindings() {
-      requireHost();
-      if (typeof hostAdapter.getGlobalVariables !== "function") {
-        return Object.freeze({ available: false, reason: "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u5168\u5C40\u53D8\u91CF\u8BFB\u53D6\u63A5\u53E3\u3002", themes: Object.freeze([]) });
-      }
-      let variables;
-      try {
-        variables = hostAdapter.getGlobalVariables();
-      } catch (error) {
-        return Object.freeze({
-          available: false,
-          reason: String(error?.message || error || "\u65E0\u6CD5\u8BFB\u53D6\u5168\u5C40\u53D8\u91CF\u3002"),
-          themes: Object.freeze([])
-        });
-      }
-      const raw = variables?.squirrel_theme_bg_bindings;
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        return Object.freeze({ available: true, reason: "", themes: Object.freeze([]) });
-      }
-      const themes = [];
-      for (const [rawName, rawFiles] of Object.entries(raw)) {
-        const name = String(rawName || "").trim();
-        if (!name || typeof rawFiles !== "string") continue;
-        const filenames = [...new Set(rawFiles.split("|").map(normalizeThemeWallpaperFilename).filter(Boolean))];
-        if (!filenames.length) continue;
-        themes.push(Object.freeze({ name, filenames: Object.freeze(filenames) }));
-      }
-      return Object.freeze({ available: true, reason: "", themes: Object.freeze(themes) });
-    }
     function readGroups() {
       requireHost();
       try {
@@ -4364,11 +4188,6 @@
             assertActive();
             if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6 Theme Manager Lite \u5206\u7EC4\u6765\u6E90\u3002");
             return readThemeManagerSource();
-          },
-          readThemeWallpaperBindings() {
-            assertActive();
-            if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002");
-            return readThemeWallpaperBindings();
           },
           scanWorldInfo(options2 = {}) {
             assertActive();
@@ -15653,22 +15472,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         return headers;
       },
-      getGlobalVariables() {
-        const runtimeWindow = typeof window === "object" ? window : null;
-        const owner = [hostWindow2, hostWindow2.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper].find((candidate) => typeof candidate?.getVariables === "function");
-        const reader = owner?.getVariables;
-        if (typeof reader !== "function") {
-          const error = new Error("[TLE Host Adapter " + id + "] Tavern Helper getVariables \u5168\u5C40\u53D8\u91CF\u8BFB\u53D6\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
-          error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
-          error.capability = "variables:global-read";
-          throw error;
-        }
-        const result = reader.call(owner, { type: "global" });
-        if (!result || typeof result !== "object" || Array.isArray(result) || typeof result.then === "function") {
-          throw new Error("[TLE Host Adapter " + id + "] getVariables \u672A\u8FD4\u56DE\u540C\u6B65\u5168\u5C40\u53D8\u91CF\u5BF9\u8C61\u3002");
-        }
-        return result;
-      },
       getChatIdentity() {
         return readChatIdentity(adapter.getContext());
       },
@@ -16073,6 +15876,22 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     stable: RAW + "runtime/packages/latest.json",
     test: TEST_RAW + "channels/test-runtime-packages.json"
   });
+  function getPackageManifestRoutes(channel, manifestUrl = PACKAGE_MANIFEST_URLS[channel], cacheBuster = Date.now()) {
+    if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel) || typeof manifestUrl !== "string" || !manifestUrl) {
+      throw new Error("Unsupported package manifest route: " + channel);
+    }
+    const token = "_tle=" + encodeURIComponent(String(cacheBuster));
+    const appendToken = (url) => url + (url.includes("?") ? "&" : "?") + token;
+    if (channel === "stable" && manifestUrl === PACKAGE_MANIFEST_URLS.stable) {
+      const path = REPOSITORY2 + "@main/runtime/packages/latest.json";
+      return Object.freeze([
+        appendToken("https://cdn.jsdelivr.net/gh/" + path),
+        appendToken("https://fastly.jsdelivr.net/gh/" + path),
+        appendToken(manifestUrl)
+      ]);
+    }
+    return Object.freeze([appendToken(manifestUrl)]);
+  }
   function resolvePackageFeed(hostWindow2) {
     const testLoader = hostWindow2?.__TLE_REMOTE_LOADER_TEST_V1__;
     const isActiveTestLoader = testLoader?.channel === "test" && typeof testLoader?.destroy === "function" && Boolean(testLoader?.diagnostics) && testLoader.diagnostics.destroyed !== true;
@@ -16107,6 +15926,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var ID_PATTERN4 = /^[a-z][a-z0-9.-]{0,95}$/;
   var VERSION_PATTERN4 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
   var PERMISSION_PATTERN2 = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
+  function versionParts(value) {
+    return String(value).split(/[+-]/, 1)[0].split(".").map(Number);
+  }
+  function compareVersions3(left, right) {
+    const a = versionParts(left), b = versionParts(right);
+    for (let index = 0; index < 3; index++) {
+      const av = Number.isFinite(a[index]) ? a[index] : 0;
+      const bv = Number.isFinite(b[index]) ? b[index] : 0;
+      if (av !== bv) return av > bv ? 1 : -1;
+    }
+    return 0;
+  }
   function safeString(value, limit = 160) {
     return String(value ?? "").slice(0, limit);
   }
@@ -16200,6 +16031,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       api_version: 3,
       version: String(input.version),
       channel: input.channel,
+      revision: Number.isSafeInteger(input.revision) && input.revision >= 0 ? input.revision : 0,
       packages: Object.freeze(packages)
     });
   }
@@ -16369,6 +16201,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const channel = String(options.channel || "stable");
     if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error("Unsupported package update channel: " + channel);
     const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
+    const expectedManifestVersion = String(options.coreVersion || "").trim();
     const fetcher = options.fetcher || hostWindow2?.fetch?.bind(hostWindow2);
     const TextEncoderCtor = options.TextEncoder || hostWindow2?.TextEncoder || globalThis.TextEncoder;
     const setTimer = hostWindow2?.setTimeout?.bind(hostWindow2) || globalThis.setTimeout.bind(globalThis);
@@ -16899,6 +16732,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const state = await measureStartup("runtime.package.update.state-read", () => cache.getState(channel, record.id), metadata);
           const current = core.getStatus(record.id);
           const enabled = state?.enabled ?? record.enabled_by_default;
+          const installedVersion = current?.version || state?.activeVersion;
+          if (internalOptions.fromRemote === true && installedVersion && compareVersions3(record.version, installedVersion) < 0) {
+            unchanged.push({ id: record.id, version: installedVersion, enabled });
+            continue;
+          }
           if (current?.version === record.version) {
             try {
               if (enabled && current.status !== "active") await core.start(record.id);
@@ -16976,6 +16814,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           key: manifestKey(channel),
           channel,
           version: manifest.version,
+          revision: manifest.revision,
           packageIds: manifest.packages.map((item) => item.id),
           updatedAt: now()
         }), { source: "indexeddb" });
@@ -16984,6 +16823,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return Object.freeze({
           channel,
           manifestVersion: manifest.version,
+          manifestRevision: manifest.revision,
+          manifestRoute: internalOptions.route || null,
           updated: Object.freeze(updated),
           unchanged: Object.freeze(unchanged),
           disabled: Object.freeze(disabled),
@@ -17003,51 +16844,69 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (updatePromise || remotePromise) throw new Error("Package update \u5DF2\u5728\u6267\u884C\u3002");
       if (typeof fetcher !== "function") throw new Error("Package manifest fetch is unavailable.");
       const AbortControllerCtor = hostWindow2?.AbortController || globalThis.AbortController;
+      const routes = getPackageManifestRoutes(channel, manifestUrl);
       const controller = typeof AbortControllerCtor === "function" ? new AbortControllerCtor() : null;
-      const signal = controller?.signal || null;
       remoteController = controller;
+      const signal = controller?.signal || null;
       const task = (async () => {
-        let timer = null;
-        let request;
-        try {
-          request = Promise.resolve(fetcher(manifestUrl, { cache: "no-cache", signal }));
-        } catch (error) {
-          request = Promise.reject(error);
-        }
-        const timeout = new Promise((_, reject) => {
-          timer = setTimer(() => {
-            const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms.");
-            error.name = "TimeoutError";
-            reject(error);
-            try {
-              controller?.abort();
-            } catch {
-            }
-          }, manifestTimeoutMs);
-        });
-        try {
-          const response = await measureStartup(
-            "package.update.manifest-fetch",
-            () => Promise.race([request, timeout]),
-            { source: "network" }
-          );
-          assertAlive();
-          assertSignal4(signal);
-          if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
-          const raw = await measureStartup("package.update.manifest-read", () => response.text(), { source: "network" });
-          assertSignal4(signal);
-          const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
-          if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
-          let manifest;
+        const candidates = await Promise.allSettled(routes.map(async (url) => {
+          const route = url.includes("fastly.jsdelivr.net") ? "fastly" : url.includes("cdn.jsdelivr.net") ? "jsdelivr" : "raw";
+          const local = typeof AbortControllerCtor === "function" ? new AbortControllerCtor() : null;
+          const localSignal = local?.signal || signal;
+          let timer;
+          let rejectAbort;
+          const abort = () => {
+            local?.abort();
+            rejectAbort?.(Object.assign(new Error("Package update \u5DF2\u53D6\u6D88\u3002"), { name: "AbortError" }));
+          };
+          const cancelled = new Promise((_, reject) => {
+            rejectAbort = reject;
+          });
+          signal?.addEventListener("abort", abort, { once: true });
+          const metadata = { source: "network", route };
+          const request = (async () => {
+            const response = await measureStartup(
+              "package.update.manifest-fetch",
+              () => fetcher(url, { method: "GET", cache: "no-store", credentials: "omit", redirect: "follow", signal: localSignal }),
+              metadata
+            );
+            if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
+            const raw = await measureStartup("package.update.manifest-read", () => response.text(), metadata);
+            const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+            if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
+            const manifest = await measureStartup("package.update.manifest-parse", () => validateManifest(JSON.parse(raw)), metadata);
+            if (manifest.channel !== channel) throw new Error("Package manifest channel mismatch.");
+            if (expectedManifestVersion && manifest.version !== expectedManifestVersion)
+              throw new Error("Package manifest version mismatch: expected Core " + expectedManifestVersion + ", received " + manifest.version + ".");
+            return { manifest, route };
+          })();
+          const timeout = new Promise((_, reject) => {
+            timer = setTimer(() => {
+              const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms (" + route + ").");
+              error.name = "TimeoutError";
+              reject(error);
+              local?.abort();
+            }, manifestTimeoutMs);
+          });
           try {
-            manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw));
-          } catch {
-            throw new Error("Package manifest JSON is invalid.");
+            if (signal?.aborted) abort();
+            return await Promise.race([request, timeout, cancelled]);
+          } finally {
+            clearTimer(timer);
+            signal?.removeEventListener("abort", abort);
           }
-          return update(core, manifest, { fromRemote: true, signal });
-        } finally {
-          if (timer !== null) clearTimer(timer);
+        }));
+        assertAlive();
+        assertSignal4(signal);
+        const valid = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
+        valid.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
+        if (!valid.length) {
+          const errors = candidates.map((result) => result.reason);
+          if (errors.length === 1) throw errors[0];
+          throw new Error("Package manifest unavailable from all routes: " + errors.map((error) => safeString(error?.message || error, 360)).join("\uFF1B"));
         }
+        const selected = valid[0];
+        return update(core, selected.manifest, { fromRemote: true, signal, route: selected.route });
       })();
       remotePromise = task;
       try {
@@ -17433,6 +17292,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           hostWindow: hostWindow2,
           hostDocument: hostDocument2,
           ...packageFeed,
+          coreVersion: version2,
           startupTrace,
           onVerifiedModuleSource: (url, id, moduleVersion) => {
             performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
@@ -17579,7 +17439,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.468";
+  var version = "0.3.469";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

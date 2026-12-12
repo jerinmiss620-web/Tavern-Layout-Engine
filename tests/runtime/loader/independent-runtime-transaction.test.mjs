@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { releaseScope, assertIndependentReleaseBaseline, assertRemoteReleaseResult } from '../../../scripts/release-runtime-package-test.mjs';
+import { verifyPinnedArtifacts } from '../../../scripts/build-runtime-feed.mjs';
+import { releaseScope, assertIndependentReleaseSource, assertIndependentReleaseBaseline, assertRemoteReleaseResult } from '../../../scripts/release-runtime-package-test.mjs';
 const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 const core = JSON.parse(read('channels/test.json'));
 const feed = JSON.parse(read('channels/test-runtime-packages.json'));
@@ -11,6 +12,10 @@ const catalog = JSON.parse(read('runtime/packages.json'));
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
 function pinOtherPackages(catalog, feed, targetId) {
+  // Model a Test package publication from the pinned Test Core baseline.
+  catalog.version = core.latest_version;
+  const coreEntry = catalog.packages.find(item => item.id === 'core');
+  if (coreEntry) coreEntry.version = core.latest_version;
   for (const item of catalog.packages) {
     if (item.id === targetId) continue;
     const pin = feed.packages.find(record => record.id === item.id);
@@ -25,6 +30,20 @@ test('independent release has explicit feature-only scope and rejects Core/Loade
   assert.equal(releaseScope('organizer'), 'organizer');
   for (const id of ['core', 'loader', 'unknown', 'constructor', '../core']) assert.throws(() => releaseScope(id));
 });
+test('issue-branch publication is explicit, feature-only and cannot combine release types', () => {
+  const branch = 'rebuild/issue-175-organizer-directory-width-20261213';
+  const marker = 'fix(organizer): directory width [release-package:organizer]';
+  assert.equal(assertIndependentReleaseSource('rebuild/tle-runtime-20261206', '', 'organizer'), false);
+  assert.equal(assertIndependentReleaseSource(branch, marker, 'organizer'), true);
+  for (const invalid of ['main', 'integration/phase-3.6.3-scroll-bottom-20261130', 'rebuild/other', 'rebuild/issue-abc', 'rebuild/issue-0-a', '']) {
+    assert.throws(() => assertIndependentReleaseSource(invalid, marker, 'organizer'), /explicit issue branch/);
+  }
+  for (const invalid of ['', '[release-package:navigation]', marker + ' [release-package:organizer]', marker + ' [release-test]']) {
+    assert.throws(() => assertIndependentReleaseSource(branch, invalid, 'organizer'));
+  }
+  assert.throws(() => assertIndependentReleaseSource(branch, '[release-package:core]', 'core'));
+});
+
 test('publication baseline accepts an already-published newer Core/feed without merging its feature branch', () => {
   const newer = newerBaseline(core, feed);
   const args = {
@@ -64,6 +83,14 @@ test('publication baseline rejects a newer local Core candidate and mismatched s
   assert.throws(() => assertIndependentReleaseBaseline({ ...args, localCore: changedCore }),
     /same Test Core version points to different immutable bytes/);
 });
+test('Stable-only pins are verified with explicit channel, while publication defaults to Test', () => {
+  const source = '/* pinned */';
+  const record = { ...feed.packages[0], size_bytes: Buffer.byteLength(source), sha256: createHash('sha256').update(source).digest('hex') };
+  const stable = { channel: 'stable', packages: [record] };
+  assert.throws(() => verifyPinnedArtifacts(stable, () => source), /channel mismatch/);
+  assert.equal(verifyPinnedArtifacts(stable, () => source, { channel: 'stable' }), true);
+  assert.throws(() => verifyPinnedArtifacts(stable, () => 'bad', { channel: 'stable' }), /byte length mismatch/);
+});
 test('remote verification checks exact Core and entire feed plus target bytes', () => {
   const candidate = structuredClone(feed);
   const packageId = 'chat.scroll-bottom';
@@ -87,6 +114,11 @@ test('package release is reachable from rebuild branch commits and shares Core p
   assert.match(single, /rebuild\/\*\*/);
   assert.match(single, /contains\(github\.event\.head_commit\.message, '\[release-package:'/);
   assert.doesNotMatch(single, /workflow_dispatch:/);
+  assert.match(single, /startsWith\(github\.ref, 'refs\/heads\/rebuild\/issue-'\)/);
+  assert.match(script, /git\('merge-base', '--is-ancestor', publishedTarget\.source_commit, originalHead\)/);
+  assert.match(script, /pinned\(stableHead, 'channels\/stable\.json'\)/);
+  assert.match(script, /pinned\(stableHead, 'runtime\/packages\/latest\.json'\)/);
+  assert.match(script, /head\(\) \+ ':refs\/heads\/' \+ sourceBranch/);
   assert.match(single, /sed -nE/);
   assert.match(script, /git\('push', '--atomic', 'origin'/);
   assert.doesNotMatch(script, /git\('push', '--force/);
