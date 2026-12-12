@@ -3,6 +3,8 @@ const API_PATHS = new Set([
   '/api/backgrounds/delete',
   '/api/backgrounds/rename',
   '/api/chats/search',
+  '/api/chats/get',
+  '/api/chats/rename',
   '/api/chats/delete',
   '/api/characters/merge-attributes',
 ]);
@@ -748,6 +750,101 @@ export function createResourceManagementService(options = {}) {
     } catch {}
   }
 
+  function chatFileIdentity(entry) {
+    const avatar = String(entry?.avatar || '').trim();
+    const chatName = String(entry?.chatName || '').replace(/\.jsonl$/i, '');
+    if (!avatar || !chatName || /[/\\\x00-\x1f]/.test(avatar + chatName) || chatName === '.' || chatName === '..') {
+      throw fail('聊天文件标识不合法。');
+    }
+    const current = context();
+    const characterId = Array.isArray(current.characters)
+      ? current.characters.findIndex(character => character?.avatar === avatar) : -1;
+    if (characterId < 0) throw fail('找不到对应角色。');
+    return { avatar, chatName, characterId, current };
+  }
+
+  async function readCharacterChatImpl(entry, signal) {
+    const { avatar, chatName } = chatFileIdentity(entry);
+    const fresh = await listCharacterChatsImpl(avatar, signal);
+    if (!fresh.some(item => item.chatName === chatName)) throw fail('聊天文件已不存在，请刷新目录。');
+    const response = await post('/api/chats/get', { avatar_url: avatar, file_name: chatName }, signal);
+    if (!response?.ok) throw fail('宿主无法读取聊天正文（HTTP ' + String(response?.status ?? '未知') + '）。');
+    const data = await response.json();
+    assertSignal(signal);
+    if (!Array.isArray(data) || !data.length) throw fail('宿主未返回有效聊天正文，请核对文件或宿主兼容性。');
+    // Never expose chat metadata, executable markup handling or swipes to the preview UI.
+    return Object.freeze(data.filter(item => item && typeof item.mes === 'string').map((item, index) =>
+      Object.freeze({ index, name: String(item.name || (item.is_user ? 'User' : '角色')),
+        isUser: item.is_user === true, text: item.mes, timestamp: String(item.send_date || '') })));
+  }
+
+  async function renameCharacterChatImpl(entry, requestedName, signal) {
+    const { avatar, chatName, characterId, current } = chatFileIdentity(entry);
+    const newName = String(requestedName || '').trim().replace(/\.jsonl$/i, '');
+    if (!newName || newName.length > 200 || /[<>:"/\\|?*\x00-\x1f]/.test(newName) ||
+        /[. ]$/.test(newName) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(newName)) {
+      throw fail('新文件名为空或包含不支持的字符。');
+    }
+    if (newName === chatName) throw fail('文件名没有变化。');
+    const script = await importHostModule('/script.js', signal);
+    const assertInactive = () => {
+      const active = currentChatIdentity(script);
+      if (active.avatar === avatar && active.chatName === chatName) throw fail('当前聊天不能重命名，请先切换。');
+    };
+    assertInactive();
+    const character = current.characters[characterId];
+    if (character.shallow === true) {
+      if (typeof script?.unshallowCharacter !== 'function') throw fail('宿主无法安全加载角色聊天指针。');
+      await script.unshallowCharacter(characterId);
+      assertSignal(signal);
+      if (character.shallow === true) throw fail('角色聊天指针尚未加载。');
+    }
+    const fresh = await listCharacterChatsImpl(avatar, signal);
+    if (!fresh.some(item => item.chatName === chatName)) throw fail('原聊天文件不存在。');
+    if (fresh.some(item => item.chatName.toLocaleLowerCase() === newName.toLocaleLowerCase())) throw fail('目标文件名已存在。');
+    if (context().characters[characterId]?.avatar !== avatar) throw fail('角色目录已变化，请刷新后重试。');
+    assertInactive();
+    const response = await post('/api/chats/rename', {
+      is_group: false, avatar_url: avatar, original_file: chatName + '.jsonl', renamed_file: newName + '.jsonl',
+    }, signal);
+    if (!response?.ok) throw fail('聊天重命名请求失败（HTTP ' + String(response?.status ?? '未知') + '）。');
+    const result = await response.json();
+    if (result?.error) throw fail('宿主拒绝了聊天重命名。');
+    const actualName = String(result?.sanitizedFileName || newName).replace(/\.jsonl$/i, '');
+    const after = await listCharacterChatsImpl(avatar, signal);
+    if (after.some(item => item.chatName === chatName) || !after.some(item => item.chatName === actualName)) {
+      throw fail('宿主未确认重命名结果，请刷新目录核对。');
+    }
+    const warnings = [];
+    if (String(character.chat || '').replace(/\.jsonl$/i, '') === chatName) {
+      try {
+        const pointer = await post('/api/characters/merge-attributes', { avatar, chat: actualName }, signal);
+        if (!pointer?.ok) throw fail('默认聊天指针写入失败');
+        character.chat = actualName;
+      } catch (error) { warnings.push('默认聊天指针未能更新，请在原生聊天管理中核对。'); }
+    }
+    try {
+      const storage = current.accountStorage;
+      const raw = storage?.getItem?.('freesiaGalleryDetailPinnedChats');
+      const pinned = typeof raw === 'string' ? JSON.parse(raw || '{}') : raw || {};
+      const oldKey = JSON.stringify([avatar, chatName]);
+      if (Object.hasOwn(pinned, oldKey)) {
+        delete pinned[oldKey];
+        pinned[JSON.stringify([avatar, actualName])] = { avatar, chatName: actualName };
+        storage.setItem('freesiaGalleryDetailPinnedChats', JSON.stringify(pinned));
+      }
+    } catch { warnings.push('Gallery Home 收藏迁移失败。'); }
+    const event = { avatarId: avatar, oldFileName: chatName + '.jsonl', newFileName: actualName + '.jsonl' };
+    try {
+      if (typeof hostAdapter.emitEvent === 'function') await hostAdapter.emitEvent('CHAT_RENAMED', event);
+      else {
+        const type = (current.eventTypes || current.event_types)?.CHAT_RENAMED;
+        if (type && current.eventSource?.emit) await current.eventSource.emit(type, event);
+      }
+    } catch { warnings.push('聊天重命名事件未能通知宿主。'); }
+    return Object.freeze({ oldName: chatName, newName: actualName, newKey: JSON.stringify([avatar, actualName]), warnings: Object.freeze(warnings) });
+  }
+
   async function deleteCharacterChatsImpl(entries, signal) {
     assertAlive();
     assertSignal(signal);
@@ -905,6 +1002,12 @@ export function createResourceManagementService(options = {}) {
       },
       listCharacterChatFiles(options = {}) {
         return run(listCharacterChatFilesImpl, options?.signal);
+      },
+      readCharacterChat(entry, options = {}) {
+        return run(innerSignal => readCharacterChatImpl(entry, innerSignal), options?.signal);
+      },
+      renameCharacterChat(entry, newName, options = {}) {
+        return run(innerSignal => renameCharacterChatImpl(entry, newName, innerSignal), options?.signal);
       },
       deleteCharacterChats(entries, options = {}) {
         return run(innerSignal => deleteCharacterChatsImpl(entries, innerSignal), options?.signal);

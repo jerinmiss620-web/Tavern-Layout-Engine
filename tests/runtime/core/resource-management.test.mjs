@@ -26,7 +26,7 @@ function makeContext() {
     characterId: 0, groupId: null,
     characters: [{ avatar: 'alice.png', name: 'Alice', chat: 'old-chat', shallow: true }],
     chatMetadata: { custom_background: 'url("/backgrounds/chat-bg.png")' },
-    accountStorage, eventTypes: { CHAT_DELETED: 'chat-deleted' },
+    accountStorage, eventTypes: { CHAT_DELETED: 'chat-deleted', CHAT_RENAMED: 'chat-renamed' },
     eventSource: { async emit(type, value) { emitted.push([type, value]); } },
   };
   return { context, emitted, pins };
@@ -89,6 +89,12 @@ function makeHost(dom, options = {}) {
         return response({ deleted: true });
       }
       if (path === '/api/chats/search') return response(chats);
+      if (path === '/api/chats/get') return response([{ chat_metadata: { secret: 'metadata' } }, { name: 'Alice', mes: '<script>not executable</script>' }, { name: 'User', is_user: true, mes: 'last message' }]);
+      if (path === '/api/chats/rename') {
+        const { original_file, renamed_file } = calls.at(-1).body;
+        chats = chats.map(item => item.file_name === original_file ? { ...item, file_name: renamed_file } : item);
+        return response({ ok: true, sanitizedFileName: renamed_file.replace(/\.jsonl$/i, '') });
+      }
       if (path === '/api/chats/delete') {
         chats = chats.filter(item => item.file_name !== calls.at(-1).body.chatfile);
         return response({ deleted: true });
@@ -912,4 +918,31 @@ test('resource management preserves the original background when the native endp
     await core.destroy();
     dom.window.close();
   }
+});
+
+
+test('chat preview reads one file without switching and rename validates identity, collision and current chat', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://st.test/' });
+  const bundle = makeContext();
+  const host = makeHost(dom, { contextBundle: bundle });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const entry = { avatar: 'alice.png', chatName: 'old-chat' };
+    const messages = await resources.readCharacterChat(entry);
+    assert.deepEqual(messages.map(m => [m.index, m.name, m.text]), [[0,'Alice','<script>not executable</script>'], [1,'User','last message']]);
+    assert.equal(host.calls.filter(c => c.path === '/api/chats/get').length, 1);
+    assert.deepEqual(host.calls.find(c => c.path === '/api/chats/get').body, { avatar_url: 'alice.png', file_name: 'old-chat' });
+    assert.equal(host.pointerUpdates.length, 0);
+    await assert.rejects(resources.renameCharacterChat(entry, '../unsafe'), /不支持/);
+    await assert.rejects(resources.renameCharacterChat(entry, 'active-chat'), /已存在/);
+    await assert.rejects(resources.renameCharacterChat({ avatar: 'alice.png', chatName: 'active-chat' }, 'other'), /当前聊天/);
+    assert.equal(host.calls.filter(c => c.path === '/api/chats/rename').length, 0);
+    const renamed = await resources.renameCharacterChat(entry, '新的标题');
+    assert.equal(renamed.newName, '新的标题');
+    assert.equal(bundle.context.characters[0].chat, '新的标题');
+    assert.equal(Object.hasOwn(bundle.pins, JSON.stringify(['alice.png','old-chat'])), false);
+    assert.equal(Object.hasOwn(bundle.pins, JSON.stringify(['alice.png','新的标题'])), true);
+    assert.deepEqual(bundle.emitted.at(-1), ['chat-renamed', { avatarId:'alice.png', oldFileName:'old-chat.jsonl', newFileName:'新的标题.jsonl' }]);
+    await assert.rejects(resources.readCharacterChat(entry), /不存在/);
+  } finally { await core.destroy(); dom.window.close(); }
 });
