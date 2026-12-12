@@ -1,15 +1,18 @@
 // Integrated Tavern Helper Quick Script Menu · owned by Session Shortcuts.
 export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   const parentWin=host?.hostWindow, parentDoc=host?.hostDocument;
-  if(!parentWin||!parentDoc||!panel?.body||!panel?.headingActions||!signal||signal.aborted)throw new Error('酒馆助手快捷菜单缺少有效的宿主或弹窗上下文。');
+  // host.hostWindow is intentionally capability-limited. Resolve only the
+  // documented Tavern Helper script-tree APIs from the owning document window.
+  const apiWindow=parentDoc?.defaultView||null;
+  if(!parentWin||!parentDoc||!apiWindow||!panel?.body||!panel?.headingActions||!signal||signal.aborted)throw new Error('酒馆助手快捷菜单缺少有效的宿主或弹窗上下文。');
   const ROOT_ID='tle-helper-quick-menu-root',STYLE_ID='tle-helper-quick-menu-style';
   const GROUP_ALL='__all__',GROUP_UNGROUPED='__ungrouped__',DEFAULT_LAST='__last__';
   const TAB_LABELS={global:'全局',preset:'预设',character:'角色'};
   const STORAGE_KEYS={activeTab:'th_quick_menu_active_tab_v1',collapsed:'th_quick_menu_collapsed_v1',activeGroups:'th_quick_menu_active_groups_v2',defaultConfig:'th_quick_menu_default_config_v3'};
-  const TH=parentWin.TavernHelper||parentWin.parent?.TavernHelper||null;
-  const apiGetScriptTrees=typeof parentWin.getScriptTrees==='function'?parentWin.getScriptTrees.bind(parentWin):typeof TH?.getScriptTrees==='function'?TH.getScriptTrees.bind(TH):null;
-  const apiUpdateScriptTreesWith=typeof parentWin.updateScriptTreesWith==='function'?parentWin.updateScriptTreesWith.bind(parentWin):typeof TH?.updateScriptTreesWith==='function'?TH.updateScriptTreesWith.bind(TH):null;
-  const currentScriptId=(()=>{try{return typeof parentWin.getScriptId==='function'?parentWin.getScriptId():null;}catch{return null;}})();
+  const TH=apiWindow.TavernHelper||apiWindow.parent?.TavernHelper||null;
+  const apiGetScriptTrees=typeof apiWindow.getScriptTrees==='function'?apiWindow.getScriptTrees.bind(apiWindow):typeof TH?.getScriptTrees==='function'?TH.getScriptTrees.bind(TH):null;
+  const apiUpdateScriptTreesWith=typeof apiWindow.updateScriptTreesWith==='function'?apiWindow.updateScriptTreesWith.bind(apiWindow):typeof TH?.updateScriptTreesWith==='function'?TH.updateScriptTreesWith.bind(TH):null;
+  const currentScriptId=(()=>{try{return typeof apiWindow.getScriptId==='function'?apiWindow.getScriptId():null;}catch{return null;}})();
 
   // SVG 图标（纯矢量，不依赖外部图标库版本）
   const ICONS = {
