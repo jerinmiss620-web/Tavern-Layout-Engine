@@ -35,6 +35,14 @@ function newerPublishedFeed() {
   const remote = structuredClone(current);
   remote.version = '0.3.464';
   remote.revision = (remote.revision ?? 0) + 1;
+  const organizer = remote.packages.find(item => item.id === 'organizer');
+  organizer.version = '1.0.38';
+  organizer.source_path = 'runtime/packages/organizer/v1.0.38/organizer.js';
+  organizer.source_commit = 'b77160dda2d6f45131f58ec9023c3ec1a169fee3';
+  organizer.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+    organizer.source_commit + '/' + organizer.source_path;
+  organizer.sha256 = '1f4cc7e8bd8620fde75825855d354ec8b97cfb823bf854d9442fb1f0ed9f6a90';
+  organizer.size_bytes = 289765;
   return remote;
 }
 function newerPublishedCore() {
@@ -59,7 +67,7 @@ test('independent package baseline accepts a newer published Runtime feed than t
   assert.equal(assertIndependentReleaseBaseline({
     localCore,
     remoteCore,
-    localFeed: current,
+    localFeed: remoteFeed,
     remoteFeed,
     catalog,
     packageId: 'organizer',
