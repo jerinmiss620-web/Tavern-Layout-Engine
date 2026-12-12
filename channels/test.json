@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.466",
+  "latest_version": "0.3.467",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.466",
-    "source_path": "test-releases/v0.3.466/TLE.js",
-    "source_commit": "33a8a44cde32eda765483376687543075415c8dc",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/33a8a44cde32eda765483376687543075415c8dc/test-releases/v0.3.466/TLE.js",
-    "changelog_path": "test-releases/v0.3.466/CHANGELOG.md",
-    "sha256": "db7823c45ac9378b227ab12c412ae321f61ac5e5fe6439620775f3dfc1d0e9bb",
+    "version": "0.3.467",
+    "source_path": "test-releases/v0.3.467/TLE.js",
+    "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/test-releases/v0.3.467/TLE.js",
+    "changelog_path": "test-releases/v0.3.467/CHANGELOG.md",
+    "sha256": "4005013ef50e3272e26a0602718f479dea9c26b6e4204f6b71f5503154d6589e",
     "size_bytes": 851067
   },
-  "status": "TEST Core v0.3.466 · # Test Core 0.3.466 - Organizer 1.0.54: 聊天文件简要预览、只读正文预览（开头/结尾/每页10条）、安全重命名。 - Core 资源管理服务仅允许指定聊天读取及重",
+  "status": "TEST Core v0.3.467 · # Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "b0b9d88924d35f17ac453116c9f9c2353eb4a87d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b0b9d88924d35f17ac453116c9f9c2353eb4a87d/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "b0b9d88924d35f17ac453116c9f9c2353eb4a87d",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b0b9d88924d35f17ac453116c9f9c2353eb4a87d/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.466：# Test Core 0.3.466 - Organizer 1.0.54: 聊天文件简要预览、只读正文预览（开头/结尾/每页10条）、安全重命名。 - Core 资源管理服务仅允许指定聊天读取及重命名，校验当前聊天和冲突文件，迁移默认聊天指针与 Gallery 收藏并通知宿主。 - ST/TT 实机验收待完成；不宣称 TT 专属分页接口已经接入。正文仅在打开预览时读取，退出释放；纯文本渲染。 - Bootstrap、Loader、Stable 保持不变。 - Issue #128: 角色原生标签/自定义分组双视图、世界书绑定状态组合筛选、原生标签成员批量修改、新建/重命名/删除（删除需确认，宿主能力不足时降级）。 - 原生标签实时同步与 ST/TT 实机验收仍待确认，不能标记 Issue 完成。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.467：# Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为左侧目录列表；按真实绑定状态分类，未知状态不归入未绑定。 - 移除独立的底部世界书筛选行；移动端三个视图入口保持同一横向行，目录列表不再被固定筛选条挤压。 - 三种视图分别保留自己的筛选状态；切换视图只清空当前资源选择，不改变角色标签或自定义分组数据。 - ST / TT 实机验收待完成；不晋升 Stable。 - Bootstrap 1.0.6、Stable Core、Stable Loader 和 Test Loader 保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
