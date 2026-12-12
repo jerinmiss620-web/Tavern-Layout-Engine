@@ -1031,6 +1031,7 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function render() {
+    if (disposed || signal.aborted) return;
     renderCategories();
     renderGroupList();
     renderWorldInfoFilters();
