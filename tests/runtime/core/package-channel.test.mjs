@@ -161,7 +161,7 @@ test('Stable Package Updater falls through timed-out and failed manifest origins
     schema_version: 1,
     project: 'Tavern Layout Engine',
     api_version: 3,
-    version: '0.3.467',
+    version: '0.3.468',
     channel: 'stable',
     packages: [],
   };
