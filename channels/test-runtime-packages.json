@@ -185,7 +185,7 @@
     {
       "id": "gallery.home",
       "name": "记录预览",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -194,11 +194,11 @@
         "service:chat-context"
       ],
       "global_name": "TLEPackages.galleryHome",
-      "source_path": "runtime/packages/gallery.home/v1.0.4/gallery.home.js",
-      "source_commit": "22350c40b83dfff22829402153350226de544bea",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/22350c40b83dfff22829402153350226de544bea/runtime/packages/gallery.home/v1.0.4/gallery.home.js",
-      "sha256": "026581bd96b4fd16bb17b325b1c95899c9458d8b75279afe8262c215e0c7681a",
-      "size_bytes": 144818,
+      "source_path": "runtime/packages/gallery.home/v1.0.5/gallery.home.js",
+      "source_commit": "b91dd52b1abf94e0588a5eba7671b4498e18e416",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b91dd52b1abf94e0588a5eba7671b4498e18e416/runtime/packages/gallery.home/v1.0.5/gallery.home.js",
+      "sha256": "05b3ca8db3c30ba845f6d866dfc6e33889efba44c2371fd89e064a6da36e9062",
+      "size_bytes": 147849,
       "order": 50
     },
     {
@@ -240,5 +240,5 @@
       "order": 60
     }
   ],
-  "revision": 1
+  "revision": 2
 }
