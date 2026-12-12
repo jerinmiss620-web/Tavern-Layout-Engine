@@ -1439,9 +1439,12 @@ export function createOrganizerResourceView(options = {}) {
     if (category !== 'themes') {
       resetCategoryState('themes');
       render();
+      const loaded = await refresh();
+      if (!loaded || signal.aborted || category !== 'themes') return false;
+    } else if (loadedResourcesCategory !== 'themes') {
+      const loaded = await refresh();
+      if (!loaded || signal.aborted || category !== 'themes') return false;
     }
-    const loaded = await refresh();
-    if (!loaded || signal.aborted || category !== 'themes') return false;
     return importThemeManagerGroups();
   }
 
