@@ -110,7 +110,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     state.activeTab = 'global';
   }
 
-  // Layout-only styles; buttons, selects and checkboxes use the active Tavern theme.
+  // Layout-only styles; buttons, selects and switches use the active Tavern theme.
   const styleEl=parentDoc.createElement('style');styleEl.id=STYLE_ID;
   styleEl.textContent=`
     #tle-quick-picker[data-tle-quick-panel="helper-script-menu"]>.tle-quick-picker-surface{width:min(760px,calc(100vw - 32px));height:min(760px,82dvh);max-height:calc(100dvh - 32px);min-height:280px}
@@ -147,7 +147,6 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     #${ROOT_ID} .thq-result-meta{display:flex;align-items:center;gap:5px;min-width:0;font-size:.82em;opacity:.7}
     #${ROOT_ID} .thq-folder-dot{display:inline-block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--SmartThemeQuoteColor,currentColor)}
     #${ROOT_ID} .thq-switch{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;margin:0;cursor:pointer}
-    #${ROOT_ID} .thq-switch>input{margin:0}
     #${ROOT_ID} .thq-self-badge{flex:0 0 auto;font-size:.78em;opacity:.7}
     #${ROOT_ID} .thq-folder{min-width:0;border:1px solid var(--SmartThemeBorderColor,rgb(127 127 127 / 22%));border-radius:6px;overflow:hidden}
     #${ROOT_ID} .thq-folder.is-disabled,#${ROOT_ID} .thq-folder-script-list.is-disabled{opacity:.65}
@@ -357,12 +356,29 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   }
 
   // 构建开关控件
-  function createSwitch(checked,titleOn,titleOff,onChange){
-    const swLabel=parentDoc.createElement('label');swLabel.className='thq-switch';swLabel.title=checked?titleOn:titleOff;
-    const checkbox=parentDoc.createElement('input');checkbox.type='checkbox';checkbox.checked=Boolean(checked);
-    checkbox.setAttribute('aria-label',checked?titleOn:titleOff);swLabel.appendChild(checkbox);
-    checkbox.addEventListener('change',async()=>{const next=checkbox.checked;swLabel.title=next?titleOn:titleOff;checkbox.setAttribute('aria-label',next?titleOn:titleOff);await onChange(next);},{signal});
-    return {label:swLabel,checkbox};
+  function createSwitch(checked, name, titleOn, titleOff, onChange) {
+    const button = parentDoc.createElement('button');
+    button.type = 'button';
+    button.className = 'menu_button menu_button_icon thq-switch';
+    button.setAttribute('role', 'switch');
+    button.setAttribute('aria-label', name);
+    const icon = parentDoc.createElement('i');
+    icon.setAttribute('aria-hidden', 'true');
+    button.appendChild(icon);
+
+    function render(enabled) {
+      button.setAttribute('aria-checked', String(enabled));
+      button.title = enabled ? titleOn : titleOff;
+      icon.className = enabled ? 'fa-solid fa-toggle-on' : 'fa-solid fa-toggle-off';
+    }
+
+    render(checked);
+    button.addEventListener('click', async () => {
+      const next = button.getAttribute('aria-checked') !== 'true';
+      render(next);
+      await onChange(next);
+    }, { signal });
+    return button;
   }
 
   // 构建单条脚本行（支持分组视图、未分组视图、全部视图与搜索结果视图）
@@ -436,13 +452,14 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
 
     const sw = createSwitch(
       Boolean(script.enabled),
+      displayName,
       '点击关闭脚本',
       '点击启用脚本',
       async (nextEnabled) => {
         await toggleScriptEnabled(script.id, folderId, nextEnabled);
       }
     );
-    row.appendChild(sw.label);
+    row.appendChild(sw);
 
     if (dragMode !== 'disabled') {
       grab.addEventListener('pointerdown', (e) => {
@@ -496,6 +513,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
 
     const sw = createSwitch(
       Boolean(folder.enabled),
+      folder.name || '未命名分组',
       '点击关闭此分组',
       '点击启用此分组',
       async (nextEnabled) => {
@@ -508,7 +526,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     header.appendChild(toggleBtn);
     header.appendChild(dot);
     header.appendChild(nameEl);
-    header.appendChild(sw.label);
+    header.appendChild(sw);
 
     const childrenEl = parentDoc.createElement('div');
     childrenEl.className = 'thq-folder-children';
@@ -764,6 +782,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
 
     const sw = createSwitch(
       Boolean(folder.enabled),
+      folder.name || '未命名分组',
       '点击关闭此分组',
       '点击启用此分组',
       async (nextEnabled) => {
@@ -776,7 +795,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     bar.appendChild(dot);
     bar.appendChild(title);
     bar.appendChild(stat);
-    bar.appendChild(sw.label);
+    bar.appendChild(sw);
     bodyEl.appendChild(bar);
 
     if (scripts.length === 0) {
