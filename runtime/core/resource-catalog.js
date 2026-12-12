@@ -693,7 +693,12 @@ export function createResourceCatalogService(options = {}) {
     const tags = Array.isArray(ctx.tags) ? ctx.tags : native?.tags;
     const map = ctx.tagMap ?? native?.tag_map;
     if (!Array.isArray(tags) || !map || typeof map !== 'object' || Array.isArray(map)) return null;
-    return { tags, map, native };
+    let script = null;
+    try { script = await hostAdapter.importHostModule('/script.js'); } catch {}
+    assertSignal(signal);
+    const canEditDefinitions = native?.tags === tags && native?.tag_map === map &&
+      typeof script?.saveSettingsDebounced === 'function' && typeof script?.printCharactersDebounced === 'function';
+    return { tags, map, native, script, canEditDefinitions };
   }
 
   async function characterManagementCatalog(signal) {
@@ -704,6 +709,7 @@ export function createResourceCatalogService(options = {}) {
     const known = new Map(definitions.map(tag => [tag.id, tag.name]));
     characterDirectoryMeta = Object.freeze({
       tagsAvailable: Boolean(tagSource),
+      canEditDefinitions: Boolean(tagSource?.canEditDefinitions),
       tags: Object.freeze([...known].map(([id, name]) => Object.freeze({ id, name }))),
       canEditMembership: Boolean(tagSource && typeof tagSource.native?.addTagsToEntity === 'function' && typeof tagSource.native?.removeTagFromEntity === 'function'),
     });
@@ -743,6 +749,36 @@ export function createResourceCatalogService(options = {}) {
     assertSignal(signal);
     const fresh = await nativeCharacterTags(signal);
     if (!fresh || ids.some(id => Boolean(fresh.map[id]?.includes(tagId)) !== (action === 'add'))) throw fail('宿主未确认标签变更，请刷新核对。');
+    return characterManagementCatalog(signal);
+  }
+
+  async function editCharacterTagDefinition(action, id, requestedName, signal) {
+    const source = await nativeCharacterTags(signal);
+    if (!source?.canEditDefinitions) throw fail('当前宿主没有可靠的原生标签管理接口。');
+    if (!['create','rename','delete'].includes(action)) throw fail('未知标签操作。');
+    const tag = source.tags.find(item => item.id === id);
+    const name = String(requestedName || '').trim();
+    if (action !== 'create' && !tag) throw fail('标签不存在，请刷新。');
+    if (action !== 'delete' && (!name || name.length > 80)) throw fail('请输入 1–80 字符的标签名称。');
+    if (action !== 'delete' && source.tags.some(item => item !== tag && String(item.name).trim().toLocaleLowerCase() === name.toLocaleLowerCase())) throw fail('同名标签已存在。');
+    assertSignal(signal);
+    if (action === 'create') {
+      const crypto = hostWindow?.crypto;
+      if (!crypto?.randomUUID) throw fail('宿主无法生成安全标签 ID。');
+      source.tags.push({ id: crypto.randomUUID(), name, folder_type: 'NONE', filter_state: 'UNDEFINED',
+        sort_order: Math.max(0, ...source.tags.map(item => Number(item.sort_order) || 0)) + 1,
+        is_hidden_on_character_card: false, color: '', color2: '', create_date: Date.now() });
+    } else if (action === 'rename') {
+      tag.name = name;
+    } else {
+      for (const key of Object.keys(source.map)) {
+        if (Array.isArray(source.map[key]) && source.map[key].includes(id)) source.map[key] = source.map[key].filter(value => value !== id);
+      }
+      source.tags.splice(source.tags.indexOf(tag), 1);
+    }
+    await source.script.saveSettingsDebounced();
+    source.script.printCharactersDebounced();
+    source.native.applyCharacterTagsToMessageDivs?.();
     return characterManagementCatalog(signal);
   }
 
@@ -939,6 +975,11 @@ export function createResourceCatalogService(options = {}) {
         listGroupModules() { assertActive(); return GROUP_MODULES; },
         getWorldInfoMeta() { assertActive(); return worldInfoCatalogMeta; },
         getCharacterDirectoryMeta() { assertActive(); return characterDirectoryMeta; },
+        editCharacterTagDefinition(action, id, name) {
+          assertActive();
+          if (ownerId !== 'organizer') throw fail('只有 Organizer 可以管理原生角色标签。');
+          return editCharacterTagDefinition(action, id, name, signal);
+        },
         changeCharacterTagMembership(action, tagId, keys) {
           assertActive();
           if (ownerId !== 'organizer') throw fail('只有 Organizer 可以批量管理角色标签。');

@@ -11,6 +11,16 @@ const companion = fs.readFileSync(isNonMainBranch()
     : 'modules/src/session-companion.js', 'utf8');
 
 test('Organizer find/replace does not create a nested scrolling controls viewport', () => {
+    if (isNonMainBranch()) {
+        const page = fs.readFileSync('runtime/features/organizer/content/page.js','utf8');
+        assert.match(page,/\.tle-content-sidebar-scroll\s*\{[^}]*overflow-y:\s*auto/);
+        assert.match(page,/\.tle-content-controls\s*\{[^}]*flex:\s*0 0 auto/);
+        const controls = page.match(/\.tle-content-controls\s*\{([^}]*)\}/)[1];
+        assert.doesNotMatch(controls,/overflow\s*:\s*(auto|scroll)|max-height/);
+        assert.match(page,/\.tle-content-results\s*\{[^}]*overflow:\s*auto/);
+        assert.match(page,/\.tle-content-scope-control\s*\{[^}]*display:\s*grid/);
+        return;
+    }
     const start = source.indexOf('#tle-organizer-panel .tle-organizer-findreplace-page {');
     const end = source.indexOf('.tle-worldbook-filter-bar {', start);
     assert.ok(start >= 0 && end > start, 'find/replace layout rules exist');

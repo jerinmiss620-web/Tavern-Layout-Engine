@@ -155,6 +155,17 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" class="menu_button" data-action="character-directory" data-source="custom">自定义分组</button>
           </div>
           <small data-role="character-tag-status" hidden></small>
+          <div data-role="native-tag-tools" class="flex-container flexWrap alignItemsCenter" hidden>
+            <button type="button" class="menu_button" data-action="native-tag-create">新建标签</button>
+            <button type="button" class="menu_button" data-action="native-tag-rename">重命名</button>
+            <button type="button" class="menu_button" data-action="native-tag-delete">删除标签</button>
+          </div>
+          <div data-role="native-tag-editor" class="flex-container flexWrap alignItemsCenter" hidden>
+            <input class="text_pole flex1" data-role="native-tag-name" maxlength="80" placeholder="标签名称" aria-label="标签名称">
+            <small data-role="native-tag-confirm-text" class="flex1"></small>
+            <button type="button" class="menu_button" data-action="native-tag-confirm">确定</button>
+            <button type="button" class="menu_button" data-action="native-tag-cancel">取消</button>
+          </div>
         </div>
         <div class="tle-quick-filter-bar" data-role="groups"></div>
         <div data-role="character-world-filters" class="flex-container flexWrap alignItemsCenter" role="group" aria-label="角色世界书绑定状态" hidden>
@@ -307,6 +318,11 @@ export function createOrganizerResourceView(options = {}) {
   const characterDirectoryControls = element.querySelector('[data-role="character-directory-controls"]');
   const characterWorldFilters = element.querySelector('[data-role="character-world-filters"]');
   const nativeTagMode = () => category === 'character' && characterDirectory === 'tags' && characterDirectoryMeta.tagsAvailable;
+  let nativeTagEdit = null;
+  const tagTools = element.querySelector('[data-role="native-tag-tools"]');
+  const tagEditor = element.querySelector('[data-role="native-tag-editor"]');
+  const tagName = tagEditor.querySelector('[data-role="native-tag-name"]');
+  const tagConfirmText = tagEditor.querySelector('[data-role="native-tag-confirm-text"]');
   let characterFilter = 'all';
   let worldInfoFilter = 'all';
   let worldInfoMeta = resourceCatalog.getWorldInfoMeta?.() || { unloadedCount: 0 };
@@ -410,6 +426,7 @@ export function createOrganizerResourceView(options = {}) {
     groupFilter = 'all';
     characterFilter = 'all';
     characterTagFilter = 'all';
+    nativeTagEdit = null;
     characterWorldFilter = 'all';
     worldInfoFilter = 'all';
     searchInput.value = '';
@@ -512,7 +529,7 @@ export function createOrganizerResourceView(options = {}) {
     groupsRoot.replaceChildren();
     characterDirectoryControls.hidden = category !== 'character';
     characterWorldFilters.hidden = category !== 'character';
-    for (const button of characterDirectoryControls.querySelectorAll('button')) {
+    for (const button of characterDirectoryControls.querySelectorAll('[data-action="character-directory"]')) {
       const active = button.dataset.source === characterDirectory;
       button.disabled = button.dataset.source === 'tags' && !characterDirectoryMeta.tagsAvailable;
       button.setAttribute('aria-pressed', String(active));
@@ -521,6 +538,13 @@ export function createOrganizerResourceView(options = {}) {
     const tagStatus = characterDirectoryControls.querySelector('[data-role="character-tag-status"]');
     tagStatus.hidden = characterDirectoryMeta.tagsAvailable;
     tagStatus.textContent = '宿主未提供原生标签映射，保留自定义分组。';
+    const tagSelected = characterDirectoryMeta.tags.find(tag => tag.id === characterTagFilter);
+    tagTools.hidden = !nativeTagMode() || !characterDirectoryMeta.canEditDefinitions;
+    tagTools.querySelector('[data-action="native-tag-create"]').disabled = busy;
+    for (const action of ['rename','delete']) tagTools.querySelector('[data-action="native-tag-' + action + '"]').disabled = busy || !tagSelected;
+    tagEditor.hidden = tagTools.hidden || !nativeTagEdit;
+    tagName.hidden = nativeTagEdit?.action === 'delete';
+    tagConfirmText.hidden = nativeTagEdit?.action !== 'delete';
     for (const button of characterWorldFilters.querySelectorAll('button')) {
       const active = button.dataset.filter === characterWorldFilter;
       button.setAttribute('aria-pressed', String(active));
@@ -1786,6 +1810,23 @@ export function createOrganizerResourceView(options = {}) {
     return importThemeManagerGroups();
   }
 
+  async function commitNativeTagEdit() {
+    if (busy || !nativeTagMode() || !nativeTagEdit) return;
+    const edit = nativeTagEdit;
+    const name = tagName.value;
+    busy = true; render();
+    try {
+      const next = await resourceCatalog.editCharacterTagDefinition(edit.action, edit.id, name);
+      if (signal.aborted || category !== 'character') return;
+      resources = [...next];
+      characterDirectoryMeta = resourceCatalog.getCharacterDirectoryMeta();
+      if (edit.action === 'delete') characterTagFilter = 'all';
+      nativeTagEdit = null;
+      setStatus('原生标签已更新。');
+    } catch (error) { if (!signal.aborted) setStatus('标签管理失败：' + (error?.message || error)); }
+    finally { busy = false; if (!signal.aborted) render(); }
+  }
+
   async function updateNativeTagMembership(action, id) {
     if (busy || !nativeTagMode() || !characterDirectoryMeta.canEditMembership || !selected.size) return;
     const keys = [...selected];
@@ -2063,9 +2104,23 @@ export function createOrganizerResourceView(options = {}) {
       groupFilter = button.dataset.groupId || 'ungrouped';
       selected.clear();
       render();
+    } else if (['native-tag-create','native-tag-rename','native-tag-delete'].includes(action) && nativeTagMode() && characterDirectoryMeta.canEditDefinitions) {
+      const operation = action.slice('native-tag-'.length);
+      const tag = characterDirectoryMeta.tags.find(item => item.id === characterTagFilter);
+      if (operation !== 'create' && !tag) return;
+      nativeTagEdit = { action: operation, id: tag?.id || '' };
+      tagName.value = operation === 'rename' ? tag.name : '';
+      tagConfirmText.textContent = operation === 'delete' ? '删除原生标签「' + tag.name + '」及其全部归属，不删除角色。' : '';
+      renderGroupList();
+      if (operation !== 'delete') tagName.focus();
+    } else if (action === 'native-tag-cancel') {
+      nativeTagEdit = null; renderGroupList();
+    } else if (action === 'native-tag-confirm' && nativeTagEdit && nativeTagMode()) {
+      void commitNativeTagEdit();
     } else if (action === 'character-directory' && category === 'character') {
       if (button.dataset.source === 'tags' && !characterDirectoryMeta.tagsAvailable) return;
       resetResourceOperation();
+      nativeTagEdit = null;
       characterDirectory = button.dataset.source;
       groupFilter = 'all'; characterTagFilter = 'all'; selected.clear();
       managingGroups = false;
@@ -2073,7 +2128,7 @@ export function createOrganizerResourceView(options = {}) {
     } else if (action === 'character-world-filter' && category === 'character') {
       resetResourceOperation(); characterWorldFilter = button.dataset.filter; selected.clear(); render();
     } else if (action === 'select-native-tag' && nativeTagMode()) {
-      resetResourceOperation(); characterTagFilter = button.dataset.groupId; selected.clear(); render();
+      resetResourceOperation(); nativeTagEdit = null; characterTagFilter = button.dataset.groupId; selected.clear(); render();
     } else if (action === 'select-group') {
       groupFilter = button.dataset.groupId;
       selected.clear();
