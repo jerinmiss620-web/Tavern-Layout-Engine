@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "navigation@1.0.36",
+      "title": "侧边导航",
+      "version": "1.0.36",
+      "published_at": "2026-12-12T13:45:35.751Z",
+      "items": []
+    },
+    {
       "id": "session.shortcuts@1.0.5",
       "title": "自定义快捷入口",
       "version": "1.0.5",
@@ -133,13 +140,6 @@
       "title": "TLE",
       "version": "0.3.451",
       "published_at": "2026-12-11T01:43:07.231Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.450",
-      "title": "TLE",
-      "version": "0.3.450",
-      "published_at": "2026-12-10T23:39:56.155Z",
       "items": []
     }
   ]
