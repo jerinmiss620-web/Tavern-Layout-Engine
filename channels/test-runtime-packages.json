@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "api_version": 3,
-  "version": "0.3.467",
+  "version": "0.3.468",
   "channel": "test",
   "packages": [
     {
@@ -17,8 +17,8 @@
       ],
       "global_name": "TLEPackages.hostWorkspaces",
       "source_path": "runtime/packages/host.workspaces/v1.0.2/host.workspaces.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/host.workspaces/v1.0.2/host.workspaces.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/host.workspaces/v1.0.2/host.workspaces.js",
       "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
       "size_bytes": 36250,
       "order": 5
@@ -41,8 +41,8 @@
       ],
       "global_name": "TLEPackages.navigation",
       "source_path": "runtime/packages/navigation/v1.0.36/navigation.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/navigation/v1.0.36/navigation.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/navigation/v1.0.36/navigation.js",
       "sha256": "f2acca43f178e664ec43bc2e3379f7da0d94c9f45ba162854fb53e605f0d7c5b",
       "size_bytes": 118370,
       "order": 10
@@ -68,8 +68,8 @@
       ],
       "global_name": "TLEPackages.informationStation",
       "source_path": "runtime/packages/information-station/v1.0.26/information-station.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/information-station/v1.0.26/information-station.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/information-station/v1.0.26/information-station.js",
       "sha256": "525d85ce8b34f3e00b762f3659bf7737a81a786bec545100ae9553b0c9973bca",
       "size_bytes": 46044,
       "order": 20
@@ -77,7 +77,7 @@
     {
       "id": "organizer",
       "name": "整理侠",
-      "version": "1.0.59",
+      "version": "1.0.60",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -90,11 +90,11 @@
         "service:resource-catalog"
       ],
       "global_name": "TLEPackages.organizer",
-      "source_path": "runtime/packages/organizer/v1.0.59/organizer.js",
-      "source_commit": "00cc2688d3020163292b3c9ca39a86d984125291",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/00cc2688d3020163292b3c9ca39a86d984125291/runtime/packages/organizer/v1.0.59/organizer.js",
-      "sha256": "7ed060b0bfd1d42bfff7f809b77cadbe315f521946a774af2b434aa39c557e11",
-      "size_bytes": 336626,
+      "source_path": "runtime/packages/organizer/v1.0.60/organizer.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/organizer/v1.0.60/organizer.js",
+      "sha256": "88d66adfab04e5b1dc4568b2c8248a8d8d3cc2d2fcbb11ca5bf3adc767cb62ec",
+      "size_bytes": 341328,
       "order": 30
     },
     {
@@ -113,8 +113,8 @@
       ],
       "global_name": "TLEPackages.sessionCompanion",
       "source_path": "runtime/packages/session.companion/v1.0.5/session.companion.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/session.companion/v1.0.5/session.companion.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/session.companion/v1.0.5/session.companion.js",
       "sha256": "9b2d3c14114452f4f16f89d2c022a972961dc9191dd937fe49aeb4c3ebab6d70",
       "size_bytes": 133388,
       "order": 35
@@ -136,8 +136,8 @@
       ],
       "global_name": "TLEPackages.sessionFloor",
       "source_path": "runtime/packages/session.floor/v1.0.2/session.floor.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/session.floor/v1.0.2/session.floor.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/session.floor/v1.0.2/session.floor.js",
       "sha256": "d05a9baf07b24c5cd0d9e90952d37ee3001ab095c272fa6e437f6136821fadfb",
       "size_bytes": 92061,
       "order": 40
@@ -156,8 +156,8 @@
       ],
       "global_name": "TLEPackages.sessionShortcuts",
       "source_path": "runtime/packages/session.shortcuts/v1.0.8/session.shortcuts.js",
-      "source_commit": "86d443065894f36283684ff0543c8e0270491bd7",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/86d443065894f36283684ff0543c8e0270491bd7/runtime/packages/session.shortcuts/v1.0.8/session.shortcuts.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/session.shortcuts/v1.0.8/session.shortcuts.js",
       "sha256": "18c5024b0ccb754c694f3d4cd816f950a972c8be0ca8a48429a505758146613d",
       "size_bytes": 127252,
       "order": 45
@@ -176,8 +176,8 @@
       ],
       "global_name": "TLEPackages.sessionMask",
       "source_path": "runtime/packages/session.mask/v1.0.1/session.mask.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/session.mask/v1.0.1/session.mask.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/session.mask/v1.0.1/session.mask.js",
       "sha256": "6987031ef750212306b0f242f1c9db15cfff2d32fafbfea101337b7376e1aa72",
       "size_bytes": 84157,
       "order": 46
@@ -195,8 +195,8 @@
       ],
       "global_name": "TLEPackages.galleryHome",
       "source_path": "runtime/packages/gallery.home/v1.0.3/gallery.home.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/gallery.home/v1.0.3/gallery.home.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/gallery.home/v1.0.3/gallery.home.js",
       "sha256": "feac6999bea8ef3ec785d76c79e88023c53ecd2a29849731df38c192a1ce6cb7",
       "size_bytes": 144661,
       "order": 50
@@ -214,8 +214,8 @@
       ],
       "global_name": "TLEPackages.chatFade",
       "source_path": "runtime/packages/chat.fade/v1.0.1/chat.fade.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/chat.fade/v1.0.1/chat.fade.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/chat.fade/v1.0.1/chat.fade.js",
       "sha256": "b554d0751f3e0b33ddf6863cd3cf7aa580ee29cb0f0c116f17541fc7eb852283",
       "size_bytes": 42041,
       "order": 55
@@ -233,12 +233,11 @@
       ],
       "global_name": "TLEPackages.chatScrollBottom",
       "source_path": "runtime/packages/chat.scroll-bottom/v1.0.2/chat.scroll-bottom.js",
-      "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/runtime/packages/chat.scroll-bottom/v1.0.2/chat.scroll-bottom.js",
+      "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/runtime/packages/chat.scroll-bottom/v1.0.2/chat.scroll-bottom.js",
       "sha256": "c04c6ac6238f486bd0d0c2fad262adcdfcf543c426d807ad7c515796072d6e43",
       "size_bytes": 22396,
       "order": 60
     }
-  ],
-  "revision": 7
+  ]
 }

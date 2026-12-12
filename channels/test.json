@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.467",
+  "latest_version": "0.3.468",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.467",
-    "source_path": "test-releases/v0.3.467/TLE.js",
-    "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/test-releases/v0.3.467/TLE.js",
-    "changelog_path": "test-releases/v0.3.467/CHANGELOG.md",
-    "sha256": "4005013ef50e3272e26a0602718f479dea9c26b6e4204f6b71f5503154d6589e",
-    "size_bytes": 851067
+    "version": "0.3.468",
+    "source_path": "test-releases/v0.3.468/TLE.js",
+    "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/test-releases/v0.3.468/TLE.js",
+    "changelog_path": "test-releases/v0.3.468/CHANGELOG.md",
+    "sha256": "8176fdcc27fb908543c671d9d2e7a2d261c1a44411243210171d3be3279937a6",
+    "size_bytes": 854543
   },
-  "status": "TEST Core v0.3.467 · # Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为",
+  "status": "TEST Core v0.3.468 · # Test Core 0.3.468 · 整理侠 1.0.60 ## 用户可见更新 - 新增 · 整理侠的背景目录可按「已绑定主题」或具体主题筛选壁纸，一张图片可以属于多个主题。 - 优化 · 刷新",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "ac40052b075b3d793a2583ccbe685ed57209abeb",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ac40052b075b3d793a2583ccbe685ed57209abeb/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "ac40052b075b3d793a2583ccbe685ed57209abeb",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ac40052b075b3d793a2583ccbe685ed57209abeb/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.467：# Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为左侧目录列表；按真实绑定状态分类，未知状态不归入未绑定。 - 移除独立的底部世界书筛选行；移动端三个视图入口保持同一横向行，目录列表不再被固定筛选条挤压。 - 三种视图分别保留自己的筛选状态；切换视图只清空当前资源选择，不改变角色标签或自定义分组数据。 - ST / TT 实机验收待完成；不晋升 Stable。 - Bootstrap 1.0.6、Stable Core、Stable Loader 和 Test Loader 保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.369"
+  "notes": "Test Core v0.3.468：# Test Core 0.3.468 · 整理侠 1.0.60 ## 用户可见更新 - 新增 · 整理侠的背景目录可按「已绑定主题」或具体主题筛选壁纸，一张图片可以属于多个主题。 - 优化 · 刷新背景列表时重新读取绑定。遇到相同文件名或失效引用时不会猜测关联，不改动原脚本的设置。 ## 工程记录 - #129 基于当前正式版重新适配。只读访问主题绑定壁纸脚本的全局数据，不添加轮询。 - Stable Core、Stable Loader 与 Bootstrap 1.0.6 保持不变。ST 和 TT 实机验收待完成。 Stable Core 0.3.467、Stable Loader 0.3.10、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.467"
 }
