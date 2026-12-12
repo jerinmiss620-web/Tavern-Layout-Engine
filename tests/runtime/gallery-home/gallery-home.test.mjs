@@ -195,6 +195,44 @@ test('Gallery Home Core API v3 package preserves the Record Preview grid, Record
   dom.window.close();
 });
 
+test('Gallery Home exposes the Core API v3 enable control when the legacy preference is disabled', async () => {
+  const fixture = createHostDom();
+  const { dom } = fixture;
+  dom.window.localStorage.setItem('tle.home.recordPreview.enabled', 'false');
+  const moduleApis = new Map();
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.467',
+    AbortController: dom.window.AbortController,
+    services: { host, 'chat-context': chatContext },
+    onModuleAPIChange(id, api) {
+      if (api) moduleApis.set(id, api);
+      else moduleApis.delete(id);
+    },
+  });
+
+  core.register(definition);
+  assert.equal(await core.start('gallery.home'), true);
+  const panel = dom.window.document.querySelector('.welcomePanel');
+  assert.equal(panel.classList.contains('freesia-gallery-active'), false,
+    'A persisted disabled preference keeps the native homepage until re-enabled.');
+
+  const api = moduleApis.get('gallery.home');
+  assert.equal(typeof api?.setEnabled, 'function',
+    'Core API v3 must receive Gallery Home setEnabled instead of only a disposer.');
+  assert.equal(api.setEnabled(true), true);
+  assert.ok(await waitFor(() => panel.classList.contains('freesia-gallery-active')
+    && panel.querySelector('.freesia-gallery-card'), dom.window));
+  assert.equal(api.setEnabled(false), false);
+  assert.equal(panel.classList.contains('freesia-gallery-active'), false);
+
+  await core.stop('gallery.home');
+  assert.equal(moduleApis.has('gallery.home'), false, 'Core clears the package API during stop.');
+  await core.destroy();
+  dom.window.close();
+});
 test('Gallery Home host capabilities are owner-scoped, route-allowlisted and preserve only its own account preferences', async () => {
   const fixture = createHostDom();
   const { dom, context, account, requests } = fixture;
