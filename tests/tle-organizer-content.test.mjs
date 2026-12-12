@@ -167,25 +167,45 @@ test('content controller does not recreate the retired inline mode checkbox', t 
     assert.equal(f.c.mode, 'content');
     assert.equal(f.c.target, undefined);
     assert.equal(f.c.modeToggle, undefined);
-    assert.equal(f.c.findButton.parentElement, f.c.findRow);
+    if (isNonMainBranch()) {
+        assert.ok(f.c.findButton.parentElement.classList.contains('tle-content-primary-actions'));
+        assert.equal(f.c.previewButton.parentElement, f.c.findButton.parentElement);
+        assert.ok(f.c.searchRow.contains(f.c.findButton));
+    } else {
+        assert.equal(f.c.findButton.parentElement, f.c.findRow);
+        assert.equal(f.c.previewButton.parentElement, f.c.replaceRow);
+    }
     assert.equal(f.h.searchWrap.parentElement, f.c.findRow);
-    assert.equal(f.c.previewButton.parentElement, f.c.replaceRow);
     assert.equal(f.d.querySelectorAll('input[type=search]').length,1);
     assert.equal(f.d.querySelectorAll('input[type=checkbox]').length,0);
 });
 test('rule combinations use two compact toolbars; only the JSON path editor spans the full row', t => {
     const f = fixture(t), c = f.c;
-    assert.equal(c.addRuleButton.parentElement,c.comboCreateRow);
+    if (isNonMainBranch()) {
+        assert.ok(c.addRuleButton.parentElement.classList.contains('tle-content-section-heading'));
+        assert.ok(c.ruleDetails.contains(c.addRuleButton));
+    } else assert.equal(c.addRuleButton.parentElement,c.comboCreateRow);
     assert.equal(c.comboName.parentElement,c.comboCreateRow);
     assert.equal(c.saveComboButton.parentElement,c.comboCreateRow);
     assert.equal(c.comboSelect.parentElement,c.comboManageRow);
     assert.equal(c.loadComboButton.parentElement,c.comboManageRow);
     assert.equal(c.deleteComboButton.parentElement,c.comboManageRow);
-    assert.equal(c.comboCreateRow.parentElement,c.ruleDetails);
-    assert.equal(c.ruleRows.parentElement,c.ruleDetails);
-    assert.equal(c.comboManageRow.parentElement,c.ruleDetails);
-    assert.ok(c.comboCreateRow.classList.contains('flexWrap'));
-    assert.ok(c.comboManageRow.classList.contains('flexWrap'));
+    if (isNonMainBranch()) {
+        const body = c.ruleDetails.querySelector('.tle-content-rule-body');
+        assert.equal(c.comboCreateRow.parentElement,body);
+        assert.equal(c.ruleRows.parentElement,body);
+        assert.equal(c.comboManageRow.parentElement,body);
+        assert.ok(c.comboCreateRow.classList.contains('tle-content-rule-create'));
+        assert.ok(c.comboManageRow.classList.contains('tle-content-rule-manage'));
+        assert.ok(c.pathDetails.contains(c.paths));
+        assert.equal(c.ruleDetails.contains(c.paths),false);
+    } else {
+        assert.equal(c.comboCreateRow.parentElement,c.ruleDetails);
+        assert.equal(c.ruleRows.parentElement,c.ruleDetails);
+        assert.equal(c.comboManageRow.parentElement,c.ruleDetails);
+        assert.ok(c.comboCreateRow.classList.contains('flexWrap'));
+        assert.ok(c.comboManageRow.classList.contains('flexWrap'));
+    }
     assert.ok(c.comboName.classList.contains('flex1'));
     assert.ok(c.comboSelect.classList.contains('flex1'));
     assert.equal(c.paths.tagName,'TEXTAREA');
@@ -200,12 +220,14 @@ test('rule combinations use two compact toolbars; only the JSON path editor span
         ? fs.readFileSync('runtime/features/organizer/resource-styles.js','utf8') + fs.readFileSync('runtime/features/organizer/content/page.js','utf8')
         : fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.match(runtime,/\.tle-content-rule-toolbar > \.text_pole/);
-    assert.match(runtime,/\.tle-content-rule-toolbar > button/);
-    const rulePathsStyle = isNonMainBranch()
-        ? JSON.parse(fs.readFileSync('runtime/features/organizer/resource-styles.js','utf8')
-            .match(/ORGANIZER_RESOURCE_STYLE\s*=\s*("(?:\\.|[^"\\])*")\s*;/s)[1])
-        : runtime;
-    assert.match(rulePathsStyle,/\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
+    if (isNonMainBranch()) {
+        assert.match(runtime,/\.tle-content-rule-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto auto/);
+        assert.match(runtime,/\.tle-content-path-field\s*\{[^}]*flex-direction:\s*column/);
+        assert.match(runtime,/#tle-v3-organizer-content-page textarea\s*\{[^}]*width:\s*100%/);
+    } else {
+        assert.match(runtime,/\.tle-content-rule-toolbar > button/);
+        assert.match(runtime,/\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
+    }
 });
 
 test('TT capabilities exclude unsupported types and descriptor resolves stable world/persona IDs',()=>{
@@ -282,12 +304,12 @@ test('development build preserves a single Organizer, protected resource deletio
             'the active theme must be marked non-selectable in the Organizer resource list');
         assert.ok(workspace.includes('正在使用 · 请先切换后删除'),
             'the active theme must explain why deletion is unavailable');
-        assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > .text_pole'));
-        assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > button'));
+        assert.ok(contentPage.includes('.tle-content-rule-toolbar > .text_pole'));
+        assert.match(contentPage,/\.tle-content-rule-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto auto/);
         const resourceCssMatch = resourceStyles.match(/ORGANIZER_RESOURCE_STYLE\s*=\s*("(?:\\.|[^"\\])*")\s*;/s);
         assert.ok(resourceCssMatch, 'Organizer stylesheet exports a serialized CSS string');
         const resourceCss = JSON.parse(resourceCssMatch[1]);
-        assert.match(resourceCss, /\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
+        assert.match(contentPage, /#tle-v3-organizer-content-page textarea\s*\{[^}]*width:\s*100%/);
         for (const legacyUi of ['global-batch-replace-dialog','gbr-batch-owner-list','class BatchPanel','class GlobalBatchApp']) {
             assert.equal(moduleSource.includes(legacyUi) || workspace.includes(legacyUi), false,
                 'Organizer must not duplicate the independent GBR UI: ' + legacyUi);
@@ -309,11 +331,22 @@ test('development build preserves a single Organizer, protected resource deletio
 
 test('find/replace controls use a responsive action row and keep the result list as the scrolling region', async t => {
     const f = fixture(t);
-    const actions = f.c.controls.querySelector('.tle-content-action-row');
-    assert.ok(actions, 'scope and backup actions share a responsive toolbar');
-    assert.equal(f.c.scopeSelect.parentElement, actions);
-    assert.equal(f.c.cancelButton.parentElement, actions);
-    assert.equal(f.c.backupButton.parentElement, actions);
+    if (isNonMainBranch()) {
+        const actions = f.c.searchRow.querySelector('.tle-content-action-row');
+        assert.ok(actions);
+        assert.equal(f.c.cancelButton.parentElement, actions);
+        assert.ok(f.c.searchRow.contains(f.c.scopeControl));
+        assert.equal(f.c.scopeSelect.parentElement, f.c.scopeControl);
+        assert.equal(f.c.scopeControl.querySelectorAll('button').length,3);
+        assert.equal(f.c.backupButton.parentElement, f.c.backupFooter);
+        assert.equal(f.c.pathDetails.open,false);
+    } else {
+        const actions = f.c.controls.querySelector('.tle-content-action-row');
+        assert.ok(actions, 'scope and backup actions share a responsive toolbar');
+        assert.equal(f.c.scopeSelect.parentElement, actions);
+        assert.equal(f.c.cancelButton.parentElement, actions);
+        assert.equal(f.c.backupButton.parentElement, actions);
+    }
     assert.ok(f.c.findRow.classList.contains('tle-content-find-row'));
     assert.ok(f.c.replaceRow.classList.contains('tle-content-replace-row'));
     assert.ok(f.c.selectionTools.classList.contains('tle-content-selection-tools'));
