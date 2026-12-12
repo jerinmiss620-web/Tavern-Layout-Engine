@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { buildRuntimeArtifacts } from '../../../scripts/build-runtime-feed.mjs';
 
 const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 
-test('TLE preserves proprietary control styling and delegates only native controls', () => {
+test('TLE preserves proprietary control styling and delegates only native controls', async () => {
   const engine = read('runtime/core/engine-panel.js');
   const chat = read('runtime/core/chat-tools.js');
   const diagnostics = read('runtime/core/engine-diagnostics.js');
@@ -42,9 +43,17 @@ test('TLE preserves proprietary control styling and delegates only native contro
   const runtimePackages = JSON.parse(read('runtime/packages.json'));
   const organizerPackage = runtimePackages.packages.find(item => item.id === 'organizer');
   assert.ok(organizerPackage?.version, 'Runtime package manifest must identify the current Organizer artifact.');
+  const organizerArtifacts = await buildRuntimeArtifacts({
+    root: process.cwd(),
+    packageId: 'organizer',
+    write: false,
+  });
+  const organizerArtifact = organizerArtifacts.find(item => item.version === organizerPackage.version);
+  assert.ok(organizerArtifact?.source,
+    'The current Organizer package must compile before its generated theme contract is checked.');
   const compiledScrollbarSources = [
     read('development/core/TLE-v3.js'),
-    read('runtime/packages/organizer/v' + organizerPackage.version + '/organizer.js'),
+    organizerArtifact.source,
   ];
   for (const source of compiledScrollbarSources) {
     assert.doesNotMatch(source, /\\bscrollbar-width\\s*:/i,
