@@ -1,3 +1,17 @@
+# Latest checkpoint · Issue #159 PC enlarged-avatar positioning and dimensions · 2026-12-12
+
+- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
+- Branch: `rebuild/issue-159-desktop-avatar-20261212`; base: `rebuild/organizer-test-integration-20261211` at `fe253343d17d415538fd5dab2db0ad07733a87dd`.
+- Functional-only change. Navigation package **1.0.36**; this branch's Core baseline remains **0.3.463** / Test Loader **0.3.14**.
+- Replaced the superseded desktop avatar left override with the exact Issue #159 CSS: `top: 50dvh`, `--leftPosition: 50dvw !important`, `translate: -50% -50% !important`, `width: max(400px,30dvw)`, `height: max(600px,45dvw)`.
+- Scope: `@media screen and (min-width: 1000px)` only. The independent `.zoomed_avatar.draggable { z-index: 31 !important; }` rule is unchanged. No Core / Loader / Stable / Bootstrap changes.
+- Regression assertions require the exact CSS, exactly one positioning rule, and no superseded `left: var(--leftPosition)` override.
+- CI and Test host acceptance are pending; no pass or publication is claimed.
+- **Priority decision:** functional Issues first. Performance Issues #143 / #158 and PR #161 remain deferred; no additional performance sampling or optimization before functional backlog completion.
+- Next step: focused Navigation runtime tests and affected-runtime CI. Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.
+
+---
+
 # Latest checkpoint · Combined Organizer Test candidate · Core 0.3.446 / Organizer 1.0.32 · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
