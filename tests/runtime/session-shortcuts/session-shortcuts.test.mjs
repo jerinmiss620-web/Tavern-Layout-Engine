@@ -463,7 +463,12 @@ const result = await f.api.open('tavern-helper');
   rows[1].getBoundingClientRect=()=>({top:30,bottom:54,left:0,right:320,width:320,height:24});
   const pointer=(type,y)=>{const e=new f.window.Event(type,{bubbles:true,cancelable:true});Object.defineProperties(e,{clientX:{value:20},clientY:{value:y},button:{value:0},pointerType:{value:'mouse'},pointerId:{value:1}});return e;};
   rows[0].querySelector('.thq-grab').dispatchEvent(pointer('pointerdown',10));
-  f.window.dispatchEvent(pointer('pointermove',65));f.window.dispatchEvent(pointer('pointerup',65));await wait(10);
+  f.window.dispatchEvent(pointer('pointermove',65));f.window.dispatchEvent(pointer('pointerup',65));
+  assert.equal(
+    await waitFor(() => f.scriptTrees.global[0].scripts.map(item => item.name).join('|') === 'Beta Script|Alpha Script'),
+    true,
+    'Drag sorting should finish persisting the new script order before assertions continue.'
+  );
   assert.deepEqual(f.scriptTrees.global[0].scripts.map(item=>item.name),['Beta Script','Alpha Script']);
   assert.ok(f.calls.scriptTreeWrites>0,'Sorting persists through updateScriptTreesWith.');
   rows=[...modal.querySelectorAll('.thq-folder-children > .thq-script-row')];
