@@ -1,21 +1,26 @@
 // Session Shortcuts · independent Core API v3 package.
+import { createHelperScriptMenu } from './helper-script-menu.js';
+
 export function createSessionShortcutsModule(context) {
   if (context?.apiVersion !== 3) throw new Error('Session Shortcuts requires Core API v3.');
   const host = context.services.get('host');
   const WIN = host?.hostWindow, DOC = host?.hostDocument, signal = context.signal;
   const nav = context.services.get('native-navigation');
+  const quickView = context.services.get('quick-ui');
   if (!host?.getLegacyStorageItem || !host?.setLegacyStorageItem
     || !WIN || !DOC || !signal || signal.aborted
-    || !nav?.openPanel || !nav?.openCharacterWorldBook || !nav?.getCharacterWorldBookInfo) {
+    || !nav?.openPanel || !nav?.openCharacterWorldBook || !nav?.getCharacterWorldBookInfo
+    || !quickView?.makePanel || !quickView?.isCurrentPanel || !quickView?.closePanel || !quickView?.destroy) {
     throw new Error('Session Shortcuts is missing a required Core API v3 service.');
   }
   const performanceSampler = WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
-  const VERSION='1.0.4', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='1.0.5', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
   const TARGETS=[
     {id:'tavern-helper',label:'酒馆助手 · 脚本管理',icon:'fa-toolbox'},
+    {id:'tavern-helper-menu',label:'酒馆助手快捷操作菜单',icon:'fa-list-check'},
     {id:'regex',label:'原生正则',icon:'fa-table-list'},
     {id:'character-worldbook',label:'角色绑定世界书',icon:'fa-book-tanakh'},
   ];
@@ -133,6 +138,7 @@ export function createSessionShortcutsModule(context) {
   const DEFAULT={enabled:false,desktop:{mode:'direct',targets:['','','','']},mobile:{mode:'double',targets:['','','','']}};
   let destroyed=false, activeNavigation=null, activeNavigationController=null, activeNavigationTarget='', clickTimer=0, suppressTimer=0, suppressNextClick=null;
   let settingsRoot=null,rail=null,activeButton=null,activeKey='';
+  let helperMenuPanel=null,helperMenuInstance=null;
   let presentationController=null,buttonObserver=null,bodyObserver=null,nativeTargetObserver=null,lastMobile=isMobile();
   let foldManagerActive=false,foldObserver=null,foldRoot=null,foldContainer=null,foldHolder=null,foldPanelOpen=false,foldTimer=0,foldPending=null,programmaticFoldDepth=0;
   function isMobile(){try{if(WIN.matchMedia)return WIN.matchMedia('(max-width: 1000px)').matches;}catch{}return Number(WIN.innerWidth||0)<=1000;}
@@ -319,7 +325,7 @@ export function createSessionShortcutsModule(context) {
     if(!config.enabled)return false;
     const profile=currentProfile();if(profile.mode==='off')return false;
     const targets=profile.mode==='double'?[profile.targets[0]]:profile.targets;
-    return targets.some(id=>id==='tavern-helper'||id==='regex'||isExtensionsNativeTarget(findNativeTarget(id)));
+    return targets.some(id=>id==='tavern-helper'||id==='tavern-helper-menu'||id==='regex'||isExtensionsNativeTarget(findNativeTarget(id)));
   }
   function getExtensionFoldEntries(root=getExtensionsRoot()){
     if(!root?.isConnected)return [];
@@ -572,20 +578,29 @@ export function createSessionShortcutsModule(context) {
     activeNavigationController=null;activeNavigationTarget='';activeNavigation=null;
     controller?.abort();
   }
-  function open(target){
-    assertActive();const id=String(target||'');if(!isTargetId(id))return Promise.reject(new Error('未知的快捷入口目标。'));
+  function toggleHelperQuickMenu(trigger=null){
+    assertActive();
+    if(helperMenuPanel&&quickView.isCurrentPanel(helperMenuPanel)){quickView.closePanel(false);return Object.freeze({target:'tavern-helper-menu',opened:false});}
+    const panel=quickView.makePanel('酒馆助手脚本',trigger?.isConnected?trigger:null,'helper-script-menu');helperMenuPanel=panel;
+    panel.abort.signal.addEventListener('abort',()=>{helperMenuInstance?.destroy();helperMenuInstance=null;if(helperMenuPanel===panel)helperMenuPanel=null;},{once:true});
+    try{
+      helperMenuInstance=createHelperScriptMenu({host,panel,signal:panel.abort.signal,onJump:()=>{
+        if(quickView.isCurrentPanel(panel))quickView.closePanel(false);
+        void open('tavern-helper').catch(error=>notify(error));
+      }});
+    }catch(error){if(quickView.isCurrentPanel(panel))quickView.closePanel(false);throw error;}
+    return Object.freeze({target:'tavern-helper-menu',opened:true});
+  }
+  function open(target,options={}){
+    assertActive();const id=String(target||'');
+    if(!isTargetId(id))return Promise.reject(new Error('未知的快捷入口目标。'));
+    if(id==='tavern-helper-menu'){cancelNavigation();try{return Promise.resolve(toggleHelperQuickMenu(options?.trigger||null));}catch(error){return Promise.reject(error);}}
     if(foldTimer)WIN.clearTimeout(foldTimer);foldTimer=0;foldPending=null;
     if(activeNavigation&&activeNavigationTarget===id)return activeNavigation;
     cancelNavigation();
     const controller=new WIN.AbortController();activeNavigationController=controller;activeNavigationTarget=id;
-    const task=(async()=>{
-      assertActive(controller.signal);
-      return id==='tavern-helper'?await openTavernHelper(controller.signal):id==='regex'?await openRegex(controller.signal):id==='character-worldbook'?await openWorldbook(controller.signal):await openNativeTarget(id,controller.signal);
-    })();
-    let tracked;
-    tracked=task.finally(()=>{
-      if(activeNavigation===tracked){activeNavigation=null;activeNavigationController=null;activeNavigationTarget='';}
-    });
+    const task=(async()=>{assertActive(controller.signal);return id==='tavern-helper'?await openTavernHelper(controller.signal):id==='regex'?await openRegex(controller.signal):id==='character-worldbook'?await openWorldbook(controller.signal):await openNativeTarget(id,controller.signal);})();
+    let tracked;tracked=task.finally(()=>{if(activeNavigation===tracked){activeNavigation=null;activeNavigationController=null;activeNavigationTarget='';}});
     activeNavigation=tracked;return tracked;
   }
   function notify(error,callback){
@@ -611,7 +626,7 @@ export function createSessionShortcutsModule(context) {
   }
   function closeRail(){rail?.remove();rail=null;}
   function closeSessionHero(){const close=DOC.querySelector('#tle-chat-tools-panel [data-chat-tools-close]');if(close?.isConnected)close.click();}
-  function runShortcut(target,keepRail=false){if(!keepRail)closeRail();closeSessionHero();void open(target).catch(error=>notify(error));}
+  function runShortcut(target,keepRail=false,trigger=null){if(!keepRail)closeRail();closeSessionHero();void open(target,{trigger}).catch(error=>notify(error));}
   function openRail(direction,targets,button,persistent=false){
     closeRail();const container=DOC.createElement('div');container.className='tle-session-shortcuts-rail';container.dataset.direction=direction;
     container.dataset.persistent=persistent?'true':'false';
@@ -641,7 +656,7 @@ export function createSessionShortcutsModule(context) {
       // instead of waiting for a browser-generated compatibility click.
       ignorePointerClick={button:child,at:WIN.performance?.now?.()??WIN.Date.now()};
       event.preventDefault?.();event.stopPropagation?.();
-      if(moved<=24)runShortcut(child.dataset.target,persistent);
+      if(moved<=24)runShortcut(child.dataset.target,persistent,child);
     },{signal:railSignal});
     container.addEventListener('pointercancel',()=>{pointerPress=null;},{signal:railSignal});
     container.addEventListener('click',event=>{
@@ -659,7 +674,7 @@ export function createSessionShortcutsModule(context) {
       // Pointer-generated clicks are consumed above after pointerup. This
       // remains the fallback for keyboard activation and hosts that omit
       // pointerup delivery to the rail.
-      event.preventDefault();event.stopPropagation();runShortcut(child.dataset.target,persistent);
+      event.preventDefault();event.stopPropagation();runShortcut(child.dataset.target,persistent,child);
     },{signal:railSignal});
     DOC.body.appendChild(container);rail=container;container.hidden=!chatAvailable(button);
   }
@@ -757,7 +772,7 @@ export function createSessionShortcutsModule(context) {
   }
   function handleOutsidePointerDown(event){if(!rail||rail.dataset.persistent==='true')return;if(event.target?.closest?.('.tle-session-shortcuts-rail'))return;closeRail();}
   function onEscape(event){if(event.key==='Escape'&&rail&&rail.dataset.persistent!=='true')closeRail();}
-  function onChatChanged(){if(rail?.dataset.persistent!=='true')closeRail();clearClick();clearSuppression();cancelNavigation();if(foldManagerActive)scheduleExtensionFoldState(null);}
+  function onChatChanged(){if(rail?.dataset.persistent!=='true')closeRail();clearClick();clearSuppression();cancelNavigation();if(foldManagerActive)scheduleExtensionFoldState(null);helperMenuInstance?.refresh();}
   function onResize(){const mobile=isMobile();if(mobile!==lastMobile){lastMobile=mobile;clearClick();closeRail();syncPresentation();try{DOC.dispatchEvent(new WIN.Event(CONFIG_EVENT));}catch{}}}
   function watchNativeTargets(){
     nativeTargetObserver?.disconnect();nativeTargetObserver=null;
@@ -811,7 +826,7 @@ export function createSessionShortcutsModule(context) {
     saveConfig();return getStatus();
   }
   function destroy(){
-    if(destroyed)return false;destroyed=true;detachFoldManager();cancelNavigation();clearClick();clearSuppression();closeRail();teardownPresentation();bodyObserver?.disconnect();bodyObserver=null;
+    if(destroyed)return false;destroyed=true;detachFoldManager();cancelNavigation();clearClick();clearSuppression();closeRail();teardownPresentation();helperMenuInstance=null;helperMenuPanel=null;bodyObserver?.disconnect();bodyObserver=null;
     WIN.removeEventListener('resize',onResize);WIN.removeEventListener('chat_changed',onChatChanged);DOC.removeEventListener('keydown',onEscape);
     WIN.removeEventListener('pointerdown',handleOutsidePointerDown,true);nativeTargetObserver?.disconnect();nativeTargetObserver=null;settingsRoot?.remove();settingsRoot=null;
     DOC.getElementById('tle-session-shortcuts-style')?.remove();try{DOC.dispatchEvent(new WIN.Event(CONFIG_EVENT));}catch{}

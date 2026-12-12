@@ -89,6 +89,38 @@ test('Test Runtime package manifest validates channel, Core API, immutable sourc
   }), /SHA-256/);
 });
 
+test('an independent Runtime revision may change package permissions only with a package version advance', () => {
+  const older = runtimeManifest('0.3.380');
+  older.revision = 1;
+  const oldPackage = older.packages[0];
+  const parts = oldPackage.version.split('.').map(Number);
+  parts[2]++;
+  const newPackageVersion = parts.join('.');
+  const newSourcePath = 'runtime/packages/navigation/v' + newPackageVersion + '/navigation.js';
+  const newer = {
+    ...runtimeManifest('0.3.380', 'b', 'b'),
+    revision: 2,
+    packages: [{
+      ...oldPackage,
+      version: newPackageVersion,
+      permissions: [...oldPackage.permissions, 'service:native-navigation'],
+      source_path: newSourcePath,
+      source_commit: 'b'.repeat(40),
+      source_url: RAW + 'b'.repeat(40) + '/' + newSourcePath,
+      sha256: 'b'.repeat(64),
+    }],
+  };
+  assert.equal(chooseRuntimePackageManifest(older, newer), newer);
+
+  const sameVersionPermissionChange = {
+    ...older,
+    revision: 2,
+    packages: [{ ...oldPackage, permissions: [...oldPackage.permissions, 'service:native-navigation'] }],
+  };
+  assert.throws(() => chooseRuntimePackageManifest(older, sameVersionPermissionChange),
+    /cannot change immutable bytes or metadata/);
+});
+
 test('Test Runtime package feed arbitration keeps the newest version and rejects same-version byte conflicts', () => {
   const older = runtimeManifest('0.3.379', 'a', 'a');
   const newer = runtimeManifest('0.3.380', 'b', 'b');

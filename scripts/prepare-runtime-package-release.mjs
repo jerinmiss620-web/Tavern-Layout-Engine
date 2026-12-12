@@ -21,7 +21,9 @@ export function createIndependentRuntimeCandidate({ current, catalog, artifact, 
     const record = current.packages.find(entry => entry.id === item.id);
     assert.equal(item.name, record.name);
     assert.equal(item.globalName, record.global_name);
-    assert.deepEqual(item.permissions, record.permissions);
+    // A new permission is allowed only on the package being versioned and released.
+    // Unrelated published packages keep their exact permission contract.
+    if (item.id !== packageId) assert.deepEqual(item.permissions, record.permissions);
     assert.equal(item.settings_schema_version, record.settings_schema_version);
     assert.equal(item.enabled_by_default, record.enabled_by_default);
     assert.equal(Number(item.order), Number(record.order));

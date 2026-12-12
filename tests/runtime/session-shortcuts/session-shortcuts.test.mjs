@@ -4,14 +4,15 @@ import { createCoreRuntime } from '../../../runtime/core/index.js';
 import { createSillyTavernAdapter } from '../../../runtime/core/host-adapter.js';
 import { createHostService } from '../../../runtime/core/host-service.js';
 import { createNativeNavigationService } from '../../../runtime/core/native-navigation.js';
+import { createQuickUIService } from '../../../runtime/core/quick-ui.js';
 import { definition as sessionShortcuts } from '../../../runtime/features/session-shortcuts/entry.js';
 
 assert.equal(sessionShortcuts.id, 'session.shortcuts');
 assert.equal(sessionShortcuts.apiVersion, 3);
-assert.equal(sessionShortcuts.version, '1.0.4');
+assert.equal(sessionShortcuts.version, '1.0.5');
 assert.equal(sessionShortcuts.dependencies, undefined);
 
-function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0 } = {}) {
+function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0, scriptTrees = null } = {}) {
   const html = [
     '<!doctype html><html><head></head><body>',
     '<div id="tle-control-panel"><section class="tle-section">',
@@ -86,7 +87,29 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   };
   window.SillyTavern = { getContext: () => context };
   window.fetch = async () => ({ ok: true });
-  const calls = { extension: 0, worldbook: 0, errors: [], helperToggle: 0, regexToggle: 0, nativeConfig: 0, nativeApi: 0, nativeExtensions: 0 };
+  const calls = { extension: 0, worldbook: 0, errors: [], helperToggle: 0, regexToggle: 0, nativeConfig: 0, nativeApi: 0, nativeExtensions: 0, scriptTreeReads: 0, scriptTreeWrites: 0 };
+  const cloneTrees = value => JSON.parse(JSON.stringify(value || []));
+  const scriptTreeStore = cloneTrees(scriptTrees || {
+    global: [{ type: 'folder', id: 'group-1', name: '常用脚本', enabled: true, scripts: [
+      { type: 'script', id: 'script-alpha', name: 'Alpha Script', enabled: true },
+      { type: 'script', id: 'script-beta', name: 'Beta Script', enabled: true },
+    ] }],
+    preset: [{ type: 'script', id: 'preset-script', name: 'Preset Script', enabled: false }],
+    character: [{ type: 'script', id: 'character-script', name: 'Character Script', enabled: true }],
+  });
+  window.getScriptTrees = ({ type } = {}) => {
+    calls.scriptTreeReads++;
+    if (!['global', 'preset', 'character'].includes(type)) throw new Error('Unknown script tree type');
+    return cloneTrees(scriptTreeStore[type]);
+  };
+  window.updateScriptTreesWith = async (mutator, { type } = {}) => {
+    calls.scriptTreeWrites++;
+    const next = mutator(cloneTrees(scriptTreeStore[type] || []));
+    scriptTreeStore[type] = cloneTrees(next);
+    return cloneTrees(scriptTreeStore[type]);
+  };
+  window.getScriptId = () => null;
+  window.TavernHelper = { getScriptTrees: window.getScriptTrees, updateScriptTreesWith: window.updateScriptTreesWith };
   const getExtensionsPanel=()=>document.querySelector('#extensions_settings')?.closest('.drawer-content')||document.querySelector('#extensions_settings');
   for(const [drawerId,key] of [['ai-config-button','nativeConfig'],['sys-settings-button','nativeApi'],['extensions-settings-button','nativeExtensions']]){
     const drawer=document.getElementById(drawerId),toggle=drawer?.querySelector(':scope > .drawer-toggle');
@@ -124,11 +147,12 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   const adapter=createSillyTavernAdapter(window,document);
   const hostService=createHostService(adapter);
   const nativeNavigation=createNativeNavigationService({hostAdapter:adapter});
+  const quickUI=createQuickUIService({hostAdapter:adapter,hostWindow:window,hostDocument:document,AbortController:window.AbortController});
   const core=createCoreRuntime({
     coreVersion:'0.3.380',
     storage:window.localStorage,
     AbortController:window.AbortController,
-    services:{host:hostService,'native-navigation':nativeNavigation},
+    services:{host:hostService,'native-navigation':nativeNavigation,'quick-ui':quickUI},
   });
   let moduleApi=null;
   core.register({
@@ -153,12 +177,21 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
       destroyed=true;
       await core.stop('session.shortcuts');
       await core.destroy();
+      quickUI.destroy();
       return true;
     },
   };
-  return {dom,window,document,api:apiProxy,context,calls,observerMetrics,core,adapter,start};
+  return {dom,window,document,api:apiProxy,context,calls,observerMetrics,core,adapter,quickUI,scriptTrees:scriptTreeStore,start};
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const waitFor = async (predicate, timeout = 6000) => {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await wait(10);
+  }
+  return Boolean(predicate());
+};
 function mountTauriExtensionStructure(f){
   const {document}=f;
   const settings=document.querySelector('#extensions_settings');
@@ -179,6 +212,8 @@ assert.equal(f.api.getStatus().enabled, false);
   assert.equal(f.api.requiresEllipsisTrigger(), false);
   assert.equal(f.document.querySelector('.tle-session-shortcut-drawer'), null);
   assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
+  assert.equal(f.document.querySelector('#tle-quick-picker'), null,'Optional helper menu must not mount while its branch is unused.');
+  assert.equal(f.document.getElementById('tle-v3-quick-ui-style'), null,'Quick UI styles remain lazy until the menu opens.');
   assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), false);
   const settings = f.document.querySelector('[data-tle-session-shortcuts-settings]');
   assert.ok(settings);
@@ -214,6 +249,7 @@ assert.equal(f.api.getStatus().enabled, false);
   mobileMode.value='off';mobileMode.dispatchEvent(new f.window.Event('change',{bubbles:true}));
   assert.equal(mobileSwipeHelp.hidden,true,'Leaving swipe mode must hide its instructions.');
   const firstSelect=settings.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+  assert.equal(firstSelect.querySelector('option[value="tavern-helper-menu"]')?.textContent,'酒馆助手快捷操作菜单');
   const nativeGroup=[...firstSelect.querySelectorAll('optgroup')].find(group=>group.label==='酒馆原生顶栏图标');
   assert.ok(nativeGroup,'Settings must expose a dynamic native top-bar icon group.');
   assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>[option.value,option.textContent]),[
@@ -402,6 +438,64 @@ const result = await f.api.open('tavern-helper');
   assert.equal(f.document.querySelector('#last-script').dataset.scrolled, 'true');
   await f.api.destroy(); f.window.close();
 }
+
+// The optional helper menu reuses the shortcut rail, script-tree APIs and existing native jump route.
+{
+  const f=createFixture();await f.start();
+  const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+  assert.equal(select.querySelector('option[value="tavern-helper-menu"]')?.textContent,'酒馆助手快捷操作菜单');
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper-menu']}});
+  const shortcut=f.document.querySelector('.tle-session-shortcuts-rail [data-tle-session-shortcut]');
+  assert.ok(shortcut);assert.equal(shortcut.dataset.target,'tavern-helper-menu');
+  assert.ok(shortcut.querySelector('i')?.classList.contains('fa-list-check'));
+  shortcut.click();await wait(0);
+  const modal=f.document.querySelector('#tle-quick-picker[data-tle-quick-panel="helper-script-menu"]');
+  assert.ok(modal,'The selected shortcut branch opens the Core Quick UI modal.');
+  assert.equal(modal.querySelector('.thq-ball'),null,'No floating ball is rendered.');
+  assert.equal(f.document.querySelector('#th-quick-menu-root'),null,'The standalone floating-root contract is not reused.');
+  assert.equal(modal.querySelector('.thq-tab[data-tab="global"]').getAttribute('aria-pressed'),'true');
+  let rows=[...modal.querySelectorAll('.thq-folder-children > .thq-script-row')];
+  assert.deepEqual(rows.map(row=>row.querySelector('.thq-script-name')?.textContent),['Alpha Script','Beta Script']);
+  const folderBody=modal.querySelector('.thq-folder-children'),listBody=modal.querySelector('.thq-body');
+  folderBody.getBoundingClientRect=()=>({top:0,bottom:90,left:0,right:320,width:320,height:90});
+  listBody.getBoundingClientRect=()=>({top:0,bottom:420,left:0,right:320,width:320,height:420});
+  rows[0].getBoundingClientRect=()=>({top:0,bottom:24,left:0,right:320,width:320,height:24});
+  rows[1].getBoundingClientRect=()=>({top:30,bottom:54,left:0,right:320,width:320,height:24});
+  const pointer=(type,y)=>{const e=new f.window.Event(type,{bubbles:true,cancelable:true});Object.defineProperties(e,{clientX:{value:20},clientY:{value:y},button:{value:0},pointerType:{value:'mouse'},pointerId:{value:1}});return e;};
+  rows[0].querySelector('.thq-grab').dispatchEvent(pointer('pointerdown',10));
+  f.window.dispatchEvent(pointer('pointermove',65));f.window.dispatchEvent(pointer('pointerup',65));
+  assert.equal(
+    await waitFor(() => f.scriptTrees.global[0].scripts.map(item => item.name).join('|') === 'Beta Script|Alpha Script'),
+    true,
+    'Drag sorting should finish persisting the new script order before assertions continue.'
+  );
+  assert.deepEqual(f.scriptTrees.global[0].scripts.map(item=>item.name),['Beta Script','Alpha Script']);
+  assert.ok(f.calls.scriptTreeWrites>0,'Sorting persists through updateScriptTreesWith.');
+  rows=[...modal.querySelectorAll('.thq-folder-children > .thq-script-row')];
+  const beta=rows.find(row=>row.querySelector('.thq-script-name')?.textContent==='Beta Script');
+  const betaToggle=beta.querySelector('input[type="checkbox"]');betaToggle.checked=false;
+  betaToggle.dispatchEvent(new f.window.Event('change',{bubbles:true}));await wait(0);
+  assert.equal(f.scriptTrees.global[0].scripts.find(item=>item.id==='script-beta').enabled,false);
+  modal.querySelector('.thq-btn-search').click();
+  const search=modal.querySelector('.thq-search-input');search.value='Alpha Script';
+  search.dispatchEvent(new f.window.Event('input',{bubbles:true}));
+  assert.equal(modal.querySelectorAll('.thq-body .thq-script-row').length,1);
+  assert.match(modal.querySelector('.thq-body').textContent,/Alpha Script/);
+  modal.querySelector('.thq-btn-jump').click();
+  assert.equal(
+    await waitFor(() => f.document.querySelector('#last-script')?.dataset.scrolled === 'true'),
+    true,
+    'Native jump should finish its asynchronous navigation and scroll before the assertions continue.'
+  );
+  assert.equal(f.document.querySelector('#tle-quick-picker'),null,'Native jump closes the menu first.');
+  assert.equal(f.calls.extension,1);
+  assert.equal(f.document.querySelector('#helper-content').style.display,'block');
+  assert.equal(f.calls.helperToggle,1);
+  assert.equal(f.document.querySelector('#last-script').dataset.scrolled,'true');
+  assert.deepEqual(f.calls.errors,[]);
+  await f.api.destroy();f.window.close();
+}
+
 
 // Native Regex navigation expands the existing drawer; it does not create a duplicate editor.
 {
