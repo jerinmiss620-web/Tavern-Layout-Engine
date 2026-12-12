@@ -15876,6 +15876,22 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     stable: RAW + "runtime/packages/latest.json",
     test: TEST_RAW + "channels/test-runtime-packages.json"
   });
+  function getPackageManifestRoutes(channel, manifestUrl = PACKAGE_MANIFEST_URLS[channel], cacheBuster = Date.now()) {
+    if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel) || typeof manifestUrl !== "string" || !manifestUrl) {
+      throw new Error("Unsupported package manifest route: " + channel);
+    }
+    const token = "_tle=" + encodeURIComponent(String(cacheBuster));
+    const appendToken = (url) => url + (url.includes("?") ? "&" : "?") + token;
+    if (channel === "stable" && manifestUrl === PACKAGE_MANIFEST_URLS.stable) {
+      const path = REPOSITORY2 + "@main/runtime/packages/latest.json";
+      return Object.freeze([
+        appendToken("https://cdn.jsdelivr.net/gh/" + path),
+        appendToken("https://fastly.jsdelivr.net/gh/" + path),
+        appendToken(manifestUrl)
+      ]);
+    }
+    return Object.freeze([appendToken(manifestUrl)]);
+  }
   function resolvePackageFeed(hostWindow2) {
     const testLoader = hostWindow2?.__TLE_REMOTE_LOADER_TEST_V1__;
     const isActiveTestLoader = testLoader?.channel === "test" && typeof testLoader?.destroy === "function" && Boolean(testLoader?.diagnostics) && testLoader.diagnostics.destroyed !== true;
@@ -16806,50 +16822,81 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (updatePromise || remotePromise) throw new Error("Package update \u5DF2\u5728\u6267\u884C\u3002");
       if (typeof fetcher !== "function") throw new Error("Package manifest fetch is unavailable.");
       const AbortControllerCtor = hostWindow2?.AbortController || globalThis.AbortController;
-      const controller = typeof AbortControllerCtor === "function" ? new AbortControllerCtor() : null;
-      const signal = controller?.signal || null;
-      remoteController = controller;
+      const routes = getPackageManifestRoutes(channel, manifestUrl);
+      const routeNames = channel === "stable" ? ["jsDelivr", "Fastly", "GitHub Raw"] : ["GitHub Raw"];
       const task = (async () => {
-        let timer = null;
-        let request;
-        try {
-          request = Promise.resolve(fetcher(manifestUrl, { cache: "no-cache", signal }));
-        } catch (error) {
-          request = Promise.reject(error);
-        }
-        const timeout = new Promise((_, reject) => {
-          timer = setTimer(() => {
-            const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms.");
-            error.name = "TimeoutError";
-            reject(error);
-            try {
-              controller?.abort();
-            } catch {
-            }
-          }, manifestTimeoutMs);
-        });
-        try {
-          const response = await measureStartup(
-            "package.update.manifest-fetch",
-            () => Promise.race([request, timeout]),
-            { source: "network" }
-          );
+        const routeErrors = [];
+        let selectedManifest = null;
+        let selectedController = null;
+        for (let index = 0; index < routes.length; index++) {
           assertAlive();
-          assertSignal4(signal);
-          if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
-          const raw = await measureStartup("package.update.manifest-read", () => response.text(), { source: "network" });
-          assertSignal4(signal);
-          const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
-          if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
-          let manifest;
+          const url = routes[index];
+          const routeName = routeNames[index] || "route-" + (index + 1);
+          const controller = typeof AbortControllerCtor === "function" ? new AbortControllerCtor() : null;
+          const signal = controller?.signal || null;
+          let timer = null;
+          let timedOut = false;
+          let routeAccepted = false;
+          if (controller) remoteController = controller;
+          const request = (async () => {
+            const response = await fetcher(url, {
+              method: "GET",
+              cache: "no-store",
+              credentials: "omit",
+              redirect: "follow",
+              signal
+            });
+            if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
+            const raw = await response.text();
+            const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+            if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
+            let manifest;
+            try {
+              manifest = JSON.parse(raw);
+            } catch {
+              throw new Error("Package manifest JSON is invalid.");
+            }
+            return validateManifest(manifest);
+          })();
+          const timeout = new Promise((_, reject) => {
+            timer = setTimer(() => {
+              timedOut = true;
+              try {
+                controller?.abort();
+              } catch {
+              }
+              const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms (" + routeName + ").");
+              error.name = "TimeoutError";
+              reject(error);
+            }, manifestTimeoutMs);
+          });
           try {
-            manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw));
-          } catch {
-            throw new Error("Package manifest JSON is invalid.");
+            selectedManifest = await Promise.race([request, timeout]);
+            assertAlive();
+            assertSignal4(signal);
+            selectedController = controller;
+            routeAccepted = true;
+            break;
+          } catch (error) {
+            if (destroyed || signal?.aborted && !timedOut || error?.name === "AbortError" && !timedOut) {
+              throw error;
+            }
+            routeErrors.push(routeName + ": " + safeString(error?.message || error, 360));
+          } finally {
+            if (timer !== null) clearTimer(timer);
+            if (!routeAccepted && remoteController === controller) remoteController = null;
           }
-          return update(core, manifest, { fromRemote: true, signal });
+        }
+        if (!selectedManifest) {
+          throw new Error("Package manifest unavailable from all routes: " + routeErrors.join("\uFF1B"));
+        }
+        try {
+          return await update(core, selectedManifest, {
+            fromRemote: true,
+            signal: selectedController?.signal || null
+          });
         } finally {
-          if (timer !== null) clearTimer(timer);
+          if (remoteController === selectedController) remoteController = null;
         }
       })();
       remotePromise = task;
@@ -16857,7 +16904,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return await task;
       } finally {
         if (remotePromise === task) remotePromise = null;
-        if (remoteController === controller) remoteController = null;
       }
     }
     async function rollbackFailedEnable(core, key, state, current) {
