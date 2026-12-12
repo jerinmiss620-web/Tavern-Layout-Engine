@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "session.shortcuts@1.0.5",
+      "title": "自定义快捷入口",
+      "version": "1.0.5",
+      "published_at": "2026-12-12T13:43:24.086Z",
+      "items": []
+    },
+    {
       "id": "organizer@1.0.41",
       "title": "整理侠",
       "version": "1.0.41",
@@ -133,13 +140,6 @@
       "title": "TLE",
       "version": "0.3.450",
       "published_at": "2026-12-10T23:39:56.155Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.449",
-      "title": "TLE",
-      "version": "0.3.449",
-      "published_at": "2026-12-10T23:11:55.123Z",
       "items": []
     }
   ]
