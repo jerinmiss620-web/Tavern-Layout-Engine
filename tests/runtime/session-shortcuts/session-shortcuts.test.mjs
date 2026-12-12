@@ -9,7 +9,7 @@ import { definition as sessionShortcuts } from '../../../runtime/features/sessio
 
 assert.equal(sessionShortcuts.id, 'session.shortcuts');
 assert.equal(sessionShortcuts.apiVersion, 3);
-assert.equal(sessionShortcuts.version, '1.0.6');
+assert.equal(sessionShortcuts.version, '1.0.7');
 assert.equal(sessionShortcuts.dependencies, undefined);
 
 function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0, scriptTrees = null } = {}) {
@@ -475,9 +475,11 @@ const result = await f.api.open('tavern-helper');
   const beta=rows.find(row=>row.querySelector('.thq-script-name')?.textContent==='Beta Script');
   assert.equal(modal.querySelector('input[type="checkbox"]'), null);
   function assertSwitch(container, enabled) {
-    const button = container.querySelector('button.thq-switch[role="switch"]');
+    const button = container.querySelector('i.thq-switch[role="switch"]');
+    assert.ok(button);
+    assert.equal(button.closest('button, .menu_button'), null);
     assert.equal(button.getAttribute('aria-checked'), String(enabled));
-    const icon = button.querySelector('i.fa-solid');
+    const icon = button;
     assert.ok(icon.classList.contains(enabled ? 'fa-toggle-on' : 'fa-toggle-off'));
     assert.ok(!icon.classList.contains(enabled ? 'fa-toggle-off' : 'fa-toggle-on'));
     return icon;
@@ -491,6 +493,13 @@ const result = await f.api.open('tavern-helper');
   assert.equal(betaEnabled(), true);
   assertSwitch(beta, true);
   const header = modal.querySelector('.thq-folder-header');
+  const arrow = header.querySelector('i.thq-folder-toggle');
+  assert.ok(arrow.classList.contains('fa-chevron-up'));
+  assert.equal(arrow.closest('button, .menu_button'), null);
+  arrow.click();
+  assert.ok(arrow.classList.contains('fa-chevron-down'));
+  arrow.click();
+  assert.ok(arrow.classList.contains('fa-chevron-up'));
   assertSwitch(header, true).click(); await wait(0);
   assert.equal(f.scriptTrees.global[0].enabled, false);
   assert.equal(betaEnabled(), true);

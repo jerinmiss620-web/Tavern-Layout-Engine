@@ -17,7 +17,6 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   // SVG 图标（纯矢量，不依赖外部图标库版本）
   const ICONS = {
     grab: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.2"/><circle cx="10.5" cy="3.5" r="1.2"/><circle cx="5.5" cy="8" r="1.2"/><circle cx="10.5" cy="8" r="1.2"/><circle cx="5.5" cy="12.5" r="1.2"/><circle cx="10.5" cy="12.5" r="1.2"/></svg>',
-    chevron: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 4 10 8 6 12"/></svg>',
     settings: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
@@ -151,7 +150,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     #${ROOT_ID} .thq-folder{min-width:0;border:1px solid var(--SmartThemeBorderColor,rgb(127 127 127 / 22%));border-radius:6px;overflow:hidden}
     #${ROOT_ID} .thq-folder.is-disabled,#${ROOT_ID} .thq-folder-script-list.is-disabled{opacity:.65}
     #${ROOT_ID} .thq-folder-header{border:0}
-    #${ROOT_ID} .thq-folder-toggle{flex:0 0 auto}
+    #${ROOT_ID} .thq-folder-toggle{flex:0 0 auto;cursor:pointer}
     #${ROOT_ID} .thq-folder-children{display:flex;flex-direction:column;gap:2px;padding:0 0 4px 12px}
     #${ROOT_ID} .thq-folder.is-collapsed>.thq-folder-children{display:none}
     #${ROOT_ID} .thq-folder-empty,#${ROOT_ID} .thq-empty{padding:18px 10px;text-align:center;opacity:.68}
@@ -357,19 +356,15 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
 
   // 构建开关控件
   function createSwitch(checked, name, titleOn, titleOff, onChange) {
-    const button = parentDoc.createElement('button');
-    button.type = 'button';
-    button.className = 'menu_button menu_button_icon thq-switch';
+    const button = parentDoc.createElement('i');
     button.setAttribute('role', 'switch');
     button.setAttribute('aria-label', name);
-    const icon = parentDoc.createElement('i');
-    icon.setAttribute('aria-hidden', 'true');
-    button.appendChild(icon);
+    button.tabIndex = 0;
 
     function render(enabled) {
       button.setAttribute('aria-checked', String(enabled));
       button.title = enabled ? titleOn : titleOff;
-      icon.className = enabled ? 'fa-solid fa-toggle-on' : 'fa-solid fa-toggle-off';
+      button.className = 'fa-solid interactable thq-switch ' + (enabled ? 'fa-toggle-on' : 'fa-toggle-off');
     }
 
     render(checked);
@@ -377,6 +372,9 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
       const next = button.getAttribute('aria-checked') !== 'true';
       render(next);
       await onChange(next);
+    }, { signal });
+    button.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); button.click(); }
     }, { signal });
     return button;
   }
@@ -494,11 +492,16 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     grab.title = '按住拖动调整分组顺序';
     grab.innerHTML = ICONS.grab;
 
-    const toggleBtn = parentDoc.createElement('button');
-    toggleBtn.type = 'button';
-    toggleBtn.className = 'menu_button menu_button_icon thq-folder-toggle';
-    toggleBtn.innerHTML = ICONS.chevron;
-    toggleBtn.title = isCollapsed ? '展开分组' : '折叠分组';
+    const toggleBtn = parentDoc.createElement('i');
+    toggleBtn.setAttribute('role', 'button');
+    toggleBtn.tabIndex = 0;
+    const renderCollapse = (collapsed) => {
+      toggleBtn.className = 'fa-solid interactable thq-folder-toggle ' + (collapsed ? 'fa-chevron-down' : 'fa-chevron-up');
+      toggleBtn.title = collapsed ? '展开分组' : '折叠分组';
+      toggleBtn.setAttribute('aria-label', toggleBtn.title);
+      toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    };
+    renderCollapse(isCollapsed);
 
     const dot = parentDoc.createElement('span');
     dot.className = 'thq-folder-dot';
@@ -555,7 +558,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
 
     const handleCollapse = () => {
       const nowCollapsed = wrap.classList.toggle('is-collapsed');
-      toggleBtn.title = nowCollapsed ? '展开分组' : '折叠分组';
+      renderCollapse(nowCollapsed);
       if (nowCollapsed) {
         state.collapsedFolders.add(collapsedKey);
       } else {
@@ -565,6 +568,9 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     };
 
     toggleBtn.addEventListener('click', handleCollapse);
+    toggleBtn.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleCollapse(); }
+    }, { signal });
     nameEl.addEventListener('click', handleCollapse);
 
     grab.addEventListener('pointerdown', (e) => {
