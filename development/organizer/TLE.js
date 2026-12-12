@@ -4692,6 +4692,8 @@
     "/api/backgrounds/delete",
     "/api/backgrounds/rename",
     "/api/chats/search",
+    "/api/chats/get",
+    "/api/chats/rename",
     "/api/chats/delete",
     "/api/characters/merge-attributes"
   ]);
@@ -5477,6 +5479,108 @@
       } catch {
       }
     }
+    function chatFileIdentity(entry) {
+      const avatar = String(entry?.avatar || "").trim();
+      const chatName = String(entry?.chatName || "").replace(/\.jsonl$/i, "");
+      if (!avatar || !chatName || /[/\\\x00-\x1f]/.test(avatar + chatName) || chatName === "." || chatName === "..") {
+        throw fail6("\u804A\u5929\u6587\u4EF6\u6807\u8BC6\u4E0D\u5408\u6CD5\u3002");
+      }
+      const current = context();
+      const characterId = Array.isArray(current.characters) ? current.characters.findIndex((character) => character?.avatar === avatar) : -1;
+      if (characterId < 0) throw fail6("\u627E\u4E0D\u5230\u5BF9\u5E94\u89D2\u8272\u3002");
+      return { avatar, chatName, characterId, current };
+    }
+    async function readCharacterChatImpl(entry, signal) {
+      const { avatar, chatName } = chatFileIdentity(entry);
+      const fresh = await listCharacterChatsImpl(avatar, signal);
+      if (!fresh.some((item) => item.chatName === chatName)) throw fail6("\u804A\u5929\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u76EE\u5F55\u3002");
+      const response = await post("/api/chats/get", { avatar_url: avatar, file_name: chatName }, signal);
+      if (!response?.ok) throw fail6("\u5BBF\u4E3B\u65E0\u6CD5\u8BFB\u53D6\u804A\u5929\u6B63\u6587\uFF08HTTP " + String(response?.status ?? "\u672A\u77E5") + "\uFF09\u3002");
+      const data = await response.json();
+      assertSignal3(signal);
+      if (!Array.isArray(data) || !data.length) throw fail6("\u5BBF\u4E3B\u672A\u8FD4\u56DE\u6709\u6548\u804A\u5929\u6B63\u6587\uFF0C\u8BF7\u6838\u5BF9\u6587\u4EF6\u6216\u5BBF\u4E3B\u517C\u5BB9\u6027\u3002");
+      return Object.freeze(data.filter((item) => item && typeof item.mes === "string").map((item, index) => Object.freeze({
+        index,
+        name: String(item.name || (item.is_user ? "User" : "\u89D2\u8272")),
+        isUser: item.is_user === true,
+        text: item.mes,
+        timestamp: String(item.send_date || "")
+      })));
+    }
+    async function renameCharacterChatImpl(entry, requestedName, signal) {
+      const { avatar, chatName, characterId, current } = chatFileIdentity(entry);
+      const newName = String(requestedName || "").trim().replace(/\.jsonl$/i, "");
+      if (!newName || newName.length > 200 || /[<>:"/\\|?*\x00-\x1f]/.test(newName) || /[. ]$/.test(newName) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(newName)) {
+        throw fail6("\u65B0\u6587\u4EF6\u540D\u4E3A\u7A7A\u6216\u5305\u542B\u4E0D\u652F\u6301\u7684\u5B57\u7B26\u3002");
+      }
+      if (newName === chatName) throw fail6("\u6587\u4EF6\u540D\u6CA1\u6709\u53D8\u5316\u3002");
+      const script = await importHostModule("/script.js", signal);
+      const assertInactive = () => {
+        const active = currentChatIdentity(script);
+        if (active.avatar === avatar && active.chatName === chatName) throw fail6("\u5F53\u524D\u804A\u5929\u4E0D\u80FD\u91CD\u547D\u540D\uFF0C\u8BF7\u5148\u5207\u6362\u3002");
+      };
+      assertInactive();
+      const character = current.characters[characterId];
+      if (character.shallow === true) {
+        if (typeof script?.unshallowCharacter !== "function") throw fail6("\u5BBF\u4E3B\u65E0\u6CD5\u5B89\u5168\u52A0\u8F7D\u89D2\u8272\u804A\u5929\u6307\u9488\u3002");
+        await script.unshallowCharacter(characterId);
+        assertSignal3(signal);
+        if (character.shallow === true) throw fail6("\u89D2\u8272\u804A\u5929\u6307\u9488\u5C1A\u672A\u52A0\u8F7D\u3002");
+      }
+      const fresh = await listCharacterChatsImpl(avatar, signal);
+      if (!fresh.some((item) => item.chatName === chatName)) throw fail6("\u539F\u804A\u5929\u6587\u4EF6\u4E0D\u5B58\u5728\u3002");
+      if (fresh.some((item) => item.chatName.toLocaleLowerCase() === newName.toLocaleLowerCase())) throw fail6("\u76EE\u6807\u6587\u4EF6\u540D\u5DF2\u5B58\u5728\u3002");
+      if (context().characters[characterId]?.avatar !== avatar) throw fail6("\u89D2\u8272\u76EE\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+      assertInactive();
+      const response = await post("/api/chats/rename", {
+        is_group: false,
+        avatar_url: avatar,
+        original_file: chatName + ".jsonl",
+        renamed_file: newName + ".jsonl"
+      }, signal);
+      if (!response?.ok) throw fail6("\u804A\u5929\u91CD\u547D\u540D\u8BF7\u6C42\u5931\u8D25\uFF08HTTP " + String(response?.status ?? "\u672A\u77E5") + "\uFF09\u3002");
+      const result = await response.json();
+      if (result?.error) throw fail6("\u5BBF\u4E3B\u62D2\u7EDD\u4E86\u804A\u5929\u91CD\u547D\u540D\u3002");
+      const actualName = String(result?.sanitizedFileName || newName).replace(/\.jsonl$/i, "");
+      const after = await listCharacterChatsImpl(avatar, signal);
+      if (after.some((item) => item.chatName === chatName) || !after.some((item) => item.chatName === actualName)) {
+        throw fail6("\u5BBF\u4E3B\u672A\u786E\u8BA4\u91CD\u547D\u540D\u7ED3\u679C\uFF0C\u8BF7\u5237\u65B0\u76EE\u5F55\u6838\u5BF9\u3002");
+      }
+      const warnings = [];
+      if (String(character.chat || "").replace(/\.jsonl$/i, "") === chatName) {
+        try {
+          const pointer = await post("/api/characters/merge-attributes", { avatar, chat: actualName }, signal);
+          if (!pointer?.ok) throw fail6("\u9ED8\u8BA4\u804A\u5929\u6307\u9488\u5199\u5165\u5931\u8D25");
+          character.chat = actualName;
+        } catch (error) {
+          warnings.push("\u9ED8\u8BA4\u804A\u5929\u6307\u9488\u672A\u80FD\u66F4\u65B0\uFF0C\u8BF7\u5728\u539F\u751F\u804A\u5929\u7BA1\u7406\u4E2D\u6838\u5BF9\u3002");
+        }
+      }
+      try {
+        const storage = current.accountStorage;
+        const raw = storage?.getItem?.("freesiaGalleryDetailPinnedChats");
+        const pinned = typeof raw === "string" ? JSON.parse(raw || "{}") : raw || {};
+        const oldKey = JSON.stringify([avatar, chatName]);
+        if (Object.hasOwn(pinned, oldKey)) {
+          delete pinned[oldKey];
+          pinned[JSON.stringify([avatar, actualName])] = { avatar, chatName: actualName };
+          storage.setItem("freesiaGalleryDetailPinnedChats", JSON.stringify(pinned));
+        }
+      } catch {
+        warnings.push("Gallery Home \u6536\u85CF\u8FC1\u79FB\u5931\u8D25\u3002");
+      }
+      const event = { avatarId: avatar, oldFileName: chatName + ".jsonl", newFileName: actualName + ".jsonl" };
+      try {
+        if (typeof hostAdapter.emitEvent === "function") await hostAdapter.emitEvent("CHAT_RENAMED", event);
+        else {
+          const type = (current.eventTypes || current.event_types)?.CHAT_RENAMED;
+          if (type && current.eventSource?.emit) await current.eventSource.emit(type, event);
+        }
+      } catch {
+        warnings.push("\u804A\u5929\u91CD\u547D\u540D\u4E8B\u4EF6\u672A\u80FD\u901A\u77E5\u5BBF\u4E3B\u3002");
+      }
+      return Object.freeze({ oldName: chatName, newName: actualName, newKey: JSON.stringify([avatar, actualName]), warnings: Object.freeze(warnings) });
+    }
     async function deleteCharacterChatsImpl(entries, signal) {
       assertAlive();
       assertSignal3(signal);
@@ -5643,6 +5747,12 @@
         },
         listCharacterChatFiles(options2 = {}) {
           return run(listCharacterChatFilesImpl, options2?.signal);
+        },
+        readCharacterChat(entry, options2 = {}) {
+          return run((innerSignal) => readCharacterChatImpl(entry, innerSignal), options2?.signal);
+        },
+        renameCharacterChat(entry, newName, options2 = {}) {
+          return run((innerSignal) => renameCharacterChatImpl(entry, newName, innerSignal), options2?.signal);
         },
         deleteCharacterChats(entries, options2 = {}) {
           return run((innerSignal) => deleteCharacterChatsImpl(entries, innerSignal), options2?.signal);
