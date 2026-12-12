@@ -64,6 +64,24 @@ test('Organizer content page mounts inside its host surface, loads scoped config
   assert.equal(await page.activate(), true);
   assert.ok(page.element.querySelector('.tle-content-search-row'));
   assert.ok(page.element.querySelector('.tle-content-controls'));
+  const findField = page.element.querySelector('.tle-content-find-row .tle-content-field');
+  assert.equal(findField?.tagName, 'LABEL');
+  assert.equal(findField?.querySelector('.tle-content-field-label')?.textContent, '查找内容');
+  assert.ok(page.element.querySelector('.tle-content-scope-control .tle-content-scope-select'));
+  assert.ok(page.element.querySelector('.tle-content-results-panel'));
+  const selectionTools = page.element.querySelector('.tle-content-results-header .tle-content-selection-tools');
+  assert.ok(selectionTools, 'result selection actions belong beside the result heading, not in the setup controls');
+  assert.equal(selectionTools.closest('.tle-content-controls'), null);
+  const contentStyle = dom.window.document.getElementById('tle-v3-organizer-content-style')?.textContent || '';
+  assert.equal(contentStyle.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), true,
+    'desktop find/replace fields use a compact two-column layout');
+  assert.equal(contentStyle.includes('@media (max-width: 760px)'), true,
+    'the find/replace layout has a dedicated narrow-screen adaptation');
+  const inputRuleStart = contentStyle.indexOf(':is(input, select, textarea)');
+  const inputRuleEnd = contentStyle.indexOf('}', inputRuleStart);
+  const inputRule = contentStyle.slice(inputRuleStart, inputRuleEnd);
+  assert.equal(inputRule.includes('padding:'), false,
+    'native inputs, selects and textareas retain Tavern theme-owned control skins');
   assert.equal(state.accountStorage.getItem('global-batch-replace-browser-key')?.length > 0, true);
   assert.deepEqual(busy, [true, false]);
 

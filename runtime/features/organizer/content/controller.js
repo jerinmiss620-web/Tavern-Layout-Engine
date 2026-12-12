@@ -63,21 +63,24 @@ export class OrganizerContent {
     }
     mount() {
         const n = this.node;
-        this.searchRow = n('div', 'tle-content-search-row flex-container');
+        this.searchRow = n('div', 'tle-content-search-row');
         this.replace = n('input', 'text_pole flex1'); this.replace.type = 'text'; this.replace.size = 1; this.replace.placeholder = '留空删除匹配文本'; this.replace.setAttribute('aria-label', '替换为');
         this.replace.addEventListener('input', () => { this.rules[0].replace = this.replace.value; this.invalidate(); void this.persist().catch(() => {}); }, { signal: this.signal });
-        this.findRow = n('div', 'tle-content-find-row flex-container flexnowrap alignItemsCenter flexGrow flexBasis200px');
+        this.findRow = n('div', 'tle-content-find-row');
         this.h.searchWrap.classList.add('flex1');
-        this.replaceRow = n('div', 'tle-content-replace-row flex-container flexnowrap alignItemsCenter flexGrow flexBasis200px');
-        this.controls = n('div', 'tle-content-controls flex-container flexFlowColumn');
-        const actions = n('div', 'tle-content-action-row flex-container flexWrap alignItemsCenter');
-        this.scopeSelect = n('select', 'text_pole flex1 tle-content-scope-select'); this.scopeSelect.setAttribute('aria-label', '内容搜索范围');
+        this.replaceRow = n('div', 'tle-content-replace-row');
+        this.controls = n('div', 'tle-content-controls');
+        const actions = n('div', 'tle-content-action-row');
+        this.scopeSelect = n('select', 'text_pole tle-content-scope-select'); this.scopeSelect.setAttribute('aria-label', '内容搜索范围');
         for (const [value, label] of [['all', '全部支持资源'], ['filtered', '当前筛选范围'], ['selected', '已选资源']]) { const o = n('option', '', label); o.value = value; this.scopeSelect.append(o); }
         this.scopeSelect.addEventListener('change', () => { this.scope = this.scopeSelect.value; this.invalidate(); }, { signal: this.signal });
+        this.scopeControl = n('label', 'tle-content-scope-control');
+        this.scopeControl.append(n('span', 'tle-content-field-label', '查找范围'), this.scopeSelect);
         this.findButton = this.button('查找', () => this.scan());
         this.previewButton = this.button('预览替换', () => this.preview()); this.previewButton.disabled = true;
         this.findRow.append(this.h.searchWrap, this.findButton);
-        const replaceLabel = n('label', 'tle-content-replace-label flex-container flexnowrap alignItemsCenter flex1'); replaceLabel.append(n('span', '', '替换为'), this.replace);
+        const replaceLabel = n('label', 'tle-content-field flex1');
+        replaceLabel.append(n('span', 'tle-content-field-label', '替换为'), this.replace);
         this.replaceRow.append(replaceLabel, this.previewButton);
         this.searchRow.append(this.findRow, this.replaceRow);
         this.h.search.placeholder = '查找内容（普通文本）…';
@@ -86,12 +89,12 @@ export class OrganizerContent {
         this.cancelButton = this.h.button('取消扫描', () => { this.cancelled = true; if (this.jobId) void this.api('cancel', { id: this.jobId }).catch(e => this.message(e.message)); }); this.cancelButton.hidden = true;
         this.backupButton = this.button('备份与恢复', () => this.backups());
         this.backupButton.classList.add('tle-content-backup-button');
-        actions.append(this.scopeSelect, this.cancelButton, this.backupButton);
+        actions.append(this.scopeControl, this.cancelButton, this.backupButton);
         this.ruleDetails = n('details', 'tle-content-rule-details');
         this.ruleDetails.append(n('summary', '', '规则组合与高级选项'));
         this.addRuleButton = this.button('添加规则', () => { if (this.rules.length >= 200) throw Error('最多 200 条规则。'); this.rules.push({ find: '', replace: '' }); this.invalidate(); this.renderRules(); });
         this.ruleRows = n('div', 'tle-content-rule-list');
-        this.comboCreateRow = n('div', 'tle-content-rule-toolbar flex-container flexWrap alignItemsCenter');
+        this.comboCreateRow = n('div', 'tle-content-rule-toolbar tle-content-rule-create');
         this.comboName = n('input', 'text_pole flex1'); this.comboName.placeholder = '规则组合名称'; this.comboName.setAttribute('aria-label', '规则组合名称');
         this.saveComboButton = this.button('保存组合', async () => {
             validateRules(this.rules, { searchOnly: true }); const name = this.comboName.value.trim();
@@ -99,7 +102,7 @@ export class OrganizerContent {
             this.combinations[name] = structuredClone(this.rules); await this.persist(); this.renderCombinations(); this.message('规则组合已保存。');
         });
         this.comboCreateRow.append(this.addRuleButton, this.comboName, this.saveComboButton);
-        this.comboManageRow = n('div', 'tle-content-rule-toolbar flex-container flexWrap alignItemsCenter');
+        this.comboManageRow = n('div', 'tle-content-rule-toolbar tle-content-rule-manage');
         this.comboSelect = n('select', 'text_pole flex1'); this.comboSelect.setAttribute('aria-label', '规则组合');
         this.loadComboButton = this.button('载入组合', async () => {
             const rules = this.combinations[this.comboSelect.value]; if (!rules) throw Error('请选择组合。');
@@ -111,7 +114,9 @@ export class OrganizerContent {
         this.paths.placeholder = '{"user/files/文件.json":[["content"]]}'; this.paths.setAttribute('aria-label', '指定 JSON/YAML 文件允许修改的字段路径');
         this.paths.addEventListener('input', () => { this.invalidate(); void this.persist().catch(() => {}); }, { signal: this.signal });
         this.ruleHelp = n('small', 'tle-content-rule-help', 'JSON/YAML 仅扫描明确指定路径；未知字段不会递归修改。普通文本规则区分大小写，重叠优先长匹配，同长度按规则顺序。');
-        this.ruleDetails.append(this.comboCreateRow, this.ruleRows, this.comboManageRow, this.ruleHelp, this.paths);
+        this.pathsLabel = n('label', 'tle-content-path-field');
+        this.pathsLabel.append(n('span', 'tle-content-field-label', 'JSON/YAML 字段路径限制（可选）'), this.paths);
+        this.ruleDetails.append(this.comboCreateRow, this.comboManageRow, this.ruleRows, this.ruleHelp, this.pathsLabel);
         this.selectionTools = n('div', 'tle-content-selection-tools flex-container flexWrap');
         this.selectionTools.append(this.button('全选当前结果', () => this.selectAll(true)), this.button('取消全选', () => this.selectAll(false)));
         this.confirm = n('div', 'tle-quick-transfer-confirm'); this.confirm.hidden = true;
@@ -119,10 +124,10 @@ export class OrganizerContent {
         const confirmActions = n('div', 'flex-container');
         confirmActions.append(this.applyButton, this.button('返回选择', () => { this.previewed = false; this.confirm.hidden = true; this.renderList(); }));
         this.confirm.append(this.confirmText, confirmActions);
-        this.capabilities = n('div');
-        this.binding = n('div'); this.binding.hidden = true;
+        this.capabilities = n('div', 'tle-content-capabilities');
+        this.binding = n('div', 'tle-content-binding'); this.binding.hidden = true;
         this.ruleDetails.append(this.capabilities);
-        this.controls.append(actions, this.ruleDetails, this.binding, this.selectionTools, this.confirm);
+        this.controls.append(actions, this.ruleDetails, this.binding, this.confirm);
         this.renderCombinations(); this.syncScope();
     }
     async activate() {
@@ -194,7 +199,7 @@ export class OrganizerContent {
     }
     lock(value) {
         this.busy = value; this.h.lock(value);
-        for (const el of [...this.searchRow.querySelectorAll('input,select,button'), ...this.controls.querySelectorAll('input,select,textarea,button')]) {
+        for (const el of [...this.searchRow.querySelectorAll('input,select,button'), ...this.controls.querySelectorAll('input,select,textarea,button'), ...this.selectionTools.querySelectorAll('input,select,button')]) {
             if (value) {
                 if (el.dataset.contentDisabled === undefined) el.dataset.contentDisabled = String(el.disabled);
                 el.disabled = true;
@@ -418,7 +423,7 @@ export class OrganizerContent {
         try { this.h.signal.removeEventListener('abort', this.hostAbortListener); } catch {}
         try { this.store.close?.(); } catch {}
         try { this.h.lock(false); } catch {}
-        try { this.searchRow.remove(); this.controls.remove(); } catch {}
+        try { this.searchRow.remove(); this.controls.remove(); this.selectionTools.remove(); } catch {}
         try { this.h.list.replaceChildren(); } catch {}
         try {
             this.h.search.value = this.previousSearch.value;
