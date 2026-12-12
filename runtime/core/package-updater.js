@@ -274,6 +274,7 @@ export function createPackageUpdater(options = {}) {
   const channel = String(options.channel || 'stable');
   if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error('Unsupported package update channel: ' + channel);
   const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
+  const expectedManifestVersion = String(options.coreVersion || '').trim();
   const fetcher = options.fetcher || hostWindow?.fetch?.bind(hostWindow);
   const TextEncoderCtor = options.TextEncoder || hostWindow?.TextEncoder || globalThis.TextEncoder;
   const setTimer = hostWindow?.setTimeout?.bind(hostWindow) || globalThis.setTimeout.bind(globalThis);
@@ -901,7 +902,12 @@ export function createPackageUpdater(options = {}) {
           } catch {
             throw new Error('Package manifest JSON is invalid.');
           }
-          return validateManifest(manifest);
+          const validated = validateManifest(manifest);
+          if (expectedManifestVersion && validated.version !== expectedManifestVersion) {
+            throw new Error('Package manifest version mismatch: expected Core ' + expectedManifestVersion +
+              ', received ' + validated.version + '.');
+          }
+          return validated;
         })();
 
         const timeout = new Promise((_, reject) => {
