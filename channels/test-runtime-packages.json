@@ -145,20 +145,21 @@
     {
       "id": "session.shortcuts",
       "name": "自定义快捷入口",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
       "permissions": [
         "service:host",
-        "service:native-navigation"
+        "service:native-navigation",
+        "service:quick-ui"
       ],
       "global_name": "TLEPackages.sessionShortcuts",
-      "source_path": "runtime/packages/session.shortcuts/v1.0.4/session.shortcuts.js",
-      "source_commit": "95d135ffef3bfab0d9ac7b82cae0658dcef77c38",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/95d135ffef3bfab0d9ac7b82cae0658dcef77c38/runtime/packages/session.shortcuts/v1.0.4/session.shortcuts.js",
-      "sha256": "961a0d75bc46f10dbca7c8db97317771c73dd23a1b6ce8a143e979a8053da995",
-      "size_bytes": 68134,
+      "source_path": "runtime/packages/session.shortcuts/v1.0.5/session.shortcuts.js",
+      "source_commit": "0996d94ecabae0fa689022e692d30f045ee02562",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0996d94ecabae0fa689022e692d30f045ee02562/runtime/packages/session.shortcuts/v1.0.5/session.shortcuts.js",
+      "sha256": "61842c590952231469c97bb132d376d894e5ae7238e4c4f7d1d54cbb20bcb7a6",
+      "size_bytes": 126716,
       "order": 45
     },
     {
@@ -239,5 +240,5 @@
       "order": 60
     }
   ],
-  "revision": 4
+  "revision": 5
 }
