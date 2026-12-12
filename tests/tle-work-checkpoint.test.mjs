@@ -57,6 +57,16 @@ assert.throws(() => assertResumeCompatible(
   { branch: checkpoint.branch, head: headCommit },
   ancestor => ancestor === baseCommit,
 ), /source commit is not an ancestor/);
+
+const migratedCheckpoint = {
+  ...checkpoint,
+  branch: 'rebuild/tle-runtime-20261206',
+};
+assert.equal(assertResumeCompatible(
+  migratedCheckpoint,
+  { branch: 'rebuild/tle-runtime-20261206', head: headCommit },
+  (ancestor, descendant) => ancestor === baseCommit || ancestor === sourceCommit,
+), true, 'a deliberate parent-branch migration preserves checkpoint ancestry and resumability');
 assert.throws(() => buildWorkCheckpoint({
   taskId: 'bad', task: 'bad', branch: 'main',
   baseCommit, recordedAtCommit: sourceCommit,
