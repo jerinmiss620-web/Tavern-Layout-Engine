@@ -35,6 +35,9 @@ test('Stable shows five dated releases with user-facing notes on its own channel
   });
   assert.equal(entries.length, 5);
   assert.equal(new Set(entries.map(item => item.id)).size, 5);
+  const manifest = JSON.parse(readFileSync(new URL('../../../channels/stable.json', import.meta.url), 'utf8'));
+  assert.equal(entries.find(item => item.id.startsWith('core@'))?.version, manifest.latest_version,
+    'Stable release history must include the currently published Core version');
   for (const [index, entry] of entries.entries()) {
     assert.ok(entry.items.length > 0);
     assert.ok(entry.items.every(note => !/\b[a-f0-9]{40}\b|test-releases\/|\.js\b/.test(note)));
