@@ -87,7 +87,7 @@ export function startTLECore(options = {}) {
         hostWindow,
         hostDocument,
         ...packageFeed,
-        coreVersion: version2,
+        coreVersion: version,
         startupTrace,
         onVerifiedModuleSource: (url, id, moduleVersion) => {
           performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
