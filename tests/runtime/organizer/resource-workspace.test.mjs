@@ -339,10 +339,19 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(panel.querySelector('.tle-quick-count'), null,
       'Stable 0.3.369 does not add a count badge to the resource heading');
-    assert.equal(panel.querySelector('[data-category="themes"] .tle-quick-tab-count')?.textContent, '2',
-      'the loaded category shows its actual resource count');
-    assert.equal(panel.querySelector('[data-category="backgrounds"] .tle-quick-tab-count')?.textContent, '—',
-      'categories not yet read show an unknown count rather than a false zero');
+    assert.equal(panel.querySelector('.tle-quick-tab-count'), null,
+      'category navigation never shows counts or unloaded placeholders');
+    assert.equal(panel.querySelector('[data-category="themes"]').getAttribute('aria-label'), 'UI 主题');
+    assert.match(organizerStyle, /@media \(max-width: 1000px\)[\s\S]*?\.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/,
+      'mobile categories scroll horizontally without wrapping');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/,
+      'mobile groups scroll horizontally without wrapping');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-toolbar\s*\{[^}]*flex-wrap:\s*nowrap;/,
+      'mobile resource toolbar fits a single row');
+    assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*order:\s*1;[^}]*flex:\s*1 1 0;/,
+      'mobile input uses remaining width after the controls');
+    assert.match(organizerStyle, /\.tle-search-heading-tools \.tle-quick-icon-action\s*\{[^}]*height:\s*28px;/,
+      'all three header actions share the same height');
     assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,
       'resource totals and selection summary stay in the original footer status row');
 
