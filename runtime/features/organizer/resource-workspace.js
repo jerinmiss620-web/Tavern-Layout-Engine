@@ -90,7 +90,7 @@ export function createOrganizerResourceView(options = {}) {
   </div>
   <div class="tle-search-heading-tools" role="group" aria-label="整理侠工具">
     <div class="tle-quick-theme-import">
-      <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="import-theme-manager" title="同步 UI 主题分组：从主题管理读取现有分组与归属" aria-label="同步 UI 主题分组，仅替换 TLE 当前 UI 主题分类">
+      <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="import-theme-manager" title="同步 UI 主题分组：自动切换到 UI 主题并读取美化管理脚本的现有分组与归属" aria-label="同步 UI 主题分组">
         <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>同步</span>
       </button>
     </div>
@@ -226,7 +226,6 @@ export function createOrganizerResourceView(options = {}) {
   const renameSelectedGroupButton = element.querySelector('[data-action="rename-selected-group"]');
   const deleteSelectedGroupsButton = element.querySelector('[data-action="delete-selected-groups"]');
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
-  const importThemeManagerButton = element.querySelector('[data-action="import-theme-manager"]');
   const searchInput = element.querySelector('[data-role="search"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
   const assignButton = element.querySelector('[data-action="assign"]');
@@ -331,6 +330,29 @@ export function createOrganizerResourceView(options = {}) {
     return true;
   }
 
+  function resetCategoryState(nextCategory) {
+    category = nextCategory;
+    editingBackground = null;
+    managingGroups = false;
+    selectedGroupIds.clear();
+    editingGroupId = null;
+    deletingGroupIds = [];
+    groupCreateRow.hidden = true;
+    groupSelection.hidden = true;
+    renameEditor.hidden = true;
+    groupDeleteConfirm.hidden = true;
+    deleteConfirm.hidden = true;
+    settleTransferConfirm(false);
+    groupFilter = 'all';
+    characterFilter = 'all';
+    worldInfoFilter = 'all';
+    searchInput.value = '';
+    selected.clear();
+    resources = [];
+    loadedResourcesCategory = null;
+    chatFailures = [];
+  }
+
   function matchesWorldInfoFilter(item, filter = worldInfoFilter) {
     const binding = item?.binding || {};
     const hasOrphan = item?.statusLabel === '疑似孤儿' || item?.statusLabel === '含遗留关联';
@@ -420,7 +442,6 @@ export function createOrganizerResourceView(options = {}) {
   function renderGroupList() {
     const module = moduleId();
     groupTitle.textContent = category === 'chats' ? '角色' : '分组目录';
-    importThemeManagerButton.hidden = category !== 'themes';
     groupsRoot.replaceChildren();
 
     const makeRow = (id, label, meta, selectedState, group = null) => {
@@ -1413,6 +1434,17 @@ export function createOrganizerResourceView(options = {}) {
     }
   }
 
+  async function syncThemeManagerGroupsFromHeader() {
+    if (busy || signal.aborted || !switchPage('resources')) return false;
+    if (category !== 'themes') {
+      resetCategoryState('themes');
+      render();
+    }
+    const loaded = await refresh();
+    if (!loaded || signal.aborted || category !== 'themes') return false;
+    return importThemeManagerGroups();
+  }
+
   function assignSelected() {
     const module = moduleId();
     if (!module || !selected.size) return false;
@@ -1572,26 +1604,7 @@ export function createOrganizerResourceView(options = {}) {
     if (button.dataset.page) { switchPage(button.dataset.page); return; }
     if (button.dataset.category) {
       if (busy || category === button.dataset.category) return;
-      category = button.dataset.category;
-      editingBackground = null;
-      managingGroups = false;
-      selectedGroupIds.clear();
-      editingGroupId = null;
-      deletingGroupIds = [];
-      groupCreateRow.hidden = true;
-      groupSelection.hidden = true;
-      renameEditor.hidden = true;
-      groupDeleteConfirm.hidden = true;
-      deleteConfirm.hidden = true;
-      settleTransferConfirm(false);
-      groupFilter = 'all';
-      characterFilter = 'all';
-      worldInfoFilter = 'all';
-      searchInput.value = '';
-      selected.clear();
-      resources = [];
-      loadedResourcesCategory = null;
-      chatFailures = [];
+      resetCategoryState(button.dataset.category);
       render();
       void refresh();
       return;
@@ -1638,7 +1651,7 @@ export function createOrganizerResourceView(options = {}) {
     else if (action === 'cancel-rename') cancelRenameGroup();
     else if (action === 'confirm-delete-groups') confirmDeleteGroups();
     else if (action === 'cancel-delete-groups') cancelDeleteGroups();
-    else if (action === 'import-theme-manager') importThemeManagerGroups();
+    else if (action === 'import-theme-manager') void syncThemeManagerGroupsFromHeader();
     else if (action === 'save-group') saveGroupEditor();
     else if (action === 'cancel-group') closeGroupEditor();
     else if (action === 'export') exportGroups();
