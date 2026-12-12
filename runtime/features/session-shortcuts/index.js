@@ -585,7 +585,9 @@ export function createSessionShortcutsModule(context) {
     panel.abort.signal.addEventListener('abort',()=>{helperMenuInstance?.destroy();helperMenuInstance=null;if(helperMenuPanel===panel)helperMenuPanel=null;},{once:true});
     try{
       helperMenuInstance=createHelperScriptMenu({host,panel,signal:panel.abort.signal,onJump:()=>{
-        if(quickView.isCurrentPanel(panel))quickView.closePanel(false);
+        // closePanel is already scoped to this module's Quick UI view; avoid a
+        // separate current-panel precheck that can race the panel abort lifecycle.
+        quickView.closePanel(false);
         void open('tavern-helper').catch(error=>notify(error));
       }});
     }catch(error){if(quickView.isCurrentPanel(panel))quickView.closePanel(false);throw error;}
