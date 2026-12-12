@@ -193,9 +193,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
               file_size: '12 KB',
               message_count: 20,
               last_mes: 1796400000,
+              preview_message: 'last preview ' + name,
             }));
           },
         };
+      }
+      if (path === '/api/chats/get') {
+        return { ok: true, status: 200, async json() { return [{ chat_metadata: {} }, ...Array.from({length: 20}, (_, i) => ({name: 'Alice', mes: i === 19 ? '<script>literal</script>' : 'message ' + i}))]; } };
       }
       if (path === '/api/chats/delete') {
         const name = JSON.parse(init.body).chatfile.replace(/\.jsonl$/i, '');
@@ -1143,6 +1147,25 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.ok(oldRow);
     assert.ok(olderRow);
     assert.equal(currentRow.querySelector('input').disabled, true);
+    assert.ok(oldRow.querySelector('.tle-quick-chat-excerpt').textContent.includes('last preview old'));
+    assert.equal(currentRow.querySelector('[data-action="rename-chat"]'), null);
+    assert.ok(oldRow.querySelector('[data-action="rename-chat"]'));
+    oldRow.querySelector('[data-action="preview-chat"]').click();
+    const chatPreview = panel.querySelector('[data-role="chat-preview"]');
+    for (let i = 0; i < 20 && !chatPreview.querySelector('article'); i++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(chatPreview.hidden, false);
+    assert.equal(chatPreview.querySelectorAll('article').length, 10);
+    assert.match(chatPreview.textContent, /#10/);
+    assert.match(chatPreview.textContent, /<script>literal<\/script>/);
+    assert.equal(chatPreview.querySelector('script'), null);
+    chatPreview.querySelector('[data-range="first"]').click();
+    assert.match(chatPreview.textContent, /#0/);
+    chatPreview.querySelector('[data-range="all"]').click();
+    chatPreview.querySelector('[data-action="chat-preview-next"]').click();
+    assert.match(chatPreview.textContent, /#10/);
+    chatPreview.querySelector('[data-action="close-chat-preview"]').click();
+    assert.equal(chatPreview.hidden, true);
+    assert.equal(chatPreview.querySelectorAll('article').length, 0);
     function selectChatFile(name) {
       const row = [...panel.querySelectorAll('.tle-quick-item')]
         .find(item => item.querySelector('.tle-quick-item-title')?.textContent === name);

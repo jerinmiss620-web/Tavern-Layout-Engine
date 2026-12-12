@@ -205,6 +205,7 @@ export function createOrganizerWorkspace(options = {}) {
   }
 
   function close() {
+    options.onClose?.();
     const wasOpen = !element.hidden || Boolean(lease && !lease.released);
     element.hidden = true;
     element.classList.remove('openDrawer');
@@ -279,7 +280,7 @@ export function createOrganizerModule(context) {
   let workspace;
   try {
     workspace = createOrganizerWorkspace({
-      hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element,
+      hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element, onClose: view.closeChatPreview,
     });
   } catch (error) {
     view.dispose();

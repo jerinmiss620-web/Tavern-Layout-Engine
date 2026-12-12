@@ -202,6 +202,26 @@ export function createOrganizerResourceView(options = {}) {
     </div>
   </section>
 </div>
+<section data-role="chat-preview" class="tle-quick-chat-preview" aria-label="只读聊天文件预览" hidden>
+  <div class="flex-container alignItemsCenter">
+    <button type="button" class="menu_button menu_button_icon" data-action="close-chat-preview" title="返回资源列表"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 返回</button>
+    <strong data-role="chat-preview-title" class="flex1"></strong>
+    <button type="button" class="menu_button menu_button_icon" data-action="rename-preview-chat" title="重命名"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+    <button type="button" class="menu_button menu_button_icon" data-action="delete-preview-chat" title="删除"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+  </div>
+  <small data-role="chat-preview-meta"></small>
+  <div class="flex-container alignItemsCenter flexWrap" role="group" aria-label="预览范围">
+    <button type="button" class="menu_button" data-action="chat-preview-range" data-range="first">开头</button>
+    <button type="button" class="menu_button" data-action="chat-preview-range" data-range="last">结尾</button>
+    <button type="button" class="menu_button" data-action="chat-preview-range" data-range="all">全部</button>
+  </div>
+  <div data-role="chat-preview-messages" class="tle-quick-chat-messages" aria-live="polite"></div>
+  <div data-role="chat-preview-pagination" class="flex-container alignItemsCenter" hidden>
+    <button type="button" class="menu_button" data-action="chat-preview-prev">上一页</button>
+    <small class="flex1" data-role="chat-preview-page"></small>
+    <button type="button" class="menu_button" data-action="chat-preview-next">下一页</button>
+  </div>
+</section>
 <div data-role="content-slot" hidden></div>
   `;
 
@@ -282,6 +302,15 @@ export function createOrganizerResourceView(options = {}) {
   let refreshQueued = false;
   let editingGroupId = null;
   let editingBackground = null;
+  let editingChat = null;
+  let previewState = null;
+  let previewAbort = null;
+  const chatPreview = element.querySelector('[data-role="chat-preview"]');
+  const previewMessages = chatPreview.querySelector('[data-role="chat-preview-messages"]');
+  const previewPagination = chatPreview.querySelector('[data-role="chat-preview-pagination"]');
+  const previewTitle = chatPreview.querySelector('[data-role="chat-preview-title"]');
+  const previewMeta = chatPreview.querySelector('[data-role="chat-preview-meta"]');
+  const previewPage = chatPreview.querySelector('[data-role="chat-preview-page"]');
   let managingGroups = false;
   let selectedGroupIds = new Set();
   let deletingGroupIds = [];
@@ -305,6 +334,8 @@ export function createOrganizerResourceView(options = {}) {
 
   function switchPage(page) {
     if (!['resources', 'content'].includes(page) || contentBusy || signal.aborted) return false;
+    closeChatPreview();
+    editingChat = null;
     currentPage = page;
     if (page !== 'resources') {
       resetResourceOperation();
@@ -341,6 +372,8 @@ export function createOrganizerResourceView(options = {}) {
 
   function resetCategoryState(nextCategory) {
     resetResourceOperation();
+    closeChatPreview();
+    editingChat = null;
     category = nextCategory;
     editingBackground = null;
     managingGroups = false;
@@ -418,7 +451,7 @@ export function createOrganizerResourceView(options = {}) {
       if (!query) return true;
       const haystack = [
         item.label, item.value, item.detail, item.search, item.chatName,
-        item.characterName, item.fileName,
+        item.characterName, item.fileName, item.preview,
       ].filter(Boolean).join(' ').toLocaleLowerCase();
       return haystack.includes(query);
     });
@@ -691,6 +724,26 @@ export function createOrganizerResourceView(options = {}) {
         copy.appendChild(name);
       }
       if (detail.textContent) copy.appendChild(detail);
+      if (category === 'chats' && item.preview) {
+        const excerpt = doc.createElement('small');
+        excerpt.className = 'tle-quick-chat-excerpt';
+        excerpt.textContent = item.preview;
+        copy.appendChild(excerpt);
+      }
+      if (category === 'chats' && editingChat?.key === item.key) {
+        const editor = doc.createElement('div');
+        editor.className = 'tle-quick-background-rename-row';
+        const input = doc.createElement('input');
+        input.type = 'text';
+        input.className = 'text_pole';
+        input.dataset.role = 'chat-rename-name';
+        input.value = editingChat.name;
+        input.maxLength = 200;
+        input.setAttribute('aria-label', '新聊天文件名');
+        input.disabled = busy;
+        editor.append(input, chatAction('confirm-chat-rename', '确认重命名', 'fa-check'), chatAction('cancel-chat-rename', '取消重命名', 'fa-xmark'));
+        copy.appendChild(editor);
+      }
       if (category === 'backgrounds' && editingBackground?.key === item.key) {
         const editor = doc.createElement('div');
         editor.className = 'tle-quick-background-rename-row';
@@ -815,6 +868,13 @@ export function createOrganizerResourceView(options = {}) {
         renameIcon.setAttribute('aria-hidden', 'true');
         renameButton.appendChild(renameIcon);
         (backgroundActions || row).appendChild(renameButton);
+      }
+      if (category === 'chats') {
+        const actions = doc.createElement('div');
+        actions.className = 'tle-quick-chat-actions';
+        if (typeof resourceManagement.readCharacterChat === 'function') actions.append(chatAction('preview-chat', '查看聊天正文', 'fa-eye', item.key));
+        if (!disabled && !editingChat && typeof resourceManagement.renameCharacterChat === 'function') actions.append(chatAction('rename-chat', '重命名聊天文件', 'fa-pen-to-square', item.key));
+        row.appendChild(actions);
       }
       if (backgroundActions?.childElementCount) row.appendChild(backgroundActions);
       fragment.appendChild(row);
@@ -1079,12 +1139,156 @@ export function createOrganizerResourceView(options = {}) {
     return commitBackgroundRename(editing, stem);
   }
 
+  function chatAction(action, title, icon, key) {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'menu_button menu_button_icon tle-quick-icon-action';
+    button.dataset.action = action;
+    if (key) button.dataset.resourceKey = key;
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    const image = doc.createElement('i');
+    image.className = 'fa-solid ' + icon;
+    image.setAttribute('aria-hidden', 'true');
+    button.appendChild(image);
+    return button;
+  }
+
+  function closeChatPreview() {
+    previewAbort?.abort();
+    previewAbort = null;
+    previewState = null;
+    if (!chatPreview.hidden) {
+      chatPreview.hidden = true;
+      resourcePage.hidden = currentPage !== 'resources';
+      previewMessages.replaceChildren();
+      previewTitle.textContent = '';
+      previewMeta.textContent = '';
+      previewPagination.hidden = true;
+    }
+  }
+
+  function renderChatPreview() {
+    const state = previewState;
+    if (!state) return;
+    const rows = state.messages;
+    const pageSize = 10;
+    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+    state.page = Math.min(pages - 1, Math.max(0, state.page));
+    const start = state.range === 'first' ? 0 : state.range === 'last' ? Math.max(0, rows.length - pageSize) : state.page * pageSize;
+    for (const button of chatPreview.querySelectorAll('[data-action="chat-preview-range"]')) {
+      const active = button.dataset.range === state.range;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('active', active);
+      button.disabled = state.loading || Boolean(state.error);
+    }
+    previewPagination.hidden = state.range !== 'all' || state.loading || Boolean(state.error);
+    previewPage.textContent = (state.page + 1) + ' / ' + pages;
+    chatPreview.querySelector('[data-action="chat-preview-prev"]').disabled = state.page === 0;
+    chatPreview.querySelector('[data-action="chat-preview-next"]').disabled = state.page >= pages - 1;
+    previewMessages.replaceChildren();
+    if (state.loading || state.error || !rows.length) {
+      previewMessages.textContent = state.loading ? '正在读取所选聊天文件…' : state.error || '此聊天没有可预览的消息。';
+      return;
+    }
+    const fragment = doc.createDocumentFragment();
+    for (const message of rows.slice(start, start + pageSize)) {
+      const row = doc.createElement('article');
+      row.className = 'tle-quick-chat-message';
+      const heading = doc.createElement('strong');
+      heading.textContent = '#' + message.index + ' · ' + message.name;
+      const body = doc.createElement('div');
+      body.className = 'tle-quick-chat-message-text';
+      body.textContent = message.text;
+      row.append(heading, body);
+      fragment.appendChild(row);
+    }
+    previewMessages.appendChild(fragment);
+    previewMessages.scrollTop = 0;
+  }
+
+  async function openChatPreview(key) {
+    if (category !== 'chats' || busy || signal.aborted) return;
+    const item = resources.find(candidate => candidate.key === key);
+    if (!item || typeof resourceManagement.readCharacterChat !== 'function') return;
+    closeChatPreview();
+    const controller = new win.AbortController();
+    previewAbort = controller;
+    const state = { item, messages: [], range: 'last', page: 0, loading: true, error: '' };
+    previewState = state;
+    previewTitle.textContent = item.chatName;
+    previewMeta.textContent = [item.characterName, item.messageCount + ' 条消息', item.fileSize].filter(Boolean).join(' · ');
+    chatPreview.querySelector('[data-action="rename-preview-chat"]').hidden = item.isCurrent || item.disabled || typeof resourceManagement.renameCharacterChat !== 'function';
+    chatPreview.querySelector('[data-action="delete-preview-chat"]').hidden = item.isCurrent || item.disabled;
+    resourcePage.hidden = true;
+    chatPreview.hidden = false;
+    renderChatPreview();
+    try {
+      const messages = await resourceManagement.readCharacterChat(item, { signal: controller.signal });
+      if (previewState !== state || controller.signal.aborted || signal.aborted) return;
+      state.messages = messages;
+    } catch (error) {
+      if (previewState !== state || controller.signal.aborted || signal.aborted) return;
+      state.error = '预览读取失败：' + (error?.message || error);
+    } finally {
+      if (previewState === state && !controller.signal.aborted && !signal.aborted) {
+        state.loading = false;
+        renderChatPreview();
+      }
+    }
+  }
+
+  function beginChatRename(key) {
+    if (category !== 'chats' || busy || typeof resourceManagement.renameCharacterChat !== 'function') return;
+    const item = resources.find(candidate => candidate.key === key);
+    if (!item || item.isCurrent || item.disabled) return;
+    resetResourceOperation();
+    editingChat = { key, name: item.chatName };
+    renderResources();
+    const input = list.querySelector('[data-role="chat-rename-name"]');
+    input?.focus();
+    input?.select();
+  }
+
+  function cancelChatRename() {
+    editingChat = null;
+    renderResources();
+  }
+
+  async function confirmChatRename() {
+    if (!editingChat || busy || signal.aborted) return;
+    const item = resources.find(candidate => candidate.key === editingChat.key);
+    const newName = String(list.querySelector('[data-role="chat-rename-name"]')?.value || '').trim();
+    if (!item || !newName) { setStatus('聊天文件名不能为空。'); return; }
+    if (newName === item.chatName) { cancelChatRename(); return; }
+    const oldScroll = list.scrollTop;
+    editingChat = null;
+    busy = true;
+    render();
+    try {
+      const result = await resourceManagement.renameCharacterChat(item, newName, { signal });
+      if (signal.aborted) return;
+      resources = resources.map(candidate => candidate.key === item.key ? {
+        ...candidate, key: result.newKey, chatName: result.newName, fileName: result.newName + '.jsonl',
+      } : candidate);
+      if (selected.delete(item.key)) selected.add(result.newKey);
+      setStatus('聊天已重命名：' + result.oldName + ' → ' + result.newName + '。' + result.warnings.join(' '));
+    } catch (error) {
+      if (!signal.aborted) setStatus('聊天重命名失败：' + (error?.message || error) + '；如文件状态已变化请刷新。');
+    } finally {
+      busy = false;
+      if (!signal.aborted) { render(); list.scrollTop = oldScroll; }
+    }
+  }
+
   async function refresh() {
     if (signal.aborted) return false;
     if (busy) {
       refreshQueued = true;
       return false;
     }
+    closeChatPreview();
+    editingChat = null;
     busy = true;
     const requestedCategory = category;
     selected.clear();
@@ -1668,7 +1872,35 @@ export function createOrganizerResourceView(options = {}) {
     }
     if (busy) return;
     const action = button.dataset.action;
-    if (action === 'close') closeHandler();
+    if (action === 'close-chat-preview') closeChatPreview();
+    else if (action === 'preview-chat') void openChatPreview(button.dataset.resourceKey);
+    else if (action === 'chat-preview-range' && previewState) {
+      previewState.range = button.dataset.range;
+      previewState.page = 0;
+      renderChatPreview();
+    } else if (action === 'chat-preview-prev' && previewState) {
+      previewState.page--;
+      renderChatPreview();
+    } else if (action === 'chat-preview-next' && previewState) {
+      previewState.page++;
+      renderChatPreview();
+    } else if (action === 'rename-preview-chat' && previewState) {
+      const key = previewState.item.key;
+      closeChatPreview();
+      beginChatRename(key);
+    } else if (action === 'delete-preview-chat' && previewState) {
+      const item = previewState.item;
+      closeChatPreview();
+      if (!item.isCurrent && !item.disabled) {
+        selected.clear();
+        selected.add(item.key);
+        renderResources();
+        beginDeleteSelected();
+      }
+    } else if (action === 'rename-chat') beginChatRename(button.dataset.resourceKey);
+    else if (action === 'confirm-chat-rename') void confirmChatRename();
+    else if (action === 'cancel-chat-rename') cancelChatRename();
+    else if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
     else if (action === 'resource-view') {
       const view = button.dataset.view;
@@ -1764,6 +1996,11 @@ export function createOrganizerResourceView(options = {}) {
   }, { signal });
 
   element.addEventListener('keydown', event => {
+    if (event.target?.dataset?.role === 'chat-rename-name') {
+      if (event.key === 'Enter' && !event.repeat) { event.preventDefault(); void confirmChatRename(); }
+      else if (event.key === 'Escape') { event.preventDefault(); cancelChatRename(); }
+      return;
+    }
     if (event.target?.dataset?.role !== 'background-rename-name') return;
     if (event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
@@ -1793,11 +2030,13 @@ export function createOrganizerResourceView(options = {}) {
   return Object.freeze({
     element,
     refresh,
+    closeChatPreview,
     setCloseHandler(handler) { closeHandler = typeof handler === 'function' ? handler : () => {}; },
     dispose() {
       if (disposed) return false;
       disposed = true;
       try {
+        closeChatPreview();
         contentPage?.dispose();
       } finally {
         // The module owns this style node. Always remove it even if a child
