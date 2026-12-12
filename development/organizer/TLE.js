@@ -1836,6 +1836,135 @@
     });
   }
 
+  // runtime/core/theme-script-host.js
+  var KEY = "tle.organizer.themeScripts.v1";
+  var BOOTSTRAP = "c7bfb244-aa82-4460-ab3b-8edda92b4c3d";
+  function createThemeScriptHostBridge({ win, adapter, signal, assertActive }) {
+    function api() {
+      assertActive();
+      const candidates = [win, win.TavernHelper];
+      try {
+        candidates.push(win.parent, win.parent?.TavernHelper);
+      } catch {
+      }
+      for (const owner of candidates) {
+        if (typeof owner?.getScriptTrees === "function" && typeof owner?.updateScriptTreesWith === "function") {
+          return { read: owner.getScriptTrees.bind(owner), write: owner.updateScriptTreesWith.bind(owner) };
+        }
+      }
+      throw new Error("\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u9152\u9986\u52A9\u624B\u5168\u5C40\u811A\u672C\u6811\u8BFB\u5199\u63A5\u53E3\u3002");
+    }
+    const excluded = /* @__PURE__ */ new Set([BOOTSTRAP]);
+    try {
+      if (typeof win.getScriptId === "function") excluded.add(win.getScriptId());
+    } catch {
+    }
+    function protectedScript(node) {
+      return excluded.has(node.id) || /^(?:TLE(?:\s|[-·])|Tavern Layout Engine(?:\s|[-·]|$))/i.test(String(node.name || ""));
+    }
+    function project(trees) {
+      if (!Array.isArray(trees)) throw new Error("\u5168\u5C40\u811A\u672C\u76EE\u5F55\u65E0\u6548\u3002");
+      return trees.map((node) => {
+        const common = { type: node.type, id: node.id, name: node.name, enabled: node.enabled };
+        if (node.type === "folder") return { ...common, scripts: project(node.scripts) };
+        if (node.type === "script") return { ...common, excluded: protectedScript(node) };
+        return { type: "unsupported" };
+      });
+    }
+    function collect(trees, map = /* @__PURE__ */ new Map(), blocked = false) {
+      for (const node of trees) {
+        if (node?.type === "folder" && Array.isArray(node.scripts)) collect(node.scripts, map, blocked || node.enabled !== true);
+        else if (node?.type === "script") {
+          if (map.has(node.id)) map.set(node.id, null);
+          else map.set(node.id, { node, blocked });
+        }
+      }
+      return map;
+    }
+    return Object.freeze({
+      load() {
+        assertActive();
+        if (!win.localStorage) throw new Error("\u4E3B\u9898\u811A\u672C\u7ED1\u5B9A\u5B58\u50A8\u4E0D\u53EF\u7528\u3002");
+        return JSON.parse(win.localStorage.getItem(KEY) || "null");
+      },
+      save(value) {
+        assertActive();
+        if (!win.localStorage) throw new Error("\u4E3B\u9898\u811A\u672C\u7ED1\u5B9A\u5B58\u50A8\u4E0D\u53EF\u7528\u3002");
+        win.localStorage.setItem(KEY, JSON.stringify(value));
+      },
+      getTheme() {
+        assertActive();
+        return adapter.getActiveTheme();
+      },
+      async readTrees(options) {
+        if (options?.type !== "global") throw new Error("\u4EC5\u5141\u8BB8\u5168\u5C40\u811A\u672C\u3002");
+        const result = await api().read({ type: "global" });
+        assertActive();
+        return project(result);
+      },
+      async updateTrees(updater, options) {
+        if (options?.type !== "global" || typeof updater !== "function") throw new Error("\u4EC5\u5141\u8BB8\u5168\u5C40\u811A\u672C\u72B6\u6001\u66F4\u65B0\u3002");
+        await api().write((trees) => {
+          assertActive();
+          const before = project(trees);
+          const after = updater(structuredClone(before));
+          const original = collect(trees);
+          const previous = collect(before);
+          const requested = collect(after);
+          if (requested.size !== previous.size) throw new Error("\u4E0D\u5141\u8BB8\u589E\u5220\u811A\u672C\u3002");
+          const changes = [];
+          for (const [id, entry] of previous) {
+            const next = requested.get(id);
+            if (!entry || !next) {
+              if (entry !== next) throw new Error("\u811A\u672C\u8EAB\u4EFD\u51B2\u7A81\u3002");
+              continue;
+            }
+            if (entry.node.enabled === next.node.enabled) continue;
+            const target = original.get(id);
+            if (!target || protectedScript(target.node) || typeof next.node.enabled !== "boolean" || typeof target.node.enabled !== "boolean" || next.node.enabled && target.blocked) {
+              throw new Error("\u811A\u672C\u4E0D\u5141\u8BB8\u81EA\u52A8\u542F\u505C\u3002");
+            }
+            changes.push([target.node, next.node.enabled]);
+          }
+          for (const [node, enabled] of changes) node.enabled = enabled;
+          return trees;
+        }, { type: "global" });
+        assertActive();
+      },
+      subscribe(listener) {
+        assertActive();
+        let active = true, timer = null;
+        const dispatch = () => {
+          if (!active || signal.aborted || timer !== null) return;
+          timer = win.setTimeout(() => {
+            timer = null;
+            if (active && !signal.aborted) listener();
+          }, 0);
+        };
+        const onChange = (event) => {
+          if (event.target?.id === "themes") dispatch();
+        };
+        win.document.addEventListener("change", onChange, true);
+        win.addEventListener("focus", dispatch);
+        let unsubscribe = null;
+        try {
+          if (adapter.supportsEvent("SETTINGS_UPDATED")) unsubscribe = adapter.subscribe("SETTINGS_UPDATED", dispatch);
+        } catch {
+        }
+        const dispose = () => {
+          if (!active) return;
+          active = false;
+          if (timer !== null) win.clearTimeout(timer);
+          win.document.removeEventListener("change", onChange, true);
+          win.removeEventListener("focus", dispatch);
+          unsubscribe?.();
+        };
+        signal.addEventListener("abort", dispose, { once: true });
+        return dispose;
+      }
+    });
+  }
+
   // runtime/core/host-service.js
   function fail2(message) {
     return new Error("[TLE Host Service] " + message);
@@ -2894,6 +3023,10 @@
           }
         };
         if (ownerId === "organizer") {
+          view.getThemeScriptBridge = () => {
+            assertActive();
+            return createThemeScriptHostBridge({ win: rawWindow, adapter: hostAdapter, signal, assertActive });
+          };
           Object.defineProperty(view, "showNativeInputPopup", {
             enumerable: true,
             configurable: false,
