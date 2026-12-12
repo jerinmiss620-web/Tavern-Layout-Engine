@@ -697,7 +697,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       value() { downloadedFiles.push({ href: this.href, download: this.download }); },
     });
     panel.querySelector('[data-action="export"]').click();
-    assert.equal(exportedBlobs.length, 1);
+    assert.equal(exportedBlobs.length, 1,
+      'group export should run after sync; status=' + panel.querySelector('[data-role="status"]').textContent +
+      '; refreshDisabled=' + String(panel.querySelector('[data-action="refresh"]').disabled));
     assert.deepEqual(downloadedFiles, [{
       href: 'blob:organizer-group-backup',
       download: 'tle-organizer-groups-v2.json',
