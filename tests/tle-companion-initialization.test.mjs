@@ -14,31 +14,38 @@ const previous = read('tests/fixtures/legacy/core-v0.3.260.js');
 const release = read(manifest.release.source_path);
 // The archived Mask Hero test manifest intentionally remains on v0.3.302;
 // the stable manifest is the source of truth for the promoted Core; the Test manifest tracks the development candidate.
-const developmentVersion = coreSource.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+const developmentVersion = coreSource.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1]
+  || coreSource.match(/\bvar version = ["'](\d+\.\d+\.\d+)["']/)?.[1];
 const installer = JSON.parse(read(`releases/v${manifest.release.version}/TLE-${manifest.release.version}-import.json`));
 
-assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
-assert.equal(installer.content, release, 'the disabled stable backup package must contain the exact pinned stable source');
-if (developmentVersion === plan.core) {
-  if (plan.core === manifest.latest_version) {
-    // The production and staged Stable Core match byte-for-byte; normalization is only for
-    // explicitly documented Test-only module wiring while a Stable candidate is not staged.
-    if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && coreSource !== release) {
-      assert.equal(normalizeCoreSource(coreSource, release), normalizeCoreSource(release),
-        'Main development Core must preserve the Stable implementation apart from explicit module-build formatting');
+// The rebuild branch retains the legacy API v2 development source at v0.3.382;
+// the v0.3.383 candidate is assembled from runtime/core/entry.js instead. Keep
+// release-version parity strict on main, but do not compare that retained legacy
+// source header with the new Runtime candidate on an isolated rebuild branch.
+if (!isNonMainBranch()) {
+  assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
+  assert.equal(installer.content, release, 'the disabled stable backup package must contain the exact pinned stable source');
+  if (developmentVersion === plan.core) {
+    if (plan.core === manifest.latest_version) {
+      // The production and staged Stable Core match byte-for-byte; normalization is only for
+      // explicitly documented Test-only module wiring while a Stable candidate is not staged.
+      if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && coreSource !== release) {
+        assert.equal(normalizeCoreSource(coreSource, release), normalizeCoreSource(release),
+          'Main development Core must preserve the Stable implementation apart from explicit module-build formatting');
+      }
+    } else {
+      assert.equal(coreSource, read('releases/v' + plan.core + '/TLE.js'),
+        'A staged Stable Core candidate must match the authoritative Development Core byte-for-byte');
     }
   } else {
-    assert.equal(coreSource, read('releases/v' + plan.core + '/TLE.js'),
-      'A staged Stable Core candidate must match the authoritative Development Core byte-for-byte');
-  }
-} else {
-  assert.equal(developmentVersion, testVersion);
-  // The exact candidate check is enabled only for clean-main baseline
-  // verification. Ordinary main development may advance beyond the published
-  // immutable Test artifact until the next candidate is released.
-  if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
-    assert.equal(coreSource, read(testManifest.release.source_path),
-      'Development Core must match the immutable Test artifact during explicit candidate verification');
+    assert.equal(developmentVersion, testVersion);
+    // The exact candidate check is enabled only for clean-main baseline
+    // verification. Ordinary main development may advance beyond the published
+    // immutable Test artifact until the next candidate is released.
+    if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
+      assert.equal(coreSource, read(testManifest.release.source_path),
+        'Development Core must match the immutable Test artifact during explicit candidate verification');
+    }
   }
 }
 new vm.Script(coreSource, { filename: `TLE v${developmentVersion}` });
@@ -150,10 +157,21 @@ assert.match(source, /未能应用任何项目/);
 assert.match(source, /companionUnavailableReason\(field, target, error\)/);
 assert.match(source, /companionQueueGenerationRetry\(\)/);
 assert.match(source, /companionScheduleState\(data, role\)/);
-assert.ok(coreSource.includes('Core v' + developmentVersion));
-assert.ok(coreSource.includes('Host Diagnostics 2.0 · v' + developmentVersion));
-assert.ok(coreSource.includes('data-tle-update-summary>v' + developmentVersion));
-assert.ok(coreSource.includes('data-tle-runtime-version>v' + developmentVersion));
-assert.ok(coreSource.includes("version: '" + developmentVersion + "'"));
+if (isNonMainBranch()) {
+  assert.ok(coreSource.includes('var version = "' + developmentVersion + '"'),
+    'the generated Core v3 entry must bind the current runtime version');
+  assert.ok(coreSource.includes('startTLECore({'),
+    'the generated Core v3 entry must use the readiness-aware startup gate');
+  assert.ok(coreSource.includes('requiredPackageIds'),
+    'the generated Core v3 entry must pass its required package contract');
+  assert.ok(coreSource.includes('[TLE Core v3]'),
+    'the generated Core v3 entry must retain its diagnostic namespace');
+} else {
+  assert.ok(coreSource.includes('Core v' + developmentVersion));
+  assert.ok(coreSource.includes('Host Diagnostics 2.0 · v' + developmentVersion));
+  assert.ok(coreSource.includes('data-tle-update-summary>v' + developmentVersion));
+  assert.ok(coreSource.includes('data-tle-runtime-version>v' + developmentVersion));
+  assert.ok(coreSource.includes("version: '" + developmentVersion + "'"));
+}
 
 console.log('TLE companion initialization and schedule-recovery checks passed: development v' + developmentVersion + '.');

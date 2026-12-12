@@ -4,14 +4,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { JSDOM } from 'jsdom';
-import { OrganizerContent } from '../development/organizer/batch/controller.js';
-import { resolveScope, describeResource } from '../development/organizer/batch/catalog.js';
 import { BatchService } from '../plugins/global-batch-replace/batch-server.js';
 import { BatchService as OriginalService } from './fixtures/upstream-pc-1.1.0/batch-server.js';
-import { TtBatchService, ttHash } from '../development/organizer/batch/batch-tt.js';
 import { zipSync } from '../development/organizer/batch/vendor/fflate.js';
 import { createHash, randomUUID } from 'node:crypto';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { buildRuntimeArtifacts } from '../scripts/build-runtime-feed.mjs';
 
+const contentRuntime = isNonMainBranch()
+    ? await import('../runtime/features/organizer/content/controller.js')
+    : await import('../development/organizer/batch/controller.js');
+const catalogRuntime = isNonMainBranch()
+    ? await import('../runtime/features/organizer/content/catalog.js')
+    : await import('../development/organizer/batch/catalog.js');
+const { OrganizerContent } = contentRuntime;
+const { resolveScope, describeResource } = catalogRuntime;
+const ttRuntime = isNonMainBranch()
+    ? await import('../runtime/features/organizer/content/batch-tt.js')
+    : await import('../development/organizer/batch/batch-tt.js');
+const { TtBatchService, ttHash } = ttRuntime;
 function fixture(t, Service = BatchService) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tle-content-'));
     t.after(() => { if (path.basename(root).startsWith('tle-content-')) fs.rmSync(root, { recursive: true, force: true }); });
@@ -36,12 +47,13 @@ function fixture(t, Service = BatchService) {
         throw Error(name);
     } };
     const dom = new JSDOM('<main><div id="search"><input type="search" class="tle-search-field"></div><div id="list"></div><small id="status"></small></main>', { url: 'https://tle.test' });
-    t.after(() => dom.window.close());
+    const hostLifecycle = new dom.window.AbortController();
+    t.after(() => { hostLifecycle.abort(); dom.window.close(); });
     const d = dom.window.document, node = (tag, cls = '', text = '') => { const n = d.createElement(tag); n.className = cls; n.textContent = text; return n; };
     const button = (text, action) => { const b = node('button', 'menu_button', text); b.type = 'button'; b.addEventListener('click', action); return b; };
     const state = { module: 'character', entries: [{ key: 'A.json', value: 'A.json', label: 'Card A' }], selected: new Set(['A.json']) }; state.filtered = state.entries;
     let saved = { combinations: { legacy: [{ find: 'old', replace: '' }] }, targets: ['preserve-old-selection'], mode: 'local' }, reloaded = false, resume;
-    const h = { window: dom.window, search: d.querySelector('input'), searchWrap: d.querySelector('#search'), list: d.querySelector('#list'), status: d.querySelector('#status'), node, button,
+    const h = { window: dom.window, signal: hostLifecycle.signal, search: d.querySelector('input'), searchWrap: d.querySelector('#search'), list: d.querySelector('#list'), status: d.querySelector('#status'), node, button,
         context: () => ({ accountStorage: { getItem: () => 'account', setItem() {} } }),
         store: { async get() { return structuredClone(saved); }, async set(key, value) { saved = structuredClone(value); } }, createClient: async () => client,
         scopeState: () => state, render: () => c.renderList(), lock(v) { h.list.inert = v; }, saveResume(value) { resume = value; }, reload() { reloaded = true; }, reloading: () => reloaded,
@@ -184,10 +196,16 @@ test('rule combinations use two compact toolbars; only the JSON path editor span
     assert.ok(ruleRow.classList.contains('flexWrap'));
     assert.ok(ruleRow.children[0].classList.contains('flex1'));
     assert.ok(ruleRow.children[1].classList.contains('flex1'));
-    const runtime = fs.readFileSync('development/organizer/TLE.js','utf8');
+    const runtime = isNonMainBranch()
+        ? fs.readFileSync('runtime/features/organizer/resource-styles.js','utf8') + fs.readFileSync('runtime/features/organizer/content/page.js','utf8')
+        : fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.match(runtime,/\.tle-content-rule-toolbar > \.text_pole/);
     assert.match(runtime,/\.tle-content-rule-toolbar > button/);
-    assert.match(runtime,/\.tle-content-rule-paths \{ width: 100%/);
+    const rulePathsStyle = isNonMainBranch()
+        ? JSON.parse(fs.readFileSync('runtime/features/organizer/resource-styles.js','utf8')
+            .match(/ORGANIZER_RESOURCE_STYLE\s*=\s*("(?:\\.|[^"\\])*")\s*;/s)[1])
+        : runtime;
+    assert.match(rulePathsStyle,/\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
 });
 
 test('TT capabilities exclude unsupported types and descriptor resolves stable world/persona IDs',()=>{
@@ -236,11 +254,49 @@ test('TT specified-resource restore leaves other backup records and business res
 });
 
 test('development build preserves a single Organizer, protected resource deletion and no independent GBR UI',()=>{
+    if (isNonMainBranch()) {
+        const entry = fs.readFileSync('runtime/features/organizer/entry.js','utf8');
+        const moduleSource = fs.readFileSync('runtime/features/organizer/index.js','utf8');
+        const workspace = fs.readFileSync('runtime/features/organizer/resource-workspace.js','utf8');
+        const resourceStyles = fs.readFileSync('runtime/features/organizer/resource-styles.js','utf8');
+        const contentPage = fs.readFileSync('runtime/features/organizer/content/page.js','utf8');
+        assert.ok(entry.includes("id: 'organizer'"));
+        assert.ok(entry.includes('apiVersion: 3'));
+        assert.ok(entry.includes("'service:resource-management'"));
+        assert.equal(workspace.split("element.id = 'tle-organizer-panel'").length - 1, 1,
+            'Organizer Runtime must create exactly one Organizer panel.');
+        assert.ok(workspace.includes('createOrganizerContentPage'));
+        assert.ok(workspace.includes("contentPage.element.hidden = page !== 'content'"));
+        assert.ok(contentPage.includes('new OrganizerContent(pageHost)'));
+        assert.ok(moduleSource.includes("context.services.get('resource-management')"));
+        assert.ok(moduleSource.includes("context.services.get('resource-catalog')"));
+        assert.ok(moduleSource.includes("const freshEntries = await listThemes()"));
+        assert.ok(moduleSource.includes("if (String(getActiveTheme() || '') === name)"));
+        assert.ok(moduleSource.includes('activeSkipped += 1'));
+        assert.ok(moduleSource.includes('activeSkipped,'));
+        assert.doesNotMatch(moduleSource, /dispatchEvent\(new EventCtor\('change'/,
+            'theme deletion must not dispatch the native theme-change event');
+        assert.doesNotMatch(moduleSource, /await resetActiveTheme\(\)/,
+            'theme deletion must not reset native preferences as a reload workaround');
+        assert.ok(workspace.includes('isCurrent: item.value === active'),
+            'the active theme must be marked non-selectable in the Organizer resource list');
+        assert.ok(workspace.includes('正在使用 · 请先切换后删除'),
+            'the active theme must explain why deletion is unavailable');
+        assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > .text_pole'));
+        assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > button'));
+        const resourceCssMatch = resourceStyles.match(/ORGANIZER_RESOURCE_STYLE\s*=\s*("(?:\\.|[^"\\])*")\s*;/s);
+        assert.ok(resourceCssMatch, 'Organizer stylesheet exports a serialized CSS string');
+        const resourceCss = JSON.parse(resourceCssMatch[1]);
+        assert.match(resourceCss, /\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
+        for (const legacyUi of ['global-batch-replace-dialog','gbr-batch-owner-list','class BatchPanel','class GlobalBatchApp']) {
+            assert.equal(moduleSource.includes(legacyUi) || workspace.includes(legacyUi), false,
+                'Organizer must not duplicate the independent GBR UI: ' + legacyUi);
+        }
+        return;
+    }
     const s=fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.doesNotMatch(s,/global-batch-replace-dialog|gbr-batch-owner-list|class BatchPanel|class GlobalBatchApp/);
     assert.equal((s.match(/panel.id = ID.organizerPanel/g)||[]).length,1);
-    // The Organizer now owns a dedicated resource/find-replace tab state;
-    // content rendering is gated by the active view rather than the old active/busy flags.
     assert.match(s,/headingTools\.hidden = activeView !== 'resources';/);
     assert.match(s,/if \(activeView === 'findreplace'\) \{\s*content\.renderList\(\);\s*void content\.run\(\(\) => content\.activate\(\)\);\s*\}/);
     assert.match(s,/if \(activeView === 'findreplace'\) content\?\.renderList\(\);/);
@@ -248,7 +304,7 @@ test('development build preserves a single Organizer, protected resource deletio
     assert.doesNotMatch(s,/input\.tle-search-field\[type="search"\]\s*\{/);
     const panel=s.slice(s.indexOf('  function createOrganizerPanel()'),s.indexOf('  function createRailControls()'));
     assert.doesNotMatch(panel,/<button[^>]*tle-search-clear/);
-});
+});;
 
 
 test('find/replace controls use a responsive action row and keep the result list as the scrolling region', async t => {
@@ -262,4 +318,26 @@ test('find/replace controls use a responsive action row and keep the result list
     assert.ok(f.c.replaceRow.classList.contains('tle-content-replace-row'));
     assert.ok(f.c.selectionTools.classList.contains('tle-content-selection-tools'));
     assert.equal(f.c.ruleDetails.open, false, 'advanced rules stay collapsed by default');
+});
+
+
+test('Organizer runtime package build contains the active-theme no-reload guard', async () => {
+    const manifest = JSON.parse(fs.readFileSync('runtime/packages.json', 'utf8'));
+    const organizerManifest = {
+        ...manifest,
+        packages: manifest.packages.filter(item => item.id === 'organizer'),
+    };
+    const artifacts = await buildRuntimeArtifacts({
+        root: process.cwd(),
+        runtimeManifest: organizerManifest,
+        write: false,
+    });
+    const artifact = artifacts.find(item => item.id === 'organizer');
+    assert.ok(artifact, 'the Organizer independent Runtime package must build');
+    assert.ok(artifact.source.includes('activeSkipped'),
+        'the actual bundled Organizer package must contain the active-theme skip result');
+    assert.ok(artifact.source.includes('isCurrent: item.value === active'),
+        'the bundled Organizer package must mark the active theme non-selectable');
+    assert.equal(artifact.source.includes("dispatchEvent(new EventCtor('change'"), false,
+        'the bundled Organizer package must not dispatch a reload-triggering theme change event');
 });

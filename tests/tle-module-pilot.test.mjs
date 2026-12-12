@@ -2,25 +2,40 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const originalEngine = read('development/avatar-engine/avatar-engine.js');
+const comparableOriginalEngine = originalEngine.replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
 const moduleSource = read('modules/src/hd-avatar-engine.js');
 const core = read('development/organizer/TLE.js');
 const stable = JSON.parse(read('modules/stable.json'));
 const stableV2 = JSON.parse(read('modules/stable-v2.json'));
 const test = JSON.parse(read('modules/test.json'));
 
-assert.ok(moduleSource.endsWith(originalEngine), 'The independent pilot must preserve the audited avatar engine source byte-for-byte');
+assert.ok(moduleSource.endsWith(comparableOriginalEngine), 'The independent pilot must preserve the audited avatar engine implementation byte-for-byte; only the Core-side ES module export keyword is normalized');
 assert.match(moduleSource, /export default function createHDAvatarModule\(context\)/);
 assert.match(moduleSource, /context\.host\.scriptWindow/);
 assert.match(moduleSource, /context\.host\.window/);
 assert.match(moduleSource, /context\.host\.document/);
 assert.match(moduleSource, /createTLEHDAvatarEngine\(SCRIPT_WIN, WIN, DOC\)/);
-assert.match(core, /id: 'avatar\.hd'/);
-assert.match(core, /name: 'HD Avatar Engine'/);
-assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:document'\]/);
-assert.match(core, /moduleLoader\.start\(\)/);
+if (isNonMainBranch()) {
+  const runtimeCore = read('runtime/core/index.js');
+  assert.ok(core.includes('createTLEHDAvatarEngine'),
+    'Core API v3 must embed the audited HD Avatar engine as a built-in Core capability.');
+  assert.ok(runtimeCore.includes("import { createTLEHDAvatarEngine } from '../../development/avatar-engine/avatar-engine.js';"));
+  assert.ok(originalEngine.includes("const VERSION = '4.5.14';"));
+  assert.ok(core.includes('channels/test-runtime-packages.json'));
+  assert.equal(core.includes('main/modules/test.json'), false,
+    'Core API v3 must use the independent Runtime package feed, not the legacy Module Loader feed.');
+  assert.equal(core.includes('TLEModuleKernelBundle'), false);
+  assert.equal(core.includes('TLEModuleLoaderBundle'), false);
+} else {
+  assert.match(core, /id: 'avatar\.hd'/);
+  assert.match(core, /name: 'HD Avatar Engine'/);
+  assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:document'\]/);
+  assert.match(core, /moduleLoader\.start\(\)/);
+}
 assert.equal(stable.core_api_version, 2);
 assert.deepEqual(stableV2.modules.map(module => module.id), [
   'session', 'session.companion', 'session.shortcuts', 'session.floor', 'session.mask',
@@ -65,12 +80,17 @@ assert.ok(stableSessionParent && stableSessionFloor);
 assert.equal(stableSessionParent.version, '1.0.0');
 assert.equal(stableSessionFloor.version, '1.0.0',
   'Stable legacy Floor pin must remain independent from the newer Test instrumentation version.');
-assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
-assert.match(core, /sessionPageRegistry\.service/);
-assert.match(core, /subscribeLifecycle\(handler\)/);
-assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
-assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\(/);
-assert.ok(core.includes('main/modules/test.json'));
+if (isNonMainBranch()) {
+  assert.ok(core.includes('createTLEHDAvatarEngine'));
+  assert.ok(core.includes('channels/test-runtime-packages.json'));
+} else {
+  assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
+  assert.match(core, /sessionPageRegistry\.service/);
+  assert.match(core, /subscribeLifecycle\(handler\)/);
+  assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
+  assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\(/);
+  assert.ok(core.includes('main/modules/test.json'));
+}
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
 assert.equal(pilot.source_path, 'modules/src/hd-avatar-engine.js');
 assert.equal(pilot.source_url,

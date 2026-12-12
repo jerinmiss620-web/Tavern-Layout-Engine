@@ -1,0 +1,239 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createSillyTavernAdapter } from '../../../runtime/core/host-adapter.js';
+import { createHostService } from '../../../runtime/core/host-service.js';
+import { createChatContextService } from '../../../runtime/core/chat-context.js';
+import { createCoreRuntime } from '../../../runtime/core/index.js';
+import { definition } from '../../../runtime/features/gallery-home/entry.js';
+
+function createHostDom() {
+  const dom = new JSDOM(`<!doctype html><html><head></head><body>
+    <main id="chat">
+      <section class="welcomePanel">
+        <header class="welcomeHeader">
+          <div class="welcomeHeaderTitle">Home</div>
+          <div class="welcomeShortcuts"></div>
+        </header>
+        <section class="welcomeRecent">
+          <div class="recentChatList">
+            <article class="recentChat" data-avatar="alice.png" data-file="main">
+              <div class="avatar"><img src="/User%20Avatars/alice.png" alt="Alice"></div>
+              <span class="characterName">Alice</span>
+              <small class="chatDate" title="2026-12-05">2026-12-05</small>
+              <div class="chatMessage">Native recent message</div>
+              <div class="counterBlock"><small>8</small></div>
+              <small class="fileSize">4 KB</small>
+              <div class="chatActions"></div>
+            </article>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body></html>`, {
+    url: 'https://st.gallery.test/',
+    pretendToBeVisual: true,
+  });
+
+  const account = new Map([
+    ['recentChatsSettings', JSON.stringify({ maxDisplayed: 15, collapsedDisplayed: 3 })],
+    ['freesiaGallerySettings', JSON.stringify({ columns: 4, rows: 3, displayMode: 'chatted' })],
+  ]);
+  const listeners = new Map();
+  const characters = [{
+    avatar: 'alice.png',
+    name: 'Alice',
+    fav: true,
+    chat: 'main',
+    shallow: false,
+    alternate_greetings: ['Welcome back'],
+    creator: 'Pinecone',
+    tags: ['test', 'gallery'],
+    extensions: { world: 'Alice Lore' },
+    data: {
+      name: 'Alice',
+      description: 'A detailed character description',
+      spec: 'chara_card_v2',
+      first_mes: 'Hello',
+      alternate_greetings: ['Welcome back'],
+      creator: 'Pinecone',
+      tags: ['test', 'gallery'],
+      extensions: { world: 'Alice Lore' },
+    },
+  }];
+  const context = {
+    characters,
+    characterId: 0,
+    this_chid: 0,
+    groupId: null,
+    accountStorage: {
+      getItem(key) { return account.get(key) ?? null; },
+      setItem(key, value) { account.set(key, String(value)); },
+    },
+    getRequestHeaders: () => ({ 'X-CSRF-Token': 'gallery-test' }),
+    getThumbnailUrl: (type, file) => '/User%20Avatars/' + encodeURIComponent(file),
+    getWorldInfoNames: () => ['Alice Lore'],
+    selectCharacterById: async index => { context.characterId = index; context.this_chid = index; },
+    openCharacterChat: async name => { context.openedChat = name; },
+    unshallowCharacter: async () => true,
+    getOneCharacter: async () => true,
+    callGenericPopup: async () => '',
+    POPUP_TYPE: { INPUT: 1, CONFIRM: 2 },
+    eventTypes: {
+      APP_READY: 'APP_READY',
+      CHAT_CHANGED: 'CHAT_CHANGED',
+      CHAT_RENAMED: 'CHAT_RENAMED',
+      CHAT_DELETED: 'CHAT_DELETED',
+      CHARACTER_RENAMED: 'CHARACTER_RENAMED',
+      CHARACTER_DELETED: 'CHARACTER_DELETED',
+    },
+    eventSource: {
+      on(type, handler) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type).add(handler);
+      },
+      off(type, handler) { listeners.get(type)?.delete(handler); },
+      removeListener(type, handler) { listeners.get(type)?.delete(handler); },
+      emit(type, payload) {
+        for (const handler of [...(listeners.get(type) || [])]) handler(payload);
+      },
+    },
+  };
+
+  const requests = [];
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async (url, init = {}) => {
+    const path = String(url);
+    requests.push({ path, method: init.method || 'GET', body: init.body, signal: init.signal });
+    const data = path === '/api/chats/recent'
+      ? [{
+        avatar: 'alice.png',
+        file_name: 'main.jsonl',
+        char_name: 'Alice',
+        mes: 'Recent chat preview',
+        last_mes: '2026-12-05T12:00:00Z',
+        chat_items: 8,
+        file_size: '4 KB',
+      }]
+      : path === '/api/characters/chats'
+        ? [{ file_name: 'main.jsonl' }]
+        : path === '/api/chats/search'
+          ? [{
+            file_name: 'main.jsonl',
+            file_size: '4 KB',
+            message_count: 8,
+            last_mes: '2026-12-05T12:00:00Z',
+            preview_message: 'Recent chat preview',
+          }]
+          : {};
+    return {
+      ok: true,
+      status: 200,
+      async json() { return data; },
+      async text() { return JSON.stringify(data); },
+    };
+  };
+  return { dom, context, account, listeners, requests };
+}
+
+async function waitFor(predicate, win, timeoutMs = 1500) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await new Promise(resolve => win.setTimeout(resolve, 5));
+  }
+  return Boolean(predicate());
+}
+
+test('Gallery Home Core API v3 package preserves the Record Preview grid, Record Detail page and deterministic teardown', async () => {
+  const fixture = createHostDom();
+  const { dom, listeners, requests } = fixture;
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.380',
+    AbortController: dom.window.AbortController,
+    services: { host, 'chat-context': chatContext },
+  });
+
+  core.register(definition);
+  assert.equal(await core.start('gallery.home'), true);
+  const panel = dom.window.document.querySelector('.welcomePanel');
+  assert.ok(await waitFor(() => panel.classList.contains('freesia-gallery-active')
+    && panel.querySelector('.freesia-gallery-card'), dom.window));
+
+  const card = panel.querySelector('.freesia-gallery-card');
+  assert.ok(card);
+  assert.equal(card.style.aspectRatio, '', 'the card ratio remains stylesheet-owned, not inline');
+  const galleryStyle = dom.window.document.getElementById('freesia-gallery-home-style')?.textContent || '';
+  assert.ok(galleryStyle.includes('--freesia-gallery-avatar-radius: 12px'), 'Record Preview retains its 12px avatar radius');
+  assert.match(galleryStyle, /\.freesia-gallery-card\s*\{[^}]*aspect-ratio:\s*2\s*\/\s*3/);
+  assert.match(galleryStyle, /\.freesia-gallery-card\s*\{[^}]*border:\s*0 !important[^}]*border-radius:\s*var\(--freesia-gallery-card-radius\) !important[^}]*box-shadow:\s*none !important/);
+  assert.match(galleryStyle, /\.freesia-gallery-card-identity > \.freesia-gallery-avatar-frame > img\s*\{[^}]*object-fit:\s*cover !important/);
+  assert.equal(panel.querySelector('.freesia-gallery-title')?.textContent, '记录预览');
+  assert.match(panel.querySelector('.freesia-gallery-card-heading')?.textContent || '', /Alice/);
+  assert.ok(requests.some(item => item.path === '/api/chats/recent'));
+  assert.ok(requests.every(item => item.method === 'POST'));
+
+  panel.querySelector('.freesia-gallery-card-identity').click();
+  assert.ok(await waitFor(() => panel.querySelector('.freesia-gallery-detail-hero'), dom.window));
+  assert.match(panel.querySelector('.freesia-gallery-detail-name')?.textContent || '', /Alice/);
+  assert.match(panel.querySelector('.freesia-gallery-detail-chat-count')?.textContent || '', /1 个聊天/);
+  assert.equal(panel.querySelector('.freesia-gallery-detail-favorite')?.getAttribute('aria-label'), '已收藏');
+  assert.ok(requests.some(item => item.path === '/api/chats/search'));
+
+  assert.equal([...listeners.values()].reduce((count, set) => count + set.size, 0), 6);
+  await core.stop('gallery.home');
+  assert.equal([...listeners.values()].reduce((count, set) => count + set.size, 0), 0);
+  assert.equal(dom.window.document.getElementById('freesia-gallery-home-style'), null);
+  assert.equal(panel.classList.contains('freesia-gallery-active'), false);
+  assert.equal(panel.querySelector('.freesia-gallery-grid'), null);
+  assert.equal(panel.querySelector('.freesia-gallery-detail'), null);
+
+  await core.destroy();
+  dom.window.close();
+});
+
+test('Gallery Home host capabilities are owner-scoped, route-allowlisted and preserve only its own account preferences', async () => {
+  const fixture = createHostDom();
+  const { dom, context, account, requests } = fixture;
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const controller = new dom.window.AbortController();
+  const gallery = service.createModuleView({ id: 'gallery.home', signal: controller.signal });
+  const other = service.createModuleView({ id: 'session.mask', signal: controller.signal });
+
+  const snapshot = gallery.getGalleryHomeContext();
+  assert.equal(snapshot.characters[0].avatar, 'alice.png');
+  assert.equal(snapshot.characters[0].description, 'A detailed character description');
+  assert.equal(snapshot.characters[0].first_mes, 'Hello');
+  assert.equal(snapshot.characters[0].data.description, 'A detailed character description');
+  assert.equal(snapshot.characters[0].extensions.world, 'Alice Lore');
+  assert.equal(snapshot.accountStorage.getItem('freesiaGallerySettings'), account.get('freesiaGallerySettings'));
+  snapshot.accountStorage.setItem('freesiaGallerySettings', JSON.stringify({ columns: 3, rows: 2, displayMode: 'all' }));
+  assert.equal(JSON.parse(account.get('freesiaGallerySettings')).columns, 3);
+  assert.throws(() => snapshot.accountStorage.getItem('unrelated-private-key'), /无权读取/);
+  assert.throws(() => snapshot.accountStorage.setItem('pinnedChats', '{}'), /无权写入/);
+
+  assert.throws(() => other.getGalleryHomeContext(), /无权访问 Gallery Home/);
+  assert.throws(() => other.fetchGalleryHome('/api/chats/recent', { method: 'POST', headers: {} }), /无权访问 Gallery Home/);
+  assert.throws(() => gallery.fetchGalleryHome('/api/settings/get', { method: 'POST', headers: {} }), /请求目标不在允许范围内/);
+  assert.throws(() => gallery.fetchGalleryHome('/api/chats/recent', { method: 'GET', headers: {} }), /请求目标不在允许范围内/);
+  assert.throws(() => gallery.importGalleryHomeHostModule('/scripts/utils.js'), /只能导入已登记的世界书编辑模块/);
+  assert.throws(() => gallery.emitGalleryHomeEvent('APP_READY', {}), /不允许发布该宿主事件/);
+
+  const response = await gallery.fetchGalleryHome('/api/chats/recent', {
+    method: 'POST',
+    headers: snapshot.getRequestHeaders(),
+    body: JSON.stringify({ max: 1000, pinned: [] }),
+  });
+  assert.equal(response.ok, true);
+  assert.equal(requests.at(-1).path, '/api/chats/recent');
+  await gallery.emitGalleryHomeEvent('CHAT_RENAMED', { avatarId: 'alice.png' });
+  assert.equal(context.eventSource ? true : false, true);
+
+  assert.equal(gallery.getLegacyStorageItem('tle.home.recordPreview.enabled'), null);
+  controller.abort();
+  dom.window.close();
+});

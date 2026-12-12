@@ -43,8 +43,24 @@ export function validateTestManifest(manifest, label = 'Test manifest') {
   assert.match(release?.sha256 || '', /^[a-f0-9]{64}$/, label + ': SHA-256');
   assert.ok(Number.isInteger(release?.size_bytes) && release.size_bytes > 0, label + ': byte size');
   assert.equal(release?.source_url, REPO_RAW + release.source_commit + '/' + release.source_path, label + ': immutable URL');
-  assert.equal(manifest.minimum_loader_version, '0.3.8', label + ': minimum Test Loader');
-  assert.equal(manifest.loader_release?.version, '0.3.8', label + ': pinned Test Loader');
+  const minimumLoader = String(manifest.minimum_loader_version || '');
+  const pinnedLoader = String(manifest.loader_release?.version || '');
+  const recommendedLoader = String(manifest.recommended_loader_version || minimumLoader);
+  const supportedLoaders = ['0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14'];
+  assert.ok(supportedLoaders.includes(minimumLoader), label + ': supported Test Loader minimum');
+  assert.ok(supportedLoaders.includes(pinnedLoader), label + ': supported pinned Test Loader');
+  assert.ok(compareVersions(pinnedLoader, minimumLoader) >= 0,
+    label + ': pinned Test Loader must satisfy minimum_loader_version');
+  assert.equal(recommendedLoader, pinnedLoader,
+    label + ': recommended Test Loader must match the pinned release');
+  assert.equal(manifest.loader_release?.source_path,
+    'loader/TLE-Remote-Loader-Test-' + pinnedLoader + '.js', label + ': Test Loader source path');
+  assert.equal(manifest.loader_release?.source_url,
+    REPO_RAW + manifest.loader_release.source_commit + '/' + manifest.loader_release.source_path,
+    label + ': immutable Test Loader URL');
+  assert.match(manifest.loader_release?.sha256 || '', /^[a-f0-9]{64}$/, label + ': Test Loader SHA-256');
+  assert.ok(Number.isInteger(manifest.loader_release?.size_bytes) && manifest.loader_release.size_bytes > 0,
+    label + ': Test Loader byte size');
   return manifest;
 }
 
@@ -54,6 +70,8 @@ export function validateRuntimePackageManifest(manifest, label = 'Test Runtime p
   assert.equal(manifest?.api_version, 3, label + ': Core API');
   assert.equal(manifest?.channel, 'test', label + ': channel');
   assert.match(manifest?.version || '', VERSION_RE, label + ': version');
+  assert.ok(manifest.revision === undefined ||
+    (Number.isSafeInteger(manifest.revision) && manifest.revision >= 0), label + ': revision');
   assert.ok(Array.isArray(manifest.packages) && manifest.packages.length > 0 && manifest.packages.length <= 64,
     label + ': packages');
   const ids = new Set();
@@ -116,6 +134,28 @@ export function chooseRuntimePackageManifest(compatibility, main) {
   const order = compareVersions(compatibility.version, main.version);
   if (order > 0) return compatibility;
   if (order < 0) return main;
+  const leftRevision = compatibility.revision ?? 0;
+  const rightRevision = main.revision ?? 0;
+  if (leftRevision !== rightRevision) {
+    const newer = leftRevision > rightRevision ? compatibility : main;
+    const older = leftRevision > rightRevision ? main : compatibility;
+    const next = comparableRuntimePackages(newer);
+    const previous = comparableRuntimePackages(older);
+    assert.deepEqual(next.map(item => item.id), previous.map(item => item.id),
+      'An independent Runtime revision cannot change required package IDs or order.');
+    for (let i = 0; i < previous.length; i++) {
+      const a = previous[i], b = next[i];
+      const comparison = compareVersions(b.version, a.version);
+      assert.ok(comparison >= 0, 'An independent Runtime revision cannot downgrade ' + a.id);
+      if (comparison === 0) assert.deepEqual(b, a,
+        'An independent Runtime revision cannot change immutable bytes or metadata for ' + a.id);
+      else {
+        const contract = ({ version, source_path, sha256, size_bytes, ...rest }) => rest;
+        assert.deepEqual(contract(b), contract(a), 'An independent Runtime revision cannot change the package contract: ' + a.id);
+      }
+    }
+    return newer;
+  }
   assert.deepEqual(comparableRuntimePackages(compatibility), comparableRuntimePackages(main),
     'The same Test Runtime package feed version points to different package bytes or metadata.');
   return main;
@@ -134,6 +174,16 @@ export function chooseTestManifest(compatibility, main) {
     'The same Test version points to different source bytes; stop instead of choosing silently.');
   assert.equal(compatibility.release.size_bytes, main.release.size_bytes,
     'The same Test version has different byte sizes; stop instead of choosing silently.');
+  const loaderOrder = compareVersions(
+    compatibility.loader_release.version,
+    main.loader_release.version,
+  );
+  if (loaderOrder > 0) return compatibility;
+  if (loaderOrder < 0) return main;
+  assert.equal(compatibility.loader_release.sha256, main.loader_release.sha256,
+    'The same Test Loader version points to different source bytes; stop instead of choosing silently.');
+  assert.equal(compatibility.loader_release.size_bytes, main.loader_release.size_bytes,
+    'The same Test Loader version has different byte sizes; stop instead of choosing silently.');
   return main;
 }
 

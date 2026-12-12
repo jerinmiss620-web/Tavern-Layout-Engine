@@ -9,10 +9,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   display: grid !important; place-items: center !important; width: 30px !important; min-width: 30px !important;
   height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important;
   box-sizing: border-box !important; appearance: none !important; -webkit-appearance: none !important;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, var(--SmartThemeBodyColor, #fff)) 62%, transparent) !important;
-  border-radius: 50% !important; color: var(--SmartThemeBodyColor, #f4eee9) !important;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #292326) 92%, transparent) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%) !important; font: inherit !important; font-size: 17px !important;
+  border: 0 !important;
+  border-radius: 50% !important; color: var(--SmartThemeBodyColor, inherit) !important;
+  background-color: var(--SmartThemeBlurTintColor, #282027) !important;
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%) !important; font: inherit !important; font-size: 17px !important;
   line-height: 1 !important; opacity: 0; visibility: hidden; pointer-events: none;
   transform: translate(-50%, 5px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
   cursor: pointer; touch-action: manipulation;
@@ -42,7 +43,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     ? HOST_WIN.cancelAnimationFrame.bind(HOST_WIN) : id => HOST_WIN.clearTimeout(id);
   const state = {
     destroyed: false, started: false, enabled: Boolean(options.enabled),
-    chat: null, form: null, button: null, frame: 0, generating: false,
+    chat: null, form: null, button: null, frame: 0, generating: false, generationDirty: false,
     onScroll: null, eventSource: null, eventListeners: [],
   };
 
@@ -72,6 +73,12 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   function updateButton() {
     const chat = state.chat, button = state.button;
     if (!chat?.isConnected || !button?.isConnected) return;
+    // CHAT_CHANGED and CHAT_LOADED often arrive before the same frame.
+    // Resolve native generation visibility once, before geometry and writes.
+    if (state.generationDirty) {
+      state.generationDirty = false;
+      state.generating = isNativeGenerationVisible();
+    }
     const hasMessages = Boolean(chat.querySelector('.mes'));
     const distance = hasMessages ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop) : 0;
     const away = hasMessages && distance > THRESHOLD;
@@ -101,8 +108,9 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const chat = state.chat;
     if (!chat?.isConnected || !state.button || state.button.disabled) return;
     const reduced = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    try { chat.scrollTo({ top: chat.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }); }
-    catch { chat.scrollTop = chat.scrollHeight; }
+    const top = chat.scrollHeight;
+    try { chat.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' }); }
+    catch { chat.scrollTop = top; }
     queueUpdate();
   }
   function syncElements() {
@@ -113,15 +121,20 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       state.chat = chat || null;
       if (state.chat) { state.onScroll ||= queueUpdate; state.chat.addEventListener('scroll', state.onScroll, { passive: true }); }
     }
-    if (state.form !== form) { state.button?.remove(); state.button = null; state.form = form || null; }
+    if (state.form !== form) {
+      state.form = form || null;
+      if (!form) { state.button?.remove(); state.button = null; }
+    }
     if (!form) { state.button?.remove(); state.button = null; queueUpdate(); return; }
-    if (!state.button || !state.button.isConnected || state.button.parentElement !== form) {
-      state.button?.remove();
+    if (!state.button) {
       const button = HOST_DOC.createElement('button');
       button.id = 'tle-scroll-bottom'; button.type = 'button'; button.className = 'tle-scroll-bottom';
       button.dataset.visible = 'false'; button.setAttribute('aria-label', '回到底部');
       button.setAttribute('aria-hidden', 'true'); button.title = '回到底部';
       button.addEventListener('click', onButtonClick); form.appendChild(button); state.button = button;
+    } else if (state.button.parentElement !== form) {
+      // Keep the same control and its click handler when Tavern replaces the native composer.
+      form.appendChild(state.button);
     }
     queueUpdate();
   }
@@ -147,11 +160,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     add('GENERATION_STARTED', (type, _details, dryRun) => {
       const generationType = String(type || '').toLowerCase();
       if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
-      state.generating = true; queueUpdate();
+      state.generationDirty = false; state.generating = true; queueUpdate();
     });
-    const finish = () => { state.generating = false; queueUpdate(); };
+    const finish = () => { state.generationDirty = false; state.generating = false; queueUpdate(); };
     add('GENERATION_ENDED', finish); add('GENERATION_STOPPED', finish);
-    const refreshGeneration = () => { state.generating = isNativeGenerationVisible(); queueUpdate(); };
+    const refreshGeneration = () => { state.generationDirty = true; queueUpdate(); };
     add('CHAT_CHANGED', refreshGeneration); add('CHAT_LOADED', refreshGeneration);
     const refreshMessages = () => queueUpdate();
     for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED',
@@ -162,7 +175,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
     if (state.frame) cancelFrame(state.frame);
     clearEventSubscriptions(); state.button?.remove();
-    state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false;
+    state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false; state.generationDirty = false;
   }
   function refresh() {
     if (state.destroyed || !state.started || !state.enabled) return false;

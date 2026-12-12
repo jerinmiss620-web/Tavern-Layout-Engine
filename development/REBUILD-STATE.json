@@ -1,0 +1,3239 @@
+{
+  "schema_version": 1,
+  "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
+  "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
+  "repository": "jerinmiss620-web/Tavern-Layout-Engine",
+  "branch": "rebuild/tle-runtime-20261206",
+  "base_branch": "rebuild/tle-runtime-20261206",
+  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+  "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
+  "status": "in-progress",
+  "bootstrap_contract": {
+    "version": "1.0.6",
+    "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
+    "js_git_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "installer_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json",
+    "installer_git_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
+    "immutable": true
+  },
+  "current_references": {
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "test_core_candidate": "0.3.463 · published and remotely verified; ST/TT real-host acceptance pending",
+    "organizer_pr": 152,
+    "test_release_workflow_run": 48874448699,
+    "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+    "test_runtime_package_feed_version": "0.3.463",
+    "test_loader_candidate": "0.3.14 · published and remotely verified; real-host validation pending",
+    "latest_release_regression_run": 48874448695,
+    "skipped_test_release_workflow_run": 47708001981,
+    "organizer_package_candidate": "1.0.35 · unchanged",
+    "last_test_release_workflow_run": 48874448699,
+    "test_branch_runtime_feed_version": "0.3.463 · 11 immutable packages remotely verified",
+    "latest_incremental_run": 48875381744,
+    "test_artifact_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+    "test_manifest_commit": "0c2c73ab32e59221b3a78135663935fa4db18680",
+    "previous_incremental_run": 47642585058,
+    "runtime_test_fixture_version": "0.3.408",
+    "latest_pr_release_regression_run": 48811221843,
+    "latest_pr_incremental_run": 48875391901,
+    "runtime_rebuild_pr": 125,
+    "previous_published_test_version": "0.3.450",
+    "source_core_candidate": "0.3.417",
+    "source_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
+    "bootstrap": "1.0.6",
+    "navigation_package": "1.0.19",
+    "information_station_package": "1.0.13",
+    "organizer_package": "1.0.37",
+    "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "test_manifest_blob_sha": "12963e0ad0e815dc3af7eca5faf706f3bd8c6254",
+    "test_runtime_feed_blob_sha": "d8b8128dba4c40b8743ea0978d98697a7af0e446",
+    "test_loader_source_commit": "39e4d215190428da34e69bccf1dac6a0e732a76a",
+    "test_core_artifact_sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+    "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+    "gallery_home_package": "1.0.0",
+    "host_workspaces_package": "1.0.2",
+    "session_companion_package": "1.0.1",
+    "latest_validation_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
+    "test_core_artifact_size_bytes": 835683,
+    "test_artifact_sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+    "latest_full_regression_commit": "8b2879dbcc5e65b6f10d1b451c3754f64ef0adee",
+    "latest_full_regression_run": 48875381744,
+    "latest_checkpoint_mirror_run": 47828961204,
+    "latest_verified_commit": "d57143d8e51012ac48d87fe8c6e71d7475872c04",
+    "latest_verified_run": 48874448699,
+    "compatibility_branch_head": "add8a78271af2134b707d9728e2340f2a0f9ce13",
+    "stable_promotion": false,
+    "test_artifact_size_bytes": 835683,
+    "ui_source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
+    "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
+    "test_core_artifact_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+    "planned_test_core_candidate": "0.3.417 built and CI-verified; awaiting explicit Test-only release approval",
+    "planned_feature_package_versions": {
+      "navigation": "1.0.19",
+      "session_shortcuts": "1.0.1"
+    },
+    "shared_compatibility_feed_version": "0.3.451",
+    "working_core_bundle_version": "0.3.417",
+    "issue_130_organizer_version_after_ui_candidate": "1.0.17",
+    "baseline_file": "releases/v0.3.369/TLE.js",
+    "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
+    "visual_restoration_issue": 141,
+    "test_loader_artifact_size_bytes": 47511,
+    "latest_test_release_workflow_run": 48824121966,
+    "latest_push_release_regression_run": 48818296266,
+    "latest_push_incremental_run": 48818296227,
+    "latest_source_commit": "66ef665f6c98b66187f6e6bd0065e44bb7a7043e",
+    "next_test_candidate": "0.3.459 · expanded startup diagnostics only",
+    "ui_restoration_issue": 141,
+    "efficiency_issue": 121,
+    "candidate_core_artifact_bytes": 724369,
+    "candidate_core_build_status": "PASS · 11 independent Runtime packages · not published",
+    "session_shortcuts_package": "1.0.1",
+    "latest_test_release_0_3_417": {
+      "workflow_run": 48166676894,
+      "push_release_regression_run": 48166676916,
+      "status": "remote-verified",
+      "artifact_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+      "manifest_commit": "6b8b07fd17a9fb63df80c5e79453651c322cfa7e",
+      "checkpoint_commit": "fbe5b8b0508491079e0d62a08e2d840726031c09",
+      "test_core": {
+        "version": "0.3.417",
+        "source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+        "sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
+        "size_bytes": 724369
+      },
+      "test_loader": {
+        "version": "0.3.11",
+        "source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+        "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+        "size_bytes": 47511
+      },
+      "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420",
+      "test_manifest_blob_sha": "61644851cbe6d17e5de6420d2943a22d33d1f60f",
+      "runtime_feed_blob_sha": "d3f130b1e81213e83fe1ae90d329d868893a4501",
+      "runtime_package_count": 11,
+      "packages": [
+        {
+          "id": "host.workspaces",
+          "version": "1.0.2",
+          "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+          "size_bytes": 36250
+        },
+        {
+          "id": "navigation",
+          "version": "1.0.19",
+          "sha256": "7fd82e106b710bd1faba7b664e2069c8af4121f83542e4de5940ae631e867caf",
+          "size_bytes": 111935
+        },
+        {
+          "id": "information-station",
+          "version": "1.0.13",
+          "sha256": "1e3b8cd8fc685e5625e69c7dd6927f9c4233faa684c118db8d15983b0b3dfd78",
+          "size_bytes": 42995
+        },
+        {
+          "id": "organizer",
+          "version": "1.0.17",
+          "sha256": "d7c724c9c436fcc75f7eae84012ddbbdc1838f8c8a27c51d2fb2396071b270ba",
+          "size_bytes": 272700
+        },
+        {
+          "id": "session.companion",
+          "version": "1.0.1",
+          "sha256": "bfef4307cdb67a387698390820876a31f50feb14ce686b614092bc986e1e96aa",
+          "size_bytes": 133250
+        },
+        {
+          "id": "session.floor",
+          "version": "1.0.0",
+          "sha256": "c3612469d03e81e5b87dc0a77088cbdb14565ecfd3e08002c8eb29e2c479862b",
+          "size_bytes": 88312
+        },
+        {
+          "id": "session.shortcuts",
+          "version": "1.0.1",
+          "sha256": "b92841f1d1518d6cfefedefab835a7bf2b4d801add40171345075e38ec468e7c",
+          "size_bytes": 67880
+        },
+        {
+          "id": "session.mask",
+          "version": "1.0.0",
+          "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+          "size_bytes": 84171
+        },
+        {
+          "id": "gallery.home",
+          "version": "1.0.0",
+          "sha256": "deeef8f2b3a873daa099c04e8ed1b2d5d99f981c5b1f5e6e88fc1a43dc2710ed",
+          "size_bytes": 144612
+        },
+        {
+          "id": "chat.fade",
+          "version": "1.0.0",
+          "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+          "size_bytes": 41954
+        },
+        {
+          "id": "chat.scroll-bottom",
+          "version": "1.0.0",
+          "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+          "size_bytes": 22175
+        }
+      ],
+      "stable_core": "0.3.369",
+      "stable_loader": "0.3.9",
+      "bootstrap": "1.0.6",
+      "stable_promotion": false
+    },
+    "test_core_version": "0.3.463",
+    "test_loader_version": "0.3.12",
+    "runtime_package_feed_version": "0.3.463",
+    "navigation_package_version": "1.0.19",
+    "session_shortcuts_package_version": "1.0.1",
+    "latest_feature_pr": 148,
+    "latest_feature_branch": "rebuild/organizer-background-rename-20261211",
+    "latest_feature_source_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
+    "test_release_regression_run": 48619207526,
+    "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
+    "diagnostics_pr": "154 merged",
+    "diagnostics_merge_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
+    "latest_ui_fix_commit": "674c14b8ebaf594099b2e880e231a04a390f6523",
+    "latest_incremental_status": "PASS",
+    "latest_validation_status": "PASS",
+    "latest_release_regression_status": "PASS",
+    "latest_test_release_status": "remote-verified · 0.3.459",
+    "latest_test_release_0_3_451": {
+      "workflow_run": 48692245651,
+      "release_regression_run": 48692245702,
+      "incremental_run": 48691068129,
+      "status": "remote-verified",
+      "artifact_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+      "manifest_commit": "ca4e47bae56afac6628afe0fb893394fc390685e",
+      "checkpoint_commit": "ac76211d38d1140dd71b2c4e5e14836e0fd632ca",
+      "test_core": {
+        "version": "0.3.451",
+        "source_commit": "4b97605d455dc4e63ffc107d545ab6c8333a9fe1",
+        "sha256": "04684502d49b0ea13fa220cc2f65e7e30575a76150db04eb83fdf21f5a803cac",
+        "size_bytes": 806938
+      },
+      "test_loader": {
+        "version": "0.3.12",
+        "source_commit": "842ab76be058f861d86b11531bf39389eb4ea864",
+        "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+        "size_bytes": 50792
+      },
+      "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "compatibility_branch_head": "add8a78271af2134b707d9728e2340f2a0f9ce13",
+      "test_manifest_blob_sha": "1ad10651bd878c0a90e764a9e6136db1b205fbf2",
+      "runtime_feed_blob_sha": "c44f801ea30176e2dd9c2d6195b079160a07986a",
+      "runtime_package_count": 11,
+      "packages": [
+        {
+          "id": "host.workspaces",
+          "version": "1.0.2",
+          "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+          "size_bytes": 36250
+        },
+        {
+          "id": "navigation",
+          "version": "1.0.35",
+          "sha256": "4624ba3a087898e4778928c06d7fe4884bbde7f5d5db8a42a2f3825bb1bc5448",
+          "size_bytes": 118293
+        },
+        {
+          "id": "information-station",
+          "version": "1.0.26",
+          "sha256": "525d85ce8b34f3e00b762f3659bf7737a81a786bec545100ae9553b0c9973bca",
+          "size_bytes": 46044
+        },
+        {
+          "id": "organizer",
+          "version": "1.0.35",
+          "sha256": "69c084c543f4b44423cad36557ad714746d6fa0c7674080cafb96857001cb25d",
+          "size_bytes": 285725
+        },
+        {
+          "id": "session.companion",
+          "version": "1.0.5",
+          "sha256": "9b2d3c14114452f4f16f89d2c022a972961dc9191dd937fe49aeb4c3ebab6d70",
+          "size_bytes": 133388
+        },
+        {
+          "id": "session.floor",
+          "version": "1.0.2",
+          "sha256": "d05a9baf07b24c5cd0d9e90952d37ee3001ab095c272fa6e437f6136821fadfb",
+          "size_bytes": 92061
+        },
+        {
+          "id": "session.shortcuts",
+          "version": "1.0.4",
+          "sha256": "961a0d75bc46f10dbca7c8db97317771c73dd23a1b6ce8a143e979a8053da995",
+          "size_bytes": 68134
+        },
+        {
+          "id": "session.mask",
+          "version": "1.0.1",
+          "sha256": "6987031ef750212306b0f242f1c9db15cfff2d32fafbfea101337b7376e1aa72",
+          "size_bytes": 84157
+        },
+        {
+          "id": "gallery.home",
+          "version": "1.0.3",
+          "sha256": "feac6999bea8ef3ec785d76c79e88023c53ecd2a29849731df38c192a1ce6cb7",
+          "size_bytes": 144661
+        },
+        {
+          "id": "chat.fade",
+          "version": "1.0.1",
+          "sha256": "b554d0751f3e0b33ddf6863cd3cf7aa580ee29cb0f0c116f17541fc7eb852283",
+          "size_bytes": 42041
+        },
+        {
+          "id": "chat.scroll-bottom",
+          "version": "1.0.2",
+          "sha256": "c04c6ac6238f486bd0d0c2fad262adcdfcf543c426d807ad7c515796072d6e43",
+          "size_bytes": 22396
+        }
+      ],
+      "stable_core": "0.3.369",
+      "stable_loader": "0.3.9",
+      "bootstrap": "1.0.6",
+      "stable_promotion": false,
+      "real_host_acceptance": "pending on ST and TT",
+      "pr": 152,
+      "pr_state": "open",
+      "pr_draft": true
+    },
+    "test_loader": "0.3.12 · published and remotely verified",
+    "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified",
+    "real_host_acceptance": "0.3.459 detailed substage reports pending on ST Windows and TT iPhone",
+    "latest_blob_diagnostics_commit": "4adfdc2171f0dd280dde980dc2a33ddc41ded758",
+    "latest_generated_core_sync_commit": "94600d4045c729a76203130863fd60f5949bd086",
+    "latest_pr_incremental_status": "PASS",
+    "latest_pr_release_regression_status": "expected skip · PR base rebuild/**",
+    "latest_successful_diagnostic_pr_run": 48811136301,
+    "latest_push_incremental_status": "PASS",
+    "latest_real_host_report_core": "0.3.459",
+    "latest_real_host_report_ST": "粘贴的文本 (1)(2).txt",
+    "latest_real_host_report_TT": "粘贴的文本 (2)(2).txt",
+    "latest_real_host_diagnostic_comment": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/158#issuecomment-7626796345",
+    "latest_startup_bottleneck": "ST Windows · sequential memory/Blob script-load-wait",
+    "latest_startup_bottleneck_ms": 1417.2,
+    "latest_startup_append_total_ms": 1.7,
+    "latest_startup_TT_blob_wait_ms": 63,
+    "latest_startup_TT_append_total_ms": 2,
+    "startup_0_3_459_regression_vs_0_3_458": "no material regression; both new host samples within/near prior five-run baseline",
+    "test_core_sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+    "test_core_source_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+    "test_runtime_package_count": 11,
+    "latest_post_release_push_incremental_run": 48875381744,
+    "latest_post_release_pr_incremental_run": 48875391901,
+    "latest_post_release_push_incremental_status": "PASS",
+    "latest_post_release_pr_incremental_status": "PASS",
+    "latest_startup_sampling_key": "tle.test.startupPerformanceSampleOnce",
+    "latest_startup_sampling_status": "ST Windows one 0.3.463 + Loader 0.3.12 sample; Test Loader 0.3.14 validation pending; TT iPhone sample pending",
+    "latest_test_loader_release_workflow_run": 48882999084,
+    "latest_test_loader_source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+    "latest_test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+    "latest_test_loader_size_bytes": 54161,
+    "latest_startup_loader_bottleneck_ms": 900,
+    "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained"
+  },
+  "completed": [
+    "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
+    "Preserved Issue #146 direct background rename: checkmark submits immediately with no second confirmation; extension preservation, inline reference warning, cancellation, duplicate checks, active-background protection and group migration remain.",
+    "Integrated Issue #144 Theme Manager Lite persistence fix: UI theme group names remain case-sensitive through Core save/read normalization; other Organizer group categories retain existing duplicate rules.",
+    "Added stage-specific Theme Manager sync failure messages for source read, validation and TLE persistence.",
+    "Added Core read/convert/save/read regression and Organizer UI coverage for case-distinct groups, direct rename, grid/list switching, selection preservation, missing preview, empty catalog and 64 lazy thumbnails.",
+    "Bumped Test Core to 0.3.446 and Organizer package to 1.0.32; added Test release notes.",
+    "Updated the incremental CI workflow to execute affected runtime scopes even when a shared Core change is classified as full.",
+    "Fixed mobile debugger close button to a 44×44 px hit area while retaining Tavern native menu_button appearance",
+    "Explicitly left-aligned debugger header, body, hint, labels, editor and output",
+    "Restored the Stable 0.3.369 success Toast after diagnostic report clipboard copy",
+    "Reduced World Info filter selected-state brightness; retained pill shape and native Tavern button colors",
+    "Added regression coverage for debugger sizing/alignment, diagnostic Toast and worldbook filter theme inheritance",
+    "GitHub Actions run 48679050016 passed: generated Core bundle sync, clean clone resume, affected runtime tests, classic-script artifact verification and full npm test",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged",
+    "Test Core 0.3.453 and Runtime package feed 0.3.453 published and remotely verified; 11 immutable packages pinned; Organizer 1.0.36",
+    "PR #152 incremental regression 48708962758 passed all 15 selected Runtime scopes",
+    "Issue #127 background grid, responsive layout and TT image preview confirmed complete and closed",
+    "Issue #146 real single-background-file rename confirmed complete and closed",
+    "Issue #133 navigation icon/text spacing confirmed complete and closed",
+    "Issue #136 Information Station streaming quick-control enable switch confirmed complete and closed",
+    "Issue #137 Chat Scroll Bottom button appearance confirmed complete and closed",
+    "Issue #153 Session Companion TT resource access confirmed resolved after TT UI-theme read fix and closed",
+    "Issue #141 TLE panel appearance/layout restoration temporarily accepted by user and closed; later concrete omissions will be handled as targeted tasks",
+    "Core source built",
+    "Immutable Test artifacts committed and pushed",
+    "Pinned Test manifest committed and pushed",
+    "Full npm test passed",
+    "Local Test channel verification passed",
+    "Compatibility feed pushed",
+    "Remote SHA-256 and byte length verified",
+    "Remote Loader verification passed",
+    "Implemented mobile-only native background rename popup; PC inline editor remains unchanged",
+    "Added Organizer-only Host Service showNativeInputPopup capability without exposing raw Tavern Context",
+    "Added VisualViewport resize/scroll positioning and popup-close listener cleanup",
+    "Added Organizer mobile popup cancellation, extension preservation, real rename and keyboard-reposition regression tests",
+    "Added Host Service popup capability tests for both SillyTavern and TT ABI v2",
+    "Published and remotely verified Test Core 0.3.454 and Runtime feed 0.3.454; Organizer 1.0.37; 11 immutable packages",
+    "Full npm test passed in guarded Test release run 48714527506",
+    "Full affected-runtime regression passed in run 48714862041",
+    "Implemented low-overhead startup performance tracing in Core startup lifecycle",
+    "Measured Loader entry to Core entry using existing Stable/Test Loader diagnostics.startedAt without changing Bootstrap 1.0.6",
+    "Measured Core Host Adapter, package feed/updater setup, old Core teardown, Core creation, package restore, remote update, required-package check, activation and Core-ready phases",
+    "Measured each Runtime package init duration and generated slowest-module ranking",
+    "Added startupPerformance to the existing Engine Hub copied diagnostics JSON",
+    "Added bounded performance.now() tracing with no recurring timers, MutationObserver, PerformanceObserver or additional network requests",
+    "Added startup trace unit tests and startup lifecycle integration coverage",
+    "Full affected-runtime regression passed in run 48721626318; generated Core IIFE includes startup tracing",
+    "Implemented low-overhead startupPerformance tracing in Core startup lifecycle",
+    "Measured Core setup, previous Core teardown, Core creation, package restore, remote update, required-package check, activation and Core-ready phases",
+    "Measured each Runtime package init duration and included slowest-package ranking",
+    "Added bounded performance.now() records with no recurring timers, observers or extra network requests",
+    "Full affected-runtime regression passed in run 48721626318",
+    "Published and remotely verified Test Core 0.3.455 and Runtime package feed 0.3.455; all 11 immutable packages verified",
+    "Full npm test and remote SHA-256 / byte-length checks passed in guarded release run 48722259779",
+    "User confirmed TT iPhone background rename popup works and actual rename succeeds; Issue #156 closed",
+    "Analyzed the first real-host startupPerformance report from Test Core 0.3.455",
+    "Measured Loader-to-Core entry 940 ms, Core-to-ready 2043.3 ms and total Core-ready 2983.3 ms",
+    "Identified package restore 1604.5 ms as the largest measured phase; remote package update 377 ms; Core activation 41.1 ms",
+    "Confirmed all 11 Runtime package init calls total only 45.4 ms; slowest package init is Session Shortcuts at 15.5 ms, not a multi-second module",
+    "Audited production Package Updater: restore used network-first script loading after cache SHA-256 verification; update fetched source text then attempted a second remote script request for execution",
+    "Implemented verified-source Blob-first execution with immutable remote SRI fallback for CSP compatibility",
+    "Added internal timings for IndexedDB open/state listing, per-package cache read/hash verification, Blob/CDN script load route, Core start, manifest fetch/read/parse, source fetch/read/verify, module cache writes and state writes",
+    "Added regression test proving a verified cached LKG package restores via Blob without a remote script request and emits per-package timing stages",
+    "Affected-runtime run 48729458057 passed: full Core scope, actual Core classic-script artifact verification and full regression",
+    "Confirmed Test Loader 0.3.11 lacks api.ready; Loader completion timing fields are unavailable until Test Loader 0.3.12 is installed",
+    "Analyzed Test Core 0.3.462 ST Windows startup report: four activation-yield setTimeout waits totaled 610.8 ms.",
+    "Changed Test-only activation handoff to prefer scheduler.yield(), then MessageChannel, retaining setTimeout(0) only as last fallback.",
+    "Added regression coverage for scheduler and MessageChannel handoff paths and port cleanup.",
+    "Test Core 0.3.463 and 11 immutable Runtime packages published and remotely verified in workflow 48874448699.",
+    "Full push regression 48873854422 passed; after pinning PR checks to event head SHA, push run 48875381744 and PR run 48875391901 passed."
+  ],
+  "pending": [
+    "Collect five warm-start startupPerformance reports on ST Windows with Test Core 0.3.463.",
+    "Collect five warm-start startupPerformance reports on TT iPhone with Test Core 0.3.463.",
+    "Compare median/P95 and Long Task / Long Animation Frame maxima against the 0.3.462 baseline before deciding whether to adjust the 32 ms activation budget."
+  ],
+  "guardrails": [
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "No Stable promotion; 0.3.456 remains Test-only",
+    "Preserve module activation order and serial package registration until measured substage data justifies a change",
+    "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
+    "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
+  ],
+  "next_step": "Real-host acceptance: update ST Windows and TT iPhone to Test Core 0.3.463, then upload the Engine Hub startup diagnostics. Keep this Test-only; do not promote Stable.",
+  "latest_verified_commit": "d57143d8e51012ac48d87fe8c6e71d7475872c04",
+  "current_rebuild_candidates": {
+    "test_core": "0.3.457 · published and remotely verified",
+    "test_core_active_api": 3,
+    "staged_runtime_api": 3,
+    "runtime_packages": 11,
+    "runtime_package_feed_version": "0.3.457",
+    "runtime_package_feed_status": "Shared Test compatibility feed points to Core 0.3.444; all 11 immutable Runtime package pins remotely verified.",
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "development_core_candidate": "0.3.445",
+    "development_core_api": 3,
+    "development_core_artifact_bytes": 755406,
+    "development_core_artifact_status": "Test Core 0.3.445 published and remotely verified; ST/TT acceptance pending.",
+    "test_loader_candidate": "0.3.12",
+    "test_loader_candidate_status": "Published and remotely verified.",
+    "test_loader_manifest_pointer_status": "Shared Test manifest points to Core 0.3.444 and Test Loader 0.3.12.",
+    "bootstrap_immutable": true,
+    "core": "0.3.454",
+    "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+    "test_published": true,
+    "test_artifact_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+    "navigation_package": "1.0.35",
+    "test_artifact_sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
+    "test_artifact_size_bytes": 755406,
+    "session_shortcuts_package": "1.0.4",
+    "information_station_package": "1.0.26",
+    "organizer_package": "1.0.37",
+    "session_companion_package": "1.0.5",
+    "session_floor_package": "1.0.2",
+    "gallery_home_package": "1.0.3",
+    "test_feed_current": true,
+    "session_mask_package": "1.0.1",
+    "chat_fade_package": "1.0.1",
+    "chat_scroll_bottom_package": "1.0.2",
+    "host_workspaces_package": "1.0.2",
+    "test_loader_source_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
+    "test_core_version": "0.3.457",
+    "stable_promotion": false,
+    "candidate_core_build_status": "Test Core 0.3.454 published and remotely verified; full npm test and affected-runtime regression passed.",
+    "test_core_candidate": "0.3.457 · published and remotely verified",
+    "test_core_candidate_status": "Source committed and full affected-runtime regression passed; guarded Test publication pending."
+  },
+  "verified_runs": {
+    "session_floor": {
+      "commit": "92dbbade7b7b8ff8341fd0525abbca6acb57b60e",
+      "workflow_run": 47516132736,
+      "tests_passed": 12,
+      "package": "session.floor@1.0.0",
+      "package_bytes": 88312,
+      "core": "0.3.380"
+    },
+    "bootstrap_compatibility": {
+      "commit": "f6e1894e2f664b4a1f54fd68ecd01631679383c7",
+      "workflow_run": 47516128982,
+      "tests_passed": 11,
+      "core": "0.3.380",
+      "bootstrap": "1.0.6"
+    },
+    "full_rebuild": {
+      "commit": "97c8216499adb74e8539718e6654103fccee1c37",
+      "workflow_run": 47509078814,
+      "scopes": 9,
+      "tests_passed": 104,
+      "package_builds": [
+        "core@0.3.378",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0"
+      ],
+      "bootstrap": "1.0.6"
+    },
+    "session_companion": {
+      "commit": "e2dc69a144a6e773b389a6cc1e3280e2d960154b",
+      "workflow_run": 47516135823,
+      "tests_passed": 2,
+      "package": "session.companion@1.0.0",
+      "package_bytes": 128024,
+      "core": "0.3.380"
+    },
+    "session_mask": {
+      "commit": "a2f4db487422e99c6ce48c40bde07747857da4c9",
+      "workflow_run": 47516139025,
+      "tests_passed": 2,
+      "package": "session.mask@1.0.0",
+      "package_bytes": 84171,
+      "core": "0.3.380"
+    },
+    "session_shortcuts": {
+      "commit": "6e08412234ee4681d97baaa9e624c479d909d0da",
+      "workflow_run": 47518301731,
+      "test_files_passed": 1,
+      "package": "session.shortcuts@1.0.0",
+      "package_bytes": 65640,
+      "core": "0.3.380"
+    },
+    "core_api_v3": {
+      "commit": "68b573067e93f8ffc43a762c291fe3c5a367557c",
+      "workflow_run": 47518605055,
+      "tests_passed": 61,
+      "test_files_passed": 14,
+      "package": "core@0.3.380",
+      "package_bytes": 286547
+    },
+    "full_runtime": {
+      "commit": "254af3c87d608dd74cf2de288328e79469a3beb0",
+      "workflow_run": 47546405812,
+      "scopes": 11,
+      "test_files": 34,
+      "tests_passed": 132,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0"
+      ]
+    },
+    "gallery_home": {
+      "commit": "babe4882d927b497f1b148a83423bbcc04a28705",
+      "workflow_run": 47552555502,
+      "tests_passed": 2,
+      "tests_failed": 0,
+      "package": "gallery.home@1.0.0",
+      "package_bytes": 144612,
+      "core": "0.3.380"
+    },
+    "full_runtime_after_gallery": {
+      "commit": "cda9f0629c211a1b858b302ba8d2545e52ab990c",
+      "workflow_run": 47552825887,
+      "scopes": 12,
+      "test_files": 35,
+      "tests_passed": 134,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0"
+      ]
+    },
+    "chat_fade": {
+      "commit": "1a02f6e68a3c3f5c4aa63fdddf51ae93339411e7",
+      "workflow_run": 47556302315,
+      "test_files_passed": 2,
+      "tests_failed": 0,
+      "package": "chat.fade@1.0.0",
+      "package_bytes": 41954,
+      "core": "0.3.380"
+    },
+    "full_runtime_after_chat_fade": {
+      "commit": "38d72bb19ee0cd854da3e7bf4cefb535bd529240",
+      "workflow_run": 47556519202,
+      "scopes": 13,
+      "test_files": 37,
+      "tests_passed": 138,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0",
+        "chat.fade@1.0.0"
+      ],
+      "bootstrap": "1.0.6",
+      "stable_pointer_unchanged": true
+    },
+    "scroll_bottom": {
+      "commit": "31d8b1ba85e6a1c82b2871f9e72f4660670c9658",
+      "workflow_run": 47560231561,
+      "test_files_passed": 6,
+      "tests_passed": 7,
+      "tests_failed": 0,
+      "package": "chat.scroll-bottom@1.0.0",
+      "package_bytes": 22175,
+      "core": "0.3.380"
+    },
+    "full_runtime_after_scroll_bottom": {
+      "commit": "03e5a2966528899c77add5537b96394c2adce414",
+      "workflow_run": 47560324509,
+      "scopes": 14,
+      "test_files": 43,
+      "tests_passed": 146,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0",
+        "chat.fade@1.0.0",
+        "chat.scroll-bottom@1.0.0"
+      ],
+      "bootstrap": "1.0.6"
+    },
+    "migration_failure_injection": {
+      "commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
+      "workflow_run": 47560972483,
+      "tests_passed": 4,
+      "tests_failed": 0,
+      "test_files": 2,
+      "failure_injection_cases": 4,
+      "production_migrations_executed": false
+    },
+    "full_runtime_after_migration_failure_injection": {
+      "commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
+      "workflow_run": 47560972483,
+      "scopes": 14,
+      "test_files": 45,
+      "tests_passed": 150,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0",
+        "chat.fade@1.0.0",
+        "chat.scroll-bottom@1.0.0"
+      ],
+      "bootstrap": "1.0.6",
+      "stable_pointer_unchanged": true
+    },
+    "full_runtime_after_test_feed_routing": {
+      "commit": "143e7e40661b1b1b900ac540a8a8e3dfd5ab59d5",
+      "workflow_run": 47566725824,
+      "scopes": 14,
+      "test_files": 52,
+      "tests_passed": 169,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0",
+        "chat.fade@1.0.0",
+        "chat.scroll-bottom@1.0.0"
+      ],
+      "bootstrap": "1.0.6",
+      "stable_pointer_unchanged": true
+    },
+    "test_release": {
+      "commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
+      "workflow_run": 47573542571,
+      "status": "success",
+      "core": "0.3.381",
+      "test_loader": "0.3.8",
+      "runtime_packages": 10,
+      "remote_sha256_and_utf8_size": "PASS",
+      "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "compatibility_branch_head": "cd1124cd840d9caf4389f44ae41568b41409f0c4",
+      "stable_core": "0.3.369",
+      "stable_loader": "0.3.9",
+      "bootstrap": "1.0.6",
+      "stable_pointer_unchanged": true
+    },
+    "dual_feed_main_sync_pr": {
+      "pull_request": 124,
+      "branch": "fix/test-feed-runtime-sync-20261206",
+      "commit": "25c22e56cb9b32fa137388f9f4c665555d80af23",
+      "workflow_run": 47574068316,
+      "status": "success",
+      "changed_files": 5,
+      "merged": true,
+      "merge_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "main_push_sync_run": 47574438459,
+      "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "compatibility_branch_head": "5976c0ec232283c4a66ceb9d107742082ce9503d",
+      "preserved_test_core": "0.3.381",
+      "preserved_runtime_packages": 10
+    },
+    "main_regression_after_dual_feed_sync": {
+      "workflow_run": 47574438455,
+      "commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "status": "success",
+      "full_npm_test": "PASS",
+      "test_channel_remote": "PASS",
+      "published_manifests": "PASS",
+      "stable_api_v2": "PASS",
+      "remote_update_chain_replay": "PASS"
+    },
+    "main_push_dual_feed_sync": {
+      "workflow_run": 47574438459,
+      "commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "status": "success",
+      "compatibility_branch_head": "5976c0ec232283c4a66ceb9d107742082ce9503d",
+      "test_core": "0.3.381",
+      "runtime_packages": 10,
+      "dual_feed_integration_test": "PASS"
+    }
+  },
+  "latest_checkpoint_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
+  "latest_verified_run": 48874448699,
+  "release_contract_audit": {
+    "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
+    "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "bootstrap_installer_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
+    "unchanged_pointers": [
+      "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
+      "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json",
+      "modules/stable.json",
+      "modules/stable-v2.json",
+      "loader/latest.json",
+      "modules/test.json",
+      "release-plan.json",
+      "loader/verify-stable-release.mjs"
+    ],
+    "file_delta": {
+      "added": 94,
+      "modified": 3,
+      "deleted": 0
+    },
+    "modified_existing_files": [
+      ".github/workflows/tle-regression.yml",
+      "package.json",
+      "development/WORK-STATE.json"
+    ],
+    "test_candidate_created": true,
+    "stable_pointer_changed": false,
+    "protected_blob_audit": [
+      {
+        "path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
+        "base": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+        "current": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+        "unchanged": true
+      },
+      {
+        "path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json",
+        "base": "4312934ca1bf3c09d281cd50a35162388816d39d",
+        "current": "4312934ca1bf3c09d281cd50a35162388816d39d",
+        "unchanged": true
+      },
+      {
+        "path": "modules/stable.json",
+        "base": "2f802e35e60911ec492f86d85fd772df2845ecbf",
+        "current": "2f802e35e60911ec492f86d85fd772df2845ecbf",
+        "unchanged": true
+      },
+      {
+        "path": "modules/stable-v2.json",
+        "base": "8215c5f6a555828b744d8427b474e55e2156e53f",
+        "current": "8215c5f6a555828b744d8427b474e55e2156e53f",
+        "unchanged": true
+      },
+      {
+        "path": "loader/latest.json",
+        "base": "25701344340ec9d9b96e4561694202ba942d2fd8",
+        "current": "25701344340ec9d9b96e4561694202ba942d2fd8",
+        "unchanged": true
+      },
+      {
+        "path": "modules/test.json",
+        "base": "9ead0b3d0c9f9e72969dfc8b71c780ccf6c7faf2",
+        "current": "9ead0b3d0c9f9e72969dfc8b71c780ccf6c7faf2",
+        "unchanged": true
+      },
+      {
+        "path": "release-plan.json",
+        "base": "2eedc5fcbef88530349e42974e79637090f6a300",
+        "current": "2eedc5fcbef88530349e42974e79637090f6a300",
+        "unchanged": true
+      },
+      {
+        "path": "loader/verify-stable-release.mjs",
+        "base": "ac1c2039c8c4b56b0dcb7dcb6a38a87bb551b94e",
+        "current": "ac1c2039c8c4b56b0dcb7dcb6a38a87bb551b94e",
+        "unchanged": true
+      }
+    ],
+    "test_candidate_version": "0.3.384",
+    "bootstrap_immutable": true
+  },
+  "latest_focused_ci": {
+    "commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
+    "workflow_run": 47677008059,
+    "status": "success",
+    "scope": "organizer",
+    "test_files": 8,
+    "tests_failed": 0,
+    "package": "organizer@1.0.1",
+    "package_bytes": 229692
+  },
+  "latest_full_runtime_ci": {
+    "workflow_run": 47677129777,
+    "commit": "6bf801e077fb65d1a05f68155fc52cb0b44a48a8",
+    "scopes": 14,
+    "test_files": 55,
+    "tests_failed": 0,
+    "package_builds": 12,
+    "bootstrap": "1.0.6",
+    "stable_pointer_unchanged": true
+  },
+  "latest_migration_failure_ci": {
+    "workflow_run": 47560972483,
+    "scope": "full-runtime",
+    "failure_injection_cases": 4,
+    "test_files": 45,
+    "tests_passed": 150,
+    "tests_failed": 0,
+    "production_migrations_executed": false
+  },
+  "latest_loader_chain_ci": {
+    "commit": "dd14fd0bda6a4360e34796e0f051bc803b1b2893",
+    "workflow_run": 47566332107,
+    "compatibility_sync_tests": "PASS",
+    "package_channel_tests": "PASS on 240c6354",
+    "runtime_package_build": "PASS on 240c6354 · loader@1.0.0 · 40,330 bytes"
+  },
+  "test_release_candidate": {
+    "version": "0.3.421",
+    "notes_path": "development/release-notes/test-core-0.3.421.md",
+    "pipeline": "guarded Test-only release workflow 48214310741",
+    "target": "Test Loader 0.3.11 compatibility branch only",
+    "stable_promotion": false,
+    "status": "remote-verified-published; awaiting same-candidate ST/TT visual acceptance",
+    "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
+    "artifact_commit": "b296c1fdc07dabeb6c0a4a2d8ab796f220a54a1d",
+    "manifest_commit": "e1a4a21d7381c98cd579f508a4c44b49103e7e63",
+    "validation_commit": "d844e9804008a9609ee59f8994a2c1beaa7e893e",
+    "runtime_packages": 11,
+    "artifact_sha256": "40f3d6ac9e7a4e4c15d512420cc727f033d84800c2dc08d22528348feb7f7761",
+    "artifact_size_bytes": 715141,
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_core_version": "0.3.421",
+    "compatibility_runtime_version": "0.3.421",
+    "compatibility_runtime_package_count": 11,
+    "test_loader_version": "0.3.11",
+    "test_loader_source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
+    "test_loader_artifact_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+    "test_loader_artifact_size_bytes": 47511,
+    "workflow_run": 48214310741,
+    "push_release_regression_run": 48214310876,
+    "pr_incremental_run": 48214316911,
+    "pr_release_regression_run": 48214316957
+  },
+  "test_release_baseline": {
+    "previous_published_test_core": "0.3.417",
+    "local_test_core": "0.3.421 (rejected)",
+    "compatibility_test_core": "0.3.417",
+    "test_runtime_package_feed": "0.3.417",
+    "stable_core": "0.3.369",
+    "development_source": "0.3.421",
+    "candidate": "0.3.422 (next corrected immutable candidate)",
+    "test_loader": "0.3.11",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "policy": "Do not overwrite immutable Test Core 0.3.421. It is rejected and removed from the shared Test feed. Corrected visual candidate must use a new immutable version, 0.3.422."
+  },
+  "latest_main_regression_run": 47574438455,
+  "latest_main_regression_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+  "protected_release_state": {
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "stable_core_pointer_unchanged": true,
+    "stable_loader_pointer_unchanged": true,
+    "bootstrap_blob_unchanged": true
+  },
+  "latest_discovered_blockers": [
+    "Test Core 0.3.421 contains unauthorized broad theme delegation and must not be installed or used for Issue #141 visual acceptance.",
+    "TLE-owned visual styles were removed/replaced by menu_button styling in the commits listed in rejected_visual_changes.",
+    "Restore TLE-only styling from pre-13d1042034 and compare against Stable 0.3.369 without rolling back functional work."
+  ],
+  "theme_delete_fix": {
+    "branch": "rebuild/tle-runtime-20261206",
+    "core_commit": "4fc2b25b3c9a99dd22bb986f32be5fafd13307d6",
+    "test_commit": "0abf4c5210142158fa19e237aadf8ac950a64953",
+    "diagnostic_commit": "ad3f2dcd786b000b3d4a46b8022e477df478c47f",
+    "checkpoint_commit": "a5be0a2d98b0677eb146b9bf15477be07c904cf8",
+    "forced_reload_removed": true,
+    "catalog_refresh_in_place": true,
+    "ci_runs": [
+      47578698100,
+      47578701641,
+      47578875383,
+      47578877881,
+      47578880689
+    ],
+    "published": true,
+    "real_st_acceptance": false,
+    "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
+    "source_and_regression_ci": "PASS",
+    "immutable_test_artifact_version": "0.3.382",
+    "immutable_test_artifact_still_reloads": false,
+    "target_test_candidate": "0.3.382",
+    "real_tt_acceptance": false,
+    "latest_full_regression_run": 47582792322,
+    "no_reload_guard_run": 47578877881,
+    "immutable_test_artifact_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
+    "immutable_test_artifact_sha256": "3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606",
+    "immutable_test_artifact_size_bytes": 1023796,
+    "immutable_test_artifact_contains_reload": false,
+    "remote_verified": true,
+    "release_workflow_run": 47583154974,
+    "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
+    "test_candidate": "0.3.382"
+  },
+  "updated_at": "2026-12-12T05:16:09.501Z",
+  "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
+  "latest_checkpoint": {
+    "schema_version": 1,
+    "updated_at": "2026-12-11T21:53:06.521Z",
+    "repository": "jerinmiss620-web/Tavern-Layout-Engine",
+    "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
+    "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
+    "branch": "rebuild/tle-runtime-20261206",
+    "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+    "recorded_at_commit": "1683ce79b4fff47778c1ebb663153c3b62f53158",
+    "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
+    "status": "in-progress",
+    "pr": "125",
+    "ci": "PR #152 merged into PR #125 parent rebuild branch at a8a52beb5f050e3496c812f7d2e04adcfaa461cc. Post-merge clean-clone resume check exposed stale branch metadata; WORK-STATE and REBUILD-STATE checkpoints are being migrated to the parent branch without changing the Issue #158 pending real-host work.",
+    "completed": [
+      "Analyzed the ST Windows / Chrome 158 Test Core 0.3.462 startup report against 0.3.461.",
+      "Identified four setTimeout(0) activation handoffs adding 610.8 ms total to package restore.",
+      "Kept the 32 ms Test-only activation budget and preserved sequential package activation, failure isolation, LKG rollback and Core Ready barrier.",
+      "Implemented scheduler.yield() as the preferred main-thread handoff and MessageChannel as the fallback before setTimeout(0).",
+      "Added automated coverage for scheduler.yield, MessageChannel fallback and port cleanup.",
+      "Generated Core API v3 bundles and passed affected-runtime plus full regression in run 48873114691.",
+      "Published Test Core 0.3.463 and 11-package Runtime feed; remote SHA-256, byte length and Test Loader verification passed in run 48874448699.",
+      "Fixed PR CI checkout to use the immutable event head SHA, preventing mixed manifest/artifact snapshots during multi-commit Test releases.",
+      "Post-fix push CI 48875381744 and PR CI 48875391901 both passed.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+      "Analyzed the first ST Windows / Chrome 158 Test Core 0.3.463 startup report: total-to-Core-Ready 1,684.6 ms; package restore 688.6 ms; activation-yield waits 180.3 ms.",
+      "Confirmed scheduler.yield() is exercised in Chrome 158; first sample shows a 14.76% single-sample reduction in total-to-Core-Ready against the 0.3.462 baseline.",
+      "Identified the remaining Loader pre-Core delay: Test Loader 0.3.12 waits a fixed 900 ms in autoRestore before checking for an already-active Core.",
+      "Published Test Loader 0.3.14 with a no-fixed-delay fast path when Stable Bootstrap / Stable Loader are absent; it blocks Test startup when the Stable chain is detected and preserves LKG/SHA/rollback/manual-stop behavior.",
+      "Verified Stable Loader 0.3.9 API shape and removed the incorrect channel-property assumption before final 0.3.14 release.",
+      "Test Loader 0.3.14 release workflow 48882999084 passed; Core 0.3.463 and its 11 Runtime packages remain unchanged.",
+      "Marked Test Loader 0.3.13 superseded; do not install 0.3.13."
+    ],
+    "pending": [
+      "Update Test Loader to 0.3.14 on ST Windows and TT iPhone; keep Test Core 0.3.463. Confirm Permanent Bootstrap 1.0.6 / Stable Loader 0.3.9 are disabled and refresh before enabling Test Loader.",
+      "Collect one warm-start Engine Hub startup report per host first; verify loaderToCoreEntryMs falls from the 954 ms 0.3.12 sample and confirm Core Ready / LKG recovery remain healthy.",
+      "After the first check passes, collect five normal warm-start reports per host for median/P95 comparison; retain the original 0.3.463 + Loader 0.3.12 ST report as the before sample."
+    ],
+    "next_step": "Real-host acceptance: update ST Windows and TT iPhone to Test Core 0.3.463, then upload the Engine Hub startup diagnostics. Keep this Test-only; do not promote Stable.",
+    "guardrails": [
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
+    ]
+  },
+  "self_audit": {
+    "overall": "TEST_CORE_0.3.445_REMOTE_VERIFIED_ALL_CI_PASS; ISSUE_146_ST_TT_ACCEPTANCE_PENDING",
+    "audited_at": "2026-12-10T18:49:06.860Z",
+    "results": {
+      "bootstrap_1_0_6": "PASS_FROZEN_IMMUTABLE",
+      "stable_core_and_loader_pointers": "PASS_STABLE_CORE_0.3.369_AND_STABLE_LOADER_0.3.9_UNCHANGED",
+      "source_ci": "PASS_F5B2BFFE_PUSH_AND_PR_INCREMENTAL_AND_FULL_RELEASE_REGRESSION",
+      "current_head_ci": "PASS_PR_INCREMENTAL_47828961204_PR_FULL_RELEASE_47828961197_PUSH_FULL_RELEASE_47828957337",
+      "diagnostics": "PASS_OPT_IN_BOUNDED_PRIVACY_FILTERED",
+      "performance_sampler": "PASS_V6_INTEGRATED_RUNTIME_TESTED_AND_BLOB_SOURCE_ATTRIBUTION_VERIFIED",
+      "loader_update_management": "PASS_TEST_STABLE_CHANNEL_GATING_AND_BOOTSTRAP_1.0.6_BOUNDARY",
+      "core_safety": "PASS_PAUSE_RESUME_AND_EMERGENCY_RESTORE_TESTS_2_OF_2",
+      "engine_hub_parity": "PASS_AUTOMATED_SETTINGS_REFRESH_ROUTE_SURFACE_ISOLATION_AND_TEARDOWN_TESTS",
+      "session_floor_regression": "PASS_6_OF_6_TEST_ONLY_PRECONDITION_FIX_NO_PRODUCTION_CODE_CHANGE",
+      "test_publication": "PASS_TEST_CORE_0.3.445_REMOTE_SHA256_AND_755406_BYTE_VERIFICATION",
+      "test_runtime_feed": "PASS_VERSION_0.3.445_ALL_11_IMMUTABLE_RUNTIME_PACKAGE_PINS; ORGANIZER_1.0.31",
+      "test_loader": "PASS_TEST_LOADER_0.3.12_REMOTE_VERIFIED",
+      "real_st_tt_acceptance": "PENDING",
+      "stable_promotion": "BLOCKED",
+      "source_ui_parity": "PASS_NAVIGATION_ENGINE_HUB_INFORMATION_STATION_ORGANIZER_RECENT_CHATS_QUICK_UI_HOST_WORKSPACES_GALLERY_HOME",
+      "ui_regression_remediation": "PASS_NAVIGATION_1.0.13_ORGANIZER_1.0.12_ENGINE_HUB_FLEX_LAYOUT_CORE_0.3.408",
+      "affected_runtime_incremental": "PASS_48619207601",
+      "full_release_regression": "PASS_48619207526"
+    }
+  },
+  "resume_protocol": {
+    "authoritative_files": [
+      "development/WORK-STATE.json",
+      "development/REBUILD-STATE.json",
+      "development/REBUILD-EXECUTION-PLAN.md"
+    ],
+    "command": "npm run checkpoint -- resume",
+    "rule": "Resume only on the recorded branch and descendant commit; use the single next_step. Never restart completed audits or tests unless the affected source changed.",
+    "release_resume": "npm run release:test -- resume",
+    "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
+  },
+  "latest_full_regression_run": 48875381744,
+  "latest_incremental_rebuild_run": 48163840096,
+  "latest_checkpoint_mirror_run": 48163840096,
+  "loader_status_fix": {
+    "status": "published-to-Test; awaiting-real-host-acceptance",
+    "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
+    "tests": [
+      "remote version found",
+      "already-current version",
+      "HTTP failure",
+      "Loader startup banner must not be parsed as Core version"
+    ],
+    "full_regression_run": 47582792322,
+    "published": true,
+    "real_tt_acceptance": false,
+    "published_version": "0.3.382",
+    "remote_verified": true,
+    "release_workflow_run": 47583154974
+  },
+  "latest_full_regression_commit": "8b2879dbcc5e65b6f10d1b451c3754f64ef0adee",
+  "latest_organizer_remediation": {
+    "branch": "rebuild/tle-runtime-20261206",
+    "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
+    "latest_test_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
+    "focused_ci": {
+      "workflow_run": 47677008059,
+      "status": "success",
+      "test_files": 8,
+      "tests_failed": 0,
+      "package": "organizer@1.0.1",
+      "package_bytes": 229692
+    },
+    "full_regression_ci": {
+      "workflow_run": 47677425386,
+      "status": "success"
+    },
+    "completed": [
+      "All seven delete-capable Organizer resource categories are exposed and covered by workspace/service tests; character chat files remain a separate protected page.",
+      "Character-card deletion preserves chat files; World Info binding filters, shallow-card scan and extra-link cleanup are covered.",
+      "Preset and reasoning deletion use native managers and protect GUI; Persona deletion uses the native slash-command executor with verification.",
+      "Background previews use validated same-origin native paths; active global/chat backgrounds remain protected.",
+      "Multi-select group deletion only ungroups; keyword-first and deterministic prefix auto-grouping preserve manual assignments.",
+      "Theme Manager Lite v2 import is read-only to source storage and replaces only the TLE theme grouping slice.",
+      "One-item prefix-boundary regression passed; affected-scope CI selected Organizer only and built organizer@1.0.1."
+    ],
+    "known_gaps": [
+      "Same-candidate real SillyTavern acceptance remains pending.",
+      "Same-candidate real TavernAI 2.4 acceptance remains pending."
+    ],
+    "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
+  },
+  "latest_release_regression_run": 48874448695,
+  "version_consistency_audit": {
+    "previous_published_test_core": "0.3.407",
+    "test_core": "0.3.408",
+    "test_runtime_feed": "0.3.408",
+    "source_core_candidate": "0.3.408",
+    "stable_core": "0.3.369",
+    "test_loader": "0.3.9",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "navigation_package": "1.0.13",
+    "information_station_package": "1.0.7",
+    "organizer_package": "1.0.12",
+    "candidate_self_comparison": "rejected",
+    "newer_feed_or_artifact_than_candidate": "rejected",
+    "candidate_test_core": "0.3.408",
+    "candidate_published": true,
+    "previous_feed_must_be_strictly_lower": true,
+    "gallery_home_package": "1.0.0",
+    "host_workspaces_package": "1.0.2",
+    "session_companion_package": "1.0.1",
+    "previous_test_version": "0.3.407",
+    "candidate_remote_verified": true
+  },
+  "next": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
+  "latest_pr_release_regression_run": 48811221843,
+  "latest_pr_incremental_run": 48875391901,
+  "latest_test_candidate": {
+    "version": "0.3.446",
+    "status": "source-integrated-awaiting-ci-and-publication",
+    "core_api": 3,
+    "organizer_package": "1.0.32",
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_engine_hub_parity": {
+    "source_core": "Test Core 0.3.424",
+    "source_commit": "f9619f1e80831156853dd3d2ea42ec6e4e1254a7",
+    "completed": [
+      "Engine Hub integration verifies dedicated route registration and route removal on destroy.",
+      "Reopening Engine Hub refreshes persisted Host Compatibility settings and Information Station provider preferences from their owning services.",
+      "Exclusive surface regression verifies Organizer lease blocks Engine Hub takeover; Engine Hub suspends Navigation, Information Station, Quick Switch and Organizer and restores their prior hidden, ARIA, inert and inline-style state.",
+      "Destroying an open Engine Hub releases the exclusive lease, restores competing surfaces, unregisters the route and removes the owned style/root.",
+      "Core pause/resume and emergency restore are covered; emergency restore while Engine Hub is open removes Core-owned UI and preserves independent Loader and Bootstrap.",
+      "Core safety tests 2/2; Engine Hub panel tests 5/5; Host Compatibility tests 5/5; Loader update-management tests 3/3.",
+      "Affected Core scope ran 29 test files; all 14 Runtime scopes and the four source-candidate Push/PR incremental/full-release workflows passed.",
+      "Session Floor protected-message deletion test precondition now waits for async quick-hide backup completion and asserts the actual persisted-status label; Session Floor tests pass 6/6 without production changes.",
+      "Engine Hub restores the Record Preview toggle through Gallery Home setEnabled and persists the owning setting.",
+      "Engine Hub restores Companion save/manage shortcuts through the existing Session Companion event contract.",
+      "Engine Hub shows live preset and character workspace status plus Host Window/Document connection state.",
+      "Engine Hub regression tests cover the restored controls, persistence, live status refresh and retained module version list.",
+      "Engine Hub open-state selector uses display:flex and preserves the existing flex-column panel layout; dedicated regression assertion passes.",
+      "Engine Hub now uses the Stable 0.3.369 native inline-drawer DOM and host styling rather than custom <details> cards.",
+      "Module-health drawer is nested inside Version and Updates; Engine Status actions are separated from Diagnostics; host environment rows are nested inside Diagnostics.",
+      "Restored Stable status and module-summary data markers plus the author-credit footer.",
+      "Panel regression verifies drawer click/keyboard behavior, control placement, module nesting, diagnostics nesting, no-wrap labels and unchanged parent flex wrapping.",
+      "Test Core 0.3.424: Engine Hub maximum width 480px with viewport/navigation safety retained.",
+      "Test Core 0.3.424: checkbox transform reset only while the Engine Hub Drawer is open.",
+      "Test Core 0.3.424: header title/description stacked vertically and left-aligned; title 1.15rem/700; description .76em/.5 opacity/.015em letter spacing.",
+      "Test Core 0.3.424: label.tle-row left-aligned; previous 0.3.423 six corrections retained.",
+      "Test Core 0.3.424 guarded release and full release regression passed; remote Core and Loader integrity and all 11 Runtime package pins verified."
+    ],
+    "pending": [
+      "Obtain same-candidate real SillyTavern and TavernAI 2.4 visual acceptance for Test Core 0.3.424.",
+      "Complete remaining Issue #141 visual parity requirements against Stable 0.3.369."
+    ],
+    "user_visual_acceptance": "NOT YET ACCEPTED. Same-candidate Test Core 0.3.424 requires real ST and TT 2.4 visual acceptance.",
+    "issue_number": 141,
+    "full_visual_parity": false
+  },
+  "recorded_at_commit": "1683ce79b4fff47778c1ebb663153c3b62f53158",
+  "pr": "125",
+  "ci": "PR #152 merged into PR #125 parent rebuild branch at a8a52beb5f050e3496c812f7d2e04adcfaa461cc. Post-merge clean-clone resume check exposed stale branch metadata; WORK-STATE and REBUILD-STATE checkpoints are being migrated to the parent branch without changing the Issue #158 pending real-host work.",
+  "latest_ui_parity_audit": {
+    "baseline": "releases/v0.3.369/TLE.js",
+    "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
+    "source_core": "Test Core 0.3.424 (published and remotely verified; same-candidate ST/TT 2.4 visual acceptance pending)",
+    "source_commit": "f9619f1e80831156853dd3d2ea42ec6e4e1254a7",
+    "validation_commit": "ea7a9d3157b5273b2748d592d646ac2c191a6932",
+    "status": "AUTOMATED PUSH FULL REGRESSION PASS; TEST 0.3.424 REMOTE VERIFIED; ST/TT HOST VISUAL ACCEPTANCE PENDING",
+    "completed_areas": [
+      "Navigation/User persona: live catalog refresh, stale-item revalidation, independent groups/collapse/search, manual refresh and native Persona Management jump.",
+      "Engine Hub: Record Preview toggle, Companion save/manage actions, live Host Workspaces status, host Window/Document connection and module version/status list.",
+      "Information Station: independent visible/quick/native-jump settings, correct hidden/visible rendering and surface isolation.",
+      "Organizer: native Drawer mounting, three-column resource workspace, toggle/accessibility/close/reopen/teardown and independent surface behavior.",
+      "Recent Chats/Chat Tools: pinned/current/group rows, search, current filter, manual refresh, native character/group switching, already-current row no-op, active filter styling/reset on reopen and post-switch state refresh.",
+      "Core Quick UI: modal lifecycle, Escape/backdrop close, focus, owner-scoped teardown, allowlisted host controls and adapter-only imports; 6/6 tests pass.",
+      "Desktop Host Workspaces: preset two-column proportions; character editor two-column identity/content split; portrait avatar ratio; mobile-native layout and deterministic DOM restoration.",
+      "Gallery Home: Record Preview portrait card 2:3 ratio, 12px radius, no border/shadow and object-fit cover.",
+      "Navigation: Organizer entry is not filtered by globalSearchEnabled; the entry remains actionable when global search is disabled.",
+      "Organizer: mobile grid reserves a dedicated group-heading row and restores the group heading/create-group action.",
+      "Engine Hub: open-state display:flex preserves the original flex-column panel layout.",
+      "Engine Hub: replaced custom <details> cards with the Stable 0.3.369 host-native .inline-drawer / .inline-drawer-toggle / .inline-drawer-content structure; click and keyboard toggling are covered.",
+      "Engine Hub: module internal versions are nested inside Version and Updates; Engine Status has its own section; host environment is inside Engine Diagnostics; Stable author-credit footer and status markers are restored.",
+      "All TLE-owned .menu_button labels: shared [id^='tle-'] root rule plus Quick Picker, Information Station and standalone TLE control selectors; parent flex-wrap remains unchanged and unrelated native Tavern buttons are not affected.",
+      "Navigation sidebar label now renders Engine Hub; regression checks no longer expect 控制中心.",
+      "Information Station 当前 API summary is model-only.",
+      "Engine Hub seven initial disclosure states and optional-package 更多 details popup have targeted regression coverage.",
+      "Quick Picker now routes through resourceCatalog.list/apply, honors provider original-panel jump settings, and preserves character tag chips.",
+      "Organizer resource rows and group management use the restored Stable DOM class/interaction structure; native drawer close and open/closed motion isolation are covered.",
+      "Current source/test commit 634d426d passed Push/PR incremental and release-regression workflows.",
+      "Verified Stable 0.3.369 Engine Hub disclosure state is defined by native inline-drawer default states; no separate persisted disclosure preference exists in the baseline.",
+      "Organizer World Info filter rendering no longer throws NotFoundError: filter buttons append to the filter bar; scan action remains in the original resource-operations row.",
+      "Quick UI close button uses the Stable dedicated .tle-quick-close class without menu_button/menu_button_icon; desktop and mobile dimensions have explicit assertions.",
+      "Information Station quick-picker options use plain .tle-quick-option buttons, matching Stable rather than inheriting the Tavern menu-button skin.",
+      "Organizer resource heading count badge removed; counts and selection summary restored to footer status row.",
+      "Organizer resource rows restore section prefixes, World Info category class, avatar fallback, neutral status tone, global-status tooltip and group-tag title/aria text.",
+      "Organizer group-management summary, numeric filter counts, filter tooltips, deletion confirmation copy/classes and icon-action button classes restored.",
+      "Organizer header title/subtitle/tab order/right action group compared to Stable; theme-sync action restored to tle-quick-icon-action.",
+      "Audited Global Search and Quick UI base popup CSS declarations against Stable 0.3.369.",
+      "All four Push/PR incremental and release-regression workflows passed on source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932.",
+      "Test Core 0.3.421 delegates native controls to the active Tavern UI theme instead of applying a competing custom skin.",
+      "TLE-owned panel and dialog scrollbars use 5px width and height.",
+      ".menu_button { white-space: nowrap; } is scoped to button text; parent Flex/Grid wrapping and flow are preserved.",
+      "Quick UI popup geometry remains aligned with Stable 0.3.369 while popup/control styling is theme-owned.",
+      "Test Core 0.3.424 Engine Hub follow-up: 480px maximum width, open-Drawer checkbox transform reset, stacked/left-aligned header, title typography, description typography and left-aligned checkbox labels."
+    ],
+    "geometry_note": "The original character editor is two columns (identity/content). The three-column resource workspace belongs to Organizer.",
+    "all_15_runtime_scopes_pass": true,
+    "ci_runs": {
+      "push_incremental": 48078585575,
+      "pr_incremental": 48078594866,
+      "push_release_regression": 48078585561,
+      "pr_release_regression": 48078595301
+    },
+    "test_release_status": "PASS: Test Core 0.3.422, Test Loader 0.3.11, shared compatibility feed and all 11 immutable Runtime package pins remotely verified. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
+    "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
+    "full_visual_acceptance": false,
+    "completed_areas_note": "Previously listed completed_areas describe isolated source/code behavior only. They are not proof that all original 0.3.369 styles, fold states, popup layouts or Organizer toolbars were restored.",
+    "user_reported_open_requirements": [
+      "Engine Hub sidebar label exactly Engine Hub.",
+      "Restore every Engine Hub disclosure and its 0.3.369 initial/persisted fold state.",
+      "Information Station 当前 API shows model name only.",
+      "Quick-switch popup appearance matches 0.3.369.",
+      "Organizer resource-list buttons retain original horizontal/flow layout; no one-button-per-row and no centered list content.",
+      "Organizer group operation buttons and toolbar match 0.3.369.",
+      "Remove rebuild-invented visual CSS/layout rather than layering overrides.",
+      "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
+      "Engine Hub optional package 更多 button and information popup restored."
+    ],
+    "next_step": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
+    "pending": [
+      "Complete the same-candidate SillyTavern and TavernAI 2.4 visual acceptance against Stable 0.3.369.",
+      "Capture and resolve any remaining screenshot-backed mismatches before marking Issue #141 complete."
+    ],
+    "rejected_commits": [
+      "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
+      "c10a96ed04: removed further chat shortcut button styling.",
+      "e839ff68bb: replaced Quick UI option and popup styling with host-theme-owned controls/surface.",
+      "23e9be7bf7: delegated Quick UI/chat quick actions to Tavern menu_button styling.",
+      "f356c98d04: added menu_button classes to workspace greeting, search, dock and hamburger controls; removed TLE typography declarations.",
+      "c117fe0edd: added menu_button styling to the Engine Hub entry.",
+      "664d4173e1: delegated Information Station quick option/refresh/jump actions and Companion actions to host menu styling.",
+      "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
+      "f24ad7c256: delegated Organizer group tags to menu_button styling."
+    ],
+    "validation_head": "c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c",
+    "latest_validation_runs": {
+      "push_incremental": 48303163818,
+      "push_release_regression": 48303163758,
+      "pr_incremental": 48303174140,
+      "pr_release_regression": 48303174116
+    }
+  },
+  "latest_ui_regression_remediation": {
+    "candidate": "Test Core 0.3.424 (published and remotely verified; ST/TT 2.4 visual acceptance pending)",
+    "published_test": "Test Core 0.3.424, 722,275 bytes, SHA-256 cd06589e5aa401cd9eb37c746512ea65616c5c8ce9c4a0cd0237ca9c29ada677; shared Test Loader 0.3.11 compatibility feed and all 11 Runtime package pins verified.",
+    "host_result": "Not yet accepted on host environments. Same-candidate SillyTavern and TavernAI 2.4 visual acceptance remains pending.",
+    "source_head": "f9619f1e80831156853dd3d2ea42ec6e4e1254a7",
+    "completed": [
+      "User confirms HD Avatar Engine alone fixed in 0.3.409; retain it.",
+      "0.3.410 branch restores Organizer group management mode and resource bulk operations; original user data retained.",
+      "01a1430a fixes Organizer test cleanup scope to prevent timeout.",
+      "5afde467 fixes Engine Hub host-driven drawer closure, stale lease, and rollback on refresh error.",
+      "a028831f fixes Organizer host-driven drawer closure and immediate reopen.",
+      "734f28fb + 203cf9f3 notify Information Station on surface ownership changes and re-render after release; package version 1.0.9.",
+      "8ed68cb5 removes conflicting generic panel geometry and restores Stable header/author credit and info-setting row structure. This is partial style parity, not full visual acceptance.",
+      "Added native closure/reopen and station release regression tests.",
+      "Restored Stable 0.3.369 native inline-drawer DOM in Engine Hub and removed the custom details-card styling.",
+      "Restored exact Engine Hub section placement: module versions inside Version and Updates, Core controls in Engine Status, host environment inside Diagnostics, and author-credit footer.",
+      "Expanded computed-style regression coverage for Control Center, Organizer, Global Search, Chat Tools, Information Station, Quick Picker, modal/drawer roots, standalone TLE buttons, parent flex-wrap preservation, and native host button isolation.",
+      "PR incremental and release regression plus push release regression passed on source commit 1f63e470; generated Core bundle synchronized at 00649380.",
+      "Navigation sidebar label corrected to Engine Hub.",
+      "Information Station 当前 API summary corrected to model-only.",
+      "Engine Hub Stable disclosure states and optional-package 更多 popup covered by targeted regression.",
+      "Quick Picker list/apply now uses Core Resource Catalog; provider jump setting and character tag chips are preserved.",
+      "Organizer Stable resource-row and group-management structure restored in the owning module; native Drawer close and motion isolation verified.",
+      "Stale DOM selectors corrected in surface-isolation, workspace UI, Bootstrap compatibility and rail-order tests.",
+      "All four Push/PR incremental and release-regression workflows passed on source/test commit 634d426d.",
+      "Organizer World Info filter rendering no longer throws NotFoundError: filter buttons append to the filter bar; scan action remains in the original resource-operations row.",
+      "Quick UI close button uses the Stable dedicated .tle-quick-close class without menu_button/menu_button_icon; desktop and mobile dimensions have explicit assertions.",
+      "Information Station quick-picker options use plain .tle-quick-option buttons, matching Stable rather than inheriting the Tavern menu-button skin.",
+      "Organizer resource heading count badge removed; counts and selection summary restored to footer status row.",
+      "Organizer resource rows restore section prefixes, World Info category class, avatar fallback, neutral status tone, global-status tooltip and group-tag title/aria text.",
+      "Organizer group-management summary, numeric filter counts, filter tooltips, deletion confirmation copy/classes and icon-action button classes restored.",
+      "Organizer header title/subtitle/tab order/right action group compared to Stable; theme-sync action restored to tle-quick-icon-action.",
+      "Audited Global Search and Quick UI base popup CSS declarations against Stable 0.3.369.",
+      "All four Push/PR incremental and release-regression workflows passed on source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932.",
+      "Published immutable Test Core 0.3.421 and all 11 Runtime package pins; remote Core/Loader hashes and byte lengths verified.",
+      "Delegated TLE native control appearance to the active UI theme; preserved the menu_button-only nowrap contract and 5px TLE scrollbar requirement.",
+      "Published corrected immutable Test Core 0.3.422 and all 11 Runtime packages; remote Core, Loader, installer and Runtime package integrity checks passed.",
+      "Published immutable Test Core 0.3.424 with the six requested Engine Hub follow-up adjustments.",
+      "Fixed Core v3 versus legacy source selection in tle-core-build and module-diagnostics CI tests without weakening version assertions.",
+      "Full npm test, guarded Test release, push full release regression, remote Core/Loader integrity and all 11 Runtime package pin checks passed."
+    ],
+    "pending": [
+      "Complete same-candidate ST and TT 2.4 visual acceptance against Stable 0.3.369.",
+      "Address any remaining screenshot-backed mismatches before closing Issue #141.",
+      "Keep PR #125 Draft and do not promote Stable before explicit dual-host acceptance."
+    ],
+    "issue_number": 141,
+    "issue_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141",
+    "ci_runs": {
+      "push_incremental": 48078585575,
+      "pr_incremental": 48078594866,
+      "push_release_regression": 48078585561,
+      "pr_release_regression": 48078595301
+    },
+    "source_commit": "20c26c2118b75afbcf868f522d5c411f234e8419",
+    "status": "SOURCE FIXES, PUSH/PR FULL+INCREMENTAL CI, GUARDED TEST RELEASE AND REMOTE INTEGRITY PASS; HOST VISUAL ACCEPTANCE PENDING",
+    "next_step": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance."
+  },
+  "latest_push_incremental_run": 48875381744,
+  "latest_push_release_regression_run": 48818296266,
+  "latest_test_release_0_3_412": {
+    "workflow_run": 47959426868,
+    "status": "superseded-invalid-package-definition",
+    "test_core": {
+      "version": "0.3.412",
+      "source_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
+      "sha256": "9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5",
+      "size_bytes": 704931
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "71662b2427b9d1d22959c450522688d29c2a7c61",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "ab0bf10149b0046246122d93f194924da2709123",
+    "test_manifest_blob_sha": "cd5ecf92e1b6d084cf87bf386288e86831f05c2c",
+    "runtime_feed_blob_sha": "4cdfee07da0c8ca8e39775c84cf152842767d4ef",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.15",
+        "sha256": "92a423f1994f0fd1cbbd387dab172ab9d614a42814562f8f05fbd2e983a3d999",
+        "size_bytes": 102074
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.10",
+        "sha256": "58c946b6aae3ff79e0d7cd6f7745c3202c5b6e1a7819b1ef37a660b4de662a05",
+        "size_bytes": 41574
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.15",
+        "sha256": "ee46c801455245695d2aaed92c1ee832a87c27dd3fd5f674e859b191e2882c1b",
+        "size_bytes": 263972
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.1",
+        "sha256": "bfef4307cdb67a387698390820876a31f50feb14ce686b614092bc986e1e96aa",
+        "size_bytes": 133250
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.0",
+        "sha256": "c3612469d03e81e5b87dc0a77088cbdb14565ecfd3e08002c8eb29e2c479862b",
+        "size_bytes": 88312
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.0",
+        "sha256": "c73c38cb42cf32fca790fb0a3614305f402a8e1669303e1915c6b939d4e03acf",
+        "size_bytes": 65640
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.0",
+        "sha256": "deeef8f2b3a873daa099c04e8ed1b2d5d99f981c5b1f5e6e88fc1a43dc2710ed",
+        "size_bytes": 144612
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "bootstrap_installer_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
+    "stable_promotion": false,
+    "accepted_for_testing": false,
+    "superseded_by": "0.3.413",
+    "failure": "Core rejects Navigation, Information Station and Organizer because entry definition.version is older than the immutable package manifest. Do not install Test Core 0.3.412."
+  },
+  "test_release_published": true,
+  "latest_test_release_0_3_413": {
+    "workflow_run": 47962497948,
+    "status": "remote-verified",
+    "test_core": {
+      "version": "0.3.413",
+      "source_commit": "83b5a3ca007776da9fb89de3f1c56aa75889ea75",
+      "sha256": "604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa",
+      "size_bytes": 704931
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "0efaa65eab25a108308e52e11281ac53cdad2b2e",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "de2303b35490d0d33e21eb9bccd590e343353f27",
+    "test_manifest_blob_sha": "5bc122a987a4c40ba33931705bdf127ee1705f85",
+    "runtime_feed_blob_sha": "e7281990d68f2968e2d5243b49913e16c3f50b89",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.16",
+        "sha256": "7becea080a0d401aa683e2865afcba50ccbb82e1cbfab503bc5698d7ca2ba78f",
+        "size_bytes": 102074
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.11",
+        "sha256": "289296f005fca9143eba6bbc454d84e09f71ad95f3fc511a5d3001a2149856ae",
+        "size_bytes": 41575
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.16",
+        "sha256": "e5bc6bb1ba50a23c91e00d8c28470c52af1856f17894428559577bdbac381cca",
+        "size_bytes": 263972
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.1",
+        "sha256": "bfef4307cdb67a387698390820876a31f50feb14ce686b614092bc986e1e96aa",
+        "size_bytes": 133250
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.0",
+        "sha256": "c3612469d03e81e5b87dc0a77088cbdb14565ecfd3e08002c8eb29e2c479862b",
+        "size_bytes": 88312
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.0",
+        "sha256": "c73c38cb42cf32fca790fb0a3614305f402a8e1669303e1915c6b939d4e03acf",
+        "size_bytes": 65640
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.0",
+        "sha256": "deeef8f2b3a873daa099c04e8ed1b2d5d99f981c5b1f5e6e88fc1a43dc2710ed",
+        "size_bytes": 144612
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "bootstrap_installer_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
+    "stable_promotion": false
+  },
+  "visual_acceptance": {
+    "issue": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141",
+    "user_rejected_at": "2026-12-08",
+    "accepted": false,
+    "baseline": "releases/v0.3.369/TLE.js",
+    "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
+    "test_candidate": "Test Core 0.3.424 is published and remotely verified on the shared Test Loader 0.3.11 compatibility feed; same-candidate ST/TT 2.4 visual acceptance remains pending.",
+    "test_loader": "0.3.11",
+    "requirements": [
+      "Engine Hub sidebar label exactly Engine Hub.",
+      "Restore every Engine Hub disclosure and its 0.3.369 initial/persisted fold state.",
+      "Information Station 当前 API shows model name only.",
+      "Quick-switch popup appearance matches 0.3.369.",
+      "Organizer resource-list buttons retain original horizontal/flow layout; no one-button-per-row and no centered list content.",
+      "Organizer group operation buttons and toolbar match 0.3.369.",
+      "Remove rebuild-invented visual CSS/layout rather than layering overrides.",
+      "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
+      "Engine Hub optional package 更多 button and information popup restored."
+    ],
+    "latest_source_test_commit": "f9619f1e80831156853dd3d2ea42ec6e4e1254a7",
+    "last_ci_runs": {
+      "push_incremental": 48211174992,
+      "pr_incremental": 48214316911,
+      "push_release_regression": 48214310876,
+      "pr_release_regression": 48214316957
+    },
+    "latest_generated_bundle_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
+    "full_visual_parity": false,
+    "latest_validation_head": "c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c",
+    "latest_release_run": 48318582017,
+    "latest_release_source_commit": "503f6e4b77b534f55a461f8001827690366661ec",
+    "latest_release_sha256": "cd06589e5aa401cd9eb37c746512ea65616c5c8ce9c4a0cd0237ca9c29ada677",
+    "latest_release_size_bytes": 722275,
+    "test_loader_version": "0.3.11",
+    "test_loader_source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
+    "test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+    "test_loader_size_bytes": 47511,
+    "runtime_package_feed_version": "0.3.424",
+    "runtime_package_count": 11,
+    "latest_test_loader_source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
+    "latest_test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+    "latest_test_loader_size_bytes": 47511,
+    "navigation_package_version": "1.0.25",
+    "session_shortcuts_package_version": "1.0.3",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "f41aa198867b589d6d68131ecb5d20f756452cf2",
+    "rejected_visual_changes": [
+      "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
+      "c10a96ed04: removed further chat shortcut button styling.",
+      "e839ff68bb: replaced Quick UI option and popup styling with host-theme-owned controls/surface.",
+      "23e9be7bf7: delegated Quick UI/chat quick actions to Tavern menu_button styling.",
+      "f356c98d04: added menu_button classes to workspace greeting, search, dock and hamburger controls; removed TLE typography declarations.",
+      "c117fe0edd: added menu_button styling to the Engine Hub entry.",
+      "664d4173e1: delegated Information Station quick option/refresh/jump actions and Companion actions to host menu styling.",
+      "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
+      "f24ad7c256: delegated Organizer group tags to menu_button styling."
+    ],
+    "next_step": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
+    "latest_validation_runs": {
+      "push_incremental": 48303163818,
+      "push_release_regression": 48303163758,
+      "pr_incremental": 48303174140,
+      "pr_release_regression": 48303174116,
+      "guarded_release": 48304904629,
+      "release_regression": 48304904613
+    },
+    "information_station_package_version": "1.0.18",
+    "follow_up_requirements": [
+      "Engine Hub small help text wraps inside the fixed-width panel without horizontal scrolling.",
+      "Fold Assistant checkbox labels align beside their checkboxes.",
+      "Version/update labels and values align at opposite ends of full-width rows.",
+      "Default PC/tablet navigation width is 260px.",
+      "Information Station API provider label is 当前模型.",
+      "Information Station streaming checkbox uses native theme sizing and readable vertically centered text."
+    ]
+  },
+  "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
+  "latest_incremental_run": 48793185655,
+  "nextStep": "Await real-host Test Core 0.3.457 / Test Loader 0.3.12 warm TT startup report; verify Core Ready is no longer gated by the remote Manifest request. Do not promote Stable before host acceptance.",
+  "active_feature_pr": {
+    "number": null,
+    "branch": "rebuild/organizer-test-integration-20261211",
+    "base_branch": "rebuild/tle-runtime-20261206",
+    "source_commit": "0e2a87905e5fbaa651737fbf4c7519cc03cacd10",
+    "issues": [
+      127,
+      144,
+      146
+    ],
+    "status": "integrated-test-candidate-awaiting-pr-and-ci",
+    "candidate_core": "0.3.446",
+    "organizer_package": "1.0.32",
+    "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
+  },
+  "latest_source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
+  "latest_test_release_0_3_416": {
+    "version": "0.3.416",
+    "status": "remote-verified-published",
+    "source_commit": "3362e2ef7ee3f615717b6e7bf5cad3a838305c99",
+    "source_path": "test-releases/v0.3.416/TLE.js",
+    "sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
+    "size_bytes": 706561,
+    "runtime_feed_version": "0.3.416",
+    "information_station": "1.0.13",
+    "navigation": "1.0.18",
+    "loader_version": "0.3.11",
+    "workflow_run": 48139346673,
+    "remote_verified": true
+  },
+  "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
+  "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
+  "source_core_candidate": "0.3.452",
+  "next_test_candidate": "0.3.452",
+  "planned_test_core_candidate": "0.3.423",
+  "latest_test_release_0_3_417": {
+    "workflow_run": 48166676894,
+    "push_release_regression_run": 48166676916,
+    "status": "remote-verified",
+    "artifact_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+    "manifest_commit": "6b8b07fd17a9fb63df80c5e79453651c322cfa7e",
+    "checkpoint_commit": "fbe5b8b0508491079e0d62a08e2d840726031c09",
+    "test_core": {
+      "version": "0.3.417",
+      "source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+      "sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
+      "size_bytes": 724369
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420",
+    "test_manifest_blob_sha": "61644851cbe6d17e5de6420d2943a22d33d1f60f",
+    "runtime_feed_blob_sha": "d3f130b1e81213e83fe1ae90d329d868893a4501",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.19",
+        "sha256": "7fd82e106b710bd1faba7b664e2069c8af4121f83542e4de5940ae631e867caf",
+        "size_bytes": 111935
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.13",
+        "sha256": "1e3b8cd8fc685e5625e69c7dd6927f9c4233faa684c118db8d15983b0b3dfd78",
+        "size_bytes": 42995
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.17",
+        "sha256": "d7c724c9c436fcc75f7eae84012ddbbdc1838f8c8a27c51d2fb2396071b270ba",
+        "size_bytes": 272700
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.1",
+        "sha256": "bfef4307cdb67a387698390820876a31f50feb14ce686b614092bc986e1e96aa",
+        "size_bytes": 133250
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.0",
+        "sha256": "c3612469d03e81e5b87dc0a77088cbdb14565ecfd3e08002c8eb29e2c479862b",
+        "size_bytes": 88312
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.1",
+        "sha256": "b92841f1d1518d6cfefedefab835a7bf2b4d801add40171345075e38ec468e7c",
+        "size_bytes": 67880
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.0",
+        "sha256": "deeef8f2b3a873daa099c04e8ed1b2d5d99f981c5b1f5e6e88fc1a43dc2710ed",
+        "size_bytes": 144612
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_test_release_0_3_421": {
+    "workflow_run": 48214310741,
+    "push_release_regression_run": 48214310876,
+    "pr_incremental_run": 48214316911,
+    "pr_release_regression_run": 48214316957,
+    "status": "published-and-remote-verified-but-rejected-for-visual-regression",
+    "trigger_commit": "d844e9804008a9609ee59f8994a2c1beaa7e893e",
+    "artifact_commit": "b296c1fdc07dabeb6c0a4a2d8ab796f220a54a1d",
+    "manifest_commit": "e1a4a21d7381c98cd579f508a4c44b49103e7e63",
+    "checkpoint_commit": "6a0227d60655a9e5b3f4b7a0998d911ad63a18e3",
+    "test_core": {
+      "version": "0.3.421",
+      "source_commit": "b296c1fdc07dabeb6c0a4a2d8ab796f220a54a1d",
+      "sha256": "40f3d6ac9e7a4e4c15d512420cc727f033d84800c2dc08d22528348feb7f7761",
+      "size_bytes": 715141
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "runtime_feed_version": "0.3.421",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.23",
+        "sha256": "7b40a5972d7438145b50a02e8b7ca0d8bb778330964c0ee111b8be9611a72413",
+        "size_bytes": 105666
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.16",
+        "sha256": "8bd48084d13158ca0c688a6dd30b337a2a5566d64af9f8b63420223256872b5f",
+        "size_bytes": 41459
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.22",
+        "sha256": "a46f0c7d0d14b2f567ac1e755a289e3fd1103398d50194ce285049ed960fa39a",
+        "size_bytes": 269678
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.4",
+        "sha256": "c8cfdd6e309831d6b9702dee00d499c7dc3c68c4a8e283aff8b1fa140ff40f10",
+        "size_bytes": 131308
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.1",
+        "sha256": "07028545b95a946c198e64c19387dd1616fb707f9b8c44962276e24c344b4331",
+        "size_bytes": 88114
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.2",
+        "sha256": "bfd1183cac0fbbe8f768a3de68bc4718a04236b89b6100aca153c4941bbf4cc1",
+        "size_bytes": 67296
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.2",
+        "sha256": "b9f7f269a4e3fe042f9609bd721fb5ac378be41acc060493bd27a283b167c169",
+        "size_bytes": 143107
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "visual_acceptance": false,
+    "visual_status": "REJECTED",
+    "do_not_install": true,
+    "feed_pointer_rolled_back_to": "0.3.417",
+    "reason": "The release included unauthorized broad delegation of TLE-owned controls and removed visual styles that were part of the user's Stable 0.3.369 restoration requirements.",
+    "rejected_visual_changes": [
+      "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
+      "c10a96ed04: removed further chat shortcut button styling.",
+      "e839ff68bb: replaced Quick UI option and popup styling with host-theme-owned controls/surface.",
+      "23e9be7bf7: delegated Quick UI/chat quick actions to Tavern menu_button styling.",
+      "f356c98d04: added menu_button classes to workspace greeting, search, dock and hamburger controls; removed TLE typography declarations.",
+      "c117fe0edd: added menu_button styling to the Engine Hub entry.",
+      "664d4173e1: delegated Information Station quick option/refresh/jump actions and Companion actions to host menu styling.",
+      "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
+      "f24ad7c256: delegated Organizer group tags to menu_button styling."
+    ],
+    "feed_rollback": {
+      "core_feed_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "core_feed_version": "0.3.417",
+      "core_feed_commit": "61644851cbe6d17e5de6420d2943a22d33d1f60f",
+      "runtime_feed_version": "0.3.417",
+      "runtime_feed_commit": "3ca02974eddca0e5cba60e44c9b508b090495ed2",
+      "loader_version": "0.3.11",
+      "reason": "Safety rollback after Test Core 0.3.421 was found to contain unauthorized TLE visual-style delegation. Immutable 0.3.421 artifacts remain in repository history but are no longer selected by the shared Test feed."
+    }
+  },
+  "feed_rollback": {
+    "core_feed_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "core_feed_version": "0.3.417",
+    "core_feed_commit": "61644851cbe6d17e5de6420d2943a22d33d1f60f",
+    "runtime_feed_version": "0.3.417",
+    "runtime_feed_commit": "3ca02974eddca0e5cba60e44c9b508b090495ed2",
+    "loader_version": "0.3.11",
+    "reason": "Safety rollback after Test Core 0.3.421 was found to contain unauthorized TLE visual-style delegation. Immutable 0.3.421 artifacts remain in repository history but are no longer selected by the shared Test feed."
+  },
+  "rejected_visual_changes": [
+    "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
+    "c10a96ed04: removed further chat shortcut button styling.",
+    "e839ff68bb: replaced Quick UI option and popup styling with host-theme-owned controls/surface.",
+    "23e9be7bf7: delegated Quick UI/chat quick actions to Tavern menu_button styling.",
+    "f356c98d04: added menu_button classes to workspace greeting, search, dock and hamburger controls; removed TLE typography declarations.",
+    "c117fe0edd: added menu_button styling to the Engine Hub entry.",
+    "664d4173e1: delegated Information Station quick option/refresh/jump actions and Companion actions to host menu styling.",
+    "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
+    "f24ad7c256: delegated Organizer group tags to menu_button styling."
+  ],
+  "latest_test_release_0_3_422": {
+    "workflow_run": 48291762186,
+    "push_release_regression_run": 48291762259,
+    "source_candidate_commit": "79d89a28007dcb5f806c0cfb94b9adf37f29122d",
+    "source_candidate_ci": {
+      "push_incremental": 48291049877,
+      "push_release_regression": 48291049812,
+      "pr_incremental": 48291063515,
+      "pr_release_regression": 48291063514,
+      "status": "all-pass"
+    },
+    "status": "published-and-remote-verified-awaiting-st-tt-visual-acceptance",
+    "trigger_commit": "8544c2ac5dc54cff45aed0aeb8e197350f910f54",
+    "artifact_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
+    "manifest_commit": "4ccc8f0863157c0298a9d4b8d57479944943ab74",
+    "checkpoint_commit": "ca5c3708aeb201a082751bfc12248fb04e91988f",
+    "test_core": {
+      "version": "0.3.422",
+      "source_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
+      "sha256": "023904a0746b3384e991ae1fbed54c60be86088c7ea8a57ac2e51ed41577683f",
+      "size_bytes": 721486
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "runtime_feed_version": "0.3.422",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.24",
+        "sha256": "b8bdac52c1414f4c28092188045140a425da7e8c3d1987e4b8ab1d2eb1064f99",
+        "size_bytes": 111990
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.17",
+        "sha256": "44b0ed8f83ff55bd60a11b793ab767caba96446a46ef35e9881e8ce98d283b78",
+        "size_bytes": 43249
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.23",
+        "sha256": "b881f22b17741042dc529a3743d06f3e4dcd2e46959379d3b10458c31c40f9f2",
+        "size_bytes": 270490
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.5",
+        "sha256": "9b2d3c14114452f4f16f89d2c022a972961dc9191dd937fe49aeb4c3ebab6d70",
+        "size_bytes": 133388
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.1",
+        "sha256": "07028545b95a946c198e64c19387dd1616fb707f9b8c44962276e24c344b4331",
+        "size_bytes": 88114
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.3",
+        "sha256": "2f4f7da3077c5550d172e864cfd2521e3cdef550478ab10ac73ae0229c2c92ec",
+        "size_bytes": 67880
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.3",
+        "sha256": "feac6999bea8ef3ec785d76c79e88023c53ecd2a29849731df38c192a1ce6cb7",
+        "size_bytes": 144661
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "c0a390adcab4d6d726b9d677818dd9f4dcd6f581",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "visual_acceptance": "pending-same-candidate-ST-and-TT-2.4"
+  },
+  "latest_validation_head": "c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c",
+  "latest_test_release_0_3_423": {
+    "status": "published-and-remote-verified-awaiting-st-tt-visual-acceptance",
+    "workflow_run": 48304904629,
+    "push_release_regression_run": 48304904613,
+    "trigger_commit": "9e05b0ba1f52114f2540cd2741c078184d08df53",
+    "artifact_commit": "503f6e4b77b534f55a461f8001827690366661ec",
+    "manifest_commit": "1659598de939794afed58e7dfa5303c2711dcfec",
+    "compatibility_checkpoint_commit": "27dd2400eead1bc75045eca3dc73776863996078",
+    "remote_verified_checkpoint_commit": "80808844c975712dba8316dce866ceff27190b4a",
+    "test_core": {
+      "version": "0.3.423",
+      "source_commit": "503f6e4b77b534f55a461f8001827690366661ec",
+      "sha256": "9099749db64781fb0018ad8a20a46a8cac24bc70fc80bbf881102d9e01cef8b0",
+      "size_bytes": 721827
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "f03b36fe9b347da618aebe7743dc50be19899ccb",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "runtime_feed_version": "0.3.423",
+    "runtime_package_count": 11,
+    "navigation_package_version": "1.0.25",
+    "information_station_package_version": "1.0.18",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "647cd1a19b7cc90c50e25a21d044d2b758ab451d",
+    "main_branch_legacy_test_feed": "0.3.372 (legacy Test Loader 0.3.8; unchanged)",
+    "stable_core": "0.3.369",
+    "stable_core_unchanged": true,
+    "bootstrap": "1.0.6",
+    "bootstrap_unchanged": true,
+    "stable_promotion": false
+  },
+  "latest_test_release_0_3_424": {
+    "version": "0.3.424",
+    "status": "published-and-remote-verified-awaiting-st-tt-visual-acceptance",
+    "workflow_run": 48318582017,
+    "push_release_regression_run": 48318582066,
+    "source_commit": "f9619f1e80831156853dd3d2ea42ec6e4e1254a7",
+    "artifact_commit": "d63736b15032cafa393ec74edb5f7564f7177fb3",
+    "test_core": {
+      "version": "0.3.424",
+      "source_commit": "d63736b15032cafa393ec74edb5f7564f7177fb3",
+      "sha256": "cd06589e5aa401cd9eb37c746512ea65616c5c8ce9c4a0cd0237ca9c29ada677",
+      "size_bytes": 722275
+    },
+    "runtime_feed_version": "0.3.424",
+    "runtime_package_count": 11,
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "edf0ccd7223dc43bc0c198093b628ed8eb4a5cb8",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "f41aa198867b589d6d68131ecb5d20f756452cf2",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "visual_acceptance": "pending-same-candidate-ST-and-TT-2.4"
+  },
+  "latest_test_release_0_3_444": {
+    "version": "0.3.444",
+    "status": "remote-verified-published-awaiting-st-tt-host-acceptance",
+    "workflow_run": 48611922978,
+    "push_release_regression_run": 48611922893,
+    "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+    "artifact_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+    "test_core": {
+      "version": "0.3.444",
+      "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+      "sha256": "9b0725f8d490469c818b62bd495ef3479c148c494966ec0c8efa14a897d1830c",
+      "size_bytes": 755406
+    },
+    "runtime_feed_version": "0.3.444",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.35",
+        "sha256": "4624ba3a087898e4778928c06d7fe4884bbde7f5d5db8a42a2f3825bb1bc5448",
+        "size_bytes": 118293
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.26",
+        "sha256": "525d85ce8b34f3e00b762f3659bf7737a81a786bec545100ae9553b0c9973bca",
+        "size_bytes": 46044
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.30",
+        "sha256": "59f8f50ff9ad479dc847863076bfeffdb5bb6fb56325ca0db2d23f18c7fd0442",
+        "size_bytes": 280628
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.5",
+        "sha256": "9b2d3c14114452f4f16f89d2c022a972961dc9191dd937fe49aeb4c3ebab6d70",
+        "size_bytes": 133388
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.2",
+        "sha256": "d05a9baf07b24c5cd0d9e90952d37ee3001ab095c272fa6e437f6136821fadfb",
+        "size_bytes": 92061
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.4",
+        "sha256": "961a0d75bc46f10dbca7c8db97317771c73dd23a1b6ce8a143e979a8053da995",
+        "size_bytes": 68134
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.1",
+        "sha256": "6987031ef750212306b0f242f1c9db15cfff2d32fafbfea101337b7376e1aa72",
+        "size_bytes": 84157
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.3",
+        "sha256": "feac6999bea8ef3ec785d76c79e88023c53ecd2a29849731df38c192a1ce6cb7",
+        "size_bytes": 144661
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.1",
+        "sha256": "b554d0751f3e0b33ddf6863cd3cf7aa580ee29cb0f0c116f17541fc7eb852283",
+        "size_bytes": 42041
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.2",
+        "sha256": "c04c6ac6238f486bd0d0c2fad262adcdfcf543c426d807ad7c515796072d6e43",
+        "size_bytes": 22396
+      }
+    ],
+    "test_loader": {
+      "version": "0.3.12",
+      "source_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
+      "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "size_bytes": 50792
+    },
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "e650e70ae6cb541995e374a9dd4d67be42785e00",
+    "test_manifest_blob_sha": "361d46fa6dc5dfa956cf70691bd1f8f01cd56d3b",
+    "runtime_feed_blob_sha": "7e8f5a3acd597eb736a5108f1f3abfd405b4d3b1",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "visual_acceptance": "pending-ST-and-TT"
+  },
+  "latest_test_release_0_3_445": {
+    "version": "0.3.445",
+    "status": "remote-verified-published-awaiting-st-tt-host-acceptance",
+    "workflow_run": 48617971727,
+    "push_release_regression_run": 48619207526,
+    "incremental_run": 48619207601,
+    "release_resume_run": 48619207807,
+    "source_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
+    "test_core": {
+      "version": "0.3.445",
+      "sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
+      "size_bytes": 755406
+    },
+    "runtime_feed_version": "0.3.445",
+    "runtime_package_count": 11,
+    "organizer_package": "1.0.31",
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "visual_acceptance": "pending-ST-and-TT"
+  },
+  "latest_test_release_workflow_run": 48874448699,
+  "test_core_version": "0.3.463",
+  "test_loader_version": "0.3.14",
+  "runtime_package_feed_version": "0.3.463",
+  "organizer_package_version": "1.0.37",
+  "test_core_artifact_sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+  "test_artifact_sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+  "test_core_artifact_size_bytes": 835683,
+  "test_artifact_size_bytes": 835683,
+  "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+  "test_loader_artifact_size_bytes": 50792,
+  "working_core_bundle_version": "0.3.452 · bundle regeneration pending",
+  "candidate_core_artifact_bytes": 806938,
+  "candidate_core_build_status": "VERSION BUMP COMMITTED · generated bundle sync and CI pending",
+  "latest_incremental_status": "PASS",
+  "stable_promotion": false,
+  "latest_validation_run": 48793185655,
+  "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+  "latest_feature_pr": 152,
+  "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
+  "latest_feature_source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
+  "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
+  "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
+  "real_host_acceptance_pending": [
+    "Update Test Loader 0.3.14 on ST Windows and TT iPhone; keep Test Core 0.3.463 and disable Bootstrap/Stable Loader before testing.",
+    "Collect one warm-start startupPerformance report per host and verify loaderToCoreEntryMs after the fast-restore path.",
+    "If the first sample passes, collect five warm-start reports per host and compare median/P95, Long Task and LoAF against the 0.3.462/0.3.463 baselines."
+  ],
+  "latest_validation_status": "PASS",
+  "latest_release_regression_status": "PASS",
+  "latest_test_release_status": "remote-verified · Test Core 0.3.463 / Test Loader 0.3.12 / 11 Runtime packages",
+  "user_confirmed_on_0_3_451": [
+    "Organizer background preview images are now visible in the background section."
+  ],
+  "latest_test_release_0_3_452_ci": {
+    "push_run": 48696139564,
+    "pr_run": 48696148073,
+    "status": "PASS",
+    "commit": "60468bf82d2f81ccd6ef4914783027b2bf7edde9",
+    "dedicated_mobile_debugger_test": "PASS"
+  },
+  "latest_test_release_0_3_453": {
+    "status": "published-and-remotely-verified",
+    "workflow_run": 48707769021,
+    "pr_incremental_run": 48708962758,
+    "source_commit": "9f83b4c63563feadb3c66a40595f61ca1d7df110",
+    "core_artifact": "test-releases/v0.3.453/TLE.js",
+    "core_sha256": "0a02f771f9dbbeff29d8619d0fe1db1411b00958d3c56fdb882fb97c0ed2366e",
+    "core_size_bytes": 806810,
+    "runtime_feed_version": "0.3.453",
+    "runtime_package_count": 11,
+    "organizer_package": "1.0.36",
+    "organizer_sha256": "a7f8e99d7cbf65b20ba71d326bdad3114cfad960452054c5dd1805301fe4ccdb",
+    "organizer_size_bytes": 285637,
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_test_release_0_3_454": {
+    "status": "published-and-remotely-verified",
+    "workflow_run": 48714527506,
+    "incremental_run": 48714862041,
+    "source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
+    "core_artifact": "test-releases/v0.3.454/TLE.js",
+    "core_sha256": "8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7",
+    "core_size_bytes": 807916,
+    "runtime_feed_version": "0.3.454",
+    "runtime_package_count": 11,
+    "organizer_package": "1.0.37",
+    "organizer_sha256": "01dedaa3bc4fb4e79594a80f8f4c9361e0255fd259c5eeb813b613474c6bb8f2",
+    "organizer_size_bytes": 291040,
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_candidate_core_version": "0.3.457",
+  "latest_startup_performance_issue": 158,
+  "test_core_source_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+  "latest_test_release_0_3_455": {
+    "status": "published-and-remotely-verified",
+    "workflow_run": 48722259779,
+    "incremental_run": 48721626318,
+    "source_commit": "5ebb3065ea8fa38a792a2465c3a51afd77c60a4c",
+    "core_artifact": "test-releases/v0.3.455/TLE.js",
+    "core_sha256": "1b7042cd8f56cb0fa4686649ad1e7f5e7fa041d893fafcf8e9b0664496ddb400",
+    "core_size_bytes": 817055,
+    "runtime_feed_version": "0.3.455",
+    "runtime_package_count": 11,
+    "organizer_package": "1.0.37",
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_startup_performance_report": {
+    "core_version": "0.3.456",
+    "loader_version": "0.3.12",
+    "host": "TauriTavern iPhone iOS 18.7",
+    "loader_to_core_entry_ms": 947,
+    "core_to_ready_ms": 40020,
+    "total_to_core_ready_ms": 40967,
+    "loader_startup_total_ms": 41437,
+    "post_core_ready_loader_ms": 470,
+    "package_restore_ms": 373,
+    "package_update_ms": 39522,
+    "manifest_fetch_ms": 39475,
+    "package_init_total_ms": 89,
+    "recent_error_count": 0,
+    "diagnosis": "Remote Manifest fetch blocked Core Ready; warm-cache startup fix in Test Core 0.3.457 moves this check to the background and caps it at 12 seconds."
+  },
+  "latest_test_release_0_3_456": {
+    "status": "published-and-remotely-verified",
+    "workflow_run": 48730269747,
+    "release_regression_run": 48730269920,
+    "incremental_run": 48729458057,
+    "source_commit": "82d98371f550d718041a849a8cf066edc80543eb",
+    "core_artifact": "test-releases/v0.3.456/TLE.js",
+    "core_sha256": "3653c29089a51ab1839ba600762ffaff9575f2dfe09a5113e83a0996af69f902",
+    "core_size_bytes": 820566,
+    "runtime_feed_version": "0.3.456",
+    "runtime_package_count": 11,
+    "organizer_package": "1.0.37",
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_test_release_0_3_457": {
+    "workflow_run": 48793185700,
+    "release_regression_run": 48793185714,
+    "incremental_run": 48793185655,
+    "status": "remote-verified",
+    "artifact_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
+    "test_core": {
+      "version": "0.3.457",
+      "source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
+      "sha256": "57353702e8d9a6415ed32a4ad9088212beda0ced9afb1041782ac757e03f5949",
+      "size_bytes": 823280
+    },
+    "test_loader": {
+      "version": "0.3.12"
+    },
+    "runtime_package_count": 11,
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_startup_performance_reports": {
+    "core_version": "0.3.457",
+    "loader_version": "0.3.12",
+    "hosts": {
+      "sillytavern_windows": {
+        "loader_to_core_entry_ms": 937,
+        "core_to_ready_ms": 1941.1,
+        "total_to_core_ready_ms": 2878.1,
+        "loader_startup_total_ms": 10006,
+        "package_restore_ms": 1898.5,
+        "indexeddb_module_cache_read_sum_ms": 1126.5,
+        "blob_script_load_sum_ms": 451.5,
+        "core_start_sum_ms": 236.2,
+        "package_init_sum_ms": 59.6,
+        "manifest_fetch_ms_after_core_ready": 7111,
+        "recent_errors": 0
+      },
+      "taurittavern_iphone_ios_18_7": {
+        "loader_to_core_entry_ms": 976,
+        "core_to_ready_ms": 506,
+        "total_to_core_ready_ms": 1482,
+        "loader_startup_total_ms": 4313,
+        "package_restore_ms": 386,
+        "indexeddb_module_cache_read_sum_ms": 208,
+        "cache_verify_sum_ms": 22,
+        "blob_script_load_sum_ms": 27,
+        "core_start_sum_ms": 116,
+        "package_init_sum_ms": 87,
+        "manifest_fetch_ms_after_core_ready": 2805,
+        "recent_errors": 0
+      }
+    },
+    "diagnosis": "The prior remote Manifest startup blocker is resolved. PC warm restore is now the main Core Ready cost; per-package IndexedDB reads are currently sequential."
+  },
+  "startup_cache_batch_optimization": {
+    "candidate_version": "0.3.458",
+    "baseline_version": "0.3.457",
+    "max_batch_size": 16,
+    "target": "Current-version Runtime package records in warm IndexedDB restore",
+    "preserved": [
+      "SHA-256 verification",
+      "sequential source execution",
+      "sequential Core registration and activation",
+      "per-package failure isolation",
+      "previous-version LKG rollback",
+      "sequential fallback after batch failure"
+    ],
+    "ci": {
+      "prior_push_run": 48802594451,
+      "prior_pull_request_run": 48802606511,
+      "candidate_release_run": 48804765440,
+      "candidate_release_regression_run": 48804765166,
+      "candidate_incremental_run": 48804765212,
+      "status": "PASS · candidate release remotely verified"
+    },
+    "real_host_validation": "COMPLETE · five 0.3.458 startup runs per host (one earlier report plus four newly submitted reports); all 8 new reports inspected",
+    "stable_promotion": false,
+    "release": {
+      "status": "remote-verified",
+      "test_core": "0.3.458",
+      "test_loader": "0.3.12",
+      "runtime_packages": 11,
+      "core_sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
+      "source_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
+      "workflow_run": 48804765440
+    },
+    "baseline_0_3_457": {
+      "source": "previously recorded one-run baseline values",
+      "ST_Windows": {
+        "packageRestoreMs": 1898.5,
+        "cacheReadMs": 1126.5
+      },
+      "TT_iPhone": {
+        "packageRestoreMs": 386,
+        "cacheReadMs": 208
+      }
+    },
+    "first_0_3_458_samples": {
+      "ST_Windows": {
+        "report": "粘贴的文本 (1).txt",
+        "generatedAt": "2026-12-11T14:43:19.570Z",
+        "core": "0.3.458",
+        "loader": "0.3.12",
+        "loaderToCoreEntryMs": 965,
+        "coreToReadyMs": 1645.8,
+        "totalToCoreReadyMs": 2610.8,
+        "packageRestoreMs": 1604.5,
+        "cacheOpenMs": 69.7,
+        "stateListMs": 125.7,
+        "cacheBatchReadMs": 27.5,
+        "scriptLoadTotalMs": 1160.1,
+        "coreStartTotalMs": 215.4,
+        "packageInitTotalMs": 55,
+        "coreActivateMs": 23.9,
+        "backgroundUpdateMs": 333.8,
+        "backgroundUpdateStatus": "success",
+        "recentErrorCount": 0,
+        "longTaskCount": 0,
+        "packageScriptLoadMs": {
+          "information-station": 317.5,
+          "organizer": 200.9,
+          "session.floor": 152.3,
+          "session.shortcuts": 145.7,
+          "session.mask": 144.8
+        }
+      },
+      "TT_iPhone": {
+        "report": "粘贴的文本 (2).txt",
+        "generatedAt": "2026-12-11T14:46:36.487Z",
+        "core": "0.3.458",
+        "loader": "0.3.12",
+        "loaderToCoreEntryMs": 974,
+        "coreToReadyMs": 475,
+        "totalToCoreReadyMs": 1449,
+        "packageRestoreMs": 353,
+        "cacheOpenMs": 9,
+        "stateListMs": 2,
+        "cacheBatchReadMs": 6,
+        "cacheVerifyTotalMs": 150,
+        "scriptLoadTotalMs": 70,
+        "coreStartTotalMs": 113,
+        "packageInitTotalMs": 82,
+        "coreActivateMs": 114,
+        "backgroundManifestFetchMs": 12002,
+        "backgroundUpdateMs": 12003,
+        "backgroundUpdateStatus": "failed",
+        "backgroundUpdatePhase": "after Core Ready; non-blocking",
+        "recentErrorCount": 0,
+        "avatarHdModuleStatus": "unknown"
+      }
+    },
+    "comparison_to_recorded_baseline": {
+      "ST_Windows": {
+        "packageRestoreDeltaMs": -294,
+        "packageRestorePercent": -15.5,
+        "cacheReadDeltaMs": -1099,
+        "cacheReadPercent": -97.6
+      },
+      "TT_iPhone": {
+        "packageRestoreDeltaMs": -33,
+        "packageRestorePercent": -8.5,
+        "cacheReadDeltaMs": -202,
+        "cacheReadPercent": -97.1
+      },
+      "caveat": "One sample per version/host only; not median/P95 and not yet a controlled five-run comparison."
+    },
+    "interpretation": {
+      "cacheBatchRead": "Optimization effective on both hosts: 27.5 ms ST and 6 ms TT.",
+      "ST": "Remaining restore cost is dominated by local memory/blob script-load, 1160.1 ms total; top five packages account for most of this stage. IndexedDB cache open and state list still cost 69.7 + 125.7 ms.",
+      "TT": "Restore is 353 ms; after batch reads, cache verification (150 ms) and Core package start (113 ms) are larger remaining subphases.",
+      "backgroundUpdate": "TT manifest fetch failed after 12002 ms only after Core Ready at 1449 ms; this did not block Core startup. Treat as separate background network/update issue.",
+      "lkgLabel": "The report's cache-verify source='lkg' is the instrumentation metadata passed to verifyCached for each cached record; it does not by itself indicate a rollback to previousVersion.",
+      "measurementBoundary": "Timing begins at loader.diagnostics.startedAt and excludes Tavern Helper scheduling before Loader start."
+    },
+    "sample_count": {
+      "ST_Windows": 5,
+      "TT_iPhone": 5
+    },
+    "sample_files": {
+      "ST_Windows": [
+        "此前首份报告",
+        "粘贴的文本 (1)(1).txt",
+        "粘贴的文本 (2)(1).txt",
+        "粘贴的文本 (3)(1).txt",
+        "粘贴的文本 (4).txt"
+      ],
+      "TT_iPhone": [
+        "此前首份报告",
+        "粘贴的文本 (5).txt",
+        "粘贴的文本 (6).txt",
+        "粘贴的文本 (7).txt",
+        "粘贴的文本 (8).txt"
+      ]
+    },
+    "statistics_method": "Median plus P95 estimated by linear interpolation (n=5; P95 is indicative only and not statistically stable).",
+    "statistics_0_3_458": {
+      "ST_Windows": {
+        "totalToCoreReadyMs": {
+          "values": [
+            2610.8,
+            2499.9,
+            3091.4,
+            2734.9,
+            2670.5
+          ],
+          "median": 2670.5,
+          "p95": 3020.1,
+          "min": 2499.9,
+          "max": 3091.4
+        },
+        "loaderToCoreEntryMs": {
+          "values": [
+            965,
+            941,
+            1315,
+            1013,
+            936
+          ],
+          "median": 965,
+          "p95": 1254.6,
+          "min": 936,
+          "max": 1315
+        },
+        "coreToReadyMs": {
+          "values": [
+            1645.8,
+            1558.9,
+            1776.4,
+            1721.9,
+            1734.5
+          ],
+          "median": 1721.9,
+          "p95": 1768,
+          "min": 1558.9,
+          "max": 1776.4
+        },
+        "packageRestoreMs": {
+          "values": [
+            1604.5,
+            1516.5,
+            1733.7,
+            1681,
+            1694.3
+          ],
+          "median": 1681,
+          "p95": 1725.8,
+          "min": 1516.5,
+          "max": 1733.7
+        },
+        "cacheOpenMs": {
+          "values": [
+            69.7,
+            56.6,
+            29,
+            26.9,
+            38.5
+          ],
+          "median": 38.5,
+          "p95": 67.1,
+          "min": 26.9,
+          "max": 69.7
+        },
+        "stateListMs": {
+          "values": [
+            125.7,
+            80.2,
+            9.9,
+            9.2,
+            79.6
+          ],
+          "median": 79.6,
+          "p95": 116.6,
+          "min": 9.2,
+          "max": 125.7
+        },
+        "batchReadMs": {
+          "values": [
+            27.5,
+            81,
+            3,
+            2.9,
+            187.8
+          ],
+          "median": 27.5,
+          "p95": 166.4,
+          "min": 2.9,
+          "max": 187.8
+        },
+        "cacheVerifySumMs": {
+          "values": [
+            null,
+            3.8,
+            4.2,
+            3.5,
+            4.4
+          ],
+          "median": 4,
+          "min": 3.5,
+          "max": 4.4
+        },
+        "scriptLoadSumMs": {
+          "values": [
+            1160.1,
+            1095.7,
+            1468.4,
+            1425.5,
+            1162
+          ],
+          "median": 1162,
+          "p95": 1459.8,
+          "min": 1095.7,
+          "max": 1468.4
+        },
+        "coreStartSumMs": {
+          "values": [
+            215.4,
+            197.1,
+            217,
+            210.3,
+            219.4
+          ],
+          "median": 215.4,
+          "p95": 218.9,
+          "min": 197.1,
+          "max": 219.4
+        },
+        "packageInitSumMs": {
+          "values": [
+            55,
+            55.9,
+            56.7,
+            53.5,
+            54.5
+          ],
+          "median": 55,
+          "p95": 56.5,
+          "min": 53.5,
+          "max": 56.7
+        },
+        "coreActivateMs": {
+          "values": [
+            23.9,
+            24.3,
+            23,
+            21.3,
+            21.1
+          ],
+          "median": 23,
+          "p95": 24.2,
+          "min": 21.1,
+          "max": 24.3
+        }
+      },
+      "TT_iPhone": {
+        "totalToCoreReadyMs": {
+          "values": [
+            1449,
+            1458,
+            1456,
+            1450,
+            1453
+          ],
+          "median": 1453,
+          "p95": 1457.6,
+          "min": 1449,
+          "max": 1458
+        },
+        "loaderToCoreEntryMs": {
+          "values": [
+            974,
+            967,
+            963,
+            964,
+            968
+          ],
+          "median": 967,
+          "p95": 972.8,
+          "min": 963,
+          "max": 974
+        },
+        "coreToReadyMs": {
+          "values": [
+            475,
+            491,
+            493,
+            486,
+            485
+          ],
+          "median": 486,
+          "p95": 492.6,
+          "min": 475,
+          "max": 493
+        },
+        "packageRestoreMs": {
+          "values": [
+            353,
+            368,
+            366,
+            359,
+            358
+          ],
+          "median": 359,
+          "p95": 367.6,
+          "min": 353,
+          "max": 368
+        },
+        "cacheOpenMs": {
+          "values": [
+            9,
+            5,
+            11,
+            6,
+            5
+          ],
+          "median": 6,
+          "p95": 10.6,
+          "min": 5,
+          "max": 11
+        },
+        "stateListMs": {
+          "values": [
+            2,
+            7,
+            1,
+            7,
+            7
+          ],
+          "median": 7,
+          "p95": 7,
+          "min": 1,
+          "max": 7
+        },
+        "batchReadMs": {
+          "values": [
+            6,
+            6,
+            6,
+            6,
+            7
+          ],
+          "median": 6,
+          "p95": 6.8,
+          "min": 6,
+          "max": 7
+        },
+        "cacheVerifySumMs": {
+          "values": [
+            150,
+            154,
+            143,
+            142,
+            147
+          ],
+          "median": 147,
+          "p95": 153.2,
+          "min": 142,
+          "max": 154
+        },
+        "scriptLoadSumMs": {
+          "values": [
+            70,
+            73,
+            85,
+            76,
+            74
+          ],
+          "median": 74,
+          "p95": 83.2,
+          "min": 70,
+          "max": 85
+        },
+        "coreStartSumMs": {
+          "values": [
+            113,
+            119,
+            118,
+            119,
+            116
+          ],
+          "median": 118,
+          "p95": 119,
+          "min": 113,
+          "max": 119
+        },
+        "packageInitSumMs": {
+          "values": [
+            82,
+            87,
+            87,
+            88,
+            83
+          ],
+          "median": 87,
+          "p95": 87.8,
+          "min": 82,
+          "max": 88
+        },
+        "coreActivateMs": {
+          "values": [
+            114,
+            113,
+            115,
+            116,
+            118
+          ],
+          "median": 115,
+          "p95": 117.6,
+          "min": 113,
+          "max": 118
+        }
+      }
+    },
+    "package_hotspots": {
+      "ST_Windows_scriptLoad_medianMs_newFourRuns": {
+        "organizer": 354,
+        "information-station": 295.2,
+        "session.floor": 160.8,
+        "session.mask": 152.1,
+        "session.shortcuts": 149.3
+      },
+      "TT_iPhone_cacheVerify_medianMs_newFourRuns": {
+        "session.companion": 31,
+        "navigation": 20.5,
+        "organizer": 19,
+        "session.floor": 15,
+        "session.mask": 15,
+        "session.shortcuts": 15
+      },
+      "TT_iPhone_coreStart_medianMs_newFourRuns": {
+        "navigation": 36,
+        "organizer": 26,
+        "chat.fade": 15.5,
+        "chat.scroll-bottom": 14
+      }
+    },
+    "comparison_to_recorded_0_3_457_single_run_baseline": {
+      "ST_Windows": {
+        "packageRestoreMs": {
+          "baseline": 1898.5,
+          "currentMedian": 1681,
+          "delta": -217.5,
+          "percent": -11.5
+        },
+        "cacheReadMs": {
+          "baseline": 1126.5,
+          "currentBatchReadMedian": 27.5,
+          "delta": -1099,
+          "percent": -97.6
+        }
+      },
+      "TT_iPhone": {
+        "packageRestoreMs": {
+          "baseline": 386,
+          "currentMedian": 359,
+          "delta": -27,
+          "percent": -7
+        },
+        "cacheReadMs": {
+          "baseline": 208,
+          "currentBatchReadMedian": 6,
+          "delta": -202,
+          "percent": -97.1
+        }
+      },
+      "caveat": "0.3.457 values are single-run baseline samples from the earlier report, not a five-run matched baseline; use directional comparison only."
+    },
+    "report_quality": {
+      "newReports": 8,
+      "distinctLoaderStarts": true,
+      "allCoreReady": true,
+      "recentErrorsAcrossNewReports": 0,
+      "failedPackageInitializationsAcrossNewReports": 0,
+      "packageCount": 11,
+      "note": "First ST attachment omits loaderCompletionStatus but includes successful core.ready and zero recent errors."
+    },
+    "backgroundUpdate": {
+      "separateFromCoreReady": true,
+      "ST_observedManifestFetchMs": [
+        3091.7,
+        2071
+      ],
+      "TT_observedManifestFetchMs": [
+        351,
+        251
+      ],
+      "note": "Background update runs after Core Ready; not included in totalToCoreReadyMs. Earlier TT 12-second failed fetch was likewise post-ready."
+    }
+  },
+  "latest_test_release_0_3_458": {
+    "workflow_run": 48804765440,
+    "release_regression_run": 48804765166,
+    "incremental_run": 48804765212,
+    "status": "remote-verified",
+    "artifact_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
+    "manifest_commit": "c520fd60e39719c058fd60dd06e8519523c1bee4",
+    "checkpoint_commit": "2d4d2a9e5f5a8a2db10033c672277abe040c35f7",
+    "test_core": {
+      "version": "0.3.458",
+      "source_commit": "cfea6971de414d5623a0f47da189ac3261ec850e",
+      "sha256": "4ac2e5d25b44e44e5c195a0662114459d86dade201bd9b433249a555e5555763",
+      "size_bytes": 826970
+    },
+    "test_loader": {
+      "version": "0.3.12",
+      "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "size_bytes": 50792
+    },
+    "runtime_package_count": 11,
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "real_host_acceptance": "pending on ST Windows and TT iPhone"
+  },
+  "latest_blob_diagnostics_commit": "4adfdc2171f0dd280dde980dc2a33ddc41ded758",
+  "latest_generated_core_sync_commit": "94600d4045c729a76203130863fd60f5949bd086",
+  "latest_pr_incremental_status": "PASS",
+  "latest_pr_release_regression_status": "expected skip · PR base rebuild/**; independent release regression workflow condition excludes rebuild base",
+  "latest_successful_diagnostic_push_run": 48811122486,
+  "latest_successful_diagnostic_pr_run": 48811136301,
+  "latest_successful_diagnostic_pr_run_status": "success · full regression and package-updater Blob restore substage assertions passed on source commit 1b002e8",
+  "startup_diagnostics_instrumentation": {
+    "commit": "1b002e8c2cf72d5bd625b12a33dd75f73c2d6913",
+    "generated_core_sync_commit": "f9fd67f12d95070b92fbc6a2c707af352a18f824",
+    "pr": 152,
+    "changed_files": [
+      "runtime/core/package-updater.js",
+      "tests/runtime/core/package-updater.test.mjs"
+    ],
+    "stages": [
+      "runtime.package.restore.blob-create",
+      "runtime.package.restore.script-element-create",
+      "runtime.package.restore.script-append-wait",
+      "runtime.package.restore.script-append",
+      "runtime.package.restore.script-load-wait",
+      "runtime.package.restore.module-resolve",
+      "runtime.package.restore.blob-revoke"
+    ],
+    "aggregate_compatibility": "Existing script-load and script-append-wait aggregate timings retained.",
+    "behavior_preserved": [
+      "SHA-256 verification",
+      "sequential package source execution",
+      "sequential package registration and Core.start",
+      "per-package failure isolation",
+      "LKG rollback",
+      "sequential fallback after batch failure"
+    ],
+    "tests": {
+      "push_incremental_run": 48816820485,
+      "pr_incremental_run": 48816832444,
+      "status": "PASS",
+      "package_updater_tests": "5 passed, 0 failed",
+      "full_regression": "PASS on both push and PR workflows",
+      "generated_core_sync": "PASS; bot-generated Core bundle commit 94600d4045c729a76203130863fd60f5949bd086 was included in push-run checkout"
+    },
+    "next": "Collect one fresh warm-start startupPerformance report per host on 0.3.459 to inspect new Blob/Script substage timings.",
+    "latest_source_commit": "4adfdc2171f0dd280dde980dc2a33ddc41ded758",
+    "latest_generated_core_commit": "94600d4045c729a76203130863fd60f5949bd086",
+    "test_assertions_commit": "fbcf5179f4e12089204529d6cd1e325cc83d2775",
+    "release": {
+      "version": "0.3.459",
+      "workflow_run": 48818296334,
+      "artifact_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+      "sha256": "7ecdadd38f3938fa9a7c1f5a6d46bd860363b45ab2309f95952220c2d1abd1b4",
+      "size_bytes": 828312,
+      "loader_version": "0.3.12",
+      "loader_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "runtime_package_count": 11,
+      "status": "remote-verified"
+    }
+  },
+  "latest_push_incremental_status": "PASS",
+  "latest_diagnostic_test_commit": "fbcf5179f4e12089204529d6cd1e325cc83d2775",
+  "latest_diagnostic_test_status": "PASS · package-updater.test.mjs 5 tests, 0 failures, including seven-stage Blob timing metadata/order assertions",
+  "latest_test_release_attempt": {
+    "version": "0.3.460",
+    "workflow_run": 48824121966,
+    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "sha256": "bb201ff7f626b7c05053a4a9f7a709414d96976b303054e9332a74b4bea9ff47",
+    "size_bytes": 829107,
+    "loader_version": "0.3.12",
+    "runtime_package_feed_version": "0.3.460",
+    "runtime_package_count": 11,
+    "status": "remote-verified",
+    "push_release_regression_run": 48824121734,
+    "push_incremental_run": 48824121976,
+    "pr_incremental_run": 48824135062,
+    "post_test_correction_push_incremental_run": 48824661512,
+    "post_test_correction_pr_incremental_run": 48824674040,
+    "test_correction_commit": "fee5dc61b1fe03357c8e9daa118a966b80fa0713",
+    "ci_status": "all listed push/PR incremental and release regression checks succeeded"
+  },
+  "latest_test_release_0_3_459": {
+    "workflow_run": 48818296334,
+    "push_incremental_run": 48818296227,
+    "push_release_regression_run": 48818296266,
+    "status": "remote-verified",
+    "artifact_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+    "manifest_commit": "a9b9eed303a60b1a67770cd5e7a95b3805ce18bd",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "core": {
+      "version": "0.3.459",
+      "source_commit": "d0950ebb2d9b047239d9d6ad33693f66b255e142",
+      "sha256": "7ecdadd38f3938fa9a7c1f5a6d46bd860363b45ab2309f95952220c2d1abd1b4",
+      "size_bytes": 828312
+    },
+    "loader": {
+      "version": "0.3.12",
+      "source_commit": "25bd7fd28a46cd88a256a70e8a8e093bf3098428",
+      "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "size_bytes": 50792
+    },
+    "runtime_package_feed_version": "0.3.459",
+    "runtime_package_count": 11,
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_push_release_regression_status": "PASS",
+  "startup_performance_0_3_459_host_results": {
+    "received_at": "2026-12-11",
+    "core_version": "0.3.459",
+    "loader_version": "0.3.12",
+    "captures": {
+      "ST_Windows_Chrome_158": {
+        "report_file": "粘贴的文本 (1)(2).txt",
+        "generated_at": "2026-12-11T15:55:40.213Z",
+        "total_to_core_ready_ms": 2826.3,
+        "loader_to_core_entry_ms": 1090,
+        "core_to_ready_ms": 1736.3,
+        "core_packages_restore_ms": 1695.5,
+        "indexeddb_cache_open_ms": 34.2,
+        "indexeddb_state_list_ms": 8.2,
+        "indexeddb_batch_read_ms": 2.8,
+        "blob_script_load_wait_sum_ms": 1417.2,
+        "script_append_sum_ms": 1.7,
+        "all_11_packages_status": "success",
+        "restore_source": "memory",
+        "restore_route": "blob",
+        "top_script_load_waits": [
+          {
+            "package_id": "organizer",
+            "duration_ms": 453,
+            "size_bytes": 291040
+          },
+          {
+            "package_id": "navigation",
+            "duration_ms": 200.1,
+            "size_bytes": 118293
+          },
+          {
+            "package_id": "session.floor",
+            "duration_ms": 151.8,
+            "size_bytes": 92061
+          },
+          {
+            "package_id": "session.shortcuts",
+            "duration_ms": 145.9,
+            "size_bytes": 68134
+          },
+          {
+            "package_id": "session.mask",
+            "duration_ms": 142,
+            "size_bytes": 84157
+          }
+        ],
+        "effective_connection": "2g",
+        "post_ready_background_manifest_fetch_ms": 704.4,
+        "performance_sampling_active": false
+      },
+      "TT_iPhone_iOS_18_7_WebKit": {
+        "report_file": "粘贴的文本 (2)(2).txt",
+        "generated_at": "2026-12-11T15:57:00.826Z",
+        "total_to_core_ready_ms": 1478,
+        "loader_to_core_entry_ms": 984,
+        "core_to_ready_ms": 494,
+        "core_packages_restore_ms": 360,
+        "indexeddb_cache_open_ms": 5,
+        "indexeddb_state_list_ms": 6,
+        "indexeddb_batch_read_ms": 7,
+        "blob_script_load_wait_sum_ms": 63,
+        "script_append_sum_ms": 2,
+        "all_11_packages_status": "success",
+        "restore_source": "memory",
+        "restore_route": "blob",
+        "top_script_load_waits": [
+          {
+            "package_id": "navigation",
+            "duration_ms": 16
+          },
+          {
+            "package_id": "session.companion",
+            "duration_ms": 13
+          },
+          {
+            "package_id": "session.floor",
+            "duration_ms": 10
+          },
+          {
+            "package_id": "organizer",
+            "duration_ms": 8
+          },
+          {
+            "package_id": "information-station",
+            "duration_ms": 7
+          }
+        ],
+        "performance_sampling_active": false
+      }
+    },
+    "comparison_to_0_3_458_five_run_medians": {
+      "ST": {
+        "total_to_core_ready_median_ms": 2670.5,
+        "total_to_core_ready_p95_estimate_ms": 3020.1,
+        "package_restore_median_ms": 1681,
+        "package_restore_p95_estimate_ms": 1725.8,
+        "blob_script_load_sum_median_ms": 1162,
+        "blob_script_load_sum_p95_estimate_ms": 1459.8,
+        "current_total_delta_ms": 155.8,
+        "current_restore_delta_ms": 14.5,
+        "conclusion": "within prior five-run P95; no material 0.3.459 regression"
+      },
+      "TT": {
+        "total_to_core_ready_median_ms": 1453,
+        "total_to_core_ready_p95_estimate_ms": 1457.6,
+        "package_restore_median_ms": 359,
+        "package_restore_p95_estimate_ms": 367.6,
+        "blob_script_load_sum_median_ms": 74,
+        "blob_script_load_sum_p95_estimate_ms": 83.2,
+        "current_total_delta_ms": 25,
+        "current_restore_delta_ms": 1,
+        "conclusion": "near prior baseline; no material 0.3.459 regression"
+      }
+    },
+    "conclusion": "The ST bottleneck is sequential local Blob script-load/onload wait, not DOM append, IndexedDB batch read, module resolve or remote package download. script-load-wait still combines Blob resource completion, browser parse/compile/evaluation and event-loop/onload scheduling; exact sub-cause remains unproven. TT WebKit completes the same waits much faster.",
+    "issue_comment": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/158#issuecomment-7626796345",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "startup_sampling_opt_in": {
+    "key": "tle.test.startupPerformanceSampleOnce",
+    "channel": "Test only; requires __TLE_REMOTE_LOADER_TEST_V1__",
+    "behavior": "One-shot key is removed before sampler start; existing bounded PerformanceSampler starts before Core startup async and before Runtime package restore; user stops it after Core Ready with the existing Engine Hub Stop Performance Sampling action.",
+    "default_behavior": "No sampler starts unless the exact one-shot localStorage key is true.",
+    "startup_order_changed": false,
+    "package_source_bytes_changed": false,
+    "observers": "Existing Long Task / Long Animation Frame observers only; buffered:false is armed before package restore when explicitly opted in.",
+    "failure_policy": "If sampler.start() throws, Core startup continues and the trace records the failed sampler-start stage.",
+    "test_version": "0.3.460",
+    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "release_workflow_run": 48824121966,
+    "status": "published-and-remote-verified"
+  },
+  "latest_test_release_0_3_460": {
+    "version": "0.3.460",
+    "workflow_run": 48824121966,
+    "source_commit": "5186f9f8577415328acd3e716e5d007efced9e21",
+    "sha256": "bb201ff7f626b7c05053a4a9f7a709414d96976b303054e9332a74b4bea9ff47",
+    "size_bytes": 829107,
+    "loader_version": "0.3.12",
+    "runtime_package_feed_version": "0.3.460",
+    "runtime_package_count": 11,
+    "status": "remote-verified",
+    "push_release_regression_run": 48824121734,
+    "push_incremental_run": 48824121976,
+    "pr_incremental_run": 48824135062,
+    "post_test_correction_push_incremental_run": 48824661512,
+    "post_test_correction_pr_incremental_run": 48824674040,
+    "test_correction_commit": "fee5dc61b1fe03357c8e9daa118a966b80fa0713",
+    "ci_status": "all listed push/PR incremental and release regression checks succeeded"
+  },
+  "test_runtime_package_count": 11,
+  "latest_startup_bottleneck": "ST Windows · Test Core 0.3.462 setTimeout(0) activation-yield handoffs",
+  "latest_startup_bottleneck_ms": 610.8,
+  "latest_startup_sampling_status": "ST Windows: one 0.3.463 + Loader 0.3.12 sample received; Test Loader 0.3.14 validation pending. TT iPhone: no 0.3.14 sample yet.",
+  "startup_handoff_fix_0_3_463": {
+    "source_commit": "ca3537a3b4bc887a6229a17f5c88d11da7ecfa0c",
+    "ci_fix_commit": "8b2879dbcc5e65b6f10d1b451c3754f64ef0adee",
+    "preferred_handoff": "scheduler.yield()",
+    "fallback_handoff": "MessageChannel",
+    "last_resort": "setTimeout(0)",
+    "activation_budget_ms": 32,
+    "stable_unchanged": true,
+    "real_host_acceptance": "pending",
+    "loader_followup": "Test Loader 0.3.14 fast restore; no unconditional 900ms wait when no Stable chain is present",
+    "stable_chain_guard": "blocks when Permanent Bootstrap 1.0.6 or Stable Loader 0.3.9 global is active",
+    "stable_promotion": false
+  },
+  "latest_test_release_0_3_463": {
+    "workflow_run": 48874448699,
+    "release_regression_run": 48874448695,
+    "push_regression_run": 48875381744,
+    "pr_regression_run": 48875391901,
+    "status": "remote-verified; automation PASS; real-host acceptance pending",
+    "artifact_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+    "manifest_commit": "0c2c73ab32e59221b3a78135663935fa4db18680",
+    "checkpoint_commit": "d57143d8e51012ac48d87fe8c6e71d7475872c04",
+    "test_core": {
+      "version": "0.3.463",
+      "source_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+      "sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+      "size_bytes": 835683
+    },
+    "test_loader": {
+      "version": "0.3.12",
+      "source_commit": "39e4d215190428da34e69bccf1dac6a0e732a76a",
+      "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+      "size_bytes": 50792
+    },
+    "runtime_package_count": 11,
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  },
+  "latest_test_loader_version": "0.3.14",
+  "latest_test_loader_release_workflow_run": 48882999084,
+  "latest_test_loader_source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+  "latest_test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+  "latest_test_loader_size_bytes": 54161,
+  "latest_test_loader_status": "published and remotely verified; real-host validation pending",
+  "latest_startup_loader_bottleneck": "Test Loader 0.3.12 AUTO_RESTORE_DELAY=900; removed in Test Loader 0.3.14 when Stable chain is absent.",
+  "latest_startup_loader_bottleneck_ms": 900,
+  "latest_test_loader_release": {
+    "workflow_run": 48882999084,
+    "version": "0.3.14",
+    "source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+    "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+    "size_bytes": 54161,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
+    "status": "remote-verified",
+    "stable_loader": "0.3.9 unchanged",
+    "bootstrap": "1.0.6 unchanged",
+    "test_core": "0.3.463 unchanged"
+  }
+}

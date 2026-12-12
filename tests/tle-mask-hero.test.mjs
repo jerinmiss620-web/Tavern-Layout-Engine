@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const source = readFileSync(new URL('../modules/src/session-mask.js', import.meta.url), 'utf8');
 const coreSource = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
@@ -194,7 +195,20 @@ assert.equal(legacyNone.bodyRule.enabled, false, 'legacy disabled whole-body rep
 
 // Integration guards: the module is optional, scoped to the active chat, and reversible.
 assert.match(source, /localStorage\.getItem\(ENABLED_STORAGE_KEY\) === 'true'/);
-assert.match(coreSource, /data-tle-setting="mask-hero-enabled"/);
+if (isNonMainBranch()) {
+  const enginePanelSource = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
+  const maskEntrySource = readFileSync(new URL('../runtime/features/session-mask/entry.js', import.meta.url), 'utf8');
+  assert.match(enginePanelSource, /const maskSetting = makeSetting\('mask-hero-enabled', '启用伪装侠'\)/,
+    'Core API v3 restores the Stable 0.3.369 Mask Hero enable label in the Engine Panel.');
+  assert.match(enginePanelSource, /const maskStatus = options\.getModuleAPI\?\.\('session\.mask'\)\?\.getStatus\?\.\(\)/,
+    'The Engine Panel restores the Mask Hero toggle from the session.mask package status.');
+  assert.match(enginePanelSource, /else if \(key === 'mask-hero-enabled'\)[\s\S]*?writeLegacyBoolean\('tle\.maskHero\.enabled', enabled\)[\s\S]*?api\.setEnabled\(enabled\)/,
+    'The Mask Hero setting persists the legacy preference and delegates state to the package API.');
+  assert.match(maskEntrySource, /id: 'session\.mask'/);
+  assert.match(maskEntrySource, /name: '伪装侠'/);
+} else {
+  assert.match(coreSource, /data-tle-setting="mask-hero-enabled"/);
+}
 assert.match(source, /id: PAGE_ID, label: '伪装侠', order: 40, visible: maskHeroEnabled/);
 assert.match(source, /registry\.setVisible\(PAGE_ID, maskHeroEnabled\)/);
 assert.match(source, /data-chat-tools-page="session.mask"/);

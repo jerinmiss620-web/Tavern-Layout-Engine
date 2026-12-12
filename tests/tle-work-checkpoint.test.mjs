@@ -57,6 +57,16 @@ assert.throws(() => assertResumeCompatible(
   { branch: checkpoint.branch, head: headCommit },
   ancestor => ancestor === baseCommit,
 ), /source commit is not an ancestor/);
+
+const migratedCheckpoint = {
+  ...checkpoint,
+  branch: 'rebuild/tle-runtime-20261206',
+};
+assert.equal(assertResumeCompatible(
+  migratedCheckpoint,
+  { branch: 'rebuild/tle-runtime-20261206', head: headCommit },
+  (ancestor, descendant) => ancestor === baseCommit || ancestor === sourceCommit,
+), true, 'a deliberate parent-branch migration preserves checkpoint ancestry and resumability');
 assert.throws(() => buildWorkCheckpoint({
   taskId: 'bad', task: 'bad', branch: 'main',
   baseCommit, recordedAtCommit: sourceCommit,
@@ -98,6 +108,60 @@ try {
     cwd: repositoryPath, encoding: 'utf8',
   });
 
+  mkdirSync(join(repositoryPath, 'development'), { recursive: true });
+  writeFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), JSON.stringify({
+    schema_version: 1,
+    branch: 'feature/checkpoint-test',
+    base_commit: git(repositoryPath, 'rev-parse', 'origin/main'),
+    preserved_history: ['existing rebuild evidence'],
+  }, null, 2) + '\n');
+  git(repositoryPath, 'add', 'development/REBUILD-STATE.json');
+  git(repositoryPath, 'commit', '-m', 'test: seed rebuild checkpoint mirror');
+  writeFileSync(join(repositoryPath, 'development/WORK-STATE.json'), JSON.stringify({
+    schema_version: 1,
+    repository: 'jerinmiss620-web/Tavern-Layout-Engine',
+    branch: 'feature/checkpoint-test',
+    task_id: 'legacy-checkpoint',
+    task: 'Legacy checkpoint format',
+    phase: 'old-format',
+    status: 'in-progress',
+    next_step: 'Replace this legacy checkpoint explicitly.',
+    updated_at: '2026-12-04T00:00:00.000Z',
+  }, null, 2) + '\n');
+  git(repositoryPath, 'add', 'development/WORK-STATE.json');
+  git(repositoryPath, 'commit', '-m', 'test: seed legacy checkpoint format');
+
+  const legacyWithoutReplace = invoke(
+    'save',
+    '--task-id', 'checkpoint-integration',
+    '--task', 'Checkpoint integration test',
+    '--phase', 'legacy-replacement',
+    '--status', 'in-progress',
+    '--next-step', 'Replace the legacy checkpoint only when explicitly requested.',
+  );
+  assert.notEqual(legacyWithoutReplace.status, 0);
+  assert.match(legacyWithoutReplace.stderr, /Checkpoint base_commit must be a full Git commit SHA/);
+
+  const legacyReplacement = invoke(
+    'save',
+    '--task-id', 'checkpoint-integration',
+    '--task', 'Checkpoint integration test',
+    '--phase', 'legacy-replacement',
+    '--status', 'in-progress',
+    '--next-step', 'Continue from a schema-valid checkpoint.',
+    '--replace',
+  );
+  assert.equal(legacyReplacement.status, 0, legacyReplacement.stderr);
+  const replacedState = JSON.parse(readFileSync(join(repositoryPath, 'development/WORK-STATE.json'), 'utf8'));
+  assert.equal(replacedState.task_id, 'checkpoint-integration');
+  assert.match(replacedState.base_commit, /^[a-f0-9]{40}$/i);
+  assert.match(replacedState.recorded_at_commit, /^[a-f0-9]{40}$/i);
+  const replacedRebuildState = JSON.parse(readFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), 'utf8'));
+  assert.equal(replacedRebuildState.branch, 'feature/checkpoint-test');
+  assert.equal(replacedRebuildState.latest_checkpoint.task_id, 'checkpoint-integration');
+  assert.equal(replacedRebuildState.latest_checkpoint.recorded_at_commit, replacedState.recorded_at_commit);
+  assert.deepEqual(replacedRebuildState.preserved_history, ['existing rebuild evidence']);
+
   git(repositoryPath, 'remote', 'set-url', '--push', 'origin', 'file://' + join(temporaryRoot, 'missing-origin.git'));
   const failedPush = invoke(
     'save',
@@ -112,6 +176,9 @@ try {
   assert.notEqual(failedPush.status, 0, 'The simulated remote failure must be reported.');
   assert.match(failedPush.stderr, /saved locally but push failed/);
   assert.ok(readFileSync(join(repositoryPath, 'development/WORK-STATE.json'), 'utf8').includes('checkpoint-integration'));
+  const failedPushMirror = JSON.parse(readFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), 'utf8'));
+  assert.equal(failedPushMirror.latest_checkpoint.phase, 'push-retry');
+  assert.equal(failedPushMirror.latest_checkpoint.next_step, 'Retry the saved checkpoint push.');
 
   const interrupted = invoke('resume');
   assert.equal(interrupted.status, 0, interrupted.stderr);
@@ -141,4 +208,4 @@ try {
 const persistedCheckpoint = JSON.parse(readFileSync(fileURLToPath(new URL('../development/WORK-STATE.json', import.meta.url)), 'utf8'));
 assert.equal(validateWorkCheckpoint(persistedCheckpoint), persistedCheckpoint);
 
-console.log('TLE durable work checkpoints: schema validation, exact-branch resume, Git ancestry, failed-push recovery and real Git integration passed.');
+console.log('TLE durable work checkpoints: schema validation, explicit legacy replacement, exact-branch resume, Git ancestry and failed-push recovery passed.');

@@ -1,143 +1,52 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
-import { JSDOM } from 'jsdom';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const source = read('development/organizer/TLE.js');
-const start = source.indexOf('  function getNativeStreamingControl() {');
-const end = source.indexOf('  function getActiveChatActionContext() {', start);
-assert.ok(start >= 0 && end > start, 'Native streaming helper block must exist.');
+const source = readFileSync(new URL('../runtime/features/information-station/index.js', import.meta.url), 'utf8');
+const style = source.match(/const STYLE = `([\s\S]*?)`;/)?.[1] || '';
+const integrationTest = readFileSync(new URL('./runtime/information-station/info.test.mjs', import.meta.url), 'utf8');
+const hostServiceTest = readFileSync(new URL('./runtime/core/host-service.test.mjs', import.meta.url), 'utf8');
 
-const dom = new JSDOM('<!doctype html><html><body><input id="stream_toggle" type="checkbox" checked></body></html>');
-const { window } = dom;
-const { document } = window;
-const native = document.querySelector('#stream_toggle');
-const counters = { nativeChange: 0, save: 0, jqueryOn: 0, jqueryOff: 0 };
-const context = {
-  chatCompletionSettings: { stream_openai: true },
-  saveSettingsDebounced() { counters.save++; },
-};
-window.SillyTavern = { getContext: () => context };
+// The streaming mode is an independent first row, not a control attached to Current Preset.
+assert.ok(source.includes("station.append(streamingModeRow, rows)"),
+  'the Information Station mounts the streaming mode before provider rows.');
+assert.ok(source.includes("streamingModeTitle.textContent = '当前传输模式'"));
+assert.doesNotMatch(source, /当前传输模式：/);
+assert.ok(source.includes("streamingModeButton.className = 'tle-info-stream-state'"));
+assert.doesNotMatch(source, /streamingModeDot|tle-info-stream-dot/, 'The streaming label has no decorative dot.');
+assert.ok(source.includes("streamingModeValue.className = 'tle-info-stream-state-label'"));
 
-window.jQuery = target => {
-  const listeners = new Map();
-  return {
-    on(eventName, selector, callback) {
-      counters.jqueryOn++;
-      const eventType = eventName.split('.')[0];
-      const listener = event => {
-        if (event.target?.matches?.(selector)) callback.call(event.target, event);
-      };
-      target.addEventListener(eventType, listener);
-      listeners.set(eventName, { eventType, listener });
-    },
-    off(namespace) {
-      counters.jqueryOff++;
-      for (const [eventName, value] of listeners) {
-        if (eventName.endsWith(namespace)) {
-          target.removeEventListener(value.eventType, value.listener);
-          listeners.delete(eventName);
-        }
-      }
-    },
-  };
-};
+// A single click flips the existing native Tavern setting and updates the same status control.
+assert.match(source, /function readNativeStreamingState\(\) \{[\s\S]*?host\.getNativeStreamingState\(\)/);
+assert.match(source, /function syncNativeStreamingModeView\(state = readNativeStreamingState\(\)\)/);
+assert.match(source, /function toggleNativeStreamingMode\(\) \{[\s\S]*?host\.setNativeStreamingEnabled\(!state\.enabled\)/);
+assert.match(source, /streamingModeButton\.addEventListener\('click', event => \{[\s\S]*?event\.stopPropagation\(\);[\s\S]*?toggleNativeStreamingMode\(\);/);
+assert.ok(source.includes("streamingModeButton.classList.toggle('is-streaming', active)"));
+assert.ok(source.includes("streamingModeButton.disabled !== disabled"));
+assert.ok(source.includes("streamingModeButton.append(streamingModeValue)"));
+assert.match(source, /const onChange = event => \{[\s\S]*?scheduleRender\(\);[\s\S]*?\};/,
+  'native changes are filtered and coalesced instead of synchronously rendering the full Information Station.');
+assert.ok(source.includes("host.subscribeNavigationEvents(onChange)"),
+  'external native preset changes still refresh the status row through the module lifecycle.');
+assert.ok(source.includes("doc.addEventListener('change', onChange, { signal: context.signal });"));
+assert.ok(source.includes("doc.addEventListener('input', onChange, { signal: context.signal });"));
 
-native.addEventListener('change', () => {
-  counters.nativeChange++;
-  context.chatCompletionSettings.stream_openai = native.checked;
-  context.saveSettingsDebounced();
-});
+// Visual contract: inactive uses BodyColor and the existing muted opacity; active uses QuoteColor.
+assert.match(style, /button\.tle-info-stream-state\s*\{[\s\S]*?color:\s*var\(--SmartThemeBodyColor/);
+assert.match(style, /button\.tle-info-stream-state\s*\{[\s\S]*?opacity:\s*\.62/);
+assert.match(style, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/);
+assert.match(style, /\.tle-info-streaming-mode\s*\{[^}]*grid-template-columns:\s*auto auto;[^}]*justify-content:\s*start;/);
 
-const sandbox = {
-  HOST_DOC: document,
-  HOST_WIN: window,
-  state: { abort: new window.AbortController() },
-};
-vm.runInNewContext(
-  source.slice(start, end) + '\n' +
-  'globalThis.streamingHelpers = {' +
-  'getNativeStreamingControl, getNativeStreamingContext, getNativeStreamingState, ' +
-  'syncNativeStreamingToggleViews, setNativeStreamingEnabled, createNativeStreamingToggle};',
-  sandbox,
-);
-const api = sandbox.streamingHelpers;
+// Old checkbox-only implementation and its preset-row grid contract must not return.
+assert.doesNotMatch(source, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle|tle-v3-info-stream-toggle/);
+assert.doesNotMatch(style, /tle-v3-info-stream-toggle|grid-column:\s*[123];/);
 
-// Both UI controls start from the host's native preset state.
-const infoToggle = api.createNativeStreamingToggle('tle-info-stream-toggle', '流式');
-const pickerToggle = api.createNativeStreamingToggle('tle-quick-stream-toggle', '流式输出');
-document.body.append(infoToggle, pickerToggle);
-const infoInput = infoToggle.querySelector('input');
-const pickerInput = pickerToggle.querySelector('input');
-assert.equal(infoInput.checked, true);
-assert.equal(pickerInput.checked, true);
-assert.equal(infoInput.disabled, false);
-assert.equal(pickerInput.disabled, false);
+// The integration suite exercises two real clicks and confirms the native setting and visible label
+// switch in both directions. The Host Service suite separately covers the native control bridge.
+assert.ok(integrationTest.includes('streamingModeButton.click()'));
+assert.ok(integrationTest.includes("streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '非流式'"));
+assert.ok(integrationTest.includes("streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '流式'"));
+assert.ok(integrationTest.includes('nativeStreamChanges, 2'));
+assert.ok(hostServiceTest.includes('info.setNativeStreamingEnabled(false)'));
+assert.ok(hostServiceTest.includes('hidden duplicate native control is not selected'));
 
-// A user change in either TLE control updates the native checkbox and persists
-// through the host's native change handler, then synchronizes the other view.
-infoInput.checked = false;
-infoInput.dispatchEvent(new window.Event('change', { bubbles: true }));
-assert.equal(native.checked, false);
-assert.equal(context.chatCompletionSettings.stream_openai, false);
-assert.equal(counters.nativeChange, 1);
-assert.equal(counters.save, 1);
-assert.equal(infoInput.checked, false);
-assert.equal(pickerInput.checked, false);
-
-// Install the exact delegated-jQuery lifecycle used by Core. SillyTavern
-// applies a selected preset asynchronously and signals the native checkbox
-// with an input event rather than a change event.
-const registration = `
-  const nativeStreamingJQuery = HOST_WIN.jQuery || HOST_WIN.$;
-  if (typeof nativeStreamingJQuery === 'function') {
-    const nativeStreamingDocument = nativeStreamingJQuery(HOST_DOC);
-    nativeStreamingDocument.on('input.tleNativeStreamingSync', '#stream_toggle', syncNativeStreamingToggleViews);
-    state.abort.signal.addEventListener('abort', () => {
-      nativeStreamingDocument.off('.tleNativeStreamingSync');
-    }, { once: true });
-  }
-`;
-vm.runInNewContext(registration, { ...sandbox, syncNativeStreamingToggleViews: api.syncNativeStreamingToggleViews });
-context.chatCompletionSettings.stream_openai = true;
-native.checked = true;
-native.dispatchEvent(new window.Event('input', { bubbles: true }));
-assert.equal(infoInput.checked, true);
-assert.equal(pickerInput.checked, true);
-assert.equal(counters.jqueryOn, 1);
-
-// Core teardown removes the delegated listener; later host input events cannot
-// mutate stale controls owned by the destroyed Core.
-sandbox.state.abort.abort();
-context.chatCompletionSettings.stream_openai = false;
-native.checked = false;
-native.dispatchEvent(new window.Event('input', { bubbles: true }));
-assert.equal(counters.jqueryOff, 1);
-assert.equal(infoInput.checked, true);
-assert.equal(pickerInput.checked, true);
-
-// TT may park the native settings panel entirely. The context API remains the
-// authoritative state and saveSettingsDebounced remains the persistence path.
-native.remove();
-const parkedToggle = api.createNativeStreamingToggle('tle-parked-stream-toggle', '流式输出');
-document.body.append(parkedToggle);
-const parkedInput = parkedToggle.querySelector('input');
-assert.equal(parkedInput.checked, false);
-assert.equal(parkedInput.disabled, false);
-parkedInput.checked = true;
-parkedInput.dispatchEvent(new window.Event('change', { bubbles: true }));
-assert.equal(context.chatCompletionSettings.stream_openai, true);
-assert.equal(counters.save, 2);
-assert.equal(parkedInput.checked, true);
-assert.equal(infoInput.checked, true);
-assert.equal(pickerInput.checked, true);
-
-// If neither a native checkbox nor a writable host context exists, the TLE
-// control must be disabled rather than presenting a private, unsaved setting.
-window.SillyTavern.getContext = () => null;
-const unavailableToggle = api.createNativeStreamingToggle('tle-unavailable-stream-toggle', '流式输出');
-assert.equal(unavailableToggle.querySelector('input').disabled, true);
-
-window.close();
-console.log('TLE preset streaming runtime: native change/save, async preset input, dual-view sync, teardown and TT parked-panel fallback passed.');
+console.log('TLE Information Station streaming mode contract: independent first row, one-click native toggle, bidirectional UI sync, theme states, host bridge and legacy checkbox removal passed.');

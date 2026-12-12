@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const manifest = JSON.parse(read('channels/test.json'));
-const source = read(manifest.release.source_path);
+const stableManifest = JSON.parse(read('latest.json'));
+const source = read(stableManifest.release.source_path);
 
-assert.match(manifest.release.version, /^\d+\.\d+\.\d+$/);
-assert.equal(manifest.latest_version, manifest.release.version);
-assert.ok(source.includes(`version: '${manifest.release.version}'`));
-new vm.Script(source, { filename: 'TLE v' + manifest.release.version });
+assert.match(stableManifest.release.version, /^\d+\.\d+\.\d+$/);
+assert.equal(stableManifest.latest_version, stableManifest.release.version);
+assert.ok(source.includes(`version: '${stableManifest.release.version}'`));
+new vm.Script(source, { filename: 'Stable TLE v' + stableManifest.release.version });
 
 function section(text, startMarker, endMarker) {
   const start = text.indexOf(startMarker);
@@ -211,4 +211,4 @@ assert.match(source, /主题明确设置 CSS 背景图（包括渐变）时优�
 assert.doesNotMatch(create + bind + schedule, /setInterval\(/,
   'background recognition must not add polling');
 
-console.log('TLE fade background source detection and no-wallpaper theme checks passed: v' + manifest.release.version + '.');
+console.log('TLE fade background source detection and no-wallpaper theme checks passed: v' + stableManifest.release.version + '.');

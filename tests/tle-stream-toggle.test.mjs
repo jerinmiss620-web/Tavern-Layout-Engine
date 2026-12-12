@@ -2,62 +2,62 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const source = read('development/organizer/TLE.js');
-const testManifest = JSON.parse(read('channels/test.json'));
-const version = source.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-assert.equal(version, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
+const host = read('runtime/core/host-service.js');
+const information = read('runtime/features/information-station/index.js');
+const quickUi = read('runtime/core/quick-ui.js');
 
-function functionBlock(name) {
-  const lines = source.split(String.fromCharCode(10));
-  const signatures = ['  function ' + name + '(', '  async function ' + name + '('];
-  const start = lines.findIndex(line => signatures.some(signature => line.startsWith(signature)));
-  assert.notEqual(start, -1, 'Missing Core function: ' + name);
-  let end = start + 1;
-  while (end < lines.length && !lines[end].startsWith('  function ') && !lines[end].startsWith('  async function ')) end++;
-  return lines.slice(start, end).join(String.fromCharCode(10));
-}
-
-const nativeControl = functionBlock('getNativeStreamingControl');
+const nativeControl = host.slice(
+  host.indexOf('      function findNativeStreamingControl() {'),
+  host.indexOf('      function readNativeStreamingState()', host.indexOf('      function findNativeStreamingControl() {')),
+);
 assert.ok(nativeControl.includes("querySelectorAll('#stream_toggle')"));
 assert.ok(nativeControl.includes('control.isConnected'));
+assert.ok(nativeControl.includes('getBoundingClientRect()'),
+  'The Host Service should prefer a visible native control when Tavern renders duplicates.');
 
-const nativeContext = functionBlock('getNativeStreamingContext');
-assert.ok(nativeContext.includes('chatCompletionSettings'),
-  'The setting must remain readable when TT parks the native settings panel.');
-const nativeState = functionBlock('getNativeStreamingState');
-assert.ok(nativeState.includes('stream_openai'));
-assert.ok(nativeState.includes('saveSettingsDebounced'));
+const nativeState = host.slice(
+  host.indexOf('      function readNativeStreamingState() {'),
+  host.indexOf('      function writeNativeStreamingState(', host.indexOf('      function readNativeStreamingState() {')),
+);
+assert.ok(nativeState.includes('chatCompletionSettings'));
+assert.ok(nativeState.includes('saveSettingsDebounced'),
+  'The native state remains writable when TT parks the checkbox.');
 
-const sync = functionBlock('syncNativeStreamingToggleViews');
-assert.ok(sync.includes('data-tle-stream-toggle'));
-assert.ok(sync.includes('state.enabled'));
-const setter = functionBlock('setNativeStreamingEnabled');
-assert.ok(setter.includes('state.control.checked = next'));
-assert.ok(setter.includes("dispatchEvent(new HOST_WIN.Event('change', { bubbles: true }))"));
-assert.ok(setter.includes('context.saveSettingsDebounced()'),
-  'When TT has parked the native checkbox, use the host context save API.');
-const creator = functionBlock('createNativeStreamingToggle');
-assert.ok(creator.includes('input.checked = Boolean(state.enabled)'));
-assert.ok(creator.includes('setNativeStreamingEnabled(input.checked)'));
+const nativeSetter = host.slice(
+  host.indexOf('      function writeNativeStreamingState('),
+  host.indexOf('      function ', host.indexOf('      function writeNativeStreamingState(') + 20),
+);
+assert.ok(nativeSetter.includes('control.checked = next'));
+assert.ok(nativeSetter.includes("dispatchEvent(new rawWindow.Event('change', { bubbles: true }))"));
+assert.ok(nativeSetter.includes('context.saveSettingsDebounced()'));
 
-const info = functionBlock('updateInfoStation');
-assert.ok(info.includes("createNativeStreamingToggle('tle-info-stream-toggle', '流式')"));
-assert.ok(info.includes('row.insertBefore(streamToggle, jumpButton)'),
-  'The info-station switch must stay on the preset-name row.');
+assert.ok(host.includes("if (ownerId !== 'information-station')"),
+  'Only Information Station may access the native streaming bridge.');
+assert.ok(host.includes('view.getNativeStreamingState = () => readNativeStreamingState()'));
+assert.ok(host.includes('view.setNativeStreamingEnabled = value => writeNativeStreamingState(value)'));
 
-const picker = functionBlock('makeQuickPanel');
-assert.ok(picker.includes("module === 'preset'"));
-assert.ok(picker.includes("createNativeStreamingToggle('tle-quick-stream-toggle', '流式输出')"));
-assert.ok(picker.includes('heading.append(headingTitle)'));
-assert.ok(picker.includes('heading.append(headingActions, closeButton)'),
-  'The quick-picker switch must share the title row.');
+// Information Station owns one independent status row. The button writes through the same
+// scoped Host Service bridge and updates the active/inactive appearance without a checkbox.
+assert.ok(information.includes("station.append(streamingModeRow, rows)"));
+assert.ok(information.includes("streamingModeTitle.textContent = '当前传输模式'"));
+assert.doesNotMatch(information, /当前传输模式：/);
+assert.ok(information.includes("streamingModeButton.className = 'tle-info-stream-state'"));
+assert.ok(information.includes("function syncNativeStreamingModeView(state = readNativeStreamingState())"));
+assert.ok(information.includes("function toggleNativeStreamingMode()"));
+assert.ok(information.includes("host.setNativeStreamingEnabled(!state.enabled)"));
+assert.ok(information.includes("streamingModeButton.addEventListener('click'"));
+assert.ok(information.includes("if (!streamingModeRow.hidden) syncNativeStreamingModeView();"));
+assert.ok(information.includes("doc.addEventListener('change', onChange, { signal: context.signal });"));
+assert.ok(information.includes("doc.addEventListener('input', onChange, { signal: context.signal });"));
+assert.ok(information.includes("const onChange = event => {"));
+assert.ok(information.includes("scheduleRender();"));
+assert.ok(information.includes("host.subscribeNavigationEvents(onChange)"));
+assert.doesNotMatch(information, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle|tle-v3-info-stream-toggle|tle-quick-stream-toggle/);
 
-assert.ok(source.includes("if (target.closest('.tle-info-stream-toggle'))"),
-  'Clicking the info-station switch must not open the preset picker.');
-assert.ok(source.includes("event.target?.id === 'stream_toggle'"),
-  'Native checkbox changes must synchronize both TLE controls.');
-assert.ok(source.includes('tle-info-item[data-info-item="preset"]'));
-assert.ok(source.includes('grid-template-columns: minmax(0, 1fr) auto 22px'));
-assert.ok(source.includes('.tle-quick-picker-surface .tle-quick-stream-toggle'));
+// Quick UI still exposes its generic heading-actions slot, but has no streaming-specific control
+// or checkbox styling: stream mode no longer belongs to the Current Preset quick picker.
+assert.ok(quickUi.includes('heading.append(headingTitle, headingActions, closeButton)'));
+assert.ok(quickUi.includes('current.headingActions = headingActions'));
+assert.doesNotMatch(quickUi, /tle-quick-stream-toggle|streaming checkbox|streaming toggle/);
 
-console.log('TLE preset streaming controls: native state sync, parked-panel fallback, info-station row and preset picker header passed.');
+console.log('TLE streaming mode: Core v3 Host Service ownership, native state/save, independent Information Station status control, one-click switching and removal of preset-picker checkbox styling passed.');

@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "core_api_version": 3,
+  "packages": [
+    {
+      "id": "core",
+      "version": "0.3.463",
+      "root": "runtime/core",
+      "entry": "runtime/core/entry.js",
+      "dependencies": [],
+      "format": "iife"
+    },
+    {
+      "id": "loader",
+      "version": "1.0.0",
+      "root": "runtime/loader",
+      "entry": "runtime/loader/entry.js",
+      "format": "iife",
+      "dependencies": []
+    },
+    {
+      "id": "host.workspaces",
+      "version": "1.0.2",
+      "root": "runtime/features/host-workspaces",
+      "entry": "runtime/features/host-workspaces/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.hostWorkspaces",
+      "dependencies": [],
+      "name": "酒馆桌面工作区",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host"
+      ],
+      "order": 5
+    },
+    {
+      "id": "navigation",
+      "version": "1.0.35",
+      "root": "runtime/features/navigation",
+      "entry": "runtime/features/navigation/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.navigation",
+      "dependencies": [],
+      "name": "侧边导航",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:ui-navigation",
+        "service:ui-surface",
+        "settings:read",
+        "settings:write",
+        "service:resource-catalog",
+        "service:quick-ui"
+      ],
+      "order": 10
+    },
+    {
+      "id": "information-station",
+      "version": "1.0.26",
+      "root": "runtime/features/information-station",
+      "entry": "runtime/features/information-station/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.informationStation",
+      "dependencies": [],
+      "name": "信息站",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:ui-info",
+        "service:ui-navigation",
+        "service:ui-router",
+        "service:native-navigation",
+        "service:ui-surface",
+        "service:resource-catalog",
+        "service:quick-ui",
+        "settings:read",
+        "settings:write"
+      ],
+      "order": 20
+    },
+    {
+      "id": "organizer",
+      "version": "1.0.40",
+      "root": "runtime/features/organizer",
+      "entry": "runtime/features/organizer/entry.js",
+      "dependencies": [],
+      "format": "iife",
+      "globalName": "TLEPackages.organizer",
+      "name": "整理侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:ui-router",
+        "service:ui-surface",
+        "service:ui-navigation",
+        "service:resource-management",
+        "service:resource-catalog"
+      ],
+      "order": 30
+    },
+    {
+      "id": "session.companion",
+      "version": "1.0.5",
+      "root": "runtime/features/session-companion",
+      "entry": "runtime/features/session-companion/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionCompanion",
+      "dependencies": [],
+      "name": "配套侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:session-pages",
+        "service:chat-context",
+        "service:resource-catalog",
+        "service:quick-ui"
+      ],
+      "order": 35
+    },
+    {
+      "id": "session.floor",
+      "version": "1.0.2",
+      "root": "runtime/features/session-floor",
+      "entry": "runtime/features/session-floor/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionFloor",
+      "dependencies": [],
+      "name": "楼层侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:session-pages",
+        "service:chat-context",
+        "service:chat-visibility-store",
+        "settings:read",
+        "settings:write"
+      ],
+      "order": 40
+    },
+    {
+      "id": "session.shortcuts",
+      "version": "1.0.4",
+      "root": "runtime/features/session-shortcuts",
+      "entry": "runtime/features/session-shortcuts/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionShortcuts",
+      "dependencies": [],
+      "name": "自定义快捷入口",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:native-navigation"
+      ],
+      "order": 45
+    },
+    {
+      "id": "session.mask",
+      "version": "1.0.1",
+      "root": "runtime/features/session-mask",
+      "entry": "runtime/features/session-mask/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionMask",
+      "dependencies": [],
+      "name": "伪装侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:session-pages",
+        "service:chat-context"
+      ],
+      "order": 46
+    },
+    {
+      "id": "gallery.home",
+      "version": "1.0.3",
+      "root": "runtime/features/gallery-home",
+      "entry": "runtime/features/gallery-home/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.galleryHome",
+      "dependencies": [],
+      "name": "记录预览",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:chat-context"
+      ],
+      "order": 50
+    },
+    {
+      "id": "chat.fade",
+      "version": "1.0.1",
+      "root": "runtime/features/chat-fade",
+      "entry": "runtime/features/chat-fade/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.chatFade",
+      "dependencies": [],
+      "name": "渐隐侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:chat-context"
+      ],
+      "order": 55
+    },
+    {
+      "id": "chat.scroll-bottom",
+      "version": "1.0.2",
+      "root": "runtime/features/chat-scroll-bottom",
+      "entry": "runtime/features/chat-scroll-bottom/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.chatScrollBottom",
+      "dependencies": [],
+      "name": "回底侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:chat-context"
+      ],
+      "order": 60
+    }
+  ],
+  "version": "0.3.463"
+}

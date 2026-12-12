@@ -2,29 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.372",
-  "minimum_loader_version": "0.3.8",
+  "latest_version": "0.3.463",
+  "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.372",
-    "source_path": "test-releases/v0.3.372/TLE.js",
-    "source_commit": "a1b724dc6ae9af78a3d45d746c7f4e2e564c413f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1b724dc6ae9af78a3d45d746c7f4e2e564c413f/test-releases/v0.3.372/TLE.js",
-    "changelog_path": "test-releases/v0.3.372/CHANGELOG.md",
-    "size_bytes": 1020182,
-    "sha256": "67a4275a631f4471f2b31ccc19bc002263d4c7c898f30574e5d1438ec6a5f5a1"
+    "version": "0.3.463",
+    "source_path": "test-releases/v0.3.463/TLE.js",
+    "source_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/893935d4052df711f2499e65c5dcd9ec10df0cf6/test-releases/v0.3.463/TLE.js",
+    "changelog_path": "test-releases/v0.3.463/CHANGELOG.md",
+    "sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+    "size_bytes": 835683
   },
-  "status": "TEST Core v0.3.372 · Organizer Resources 独立模块接线；背景图片与聊天文件管理移出 Core。",
-  "recommended_loader_version": "0.3.8",
+  "status": "TEST Core v0.3.463 · # Test Core 0.3.463 本次针对 0.3.462 实机启动采样发现的主线程让出等待开销进行修正。 - 支持 `scheduler.yield()` 时优先使用浏览器调度器，让出主线程后",
+  "recommended_loader_version": "0.3.14",
   "loader_release": {
-    "version": "0.3.8",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.8.js",
-    "source_commit": "708546746f911738f59cfb2984ab4039cf7c9466",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/708546746f911738f59cfb2984ab4039cf7c9466/loader/TLE-Remote-Loader-Test-0.3.8.js",
-    "sha256": "7a48ed75a0d12f861aa330924aa05aa2d02ce03edc035b8f691694ed67bd3d1d",
-    "size_bytes": 39879,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.8.json",
-    "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
+    "version": "0.3.14",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/230ecb7858848868d81385eeab600fb1c5850f03/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+    "size_bytes": 54161,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
+    "installer_commit": "230ecb7858848868d81385eeab600fb1c5850f03",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/230ecb7858848868d81385eeab600fb1c5850f03/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.372：Organizer Resources 1.0.0 Test-only，独立负责背景图片目录/删除与角色聊天文件管理；Core 仅保留模块接线和共享 Resource Catalog / Quick Picker。整理侠分组 UI、分组存储与父级抽屉仍在 Core，尚未完成全量 Organizer 拆分。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.463：# Test Core 0.3.463 本次针对 0.3.462 实机启动采样发现的主线程让出等待开销进行修正。 - 支持 `scheduler.yield()` 时优先使用浏览器调度器，让出主线程后优先恢复启动事务。 - 不支持或未提供有效调度 Promise 时，改用 `MessageChannel` 完成宏任务交接；仅在该能力不可用时保留 `setTimeout(0)` 兜底。 - 保留 32ms Test-only 分段预算、功能包原有初始化顺序、失败隔离、LKG 回滚和 Core Ready 屏障。 - 新增自动化覆盖，验证调度器路径、MessageChannel 兜底路径及端口清理。 本候选已通过受影响功能包测试、Core API v3 产物检查及完整自动化回归。现用于 ST Windows 与 TT iOS 的实机复测；当前尚无 0.3.463 实机数据，不预先宣称启动耗时或流畅度已改善。 Stable Core  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.369"
 }

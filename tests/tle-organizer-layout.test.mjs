@@ -1,9 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
-const source = fs.readFileSync('development/organizer/TLE.js', 'utf8');
-const companion = fs.readFileSync('modules/src/session-companion.js', 'utf8');
+const source = isNonMainBranch()
+    ? (await import('../runtime/features/organizer/resource-styles.js')).ORGANIZER_RESOURCE_STYLE
+    : fs.readFileSync('development/organizer/TLE.js', 'utf8');
+const companion = fs.readFileSync(isNonMainBranch()
+    ? 'runtime/features/session-companion/index.js'
+    : 'modules/src/session-companion.js', 'utf8');
 
 test('Organizer find/replace does not create a nested scrolling controls viewport', () => {
     const start = source.indexOf('#tle-organizer-panel .tle-organizer-findreplace-page {');
@@ -18,9 +23,10 @@ test('Organizer find/replace does not create a nested scrolling controls viewpor
 });
 
 test('Organizer mobile heading reads title, page tabs, then tools', () => {
-    const afterBase = source.indexOf('.tle-worldbook-filter-bar {');
+    const findReplaceStart = source.indexOf('#tle-organizer-panel .tle-organizer-findreplace-page {');
+    const afterBase = source.indexOf('.tle-worldbook-filter-bar {', findReplaceStart);
     const start = source.indexOf('@media (max-width: 700px)', afterBase);
-    const end = source.indexOf('.tle-search-highlight {', start);
+    const end = source.indexOf('.tle-quick-manager .tle-quick-heading {', start);
     assert.ok(start >= 0 && end > start, 'mobile heading rules exist');
     const css = source.slice(start, end);
     assert.match(css, /\.tle-search-heading-copy\s*\{\s*order:\s*0;/);

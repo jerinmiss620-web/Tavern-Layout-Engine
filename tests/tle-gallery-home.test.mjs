@@ -8,7 +8,10 @@ const version = manifest.release.version;
 const stableCore = read(manifest.release.source_path);
 const core = read('development/organizer/TLE.js');
 const moduleSource = read('development/gallery-home/gallery-home.js');
-const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1]
+  || core.match(/\bvar version = ["'](\d+\.\d+\.\d+)["']/)?.[1];
+const branchRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
+const isFeatureBranch = Boolean(branchRef) && branchRef !== 'main' && branchRef !== 'refs/heads/main';
 
 assert.match(version, /^\d+\.\d+\.\d+$/);
 assert.ok(stableCore.includes('Tavern Layout Engine · Host Diagnostics 2.0 · v' + version),
@@ -20,8 +23,20 @@ const embeddedGallerySource = moduleSource.replace(
   galleryVersionAnchor[0],
   "const VERSION = '" + developmentVersion + "';",
 );
-assert.ok(core.includes(embeddedGallerySource),
-  'Development Core must embed the maintained Gallery source byte-for-byte with its Core fallback version pinned');
+if (isFeatureBranch) {
+  assert.ok(developmentVersion, 'The Core v3 development artifact exposes its injected Runtime version');
+  assert.ok(core.includes('createTLECoreRuntime') && core.includes('startTLECore'),
+    'Core v3 starts the independent Runtime package architecture');
+  assert.ok(core.includes('"gallery.home"'),
+    'Core v3 declares Gallery Home as an independent Runtime package');
+  assert.ok(core.includes('channels/test-runtime-packages.json'),
+    'Core v3 resolves Gallery Home through the selected Runtime package feed');
+  assert.doesNotMatch(core, /function createTLEGalleryHome\(/,
+    'Core v3 must not embed the independent Gallery Home module implementation');
+} else {
+  assert.ok(core.includes(embeddedGallerySource),
+    'Development Core must embed the maintained Gallery source byte-for-byte with its Core fallback version pinned');
+}
 assert.match(moduleSource, /function isCharacterManagementDrawerOpen\(\)/,
   'Gallery navigation separately verifies that the outer native drawer is open');
 assert.match(moduleSource, /function isCharacterManagementDrawerVisible\(\)/,
@@ -30,6 +45,7 @@ assert.match(moduleSource, /rightPanel\.style\.visibility = 'hidden'/,
   'The default management screen stays concealed during the transition');
 assert.match(moduleSource, /await openCharacterManagementDrawer\(waitForNativeCondition\)/,
   'Gallery opens the outer drawer while keeping its intermediate screen hidden');
+if (!isFeatureBranch) {
 assert.match(core, /#\$\{ID\.nav\} > button \{\s*position: relative;\s*display: flex;/,
   'nav button positioning must live in the base rule');
 assert.doesNotMatch(core, /#\$\{ID\.nav\} > button \{ position: relative; \}/,
@@ -45,10 +61,13 @@ assert.ok(characterListRuleStart >= 0 && characterListRuleEnd > characterListRul
 assert.doesNotMatch(characterListRule, /min-width:\s*0;/,
   'the repeated character-list min-width declaration must stay removed');
 
+
+}
 assert.match(moduleSource, /function createTLEGalleryHome\(window, document\)/);
 assert.match(moduleSource, /const VERSION = '\d+\.\d+\.\d+'/);
 assert.match(moduleSource, /window\[GLOBAL_NAME\] = api;\s*return api;/);
 assert.doesNotMatch(moduleSource, /DOMContentLoaded/, 'TLE Core owns gallery startup; the module does not auto-start itself');
+if (!isFeatureBranch) {
 assert.match(core, /galleryHome = createTLEGalleryHome\(HOST_WIN, HOST_DOC\);\s*galleryHome\.setEnabled\(recordPreviewEnabled\);/);
 assert.match(core, /galleryHome\.start\(\)/);
 assert.match(core, /try \{ galleryHome\?\.stop\(\); \}/, 'TLE destroy must stop the gallery');
@@ -77,8 +96,18 @@ assert.match(core, /Core 回退 v/,
   'The Core fallback label reports its actual embedded implementation version');
 assert.match(core, /function onGalleryModuleLifecycle\(payload, meta\)[\s\S]*?updateGalleryHomeVersionLabel\(\)/,
   'The version label refreshes when Gallery Home module lifecycle changes');
+
+}
+if (isFeatureBranch) {
+  assert.ok(core.includes('createTLEHDAvatarEngine') && core.includes('4.5.14'),
+    'Core v3 bundles the maintained HD Avatar Engine implementation');
+  for (const selector of ['.freesia-gallery-avatar img', '.freesia-gallery-avatar-frame img', '.freesia-gallery-detail-avatar img']) {
+    assert.ok(core.includes(selector), 'Core v3 retains HD Avatar support for ' + selector);
+  }
+} else {
 assert.match(core, /const VERSION = '4\.5\.14'/, 'The integrated HD avatar engine is updated');
 assert.match(core, /const SELECTOR = '[^']*\.freesia-gallery-avatar img, \.freesia-gallery-avatar-frame img, \.freesia-gallery-detail-avatar img';/, 'The HD engine targets both the current isolated gallery avatar frame and the legacy wrapper');
+}
 
 const cssStart = moduleSource.indexOf('    const CSS = [');
 const cssEnd = moduleSource.indexOf("    ].join('\\n');", cssStart);
@@ -323,12 +352,23 @@ assert.doesNotMatch(popupObserver, /inspect\(record\.target\)/,
 
 assert.doesNotMatch(moduleSource, /freesia-gallery-version/);
 assert.doesNotMatch(moduleSource, /setHeader\('角色画廊'/);
-assert.match(core, /getStoredBool\(RECORD_PREVIEW_ENABLED_KEY, true\)/);
-assert.match(core, /data-tle-setting="record-preview-enabled"/);
-assert.match(core, /点击首页右上角的切换图标/);
-assert.match(core, /galleryHome\.setEnabled\(recordPreviewEnabled\)/);
-assert.match(core, /home-avatar-pseudo-disabled/);
-assert.match(core, /home-avatar-border-image-disabled/);
+if (isFeatureBranch) {
+  assert.match(core, /recordPreviewInput\.dataset\.tleSetting = "record-preview-enabled"/,
+    'The Engine Hub exposes the Record Preview preference through its owned setting control.');
+  assert.match(core, /recordPreviewInput\.checked = readLegacyBoolean\("tle\.home\.recordPreview\.enabled", true\)/,
+    'The Engine Hub restores the legacy Record Preview preference without deleting it.');
+  assert.match(core, /const galleryHomeApi = options\.getModuleAPI\?\.\("gallery\.home"\)/,
+    'The Engine Hub resolves the independent Gallery Home package API.');
+  assert.match(core, /if \(key === "record-preview-enabled"\)[\s\S]*?writeLegacyBoolean\("tle\.home\.recordPreview\.enabled", enabled\)[\s\S]*?api\.setEnabled\(enabled\)/,
+    'The Record Preview toggle persists its setting and delegates enable/disable to Gallery Home.');
+} else {
+  assert.match(core, /getStoredBool\(RECORD_PREVIEW_ENABLED_KEY, true\)/);
+  assert.match(core, /data-tle-setting="record-preview-enabled"/);
+  assert.match(core, /点击首页右上角的切换图标/);
+  assert.match(core, /galleryHome\.setEnabled\(recordPreviewEnabled\)/);
+  assert.match(core, /home-avatar-pseudo-disabled/);
+  assert.match(core, /home-avatar-border-image-disabled/);
+}
 assert.doesNotMatch(moduleSource, /syncAvatarCompatibility|avatarCompatibility|setAvatarCompatibility|hdAvatarEngine/, 'The fixed TLE avatar style has no retired compatibility toggle or HD-engine lifecycle runtime');
 assert.match(moduleSource, /function renderPagination\(total\)/, 'Gallery pagination remains part of the preview runtime');
 assert.match(moduleSource, /function renderGallery\(groups, source, error\)/, 'Gallery rendering remains part of the preview runtime');

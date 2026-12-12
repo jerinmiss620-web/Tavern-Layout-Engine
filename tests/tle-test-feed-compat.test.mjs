@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
-  chooseTestManifest, chooseRuntimePackageManifest, validateRuntimePackageManifest,
+  chooseTestManifest, chooseRuntimePackageManifest, validateRuntimePackageManifest, validateTestManifest,
   compareVersions, syncTestFeedCompat, RUNTIME_PACKAGE_FEED_PATH,
 } from '../scripts/sync-test-feed-compat.mjs';
 
@@ -14,6 +14,9 @@ const workflow = read('.github/workflows/sync-test-feed-compat.yml');
 const readme = read('loader/README.md');
 const releaseGuide = read('RELEASING.md');
 const manifest = JSON.parse(read('channels/test.json'));
+const runtimeCatalog = JSON.parse(read('runtime/packages.json'));
+const navigationPackage = runtimeCatalog.packages.find(item => item.id === 'navigation');
+assert.ok(navigationPackage, 'The current Runtime catalog must declare Navigation');
 const branch = 'integration/phase-3.6.3-scroll-bottom-20261130';
 
 assert.match(loader, /const MANIFEST_URL = 'https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/integration\/phase-3\.6\.3-scroll-bottom-20261130\/channels\/test\.json';/,
@@ -53,7 +56,29 @@ const makeManifest = (version, sha = 'a'.repeat(64), commitChar = 'a') => ({
     sha256: sha,
     size_bytes: 123,
   },
-  loader_release: { version: '0.3.8' },
+  loader_release: {
+    version: '0.3.8',
+    source_path: 'loader/TLE-Remote-Loader-Test-0.3.8.js',
+    source_commit: 'a'.repeat(40),
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+      'a'.repeat(40) + '/loader/TLE-Remote-Loader-Test-0.3.8.js',
+    sha256: 'b'.repeat(64),
+    size_bytes: 123,
+  },
+});
+const withLoader = (manifest, version, commitChar, shaChar, minimum = '0.3.11') => ({
+  ...manifest,
+  minimum_loader_version: minimum,
+  recommended_loader_version: version,
+  loader_release: {
+    version,
+    source_path: 'loader/TLE-Remote-Loader-Test-' + version + '.js',
+    source_commit: commitChar.repeat(40),
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+      + commitChar.repeat(40) + '/loader/TLE-Remote-Loader-Test-' + version + '.js',
+    sha256: shaChar.repeat(64),
+    size_bytes: 123,
+  },
 });
 const older = makeManifest('0.3.371');
 const newer = makeManifest('0.3.372', 'b'.repeat(64), 'b');
@@ -67,6 +92,25 @@ assert.equal(chooseTestManifest(older, sameVersionRepin), sameVersionRepin,
 assert.throws(() => chooseTestManifest(older, makeManifest('0.3.371', 'b'.repeat(64), 'b')),
   /different source bytes/,
   'A same-version byte mismatch must stop synchronization.');
+
+
+const sameCoreOldLoader = withLoader(older, '0.3.11', 'd', 'd');
+const sameCoreNewLoader = withLoader(older, '0.3.12', 'c', 'c');
+const sameCorePreviousLoader = withLoader(older, '0.3.13', 'b', 'b');
+assert.equal(validateTestManifest(sameCorePreviousLoader), sameCorePreviousLoader,
+  'Test Loader 0.3.13 remains a supported historical pinned Test Loader.');
+const sameCoreNextLoader = withLoader(older, '0.3.14', 'c', 'c');
+assert.equal(validateTestManifest(sameCoreNextLoader), sameCoreNextLoader,
+  'Test Loader 0.3.14 must be accepted as the latest supported pinned Test Loader.');
+assert.equal(chooseTestManifest(sameCoreNewLoader, sameCoreOldLoader), sameCoreNewLoader,
+  'A newer Test Loader pin must survive a main merge when the Core version and bytes are unchanged.');
+assert.equal(chooseTestManifest(sameCoreOldLoader, sameCoreNewLoader), sameCoreNewLoader,
+  'A newer Test Loader pin on main must replace an older compatibility pin.');
+assert.throws(
+  () => chooseTestManifest(sameCoreNewLoader, withLoader(older, '0.3.12', 'd', 'd')),
+  /same Test Loader version points to different source bytes/,
+  'A same-version Test Loader byte conflict must stop synchronization.',
+);
 
 function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -112,9 +156,10 @@ integrationScenario('0.3.373', '0.3.372', '0.3.373');
 
 
 
+// Runtime package fixtures follow the current catalog; Loader 0.3.8 URL checks above remain a deliberate legacy-compatibility test.
 assert.equal(RUNTIME_PACKAGE_FEED_PATH, 'channels/test-runtime-packages.json');
 const makeRuntimePackageManifest = (version, sha = 'a'.repeat(64), commitChar = 'a') => {
-  const sourcePath = 'runtime/packages/navigation/v1.0.0/navigation.js';
+  const sourcePath = 'runtime/packages/navigation/v' + navigationPackage.version + '/navigation.js';
   const sourceCommit = commitChar.repeat(40);
   return {
     schema_version: 1,
@@ -125,19 +170,19 @@ const makeRuntimePackageManifest = (version, sha = 'a'.repeat(64), commitChar = 
     packages: [{
       id: 'navigation',
       name: '侧边导航',
-      version: '1.0.0',
-      api_version: 3,
-      settings_schema_version: 1,
-      enabled_by_default: true,
-      permissions: [],
-      global_name: 'TLEPackages.navigation',
+      version: navigationPackage.version,
+      api_version: navigationPackage.api_version,
+      settings_schema_version: navigationPackage.settings_schema_version,
+      enabled_by_default: navigationPackage.enabled_by_default,
+      permissions: navigationPackage.permissions,
+      global_name: navigationPackage.globalName,
       source_path: sourcePath,
       source_commit: sourceCommit,
       source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
         sourceCommit + '/' + sourcePath,
       sha256: sha,
       size_bytes: 123,
-      order: 10,
+      order: navigationPackage.order,
     }],
   };
 };
@@ -197,5 +242,46 @@ function runtimeIntegrationScenario(compatVersion, mainVersion, expectedVersion)
 }
 runtimeIntegrationScenario('0.3.381', '0.3.380', '0.3.381');
 runtimeIntegrationScenario('0.3.380', '0.3.381', '0.3.381');
+
+function loaderIntegrationScenario() {
+  const temp = mkdtempSync(join(tmpdir(), 'tle-loader-feed-merge-test-'));
+  try {
+    git(temp, 'init', '-b', 'main');
+    git(temp, 'config', 'user.name', 'TLE test');
+    git(temp, 'config', 'user.email', 'tle-test@example.invalid');
+    mkdirSync(join(temp, 'channels'), { recursive: true });
+    const sameCore = makeManifest('0.3.369');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(sameCore, null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'base\n');
+    git(temp, 'add', '.');
+    git(temp, 'commit', '-m', 'base');
+    git(temp, 'branch', 'compat');
+    git(temp, 'checkout', 'compat');
+    const compatibilityManifest = withLoader(sameCore, '0.3.12', 'c', 'c');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(compatibilityManifest, null, 2) + '\n');
+    git(temp, 'add', 'channels/test.json');
+    git(temp, 'commit', '-m', 'advance compatibility Loader');
+    git(temp, 'checkout', 'main');
+    const mainManifest = withLoader(sameCore, '0.3.11', 'd', 'd');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(mainManifest, null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'main update\n');
+    git(temp, 'add', '.');
+    git(temp, 'commit', '-m', 'advance main');
+    git(temp, 'checkout', 'compat');
+    const selected = syncTestFeedCompat({ cwd: temp, mainRef: 'main' });
+    const actual = JSON.parse(readFileSync(join(temp, 'channels/test.json'), 'utf8'));
+    assert.equal(actual.latest_version, '0.3.369');
+    assert.equal(actual.loader_release.version, '0.3.12');
+    assert.equal(selected.loader_release.version, '0.3.12');
+    assert.equal(readFileSync(join(temp, 'README.md'), 'utf8'), 'main update\n');
+    git(temp, 'merge-base', '--is-ancestor', 'main', 'HEAD');
+    assert.equal(git(temp, 'status', '--porcelain'), '');
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+loaderIntegrationScenario();
+
+
 
 console.log('TLE Test Loader 0.3.8 compatibility feed: legacy and Runtime package feed arbitration, merge preservation and Git integration pass.');

@@ -2,17 +2,54 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
+import { createTLECoreRuntime } from '../runtime/core/index.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const manifest = JSON.parse(read('channels/test.json'));
+const stableManifest = JSON.parse(read('latest.json'));
+const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+const runtimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+const testManifest = JSON.parse(read('channels/test.json'));
+const testCore = read(testManifest.release.source_path);
 const moduleSource = read('development/avatar-engine/avatar-engine.js');
-const core = read(manifest.release.source_path);
+const engineSource = moduleSource.replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
+const core = read(stableManifest.release.source_path);
 const maintainedCore = read('development/organizer/TLE.js');
 
-assert.match(manifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
-assert.ok(core.includes(`version: '${manifest.release.version}',`), 'Core API version must match the stable manifest');
-assert.ok(maintainedCore.includes(moduleSource), 'Maintained Core must embed the maintained avatar engine byte-for-byte');
-assert.ok(core.includes(moduleSource), 'Pinned Test Core must embed the current avatar engine byte-for-byte');
+assert.match(stableManifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
+assert.ok(core.includes(`version: '${stableManifest.release.version}',`), 'Stable Core API version must match the stable manifest');
+function assertEmbeddedAvatarEngine(artifact, label) {
+  assert.ok(artifact.includes('createTLEHDAvatarEngine'), label + ' must include the maintained HD Avatar Engine factory');
+  assert.ok(artifact.includes('4.5.14'), label + ' must retain 桃mini 4.5.14');
+  for (const selector of [
+    '.mesAvatarWrapper img',
+    '#right-nav-panel #avatar-and-name-block .expander #avatar_div img',
+    '#right-nav-panel #rm_print_characters_block .character_select > .avatar img',
+    '#user_avatar_block > .avatar-container > .avatar img',
+    '.freesia-gallery-avatar img',
+    '.freesia-gallery-avatar-frame img',
+    '.freesia-gallery-detail-avatar img',
+  ]) {
+    assert.ok(artifact.includes(selector), label + ' must retain HD Avatar support for ' + selector);
+  }
+  assert.ok(artifact.includes('__TLE_HD_AVATAR_ENGINE__'), label + ' must retain the engine ownership marker');
+}
+assertEmbeddedAvatarEngine(maintainedCore, 'Maintained Core');
+assertEmbeddedAvatarEngine(core, 'Stable Core');
+assert.equal(testManifest.latest_version, testManifest.release.version, 'Test channel latest version must match its pinned release');
+assert.ok(testCore.includes('function createTLEHDAvatarEngine('), 'The published Test Core must include the HD Avatar Engine implementation');
+// esbuild may rename a local constant when another bundled module uses VERSION.
+const testAvatarFactoryStart = testCore.indexOf('function createTLEHDAvatarEngine(');
+const testAvatarFactoryHeader = testCore.slice(testAvatarFactoryStart, testAvatarFactoryStart + 512);
+assert.match(testAvatarFactoryHeader, /\bconst\s+VERSION\d*\s*=\s*["']4\.5\.14["']/,
+  'The published Test Core must retain 桃mini 4.5.14 inside the avatar factory');
+assert.ok(
+  testCore.includes('moduleApis.set("avatar.hd", avatarEngine)') || testCore.includes("moduleApis.set('avatar.hd', avatarEngine)"),
+  'The published Test Core must register avatar.hd in Core API v3',
+);
+assert.ok(testCore.includes('avatarEngine.stop'), 'The published Test Core must stop the HD Avatar Engine during teardown');
+for (const selector of ['.mesAvatarWrapper img', '#right-nav-panel #avatar-and-name-block .expander #avatar_div img', '.freesia-gallery-avatar img']) {
+  assert.ok(testCore.includes(selector), 'Published Test Core is missing HD Avatar support for ' + selector);
+}
 assert.match(core, /fallbackModules:\s*\[\{\s*id: 'avatar\.hd'/);
 assert.match(core, /init\(context\)\s*\{\s*const engine = createTLEHDAvatarEngine\(context\.host\.scriptWindow, context\.host\.window, context\.host\.document\)/);
 assert.match(core, /moduleLoader\.start\(\)/);
@@ -31,8 +68,8 @@ assert.doesNotMatch(moduleSource, /window\.fetch\s*=|createElement\(['"]canvas|s
   'The integrated engine must not wrap fetch, create Canvas layers or poll');
 assert.match(moduleSource, /new WIN\.MutationObserver/);
 assert.match(moduleSource, /requestAnimationFrame/);
-new vm.Script(moduleSource, { filename: 'development/avatar-engine/avatar-engine.js' });
-new vm.Script(core, { filename: manifest.release.source_path });
+new vm.Script(engineSource, { filename: 'development/avatar-engine/avatar-engine.js' });
+new vm.Script(core, { filename: stableManifest.release.source_path });
 new vm.Script(maintainedCore, { filename: 'development/organizer/TLE.js' });
 
 function makeDom(body, head = '') {
@@ -46,7 +83,7 @@ function makeDom(body, head = '') {
     console: { log() {}, warn() {}, error() {} },
   };
   vm.createContext(sandbox);
-  vm.runInContext(moduleSource, sandbox, { filename: 'avatar-engine.js' });
+  vm.runInContext(engineSource, sandbox, { filename: 'avatar-engine.js' });
   return { dom, sandbox, create: () => sandbox.createTLEHDAvatarEngine(dom.window, dom.window, dom.window.document) };
 }
 const thumb = (type, file) => '/thumbnail?type=' + type + '&file=' + encodeURIComponent(file);
@@ -212,3 +249,44 @@ const pathOf = img => new URL(img.getAttribute('src'), 'https://tavern.test/').p
 }
 
 console.log('TLE 桃mini HD avatar engine: all regions, TT bypass, single-instance handoff, legacy overlay isolation, AvatarDeblur URL compatibility, dynamic loading and failure fallback passed.');
+
+{
+  // Core API v3 must start the maintained engine itself, not merely retain it in the legacy Stable bundle.
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div class="mesAvatarWrapper"><img id="core-avatar" src="' + thumb('avatar', 'core-avatar.png') + '"></div></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, scriptWindow: dom.window, version: runtimeCoreVersion,
+  });
+  const api = core.getModuleAPI('avatar.hd');
+  assert.ok(api, 'Core v3 exposes the avatar engine API');
+  assert.equal(api.getStatus().owner, 'TLE');
+  assert.equal(api.getStatus().active, true);
+  assert.equal(pathOf(dom.window.document.getElementById('core-avatar')), '/characters/core-avatar.png');
+  assert.equal(core.enginePanel.open(), true);
+  const avatarModuleRow = core.enginePanel.element.querySelector('[data-tle-module-id="avatar.hd"]');
+  assert.ok(avatarModuleRow, 'the module health table retains the avatar.hd internal module ID.');
+  assert.match(avatarModuleRow.textContent, /桃mini 高清头像引擎/,
+    'the visible HD Avatar name retains 桃mini attribution.');
+  assert.match(avatarModuleRow.textContent, /4\.5\.14/,
+    'the HD Avatar version remains visible in its dedicated version column.');
+  await core.destroy();
+  assert.equal(api.getStatus().active, false, 'Core teardown stops the avatar engine');
+  dom.window.close();
+}
+
+{
+  // TT keeps its native avatar handling and must not start the ST engine.
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  dom.window.__TAURITAVERN__ = {};
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, scriptWindow: dom.window, version: runtimeCoreVersion,
+  });
+  const api = core.getModuleAPI('avatar.hd');
+  assert.equal(api.getStatus().owner, 'TT-native');
+  assert.equal(api.getStatus().active, false);
+  await core.destroy();
+  dom.window.close();
+}

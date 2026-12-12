@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createModuleKernel } from '../development/core/module-kernel.js';
 import { buildModuleKernelBundle } from '../scripts/build-module-kernel.mjs';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
@@ -365,9 +366,37 @@ test('Core service registry rejects invalid IDs and non-object services', () => 
   assert.throws(() => makeKernel({ services: [] }), /Core services 必须是对象/);
 });
 
-test('Core embeds the exact current kernel source and exposes its lifecycle API', () => {
-  const moduleSource = read('development/core/module-kernel.js');
+test('Core uses the correct module runtime for its API generation', () => {
   const coreSource = read('development/organizer/TLE.js');
+  if (isNonMainBranch()) {
+    const runtimeCore = read('runtime/core/index.js');
+    const runtimeEntry = read('runtime/core/entry.js');
+    const manifest = JSON.parse(read('runtime/packages.json'));
+    const corePackage = manifest.packages.find(item => item.id === 'core');
+
+    assert.equal(coreSource.includes('TLE_MODULE_KERNEL_START'), false,
+      'Core API v3 must not embed the legacy API v2 Module Kernel.');
+    assert.equal(coreSource.includes('TLEModuleKernelBundle'), false,
+      'Core API v3 must not ship the legacy Module Kernel bundle.');
+    assert.equal(manifest.core_api_version, 3);
+    const versionParts = String(corePackage?.version || '').split('.');
+    assert.equal(versionParts.length, 3, 'Core API v3 manifest must provide a semantic version.');
+    assert.ok(versionParts.every(part => part.length > 0 &&
+      [...part].every(character => character >= '0' && character <= '9')),
+      'Core API v3 manifest version must use numeric SemVer components.');
+    assert.equal(corePackage?.entry, 'runtime/core/entry.js');
+    assert.ok(runtimeCore.includes('export function createCoreRuntime'));
+    assert.ok(runtimeCore.includes('const apiVersion = 3;'));
+    assert.ok(runtimeCore.includes('Core API v3 禁止功能包依赖、父子模块和隐式启动链。'));
+    assert.ok(runtimeEntry.includes('createTLECoreRuntime'));
+    assert.ok(runtimeEntry.includes('startTLECore'));
+    for (const item of manifest.packages.filter(item => item.api_version === 3)) {
+      assert.deepEqual(item.dependencies || [], [], 'Core API v3 package must remain independent: ' + item.id);
+    }
+    return;
+  }
+
+  const moduleSource = read('development/core/module-kernel.js');
   const expected = buildModuleKernelBundle(moduleSource);
   const start = coreSource.indexOf('  /* TLE_MODULE_KERNEL_START */');
   const endMarker = '  /* TLE_MODULE_KERNEL_END */';

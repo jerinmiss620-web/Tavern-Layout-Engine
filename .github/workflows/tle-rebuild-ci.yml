@@ -1,0 +1,206 @@
+name: TLE rebuild incremental checks
+on:
+  push:
+    branches:
+      - 'rebuild/**'
+    paths:
+      - 'runtime/core/**'
+      - 'runtime/loader/**'
+      - 'runtime/features/**'
+      - 'runtime/packages.json'
+      - 'development/core/**'
+      - 'development/organizer/**'
+      - 'development/chat-fade/**'
+      - 'development/chat-scroll-bottom/**'
+      - 'development/gallery-home/**'
+      - 'tests/runtime/**'
+      - 'tests/tle-avatar-engine.test.mjs'
+      - 'tests/tle-module-diagnostics.test.mjs'
+      - 'tests/tle-core-v3-build.test.mjs'
+      - 'tests/tle-core-build.test.mjs'
+      - 'tests/tle-release-stage.test.mjs'
+      - 'tests/tle-test-release-automation.test.mjs'
+      - 'tests/tle-test-feed-compat.test.mjs'
+      - 'tests/tle-work-checkpoint.test.mjs'
+      - 'tests/tle-module-manifest.test.mjs'
+      - 'tests/tle-mobile-debugger.test.mjs'
+      - 'scripts/work-checkpoint.mjs'
+      - 'scripts/build-core.mjs'
+      - 'scripts/build-core-v2-reference.mjs'
+      - 'scripts/build-runtime-package.mjs'
+      - 'scripts/build-runtime-feed.mjs'
+      - 'scripts/release-test.mjs'
+      - 'scripts/release.mjs'
+      - 'scripts/sync-test-feed-compat.mjs'
+      - 'scripts/test-runtime-scope.mjs'
+      - 'scripts/test-runtime-affected.mjs'
+      - 'scripts/runtime-impact-classifier.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/tle-rebuild-ci.yml'
+      - '.github/workflows/tle-module-ci.yml'
+  pull_request:
+    branches:
+      - 'rebuild/**'
+    paths:
+      - 'runtime/core/**'
+      - 'runtime/loader/**'
+      - 'runtime/features/**'
+      - 'runtime/packages.json'
+      - 'development/core/**'
+      - 'development/organizer/**'
+      - 'development/chat-fade/**'
+      - 'development/chat-scroll-bottom/**'
+      - 'development/gallery-home/**'
+      - 'tests/runtime/**'
+      - 'tests/tle-avatar-engine.test.mjs'
+      - 'tests/tle-module-diagnostics.test.mjs'
+      - 'tests/tle-core-v3-build.test.mjs'
+      - 'tests/tle-core-build.test.mjs'
+      - 'tests/tle-release-stage.test.mjs'
+      - 'tests/tle-test-release-automation.test.mjs'
+      - 'tests/tle-test-feed-compat.test.mjs'
+      - 'tests/tle-work-checkpoint.test.mjs'
+      - 'tests/tle-module-manifest.test.mjs'
+      - 'tests/tle-mobile-debugger.test.mjs'
+      - 'scripts/work-checkpoint.mjs'
+      - 'scripts/build-core.mjs'
+      - 'scripts/build-core-v2-reference.mjs'
+      - 'scripts/build-runtime-package.mjs'
+      - 'scripts/build-runtime-feed.mjs'
+      - 'scripts/release-test.mjs'
+      - 'scripts/release.mjs'
+      - 'scripts/sync-test-feed-compat.mjs'
+      - 'scripts/test-runtime-scope.mjs'
+      - 'scripts/test-runtime-affected.mjs'
+      - 'scripts/runtime-impact-classifier.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/tle-rebuild-ci.yml'
+      - '.github/workflows/tle-module-ci.yml'
+concurrency:
+  group: tle-rebuild-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  detect-impact:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      core: ${{ steps.plan.outputs.core }}
+      scopes: ${{ steps.plan.outputs.scopes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Classify changed Runtime packages and shared contracts
+        id: plan
+        env:
+          TLE_BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/test-runtime-affected.mjs --plan
+
+  sync-generated-bundle:
+    needs: detect-impact
+    if: >-
+      github.event_name == 'push' &&
+      github.actor != 'github-actions[bot]' &&
+      !contains(github.event.head_commit.message, '[release-test]') &&
+      !contains(github.event.head_commit.message, '[release-package:') &&
+      needs.detect-impact.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Regenerate the checked-in Core API v3 bundle
+        run: |
+          node scripts/build-core.mjs
+          node scripts/build-core.mjs --output development/organizer/TLE.js
+      - name: Commit the generated bundle when changed
+        run: |
+          if git diff --quiet -- development/core/TLE-v3.js development/organizer/TLE.js; then
+            echo "Generated Core bundles are already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add development/core/TLE-v3.js development/organizer/TLE.js
+          git commit -m "build(tle): refresh generated Core bundles"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  affected-runtime:
+    needs: [detect-impact, sync-generated-bundle]
+    if: >-
+      always() &&
+      needs.detect-impact.result == 'success' &&
+      (needs.sync-generated-bundle.result == 'success' || needs.sync-generated-bundle.result == 'skipped') &&
+      (github.event_name != 'pull_request' || startsWith(github.head_ref, 'rebuild/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Regenerate Core API v3 bundles for a Core-impacting change
+        if: >-
+          needs.detect-impact.outputs.core == 'true' &&
+          (github.event_name == 'pull_request' || needs.sync-generated-bundle.result == 'skipped') &&
+          (github.event_name != 'push' || !contains(github.event.head_commit.message, '[release-test]'))
+        run: |
+          node scripts/build-core.mjs
+          node scripts/build-core.mjs --output development/organizer/TLE.js
+      - name: Verify Test Loader compatibility and durable checkpoints
+        if: needs.detect-impact.outputs.full == 'true'
+        run: |
+          node tests/tle-test-feed-compat.test.mjs
+          node tests/tle-work-checkpoint.test.mjs
+          node tests/tle-module-manifest.test.mjs
+      - name: Verify resume from a clean GitHub branch clone
+        if: needs.detect-impact.outputs.full == 'true'
+        env:
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -n "$BRANCH_NAME"
+          test "$BRANCH_NAME" != "main"
+          git clone --no-tags --single-branch --branch "$BRANCH_NAME" "https://github.com/$REPOSITORY.git" "$RUNNER_TEMP/tle-resume-clone"
+          git -C "$RUNNER_TEMP/tle-resume-clone" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          node "$RUNNER_TEMP/tle-resume-clone/scripts/work-checkpoint.mjs" resume
+      - name: Build and test affected runtime packages, including shared Core changes
+        if: needs.detect-impact.outputs.scopes != ''
+        env:
+          TLE_BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/test-runtime-affected.mjs
+      - name: Verify the actual Core API v3 classic-script artifact
+        if: needs.detect-impact.outputs.core == 'true' &&
+          (github.event_name != 'push' || !contains(github.event.head_commit.message, '[release-test]'))
+        run: |
+          node scripts/build-core.mjs --check
+          node tests/tle-core-v3-build.test.mjs
+      - name: Run full regression suite for shared or unknown changes
+        if: >-
+          needs.detect-impact.outputs.full == 'true' &&
+          (github.event_name != 'pull_request' || startsWith(github.base_ref, 'rebuild/')) &&
+          (github.event_name != 'push' || !contains(github.event.head_commit.message, '[release-test]'))
+        run: npm test

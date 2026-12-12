@@ -1,242 +1,90 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { buildModuleKernelBundle } from './build-module-kernel.mjs';
-import { buildModuleLoaderBundle } from './build-module-loader.mjs';
-import { buildSessionPageRegistryBundle } from './build-session-page-registry.mjs';
-
-const CORE_PATH = 'development/organizer/TLE.js';
-const read = path => readFileSync(path, 'utf8');
-const count = (source, marker) => source.split(marker).length - 1;
-
-function insertBefore(source, anchor, insertion, label) {
-  assert.equal(count(source, anchor), 1, label + ': expected exactly one anchor');
-  return source.replace(anchor, insertion + anchor);
-}
-
-function placeMarkerAfter(source, marker, anchor, label) {
-  assert.ok(count(source, marker) <= 1, label + ': marker must not be duplicated');
-  if (count(source, marker) === 1) {
-    const markerIndex = source.indexOf(marker);
-    const before = source.slice(0, markerIndex).replace(/\n+$/, '');
-    const after = source.slice(markerIndex + marker.length).replace(/^\n+/, '');
-    source = before + '\n' + after;
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+const ROOT = process.cwd();
+const ENTRY_PATH = 'runtime/core/entry.js';
+const OUTPUT_PATH = 'development/core/TLE-v3.js';
+const VERSION_RE = /^\d+\.\d+\.\d+$/;
+const read = relative => readFileSync(path.join(ROOT, relative), 'utf8');
+export async function buildCoreV3(options = {}) {
+  const runtimeManifest = options.runtimeManifest || JSON.parse(read('runtime/packages.json'));
+  assert.equal(runtimeManifest.schema_version, 1);
+  assert.equal(runtimeManifest.core_api_version, 3);
+  const coreRecord = runtimeManifest.packages.find(item => item.id === 'core');
+  assert.ok(coreRecord);
+  assert.equal(coreRecord.entry, ENTRY_PATH);
+  assert.deepEqual(coreRecord.dependencies || [], []);
+  const version = String(options.version || coreRecord.version || '');
+  assert.match(version, VERSION_RE);
+  const requiredPackages = runtimeManifest.packages
+    .filter(item => item?.api_version === 3 && typeof item.globalName === 'string' && item.globalName)
+    .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id));
+  assert.ok(requiredPackages.length > 0);
+  const ids = requiredPackages.map(item => String(item.id));
+  assert.equal(new Set(ids).size, ids.length);
+  for (const item of requiredPackages) assert.deepEqual(item.dependencies || [], [], 'Feature package dependency: ' + item.id);
+  const result = await build({
+    absWorkingDir: ROOT, entryPoints: [path.join(ROOT, ENTRY_PATH)],
+    bundle: true, format: 'iife', platform: 'browser', target: ['es2022'],
+    write: false, metafile: true, logLevel: 'silent', legalComments: 'none', treeShaking: true,
+    define: {
+      __TLE_CORE_VERSION__: JSON.stringify(version),
+      __TLE_REQUIRED_PACKAGE_IDS__: JSON.stringify(ids),
+    },
+  });
+  assert.equal(result.outputFiles.length, 1);
+  for (const [input, metadata] of Object.entries(result.metafile.inputs)) {
+    if (input.startsWith('<define:')) continue;
+    const absolute = path.resolve(ROOT, input);
+    const coreRoot = path.resolve(ROOT, 'runtime/core');
+    const sharedCoreSources = new Set([
+      path.resolve(ROOT, 'development/avatar-engine/avatar-engine.js'),
+    ]);
+    assert.ok(absolute === coreRoot || absolute.startsWith(coreRoot + path.sep) || sharedCoreSources.has(absolute),
+      'Core imported code outside runtime/core or its explicit shared avatar source: ' + input);
   }
-  assert.equal(count(source, anchor), 1, label + ': expected exactly one function-end anchor');
-  const anchorEnd = source.indexOf(anchor) + anchor.length;
-  const afterAnchor = source.slice(anchorEnd).replace(/^\n+/, '');
-  return source.slice(0, anchorEnd) + '\n' + marker + '\n\n' + afterAnchor;
-}
-function ensureModuleMarkers(source) {
-  const markers = [
-    '/* TLE_AVATAR_ENGINE_START */',
-    '/* TLE_AVATAR_ENGINE_END */',
-    '/* TLE_GALLERY_HOME_START */',
-    '/* TLE_GALLERY_HOME_END */',
-  ];
-  const counts = markers.map(marker => count(source, marker));
-  if (counts.every(value => value === 0)) {
-    source = insertBefore(
-      source,
-      '// TLE integrated engine, based on 桃mini「哇！头像变清晰啦！」v4.5.14.',
-      '/* TLE_AVATAR_ENGINE_START */\n',
-      'Avatar start',
-    );
-    source = insertBefore(
-      source,
-      'function createTLEGalleryHome(window, document) {',
-      '/* TLE_AVATAR_ENGINE_END */\n/* TLE_GALLERY_HOME_START */\n',
-      'Avatar/Gallery boundary',
-    );
-  } else {
-    for (let index = 0; index < markers.length; index++) {
-      assert.equal(count(source, markers[index]), 1, 'Module marker must occur exactly once: ' + markers[index]);
+  for (const [output, metadata] of Object.entries(result.metafile.outputs)) {
+    for (const imported of metadata.imports || []) {
+      assert.equal(imported.external, false, 'Core output contains an external runtime import: ' + imported.path);
     }
   }
-
-  // The Gallery factory ends here. Core.destroy() is later, after module startup.
-  // Never use Core.destroy() as the Gallery boundary: that would absorb Kernel/Loader initialization.
-  source = placeMarkerAfter(
-    source,
-    markers[3],
-    '    window[GLOBAL_NAME] = api;\n    return api;\n}',
-    'Gallery end',
-  );
-  return source;
+  const source = result.outputFiles[0].text;
+  assert.ok(Buffer.byteLength(source, 'utf8') > 0 && Buffer.byteLength(source, 'utf8') <= 8 * 1024 * 1024);
+  assert.match(source, /__TAVERN_LAYOUT_ENGINE_V02__/);
+  assert.match(source, /channels\/test-runtime-packages\.json/);
+  assert.doesNotMatch(source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/);
+  assert.ok(ids.every(id => source.includes(JSON.stringify(id))));
+  new vm.Script(source, { filename: 'TLE-Core-API-v3-' + version + '.js' });
+  const outputPath = String(options.outputPath || OUTPUT_PATH);
+  if (options.write === true) {
+    const absoluteOutput = path.resolve(ROOT, outputPath);
+    mkdirSync(path.dirname(absoluteOutput), { recursive: true });
+    writeFileSync(absoluteOutput, source);
+  }
+  return Object.freeze({
+    version, source, outputPath, requiredPackageIds: Object.freeze(ids),
+    inputFiles: Object.freeze(Object.keys(result.metafile.inputs).filter(input => !input.startsWith('<define:'))),
+    sizeBytes: Buffer.byteLength(source, 'utf8'),
+  });
 }
-
-function replaceRegion(source, startMarker, endMarker, replacement) {
-  assert.equal(count(source, startMarker), 1, 'Missing or duplicate start marker: ' + startMarker);
-  assert.equal(count(source, endMarker), 1, 'Missing or duplicate end marker: ' + endMarker);
-  const start = source.indexOf(startMarker) + startMarker.length;
-  const end = source.indexOf(endMarker);
-  assert.ok(end > start, 'Invalid module marker order: ' + startMarker);
-  return source.slice(0, start) + '\n' + replacement.trimEnd() + '\n' + source.slice(end);
+async function main() {
+  const args = process.argv.slice(2);
+  const checkOnly = args.includes('--check');
+  const versionIndex = args.indexOf('--version');
+  const outputIndex = args.indexOf('--output');
+  assert.ok(!(checkOnly && outputIndex >= 0));
+  const version = versionIndex >= 0 ? args[versionIndex + 1] : undefined;
+  if (versionIndex >= 0) assert.match(version || '', VERSION_RE);
+  const outputPath = outputIndex >= 0 ? args[outputIndex + 1] : OUTPUT_PATH;
+  if (outputIndex >= 0) assert.ok(outputPath);
+  const result = await buildCoreV3({ version, outputPath, write: !checkOnly });
+  console.log((checkOnly ? 'PASS Core API v3 build check' : 'PASS Core API v3 build') +
+    ': v' + result.version + ' · ' + result.sizeBytes + ' bytes · ' +
+    result.requiredPackageIds.length + ' independent packages · no API v2 runtime.');
+  if (!checkOnly) console.log('Generated ' + result.outputPath + '.');
 }
-
-const versionIndex = process.argv.indexOf('--version');
-const requestedVersion = versionIndex >= 0 ? process.argv[versionIndex + 1] : null;
-if (versionIndex >= 0) assert.match(requestedVersion || '', /^\d+\.\d+\.\d+$/, '--version requires X.Y.Z');
-function replaceExactly(source, needle, replacement, label) {
-  assert.equal(count(source, needle), 1, label + ': expected exactly one version anchor');
-  return source.replace(needle, replacement);
-}
-
-function applyCoreVersion(source, nextVersion) {
-  const header = source.match(/(\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v)(\d+\.\d+\.\d+)/);
-  assert.ok(header, 'Cannot determine the current Core version');
-  const currentVersion = header[2];
-  if (currentVersion === nextVersion) return source;
-
-  source = replaceExactly(source, header[0], header[1] + nextVersion, 'Core version header');
-  source = replaceExactly(
-    source,
-    'data-tle-update-summary>v' + currentVersion + ' ·',
-    'data-tle-update-summary>v' + nextVersion + ' ·',
-    'Update summary version',
-  );
-  source = replaceExactly(
-    source,
-    'data-tle-runtime-version>v' + currentVersion + '</strong>',
-    'data-tle-runtime-version>v' + nextVersion + '</strong>',
-    'Runtime version label',
-  );
-  source = replaceExactly(
-    source,
-    "coreVersion: '" + currentVersion + "',",
-    "coreVersion: '" + nextVersion + "',",
-    'Module Kernel Core version',
-  );
-
-  const apiStart = source.indexOf('  const api = {\n    modules: moduleKernel,');
-  const apiEnd = source.indexOf('\n  };', apiStart);
-  assert.ok(apiStart >= 0 && apiEnd > apiStart, 'Core public API object must be found');
-  const api = source.slice(apiStart, apiEnd);
-  const updatedApi = replaceExactly(
-    api,
-    "version: '" + currentVersion + "',",
-    "version: '" + nextVersion + "',",
-    'Core public API version',
-  );
-  source = source.slice(0, apiStart) + updatedApi + source.slice(apiEnd);
-
-  source = replaceExactly(
-    source,
-    'Core v' + currentVersion + ' ·',
-    'Core v' + nextVersion + ' ·',
-    'Core startup diagnostic version',
-  );
-  return source;
-}
-
-const checkOnly = process.argv.includes('--check');
-const outputIndex = process.argv.indexOf('--output');
-const outputPath = outputIndex >= 0 ? process.argv[outputIndex + 1] : CORE_PATH;
-assert.ok(outputPath, '--output requires a destination path');
-assert.ok(!(checkOnly && outputIndex >= 0), '--check and --output cannot be combined');
-assert.ok(!(checkOnly && requestedVersion), '--check and --version cannot be combined');
-let source = read(CORE_PATH);
-source = ensureModuleMarkers(source);
-if (requestedVersion) source = applyCoreVersion(source, requestedVersion);
-
-const moduleMarkers = [
-  '  /* TLE_MODULE_KERNEL_START */',
-  '  /* TLE_MODULE_KERNEL_END */',
-  '  /* TLE_MODULE_LOADER_START */',
-  '  /* TLE_MODULE_LOADER_END */',
-  '  /* TLE_SESSION_PAGE_REGISTRY_START */',
-  '  /* TLE_SESSION_PAGE_REGISTRY_END */',
-  '  /* TLE_PERFORMANCE_SAMPLER_START */',
-  '  /* TLE_PERFORMANCE_SAMPLER_END */',
-];
-for (const marker of moduleMarkers) assert.equal(count(source, marker), 1, 'Core module marker must occur exactly once: ' + marker);
-function generatedBody(bundle, startMarker, endMarker) {
-  assert.ok(bundle.startsWith(startMarker + '\n'), 'Generated module bundle has an invalid start marker');
-  const end = bundle.lastIndexOf('\n' + endMarker);
-  assert.ok(end > startMarker.length, 'Generated module bundle has an invalid end marker');
-  return bundle.slice(startMarker.length + 1, end).trimEnd();
-}
-const kernelBundle = buildModuleKernelBundle(read('development/core/module-kernel.js'));
-source = replaceRegion(source, moduleMarkers[0], moduleMarkers[1], generatedBody(kernelBundle, moduleMarkers[0], moduleMarkers[1]));
-const loaderBundle = buildModuleLoaderBundle(read('development/core/module-loader.js'));
-source = replaceRegion(source, moduleMarkers[2], moduleMarkers[3], generatedBody(loaderBundle, moduleMarkers[2], moduleMarkers[3]));
-const sessionPageRegistryBundle = buildSessionPageRegistryBundle(read('development/core/session-page-registry.js'));
-const performanceSamplerSource = read('development/core/performance-sampler.js').replace(/^export function /m, 'function ');
-source = replaceRegion(source, '  /* TLE_PERFORMANCE_SAMPLER_START */', '  /* TLE_PERFORMANCE_SAMPLER_END */', performanceSamplerSource);
-source = replaceRegion(source, moduleMarkers[4], moduleMarkers[5], generatedBody(
-  sessionPageRegistryBundle, moduleMarkers[4], moduleMarkers[5],
-));
-source = replaceRegion(
-  source,
-  '  /* TLE_CONTENT_BUNDLE_START */',
-  '  /* TLE_CONTENT_BUNDLE_END */',
-  '// Organizer Content is delivered by the independently managed organizer.content module.',
-);
-
-const avatar = read('development/avatar-engine/avatar-engine.js');
-assert.match(avatar, /^\/\/ TLE integrated engine,/);
-assert.match(avatar, /function createTLEHDAvatarEngine\(/);
-source = replaceRegion(
-  source,
-  '/* TLE_AVATAR_ENGINE_START */',
-  '/* TLE_AVATAR_ENGINE_END */',
-  avatar,
-);
-
-const coreVersion = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-assert.ok(coreVersion, 'Cannot determine the development Core version from its header');
-
-let gallery = read('development/gallery-home/gallery-home.js');
-assert.match(gallery, /^function createTLEGalleryHome\(/);
-const galleryVersions = [...gallery.matchAll(/const VERSION = '(\d+\.\d+\.\d+)';/g)];
-assert.equal(galleryVersions.length, 1, 'Gallery source must declare exactly one component VERSION');
-gallery = gallery.replace(
-  galleryVersions[0][0],
-  "const VERSION = '" + coreVersion + "';",
-);
-source = replaceRegion(
-  source,
-  '/* TLE_GALLERY_HOME_START */',
-  '/* TLE_GALLERY_HOME_END */',
-  gallery,
-);
-
-const chatFade = read('development/chat-fade/chat-fade.js');
-assert.match(chatFade, /^\/\/ TLE Chat Fade Engine/);
-assert.match(chatFade, /^function createTLEChatFadeEngine\(/m);
-source = replaceRegion(
-  source,
-  '  /* TLE_CHAT_FADE_ENGINE_START */',
-  '  /* TLE_CHAT_FADE_ENGINE_END */',
-  chatFade,
-);
-source = replaceRegion(
-  source,
-  '/* TLE_CHAT_FADE_STYLES_START */',
-  '/* TLE_CHAT_FADE_STYLES_END */',
-  '/* Fade Engine CSS is owned by the active chat.fade instance. */',
-);
-
-const chatScrollBottom = read('development/chat-scroll-bottom/chat-scroll-bottom.js');
-assert.match(chatScrollBottom, /^\/\/ TLE Chat Scroll Bottom Engine/);
-assert.match(chatScrollBottom, /^function createTLEChatScrollBottomEngine\(/m);
-source = replaceRegion(
-  source,
-  '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */',
-  '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */',
-  chatScrollBottom,
-);
-
-if (checkOnly) {
-  assert.equal(source, read(outputPath),
-    'Core source is not assembled from its authoritative modules. Run npm run build:core.');
-  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, HD Avatar Engine, Gallery Home, Chat Fade and Chat Scroll Bottom are synchronized; Organizer Content is independently bundled.');
-} else if (outputIndex >= 0) {
-  writeFileSync(outputPath, source);
-  console.log('Generated assembled TLE Core at ' + outputPath + '.');
-} else {
-  const previous = read(CORE_PATH);
-  if (source !== previous) writeFileSync(CORE_PATH, source);
-  console.log(source === previous
-    ? 'TLE Core is already synchronized; no file changes were necessary.'
-    : 'TLE Core rebuilt from Module Kernel, Module Loader, Organizer Batch, HD Avatar Engine and Gallery Home.');
-}
+const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
+if (invokedPath && fileURLToPath(import.meta.url) === invokedPath) await main();

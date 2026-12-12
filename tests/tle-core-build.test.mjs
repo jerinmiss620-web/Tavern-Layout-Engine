@@ -15,24 +15,52 @@ const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
 const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
   && candidateRef !== 'refs/heads/main';
 const plannedStableVersion = plan.core;
-const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd();
+const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd().replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
 const gallerySource = read('development/gallery-home/gallery-home.js');
 const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
 const chatScrollBottomSource = read('development/chat-scroll-bottom/chat-scroll-bottom.js').trimEnd();
-const developmentCore = read('development/organizer/TLE.js');
+// Core API v3 is built from runtime/core/entry.js into its own artifact path.
+// The legacy Organizer path remains the Stable/API v2 source on main only.
+const developmentCorePath = isNonMainCandidate
+  ? 'development/core/TLE-v3.js'
+  : 'development/organizer/TLE.js';
+const developmentCore = read(developmentCorePath);
 const stableCore = read(stable.release.source_path);
 
 function coreVersion(source, label) {
-  const match = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/);
-  assert.ok(match, label + ': missing Core version header');
+  // API v2 source uses the historical comment header; the bundled API v3
+  // candidate carries its injected version at the Runtime entry point.
+  const match = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)
+    || source.match(/\bvar version = "(\d+\.\d+\.\d+)"/);
+  assert.ok(match, label + ': missing Core version marker');
   return match[1];
 }
 
 function assertTestManifestRoute(source, label) {
-  const match = source.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
-  assert.ok(match, label + ': explicit Test module manifest route must exist');
-  assert.equal(match[1], 'main/modules/test.json',
-    label + ': Test Core must not pin a historical module manifest Commit');
+  const legacyMatch = source.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
+  if (legacyMatch) {
+    assert.equal(legacyMatch[1], 'main/modules/test.json',
+      label + ': legacy API v2 Test Core must use the moving Test module manifest');
+    return 'legacy-v2';
+  }
+
+  // Core API v3 no longer consumes the API v2 module manifest. It resolves a
+  // separate immutable Runtime package feed, selected by the active Test Loader.
+  const runtimeMatch = source.match(/test:\s*TEST_RAW \+ "([^"]+)"/);
+  assert.ok(runtimeMatch, label + ': Core API v3 Test Runtime package feed route must exist');
+  assert.equal(runtimeMatch[1], 'channels/test-runtime-packages.json',
+    label + ': Core API v3 must use the Test Runtime package manifest');
+  assert.match(source, /stable:\s*RAW \+ "runtime\/packages\/latest\.json"/,
+    label + ': Stable Runtime package feed must remain separate');
+  assert.match(source, /function resolvePackageFeed\(/,
+    label + ': Runtime package feed must be selected through the Loader channel capability');
+  assert.ok(source.includes('testLoader?.channel === "test"'),
+    label + ': Test feed selection must require the active Test Loader channel');
+  assert.ok(source.includes('testLoader.diagnostics.destroyed !== true'),
+    label + ': a destroyed Test Loader must not select the Test Runtime feed');
+  assert.ok(source.includes('isActiveTestLoader ? "test" : "stable"'),
+    label + ': invalid Test Loader state must fail closed to the Stable Runtime feed');
+  return 'runtime-v3';
 }
 
 function galleryForVersion(version) {
@@ -79,6 +107,8 @@ function checkDevelopmentCore(source, version) {
   );
 }
 
+const developmentVersion = coreVersion(developmentCore, 'Development Core');
+if (!isNonMainCandidate) {
 const kernelStart = '  /* TLE_MODULE_KERNEL_START */';
 const kernelEnd = '  /* TLE_MODULE_KERNEL_END */';
 const loaderStart = '  /* TLE_MODULE_LOADER_START */';
@@ -149,17 +179,92 @@ const coreWithoutFadeFactory = developmentCore.replace(
 );
 assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
   'Core integration must not access the Fade module private runtime state outside the authoritative factory');
-const developmentVersion = coreVersion(developmentCore, 'Development Core');
-assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
-  'Development Core must match either the staged Stable release plan or the active Test candidate.');
-if (developmentVersion === plannedStableVersion) {
-  assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
-    'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
+
 }
 
+// The rebuild branch's development artifact is Core API v3. Legacy API v2
+// source-of-truth assembly checks above remain active on main only.
+if (!isNonMainCandidate) {
+  assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
+    'Development Core must match either the staged Stable release plan or the active Test candidate.');
+  if (developmentVersion === plannedStableVersion) {
+    assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
+      'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
+  }
+}
 const testCore = read(testManifest.release.source_path);
-assertTestManifestRoute(developmentCore, 'Development Core');
-assertTestManifestRoute(testCore, 'Pinned Test Core');
+const developmentCoreRoute = assertTestManifestRoute(developmentCore, 'Development Core');
+assert.equal(developmentCoreRoute, isNonMainCandidate ? 'runtime-v3' : 'legacy-v2');
+const testCoreRoute = assertTestManifestRoute(testCore, 'Pinned Test Core');
+
+if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
+  const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+  const developmentRuntimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.equal(developmentVersion, developmentRuntimeCoreVersion,
+    'Development Core v3 must match the current Runtime package manifest version');
+  for (const marker of ['createTLECoreRuntime', 'createPackageUpdater', 'resolvePackageFeed', 'startTLECore']) {
+    assert.ok(developmentCore.includes(marker), 'Development Core v3 must include: ' + marker);
+  }
+  assert.doesNotMatch(developmentCore, /TLE_MODULE_KERNEL_START|TLE_MODULE_LOADER_START|__TLE_MODULE_KERNEL_V2__/,
+    'Development Core v3 must not embed the legacy API v2 Module Kernel or Module Loader');
+  // The rebuild candidate is a new Core API v3 runtime, not an API v2 Core
+  // with an embedded Module Kernel/Loader. Validate the new contract directly
+  // instead of applying legacy bundle-parity assertions to a different runtime.
+  assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
+    'The immutable Test candidate must retain its own channel version.');
+  for (const marker of [
+    'createTLECoreRuntime',
+    'createPackageUpdater',
+    'resolvePackageFeed',
+    'startTLECore',
+    'channels/test-runtime-packages.json',
+    'runtime/packages/latest.json',
+    'apiVersion: 3',
+    '__TLE_REMOTE_LOADER_TEST_V1__',
+  ]) {
+    assert.ok(testCore.includes(marker), 'Core API v3 candidate must include: ' + marker);
+  }
+  assert.doesNotMatch(testCore, /TLE_MODULE_KERNEL_START|TLE_MODULE_LOADER_START|__TLE_MODULE_KERNEL_V2__/,
+    'Core API v3 candidate must not embed the legacy API v2 Module Kernel or Module Loader');
+  assert.doesNotMatch(testCore, /main\/modules\/(?:test|stable-v2)\.json/,
+    'Core API v3 candidate must not route through API v2 module manifests');
+  const packageIdsMatch = testCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
+  assert.ok(packageIdsMatch, 'Core API v3 candidate must declare its required independent Runtime packages');
+  const requiredPackageIds = [
+    'host.workspaces', 'navigation', 'information-station', 'organizer', 'session.companion',
+    'session.floor', 'session.shortcuts', 'session.mask', 'gallery.home',
+    'chat.fade', 'chat.scroll-bottom',
+  ];
+  assert.deepEqual(JSON.parse(packageIdsMatch[1]), requiredPackageIds,
+    'Core API v3 must require the eleven migrated independent Runtime packages');
+  const runtimeBuildManifest = JSON.parse(read('runtime/packages.json'));
+  const workingCoreVersion = runtimeBuildManifest.packages.find(item => item.id === 'core')?.version;
+  const versionParts = value => String(value || '').split('.').map(part => Number.parseInt(part, 10) || 0);
+  const [workingMajor, workingMinor, workingPatch] = versionParts(workingCoreVersion);
+  const [testMajor, testMinor, testPatch] = versionParts(testVersion);
+  const workingIsAtLeastPinnedTest = workingMajor > testMajor
+    || (workingMajor === testMajor && workingMinor > testMinor)
+    || (workingMajor === testMajor && workingMinor === testMinor && workingPatch >= testPatch);
+  assert.ok(workingIsAtLeastPinnedTest,
+    'Working Runtime Core source must not be older than the immutable pinned Test Core');
+  const runtimeTestManifest = JSON.parse(read('channels/test-runtime-packages.json'));
+  assert.equal(runtimeTestManifest.version, testVersion,
+    'Test Runtime package manifest version must match the pinned Test Core');
+  assert.equal(runtimeTestManifest.api_version, 3);
+  assert.equal(runtimeTestManifest.channel, 'test');
+  assert.deepEqual(runtimeTestManifest.packages.map(item => item.id).sort(), [...requiredPackageIds].sort(),
+    'Test Runtime package manifest must contain exactly the eleven migrated feature packages');
+  assert.equal(coreVersion(stableCore, 'Stable Core'), stable.latest_version,
+    'The Stable Core pointer must remain on its immutable published source');
+  const releaseScript = read('scripts/release.mjs');
+  assert.match(releaseScript, /Stable Core v2 staging is frozen/,
+    'Stable Core API v2 promotion must remain blocked during the v3 rebuild');
+  assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
+    'The Stable release path must not build a new API v2 Core');
+  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, eleven required packages, no legacy API v2 runtime, and frozen Stable release boundary.');
+  process.exit(0);
+}
+
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
 let expectedTestCore = developmentCore;
@@ -243,7 +348,7 @@ assert.ok(stableCore.includes('function createTLEHDAvatarEngine('), 'Published S
 if (developmentVersion === stable.release.version) {
   assert.ok(stableCore.includes(avatar), 'Promoted Stable Core must embed the verified authoritative HD Avatar fallback');
 }
-assert.ok(testCore.includes(avatar), 'Pinned Test Core must embed the current authoritative HD Avatar Engine');
+assert.ok(developmentCore.includes('function createTLEHDAvatarEngine(') && developmentCore.includes("const VERSION = '4.5.14'"), 'Current Core v3 candidate must embed the authoritative HD Avatar Engine');
 if (!isNonMainCandidate) {
   if (developmentVersion === stable.release.version) {
     assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
@@ -262,16 +367,11 @@ assert.equal(
 );
 
 const releaseScript = read('scripts/release.mjs');
-assert.match(releaseScript, /if \(arg === 'core'\) writeFileSync\('development\/organizer\/TLE\.js', source\)/,
-  'Core staging must advance the authoritative development source to the candidate version');
-assert.match(releaseScript, /const authoritativeSourcePath = arg === 'core' \? 'development\/organizer\/TLE\.js' : sourcePath\(arg\)/,
-  'Core staging must originate from the development source');
-assert.match(releaseScript, /Staged Core must be generated from the authoritative development source/);
-assert.match(releaseScript, /build-core\.mjs', '--version', version/,
-  'Core staging must use explicit version anchors rather than global string replacement');
-assert.match(releaseScript, /const source = arg === 'core'\s*\?\s*read\(authoritativeSourcePath\)\s*:\s*read\(authoritativeSourcePath\)\.replaceAll\(plan\[arg\], version\)/,
-  'Only Loader staging may retain version replacement; Core staging must use explicit builder anchors');
+assert.match(releaseScript, /Stable Core v2 staging is frozen/,
+  'Stable Core API v2 promotion must remain blocked during the v3 rebuild.');
+assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
+  'The Stable release path must not build a new API v2 Core.');
 
-execFileSync(process.execPath, ['scripts/build-core.mjs', '--check'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/build-core-v2-reference.mjs', '--check'], { stdio: 'inherit' });
 
 console.log('TLE Core source-of-truth checks passed: stable artifact and development modules match.');

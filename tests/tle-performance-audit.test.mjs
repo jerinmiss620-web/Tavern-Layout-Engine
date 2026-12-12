@@ -1,7 +1,90 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
-const core = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
+if (isNonMainBranch()) {
+  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const informationStation = read('runtime/features/information-station/index.js');
+  const hostService = read('runtime/core/host-service.js');
+  const resourceCatalog = read('runtime/core/resource-catalog.js');
+  const navigation = read('runtime/features/navigation/index.js');
+  const sessionShortcuts = read('runtime/features/session-shortcuts/index.js');
+
+  // Information Station consumes only the active character/group context and caches provider reads.
+  assert.ok(hostService.includes('function createInformationContext()'));
+  assert.ok(hostService.includes("if (ownerId !== 'information-station')"));
+  assert.ok(informationStation.includes('host.getInformationContext()'));
+  assert.equal(informationStation.includes('host.getNavigationContext()'), false,
+    'Information Station must not build the full navigation snapshot for its seven display values.');
+  assert.ok(informationStation.includes('const providerReadCache = new Map()'));
+  assert.ok(informationStation.includes('function invalidateProviderValues()'));
+  assert.ok(informationStation.includes('const active = candidates.length === 1 ? candidates[0] : candidates.find'),
+    'A unique model selector must bypass geometry ranking.');
+
+  // Information Station observes only native settings panels and ignores chat mutations.
+  const infoObserverStart = informationStation.indexOf('const observer = host.hostWindow.MutationObserver');
+  const infoObserverEnd = informationStation.indexOf('  const api = Object.freeze({ getSettings', infoObserverStart);
+  assert.ok(infoObserverStart >= 0 && infoObserverEnd > infoObserverStart,
+    'Information Station native-panel observer must exist.');
+  const infoObserver = informationStation.slice(infoObserverStart, infoObserverEnd);
+  assert.ok(infoObserver.includes("target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo"));
+  assert.ok(infoObserver.includes("target.closest?.('#chat, #chat-container, #chat-messages, .mes')"));
+  assert.ok(infoObserver.includes('const observedRoots = new Set(['));
+  assert.ok(infoObserver.includes('observer?.observe(root, { childList: true, subtree: true })'));
+  assert.equal(infoObserver.includes('characterData: true'), false,
+    'Information Station must not observe streamed chat text.');
+  assert.equal(infoObserver.includes('observer.observe(doc.body'), false,
+    'Information Station must not attach a continuous observer to the entire body.');
+
+  // Reasoning Format uses a bounded, one-shot select wait rather than persistent observers.
+  const waitStart = resourceCatalog.indexOf('async function waitForSelect(');
+  const waitEnd = resourceCatalog.indexOf('async function withReasoningControl(', waitStart);
+  assert.ok(waitStart >= 0 && waitEnd > waitStart, 'Resource Catalog select wait helper must exist.');
+  const waitBlock = resourceCatalog.slice(waitStart, waitEnd);
+  assert.ok(waitBlock.includes('observer.disconnect()'));
+  assert.ok(waitBlock.includes('hostWindow.setTimeout'));
+  assert.ok(waitBlock.includes("signal?.addEventListener('abort', onAbort, { once: true })"));
+  const reasoningStart = resourceCatalog.indexOf('async function withReasoningControl(');
+  const reasoningEnd = resourceCatalog.indexOf('function ', reasoningStart + 20);
+  const reasoningBlock = resourceCatalog.slice(reasoningStart, reasoningEnd > reasoningStart ? reasoningEnd : reasoningStart + 3000);
+  assert.ok(reasoningBlock.includes("nativeNavigation.openPanel('reasoning', { signal })"));
+  assert.ok(reasoningBlock.includes("waitForSelect('reasoning_select', signal, 2500)"));
+
+  // Global Search is owned by Navigation and observes only the native navigation holder.
+  const navObserverStart = navigation.indexOf('const observedNativeDrawers = new WeakSet();');
+  const navObserverEnd = navigation.indexOf("holder.addEventListener('click'", navObserverStart);
+  assert.ok(navObserverStart >= 0 && navObserverEnd > navObserverStart,
+    'Navigation holder observer must exist.');
+  const navObserver = navigation.slice(navObserverStart, navObserverEnd);
+  assert.ok(navObserver.includes('observer.observe(holder, { childList: true })'),
+    'Navigation observes direct holder children so native drawer insertion/removal is still detected.');
+  assert.ok(navObserver.includes('observer.observe(drawer, { childList: true })'),
+    'Navigation observes only direct native drawer children needed to derive accessible labels.');
+  assert.ok(navObserver.includes('isNavigationOwnedMutationNode(node)'),
+    'Navigation ignores its own labels/entries when filtering holder mutations.');
+  assert.equal(navObserver.includes('subtree: true'), false,
+    'Navigation must not observe nested content mutations inside native drawers.');
+  assert.equal(navObserver.includes('characterData: true'), false);
+  assert.equal(navObserver.includes('observer.observe(win.document.body'), false);
+
+  // Session Shortcuts keeps its body observer, but processes only added element nodes
+  // and releases the observer with the package lifecycle.
+  const shortcutMutationStart = sessionShortcuts.indexOf('  function onBodyMutations(records){');
+  const shortcutMutationEnd = sessionShortcuts.indexOf('  function setConfig(next)', shortcutMutationStart);
+  assert.ok(shortcutMutationStart >= 0 && shortcutMutationEnd > shortcutMutationStart,
+    'Session Shortcuts mutation handler must exist.');
+  const shortcutMutation = sessionShortcuts.slice(shortcutMutationStart, shortcutMutationEnd);
+  assert.ok(shortcutMutation.includes('for(const record of records)for(const node of record.addedNodes)'));
+  assert.ok(shortcutMutation.includes("node.id==='top-settings-holder'||node.querySelector?.('#top-settings-holder')"));
+  assert.equal(shortcutMutation.includes('[...record.addedNodes]'), false,
+    'Session Shortcuts must not allocate temporary arrays from MutationRecord NodeLists.');
+  assert.ok(sessionShortcuts.includes("performanceSampler?.wrapObserver('session.shortcuts.body', onBodyMutations)"));
+  assert.ok(sessionShortcuts.includes('bodyObserver.observe(DOC.body,{childList:true,subtree:true})'));
+  assert.ok(sessionShortcuts.includes('bodyObserver?.disconnect()'));
+
+  console.log('TLE Core API v3 observer audit passed: scoped Information Station roots, bounded Reasoning waits, Navigation-only search observation and record-efficient Session Shortcuts cleanup.');
+} else {
+  const core = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
 const themeStart = core.indexOf('  state.themeObserver = new HOST_WIN.MutationObserver');
 const themeEnd = core.indexOf('  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.', themeStart);
 assert.ok(themeStart >= 0 && themeEnd > themeStart, 'Theme observer block must exist');
@@ -57,3 +140,5 @@ assert.match(chatShortcutObserver, /CHAT_SHORTCUT_OVERLAY_SELECTOR/,
   'Native drawer and popup detection must remain in the observer callback.');
 
 console.log('TLE low-risk observer cleanup checks passed.');
+
+}

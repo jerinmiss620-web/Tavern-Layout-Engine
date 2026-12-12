@@ -2,7 +2,138 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
+if (isNonMainBranch()) {
+  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const workspaceHeader = read('runtime/features/navigation/workspace-header.js');
+  const informationStation = read('runtime/features/information-station/index.js');
+  const hostService = read('runtime/core/host-service.js');
+  const resourceCatalog = read('runtime/core/resource-catalog.js');
+  const uiRegistries = read('runtime/core/ui-registries.js');
+  const companionSource = read('modules/src/session-companion.js');
+
+  function section(source, startMarker, endMarker) {
+    const start = source.indexOf(startMarker);
+    const end = source.indexOf(endMarker, start + startMarker.length);
+    assert.ok(start >= 0 && end > start, 'Missing Companion source section: ' + startMarker);
+    return source.slice(start, end);
+  }
+
+  // Dock and greeting behavior now belongs to the Navigation workspace header.
+  assert.ok(workspaceHeader.includes('function applyDock()'));
+  assert.ok(workspaceHeader.includes("body.dataset.tleV3Docked = String(docked)"));
+  assert.ok(workspaceHeader.includes("dockButton.setAttribute('aria-pressed', String(docked))"));
+  assert.ok(workspaceHeader.includes("function updateGreeting()"));
+  assert.ok(workspaceHeader.includes("greetingLabel.textContent = 'Hello, ' + name + '.'"));
+
+  // Information Station reads only visible providers and performs stable, no-op
+  // DOM updates. Its former animation-frame queue is replaced by scoped events.
+  assert.ok(uiRegistries.includes('function snapshot({ ids = null } = {})'));
+  assert.ok(uiRegistries.includes('included.has(item.id)'));
+  assert.ok(informationStation.includes('const visibleBuiltInIds = new Set(visibleIds)'));
+  assert.ok(informationStation.includes('const snapshotIds = uiInfo.list()'));
+  assert.ok(informationStation.includes('!providerById.has(item.id) || visibleBuiltInIds.has(item.id)'),
+    'hidden built-in providers must stay unread while externally registered Core providers remain visible');
+  assert.ok(informationStation.includes('uiInfo.snapshot({ ids: snapshotIds })'));
+  assert.ok(informationStation.includes('function syncNativeStreamingModeView('));
+  assert.ok(informationStation.includes('function toggleNativeStreamingMode('));
+  assert.ok(informationStation.includes('host.setNativeStreamingEnabled(!state.enabled)'));
+  assert.ok(informationStation.includes('station.append(streamingModeRow, rows)'));
+  assert.ok(informationStation.includes("streamingModeButton.addEventListener('click'"));
+  assert.doesNotMatch(informationStation, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle/);
+  assert.ok(informationStation.includes('uiInfo.subscribe(event =>'));
+  assert.ok(informationStation.includes("if (event?.type === 'invalidate') invalidateProviderValues()"));
+  assert.ok(informationStation.includes('scheduleRender()'),
+    'Information Station coalesces registry invalidations into a scheduled render');
+  assert.ok(informationStation.includes('observer?.disconnect()'));
+  assert.ok(informationStation.includes("if (main.getAttribute('aria-haspopup') !== hasPopup)"));
+  assert.ok(informationStation.includes("if (value.textContent !== valueText) value.textContent = valueText"));
+
+  // Native streaming remains a narrowly scoped Host capability, not raw Tavern
+  // context access from a feature package.
+  assert.ok(hostService.includes('function findNativeStreamingControl()'));
+  assert.ok(hostService.includes('function readNativeStreamingState()'));
+  assert.ok(hostService.includes('function writeNativeStreamingState(enabled)'));
+  assert.ok(hostService.includes("if (ownerId === 'information-station')"));
+  assert.ok(hostService.includes('view.getNativeStreamingState = () => readNativeStreamingState()'));
+
+  // Reasoning cache and lazy disclosure now live in Resource Catalog. The
+  // quick-catalog operation opens the native disclosure only when required.
+  assert.ok(resourceCatalog.includes('let lastKnownReasoningFormat ='));
+  assert.ok(resourceCatalog.includes('normalized === lastKnownReasoningFormat'));
+  assert.ok(resourceCatalog.includes('async function withReasoningControl(action, signal)'));
+  assert.ok(resourceCatalog.includes("nativeNavigation.openPanel('reasoning', { signal })"));
+  assert.ok(resourceCatalog.includes("await waitForSelect('reasoning_select', signal, 2500)"));
+  assert.ok(resourceCatalog.includes('if (disclosure && !wasOpen) disclosure.open = false'));
+
+// Baseline restoration keeps the latest stored state and must not save if no
+// active overlay record exists or if another plan owns it.
+let reads = 0, writes = 0, renders = 0;
+const roleOverlay = { roleKey: 'role', planId: 'plan', presetName: 'preset' };
+const data = { promptActive: { role: { planId: 'plan' } }, promptBaselines: { preset: { a: true } } };
+const manager = { render() { renders++; }, configuration: { promptOrder: { strategy: 'global' } } };
+const overlay = {
+  signal: { aborted: false },
+  HOST_WIN: { SillyTavern: { getContext: () => ({}) } },
+  companionRuntime: { promptOverlay: roleOverlay, promptManager: manager },
+  companionRead() { reads++; return data; },
+  companionSave(snapshot) { assert.equal(snapshot, data); writes++; },
+  companionPromptCurrentPresetName: () => 'preset',
+  companionPromptRestoreBaseline(mgr, preset, fallback, snapshot) {
+    assert.equal(mgr, manager); assert.equal(preset, 'preset'); assert.equal(snapshot, data);
+    return { result: { changed: ['a'] } };
+  },
+};
+vm.runInNewContext(
+  section(companionSource, '  function companionPromptClearActive(', '  function companionInstallPromptSaveBridge(') +
+  section(companionSource, '  async function companionPromptResetOverlay()', '  async function companionEnsurePromptPreset(') +
+  '\nglobalThis.reset = companionPromptResetOverlay; globalThis.clear = companionPromptClearActive;', overlay);
+await overlay.reset();
+assert.equal(reads, 1);
+assert.equal(writes, 1);
+assert.equal(renders, 1);
+assert.equal(overlay.companionRuntime.promptOverlay, null);
+assert.equal(data.promptActive.role, undefined);
+overlay.clear(roleOverlay, data);
+assert.equal(writes, 1, 'already-absent record must not save');
+data.promptActive.role = { planId: 'different-plan' };
+overlay.clear(roleOverlay, data);
+assert.equal(writes, 1, 'must not delete another plan record');
+assert.equal(data.promptActive.role.planId, 'different-plan');
+// Auto-application receives the snapshot from the current role callback;
+// a deferred or manual application must still read its own current snapshot.
+let roleCallback, roleReads = 0, applied = 0;
+const autoRole = { key: 'role-b', name: 'Role B' };
+const autoPlan = { id: 'plan-b', name: 'Plan B', roles: ['role-b'] };
+const autoData = { plans: [autoPlan], scheduleTokens: {} };
+const roleSwitch = {
+  HOST_WIN: { clearTimeout() {}, setTimeout(fn) { roleCallback = fn; return 19; } },
+  companionRuntime: { timer: 0, lastRole: 'role-a', lastScheduleToken: '', startupRestorePending: false },
+  signal: { aborted: false }, PAGE_ID: 'session.companion',
+  state: { chatTools: { open: false } },
+  companionCurrentRole: () => autoRole,
+  companionRead() { roleReads++; return autoData; },
+  companionAutoTarget: () => ({ id: autoPlan.id, plan: autoPlan }),
+  companionArmSchedule() {},
+  companionShouldAutoApply: ({ changed }) => changed,
+  companionApply(id, automatic, snapshot) { assert.equal(id, autoPlan.id); assert.equal(automatic, true); assert.equal(snapshot, autoData); applied++; },
+  console: { info() {} },
+};
+vm.runInNewContext(section(companionSource, '  function companionOnChatChanged(', '  function companionQueueStartupRestore(') + '\nglobalThis.switchRole = companionOnChatChanged;', roleSwitch);
+roleSwitch.switchRole();
+assert.equal(roleSwitch.companionRuntime.timer, 19);
+roleCallback();
+assert.equal(roleSwitch.companionRuntime.timer, 0);
+assert.equal(roleReads, 1);
+assert.equal(applied, 1);
+roleSwitch.switchRole();
+roleCallback();
+assert.equal(applied, 1, 'same-role chat change must not auto-apply a role default');
+
+
+  console.log('TLE Phase 6 Core API v3 ownership, hidden-read isolation, no-op rendering, native streaming, reasoning lifecycle and Companion snapshot tests passed.');
+} else {
 const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
 const companionSource = readFileSync(new URL('../modules/src/session-companion.js', import.meta.url), 'utf8');
 function section(text, startMarker, endMarker) {
@@ -227,3 +358,5 @@ for (const mode of ['abort-before-first', 'abort-before-second', 'normal', 'alre
 }
 
 console.log('TLE Phase 6 station no-op writes, hidden reads, frame cleanup and Companion snapshot tests passed.');
+
+}
