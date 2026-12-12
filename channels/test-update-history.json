@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "session.shortcuts@1.0.7",
+      "title": "自定义快捷入口",
+      "version": "1.0.7",
+      "published_at": "2026-12-12T18:54:48.206Z",
+      "items": []
+    },
+    {
       "id": "session.shortcuts@1.0.6",
       "title": "自定义快捷入口",
       "version": "1.0.6",
@@ -145,13 +152,6 @@
       "title": "整理侠",
       "version": "1.0.39",
       "published_at": "2026-12-12T07:43:06.118Z",
-      "items": []
-    },
-    {
-      "id": "organizer@1.0.38",
-      "title": "整理侠",
-      "version": "1.0.38",
-      "published_at": "2026-12-12T05:51:02.319Z",
       "items": []
     }
   ]
