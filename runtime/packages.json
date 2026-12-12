@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.467",
+      "version": "0.3.468",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -189,7 +189,7 @@
     },
     {
       "id": "gallery.home",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "root": "runtime/features/gallery-home",
       "entry": "runtime/features/gallery-home/entry.js",
       "format": "iife",
@@ -242,5 +242,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.467"
+  "version": "0.3.468"
 }

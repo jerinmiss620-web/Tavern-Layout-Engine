@@ -63,7 +63,7 @@ export function releaseScope(packageId) {
   return SCOPES[packageId];
 }
 
-export function assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId }) {
+export function assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId, stableCoreVersion = null, stableFeed = null }) {
   validateTestManifest(localCore, 'Local Test Core manifest');
   validateTestManifest(remoteCore, 'Published Test Core manifest');
   validateRuntimePackageManifest(localFeed, 'Local Test Runtime package feed');
@@ -96,10 +96,14 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   assertFeedIsMonotonic(localFeed, remoteFeed);
 
   const catalogCore = catalog.packages.find(item => item.id === 'core');
-  assert.equal(catalog.version, localCore.latest_version,
-    'Local package catalog must match the local Core source version');
-  assert.equal(catalogCore?.version, localCore.latest_version,
-    'Local Core catalog entry must match the local Core source version');
+  const stableCandidate = Boolean(stableCoreVersion && stableFeed?.channel === 'stable' &&
+    stableFeed.version === stableCoreVersion && catalog.version === stableCoreVersion &&
+    catalogCore?.version === stableCoreVersion && compareVersions(stableCoreVersion, localCore.latest_version) > 0);
+  const expectedCatalogVersion = stableCandidate ? stableCoreVersion : localCore.latest_version;
+  assert.equal(catalog.version, expectedCatalogVersion,
+    'Local package catalog must match the active Core source baseline');
+  assert.equal(catalogCore?.version, expectedCatalogVersion,
+    'Local Core catalog entry must match the active Core source baseline');
   const managed = catalog.packages.filter(item => item.api_version === 3 && typeof item.globalName === 'string');
   assert.deepEqual(managed.map(item => item.id), remoteFeed.packages.map(item => item.id),
     'Local package catalog must retain the published package IDs and order');
@@ -107,16 +111,23 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   assert.ok(target, 'Unknown independent release package in local catalog: ' + packageId);
   for (const item of managed) {
     const record = remoteFeed.packages.find(entry => entry.id === item.id);
+    const stableRecord = stableCandidate
+      ? stableFeed.packages.find(entry => entry.id === item.id) : null;
+    const stableOnlyUpgrade = item.id !== packageId && stableRecord &&
+      stableRecord.version === item.version && compareVersions(item.version, record.version) > 0;
+    const contractRecord = stableOnlyUpgrade ? stableRecord : record;
     const upgrade = item.id === packageId && isShortcutMenuUpgrade(record, item);
     assertPackageContract({
       id: item.id, name: item.name, api_version: item.api_version,
       settings_schema_version: item.settings_schema_version,
       enabled_by_default: item.enabled_by_default, permissions: item.permissions,
       global_name: item.globalName, order: item.order,
-    }, upgrade ? { ...record, permissions: item.permissions } : record, 'Local catalog ' + item.id);
+    }, upgrade ? { ...contractRecord, permissions: item.permissions } : contractRecord, 'Local catalog ' + item.id);
     const order = compareVersions(item.version, record.version);
     if (item.id === packageId) {
       assert.ok(order >= 0, 'Target package catalog cannot be older than the published package');
+    } else if (stableOnlyUpgrade) {
+      assert.ok(order > 0, 'Stable-only package pin must be newer than the Test package pin: ' + item.id);
     } else {
       assert.ok(order <= 0, 'Unrelated local package version cannot be newer than the published feed: ' + item.id);
     }
@@ -161,12 +172,17 @@ async function publish(packageId) {
   const localCore = json('channels/test.json');
   const localFeed = json(RUNTIME_PACKAGE_FEED_PATH);
   const catalog = json('runtime/packages.json');
+  const stableManifest = json('channels/stable.json');
+  const stablePlan = json('release-plan.json');
+  const stableFeed = json('runtime/packages/latest.json');
+  const stableCoreVersion = stableManifest.latest_version === stablePlan.core &&
+    stableFeed.version === stablePlan.core ? stablePlan.core : null;
   // The fixed compatibility branch is authoritative for already-published Test
   // Core and package versions. Rebase only the selected package onto that feed;
   // never replace a newer Core, Loader, or unrelated package entry.
   const remoteCore = validateTestManifest(JSON.parse(pinned(compatHead, 'channels/test.json')));
   const remoteFeed = validateRuntimePackageManifest(JSON.parse(pinned(compatHead, RUNTIME_PACKAGE_FEED_PATH)));
-  assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId });
+  assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId, stableCoreVersion, stableFeed });
 
   // No Core build, no unrelated feature builds. Verify the release infrastructure
   // and target contract before writing any immutable artifact or public feed.
@@ -175,6 +191,7 @@ async function publish(packageId) {
     'tests/runtime/loader/independent-runtime-transaction.test.mjs'], { cwd: ROOT, stdio: 'inherit' });
   execFileSync(process.execPath, ['scripts/test-runtime-scope.mjs', scope], { cwd: ROOT, stdio: 'inherit' });
   verifyPinnedArtifacts(remoteFeed, pinned);
+  if (stableCoreVersion) verifyPinnedArtifacts(stableFeed, pinned);
   const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: false });
   const existing = remoteFeed.packages.find(item => item.id === packageId);
   // A rerun after an atomic push but before successful HTTP verification is safe.
@@ -186,13 +203,13 @@ async function publish(packageId) {
     return;
   }
   // Validate all metadata before creating the artifact commit.
-  createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: originalHead, packageId });
+  createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: originalHead, packageId, stableCoreVersion, stableFeed });
   const written = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: true });
   assert.deepEqual(written, artifact, 'Build output changed during release');
   git('add', '--', artifact.path);
   git('commit', '-m', 'release(package): stage ' + packageId + '@' + artifact.version);
   const artifactCommit = head();
-  const candidate = createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: artifactCommit, packageId });
+  const candidate = createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: artifactCommit, packageId, stableCoreVersion, stableFeed });
   verifyPinnedArtifacts(candidate, pinned);
   writeFeed(ROOT, candidate);
   git('add', '--', RUNTIME_PACKAGE_FEED_PATH);

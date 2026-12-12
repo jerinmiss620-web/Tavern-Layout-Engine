@@ -2593,5 +2593,11 @@ export function createGalleryHomeModule(context) {
     const legacyEnabled = host.getLegacyStorageItem('tle.home.recordPreview.enabled');
     if (legacyEnabled === 'false') instance.setEnabled(false);
     instance.start();
-    return () => instance.stop();
+    return {
+        api: Object.freeze({
+            version: instance.version,
+            setEnabled: enabled => instance.setEnabled(enabled),
+        }),
+        dispose: () => instance.stop(),
+    };
 }
