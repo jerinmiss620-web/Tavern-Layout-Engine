@@ -436,24 +436,6 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(syncButton.hidden, false,
       'the global theme-group sync action remains visible on the Find/Replace page');
 
-    syncButton.click();
-    const syncConfirm = panel.querySelector('[data-role="transfer-confirm"]');
-    for (let i = 0; i < 40 && syncConfirm.hidden; i++) {
-      await new Promise(resolve => win.setTimeout(resolve, 0));
-    }
-    assert.equal(contentPage.hidden, true,
-      'the sync action returns from Find/Replace to the resource workspace');
-    assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, false);
-    assert.equal(panel.querySelector('[data-category="themes"]')?.getAttribute('aria-pressed'), 'true',
-      'the sync action selects UI Themes before reading Theme Manager Lite');
-    assert.equal(syncConfirm.hidden, false,
-      'the global sync action reaches the existing guarded import confirmation');
-    syncConfirm.querySelector('[data-action="confirm-transfer"]').click();
-    for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('已导入'); i++) {
-      await new Promise(resolve => win.setTimeout(resolve, 0));
-    }
-    assert.match(panel.querySelector('[data-role="status"]').textContent, /已导入 2 个主题分组/);
-
     panel.querySelector('[data-page="resources"]').click();
     assert.equal(contentPage.hidden, true);
     assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, false);
@@ -791,6 +773,32 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       [group.id, secondGroup.id], 'Theme Manager import must leave background groups untouched.');
     assert.equal(win.localStorage.getItem('__ThemeManagerLite_groups_v2'), JSON.stringify(themeManagerSource),
       'Theme Manager Lite source storage must remain read-only.');
+
+    // The global sync entry must work from Find/Replace after another resource category was selected.
+    panel.querySelector('[data-category="backgrounds"]').click();
+    for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent.includes('sky.jpg')); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    contentTab.click();
+    assert.equal(contentPage.hidden, false);
+    assert.equal(syncButton.hidden, false);
+    syncButton.click();
+    const syncConfirmFromContent = panel.querySelector('[data-role="transfer-confirm"]');
+    for (let i = 0; i < 40 && syncConfirmFromContent.hidden; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(contentPage.hidden, true,
+      'the sync action returns from Find/Replace to the resource workspace');
+    assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, false);
+    assert.equal(panel.querySelector('[data-category="themes"]')?.getAttribute('aria-pressed'), 'true',
+      'the sync action selects UI Themes before reading Theme Manager Lite');
+    assert.equal(syncConfirmFromContent.hidden, false,
+      'the global sync action reaches the existing guarded import confirmation');
+    syncConfirmFromContent.querySelector('[data-action="confirm-transfer"]').click();
+    for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('已导入 2 个主题分组'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.match(panel.querySelector('[data-role="status"]').textContent, /已导入 2 个主题分组/);
 
     panel.querySelector('[data-category="backgrounds"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('.tle-quick-item'); i++) {
