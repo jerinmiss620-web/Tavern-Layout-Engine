@@ -16,17 +16,30 @@ function functionBlock(name) {
 if (isNonMainBranch()) {
   const entry = readFileSync(new URL('../runtime/features/session-shortcuts/entry.js', import.meta.url), 'utf8');
   const moduleSource = readFileSync(new URL('../runtime/features/session-shortcuts/index.js', import.meta.url), 'utf8');
+  const helperMenuSource = readFileSync(new URL('../runtime/features/session-shortcuts/helper-script-menu.js', import.meta.url), 'utf8');
   const coreSource = readFileSync(new URL('../runtime/core/index.js', import.meta.url), 'utf8');
   const manifest = JSON.parse(readFileSync(new URL('../runtime/packages.json', import.meta.url), 'utf8'));
   const packageRecord = manifest.packages.find(item => item.id === 'session.shortcuts');
 
-  assert.equal(packageRecord?.version, '1.0.4');
+  assert.equal(packageRecord?.version, '1.0.5');
   assert.equal(packageRecord?.entry, 'runtime/features/session-shortcuts/entry.js');
   assert.deepEqual(packageRecord?.dependencies || [], []);
   assert.ok(entry.includes("id: 'session.shortcuts'"));
   assert.ok(entry.includes('apiVersion: 3'));
   assert.ok(entry.includes("'service:native-navigation'"));
+  assert.ok(entry.includes("'service:quick-ui'"));
   assert.ok(moduleSource.includes("context.services.get('native-navigation')"));
+  assert.ok(moduleSource.includes("context.services.get('quick-ui')"));
+  assert.equal(helperMenuSource.includes('ball:'), false,
+    'The integrated menu must not retain the standalone floating-ball icon.');
+  assert.equal(helperMenuSource.includes('thq-ball'), false,
+    'The integrated menu must not retain the standalone floating-ball UI.');
+  assert.equal(helperMenuSource.includes('function clamp('), false,
+    'The integrated menu must not retain unused floating-ball positioning logic.');
+  for (const removedAction of ['exportScript', 'deleteScript', 'markScript']) {
+    assert.equal(helperMenuSource.includes(removedAction), false,
+      'The integrated menu must not retain script export, deletion or marking actions.');
+  }
   assert.ok(moduleSource.includes('function handleEllipsisClick('));
   assert.ok(moduleSource.includes('function requiresEllipsisTrigger('));
   assert.ok(moduleSource.includes('function syncPresentation('));

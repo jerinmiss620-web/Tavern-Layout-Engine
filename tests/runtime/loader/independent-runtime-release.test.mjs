@@ -9,6 +9,12 @@ import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '..
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
 const catalog = read('runtime/packages.json');
+// Model an Organizer-only release with unrelated packages at their published pins.
+const shortcuts = catalog.packages.find(item => item.id === 'session.shortcuts');
+const publishedShortcuts = current.packages.find(item => item.id === shortcuts.id);
+shortcuts.version = publishedShortcuts.version;
+shortcuts.permissions = [...publishedShortcuts.permissions];
+
 const localCore = read('channels/test.json');
 const packageId = 'chat.scroll-bottom';
 function fixture() {
@@ -151,4 +157,33 @@ test('compatibility selection rejects revision collisions, downgrades and mutati
   mutation.packages.find(item => item.id === 'organizer').sha256 = 'd'.repeat(64);
   assert.throws(() => chooseRuntimePackageManifest(args.current, mutation), /cannot change immutable bytes/);
   assert.throws(() => validateRuntimePackageManifest({ ...next, revision: -1 }), /revision/);
+});
+
+test('only session.shortcuts 1.0.4 → 1.0.5 can add the helper menu Quick UI service', async () => {
+  const packageId = 'session.shortcuts';
+  const catalog = read('runtime/packages.json');
+  const current = read('channels/test-runtime-packages.json');
+  const old = current.packages.find(item => item.id === packageId);
+  old.version = '1.0.4';
+  old.permissions = ['service:host', 'service:native-navigation'];
+  old.source_path = 'runtime/packages/session.shortcuts/v1.0.4/session.shortcuts.js';
+  old.source_commit = '95d135ffef3bfab0d9ac7b82cae0658dcef77c38';
+  old.sha256 = '961a0d75bc46f10dbca7c8db97317771c73dd23a1b6ce8a143e979a8053da995';
+  old.size_bytes = 68134;
+  old.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + old.source_commit + '/' + old.source_path;
+  const target = catalog.packages.find(item => item.id === packageId);
+  const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId });
+  const args = { current, catalog, artifact, sourceCommit: 'd'.repeat(40), packageId };
+  const baseline = { localCore, remoteCore: newerPublishedCore(), localFeed: current,
+    remoteFeed: current, catalog, packageId };
+  assert.equal(assertIndependentReleaseBaseline(baseline), true);
+  const next = createIndependentRuntimeCandidate(args);
+  assert.deepEqual(next.packages.find(item => item.id === packageId).permissions,
+    [...old.permissions, 'service:quick-ui']);
+  assert.equal(chooseRuntimePackageManifest(next, current), next);
+  target.permissions.push('settings:write');
+  assert.throws(() => assertIndependentReleaseBaseline(baseline));
+  assert.throws(() => createIndependentRuntimeCandidate(args));
+  next.packages.find(item => item.id === packageId).permissions.push('settings:write');
+  assert.throws(() => chooseRuntimePackageManifest(next, current));
 });

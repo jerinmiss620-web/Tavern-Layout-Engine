@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { buildRuntimeArtifacts, createTestPackageManifest, selectManagedPackages } from './build-runtime-feed.mjs';
-import { compareVersions, validateRuntimePackageManifest, chooseRuntimePackageManifest } from './sync-test-feed-compat.mjs';
+import { isShortcutMenuUpgrade, compareVersions, validateRuntimePackageManifest, chooseRuntimePackageManifest } from './sync-test-feed-compat.mjs';
 
 // Pure candidate construction. The currently published remote Test feed is
 // authoritative; a package-only release may advance one package while the
@@ -37,7 +37,8 @@ export function createIndependentRuntimeCandidate({ current, catalog, artifact, 
 
   for (const item of managed) {
     const record = current.packages.find(entry => entry.id === item.id);
-    assertPackageContract(item, record);
+    const upgrade = item.id === packageId && isShortcutMenuUpgrade(record, item);
+    assertPackageContract(item, upgrade ? { ...record, permissions: item.permissions } : record);
     if (item.id !== packageId) {
       assert.ok(compareVersions(item.version, record.version) <= 0,
         'Unrelated local package version cannot be newer than the published feed: ' + item.id);

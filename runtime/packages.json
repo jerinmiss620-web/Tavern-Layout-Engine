@@ -151,7 +151,7 @@
     },
     {
       "id": "session.shortcuts",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "root": "runtime/features/session-shortcuts",
       "entry": "runtime/features/session-shortcuts/entry.js",
       "format": "iife",
@@ -163,7 +163,8 @@
       "enabled_by_default": true,
       "permissions": [
         "service:host",
-        "service:native-navigation"
+        "service:native-navigation",
+        "service:quick-ui"
       ],
       "order": 45
     },

@@ -125,6 +125,15 @@ function comparableRuntimePackages(manifest) {
   })).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
+// The optional helper menu needs Core Quick UI. Permit this one versioned
+// transition only. All other independent releases retain the pinned contract.
+export function isShortcutMenuUpgrade(previous, next) {
+  return previous.id === 'session.shortcuts' && next.id === previous.id &&
+    previous.version === '1.0.4' && next.version === '1.0.5' &&
+    JSON.stringify(previous.permissions) === JSON.stringify(['service:host', 'service:native-navigation']) &&
+    JSON.stringify(next.permissions) === JSON.stringify([...previous.permissions, 'service:quick-ui']);
+}
+
 export function chooseRuntimePackageManifest(compatibility, main) {
   if (!compatibility && !main) return null;
   if (!compatibility) return validateRuntimePackageManifest(main, 'main Test Runtime package feed');
@@ -151,7 +160,8 @@ export function chooseRuntimePackageManifest(compatibility, main) {
         'An independent Runtime revision cannot change immutable bytes or metadata for ' + a.id);
       else {
         const contract = ({ version, source_path, sha256, size_bytes, ...rest }) => rest;
-        assert.deepEqual(contract(b), contract(a), 'An independent Runtime revision cannot change the package contract: ' + a.id);
+        const expected = isShortcutMenuUpgrade(a, b) ? { ...a, permissions: b.permissions } : a;
+        assert.deepEqual(contract(b), contract(expected), 'An independent Runtime revision cannot change the package contract: ' + a.id);
       }
     }
     return newer;

@@ -7,6 +7,12 @@ const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 
 const core = JSON.parse(read('channels/test.json'));
 const feed = JSON.parse(read('channels/test-runtime-packages.json'));
 const catalog = JSON.parse(read('runtime/packages.json'));
+// Model an Organizer-only release with unrelated packages at their published pins.
+const shortcuts = catalog.packages.find(item => item.id === 'session.shortcuts');
+const publishedShortcuts = feed.packages.find(item => item.id === shortcuts.id);
+shortcuts.version = publishedShortcuts.version;
+shortcuts.permissions = [...publishedShortcuts.permissions];
+
 
 function newerRemoteBaseline() {
   const remoteCore = structuredClone(core);

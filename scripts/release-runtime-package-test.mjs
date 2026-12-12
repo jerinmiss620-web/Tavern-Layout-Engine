@@ -6,7 +6,7 @@ import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createIndependentRuntimeCandidate, buildIndependentRuntimeArtifact } from './prepare-runtime-package-release.mjs';
-import { COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, compareVersions, validateTestManifest, validateRuntimePackageManifest } from './sync-test-feed-compat.mjs';
+import { isShortcutMenuUpgrade, COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, compareVersions, validateTestManifest, validateRuntimePackageManifest } from './sync-test-feed-compat.mjs';
 import { verifyPinnedArtifacts } from './build-runtime-feed.mjs';
 import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-publish.mjs';
 
@@ -107,12 +107,13 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   assert.ok(target, 'Unknown independent release package in local catalog: ' + packageId);
   for (const item of managed) {
     const record = remoteFeed.packages.find(entry => entry.id === item.id);
+    const upgrade = item.id === packageId && isShortcutMenuUpgrade(record, item);
     assertPackageContract({
       id: item.id, name: item.name, api_version: item.api_version,
       settings_schema_version: item.settings_schema_version,
       enabled_by_default: item.enabled_by_default, permissions: item.permissions,
       global_name: item.globalName, order: item.order,
-    }, record, 'Local catalog ' + item.id);
+    }, upgrade ? { ...record, permissions: item.permissions } : record, 'Local catalog ' + item.id);
     const order = compareVersions(item.version, record.version);
     if (item.id === packageId) {
       assert.ok(order >= 0, 'Target package catalog cannot be older than the published package');
