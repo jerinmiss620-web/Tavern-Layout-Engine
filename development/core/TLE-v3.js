@@ -17093,8 +17093,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             signal?.removeEventListener("abort", abort);
           }
         }));
-        assertAlive();
         assertSignal4(signal);
+        assertAlive();
         const valid = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
         valid.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
         if (!valid.length) {
