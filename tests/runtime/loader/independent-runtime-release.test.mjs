@@ -13,6 +13,11 @@ const catalog = read('runtime/packages.json');
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
 function pinOtherPackages(catalog, feed, targetId) {
+  // These fixtures model a Test package publication, not the newer Stable
+  // candidate that may coexist in the shared source catalog.
+  catalog.version = feed.version;
+  const core = catalog.packages.find(item => item.id === 'core');
+  if (core) core.version = feed.version;
   for (const item of catalog.packages) {
     if (item.id === targetId) continue;
     const pin = feed.packages.find(record => record.id === item.id);
