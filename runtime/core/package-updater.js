@@ -31,7 +31,7 @@ const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z
 const PERMISSION_PATTERN = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
 
 function versionParts(value) {
-  return String(value).split(/[.+-]/, 1)[0].split('.').map(Number);
+  return String(value).split(/[+-]/, 1)[0].split('.').map(Number);
 }
 function compareVersions(left, right) {
   const a = versionParts(left), b = versionParts(right);

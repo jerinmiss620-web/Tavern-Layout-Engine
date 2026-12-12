@@ -1,4 +1,4 @@
-name: Stable feed revision emergency release
+name: Stable feed revision emergency release (patch comparison corrected)
 on:
   push:
     branches: [fix/stable-runtime-feed-revision-20261213]
