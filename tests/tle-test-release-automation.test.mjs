@@ -47,13 +47,13 @@ assert.equal(next.release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(next.release.source_url,
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/test-releases/v0.3.372/TLE.js');
 assert.equal(next.minimum_loader_version, '0.3.11');
-assert.equal(next.recommended_loader_version, '0.3.12');
-assert.equal(next.loader_release.version, '0.3.12');
-assert.equal(next.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.12.js');
+assert.equal(next.recommended_loader_version, '0.3.14');
+assert.equal(next.loader_release.version, '0.3.14');
+assert.equal(next.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.14.js');
 assert.match(next.loader_release.sha256, /^[a-f0-9]{64}$/);
 assert.equal(next.loader_release.size_bytes,
-  Buffer.byteLength(readFileSync(new URL('../loader/TLE-Remote-Loader-Test-0.3.12.js', import.meta.url), 'utf8')));
-assert.equal(next.loader_release.installer_path, 'loader/TLE-Remote-Loader-Test-0.3.12.json');
+  Buffer.byteLength(readFileSync(new URL('../loader/TLE-Remote-Loader-Test-0.3.14.js', import.meta.url), 'utf8')));
+assert.equal(next.loader_release.installer_path, 'loader/TLE-Remote-Loader-Test-0.3.14.json');
 assert.equal(next.stable_baseline_version, '0.3.369');
 
 assert.equal(isArtifactReleaseCheckpoint({ task_id: 'test-release-v0.3.372', phase: 'artifacts-pushed', recorded_at_commit: 'b'.repeat(40) }), true);
@@ -214,13 +214,15 @@ assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '
 assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '\[release-package:'\)/);
 assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.core == 'true'/,
   'Core bundle synchronization runs only when the impact classifier detects a Core change.');
-assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.scopes != '' && needs\.detect-impact\.outputs\.full != 'true'/,
-  'Shared or unknown changes run one full suite instead of also running every package scope.');
+assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.scopes != ''/,
+  'Affected runtime scopes still run when shared or unknown changes are classified as full.');
+assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.full == 'true'/,
+  'Shared or unknown changes still run the full regression suite.');
 assert.match(rebuildWorkflow, /github\.event_name != 'pull_request' \|\| startsWith\(github\.base_ref, 'rebuild\/'\)/,
   'PRs targeting the rebuild branch still run their full regression in this workflow.');
 assert.match(rebuildWorkflow, /github\.event_name != 'push' \|\| !contains\(github\.event\.head_commit\.message, '\[release-test\]'\)/,
   'The guarded release workflow owns full Test release validation without duplicate rebuild CI.');
-assert.match(rebuildWorkflow, /ref: \$\{\{ github\.head_ref \|\| github\.ref_name \}\}/,
-  'The affected-runtime job checks out the latest branch head after generated Core bundle synchronization.');
+assert.match(rebuildWorkflow, /ref: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.head\.sha \|\| github\.ref_name \}\}/,
+  'PR checks use the exact event head SHA; push checks use the branch head after generated Core bundle synchronization.');
 
 console.log('TLE Test release automation: manifest pinning, exact bytes, installer metadata and version ordering pass.');

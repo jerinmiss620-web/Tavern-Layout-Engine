@@ -3,14 +3,24 @@ import test from 'node:test';
 import { startTLECore } from '../../../runtime/core/startup.js';
 
 const KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
+const STARTUP_SAMPLE_KEY = 'tle.test.startupPerformanceSampleOnce';
 function deferred() {
   let resolve;
   const promise = new Promise(yes => { resolve = yes; });
   return { promise, resolve };
 }
 function makeHarness(options = {}) {
-  const order = [];
-  const hostWindow = { document: {}, AbortController };
+  const storageValues = new Map(options.startupSample ? [[STARTUP_SAMPLE_KEY, 'true']] : []);
+  const order = options.order || [];
+  const hostWindow = {
+    document: {}, AbortController,
+    __TLE_REMOTE_LOADER_TEST_V1__: { version: '0.3.12', channel: 'test', diagnostics: { startedAt: new Date(Date.now() - 25).toISOString() }, ready: Promise.resolve(true) },
+    localStorage: {
+      getItem(key) { order.push('storage.get'); return storageValues.get(key) ?? null; },
+      removeItem(key) { order.push('storage.remove'); storageValues.delete(key); },
+      setItem(key, value) { storageValues.set(key, String(value)); },
+    },
+  };
   const previousState = { destroyed: false };
   const previous = options.previous === false ? null : {
     version: '0.3.382',
@@ -27,15 +37,17 @@ function makeHarness(options = {}) {
   const statuses = new Map();
   const startup = startTLECore({
     hostWindow, hostDocument: hostWindow.document,
+    performanceSampler: options.performanceSampler,
     version: '0.3.383', requiredPackageIds: ['navigation', 'organizer'],
     resolveHostAdapter: async (...args) => {
       order.push('host.resolve');
       return options.resolveHostAdapter ? options.resolveHostAdapter(...args) : { kind: 'mock' };
     },
     resolvePackageFeed: () => ({ channel: 'test', manifestUrl: 'https://example.invalid/feed.json' }),
-    createPackageUpdater: () => ({ destroy() { order.push('updater.destroy'); } }),
+    createPackageUpdater: options => { assert.equal(typeof options.startupTrace?.measure, 'function'); return { destroy() { order.push('updater.destroy'); } }; },
     createCore: coreOptions => {
       order.push('core.create');
+      assert.equal(typeof coreOptions.startupTrace?.snapshot, 'function');
       assert.equal(coreOptions.scriptWindow, hostWindow, 'Core receives the original script realm, defaulting to hostWindow in this harness');
       coreState = coreOptions.state;
       return {
@@ -43,9 +55,21 @@ function makeHarness(options = {}) {
         ready: coreOptions.ready, state: coreOptions.state,
         hostWindow, hostDocument: hostWindow.document,
         setPackageUpdater() { order.push('updater.attach'); },
-        async restorePackages() { order.push('packages.restore'); return { failed: [] }; },
+        async restorePackages() {
+          order.push('packages.restore');
+          if (options.restoredPackages) {
+            statuses.set('navigation', { status: 'active', enabled: true });
+            if (!options.missingOrganizer) {
+              statuses.set('organizer', options.disabledOrganizer
+                ? { status: 'inactive', enabled: false }
+                : { status: 'active', enabled: true });
+            }
+          }
+          return { failed: [] };
+        },
         async updatePackages() {
           order.push('packages.update');
+          if (options.updateGate) await options.updateGate.promise;
           statuses.set('navigation', { status: 'active', enabled: true });
           if (!options.missingOrganizer) {
             statuses.set('organizer', options.disabledOrganizer
@@ -90,6 +114,78 @@ test('v3 startup publishes a non-healthy placeholder, then stops v2 before loadi
   assert.ok(harness.order.indexOf('packages.update') < harness.order.indexOf('core.activate'));
   assert.equal(core.state.destroyed, false);
   assert.equal(core.state.ready, true);
+});
+
+test('warm cached required packages reach Core Ready without waiting for the remote package feed', async () => {
+  const gate = deferred();
+  const harness = makeHarness({ previous: false, restoredPackages: true, updateGate: gate });
+  const core = await Promise.race([
+    harness.startup,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('warm startup waited for remote package feed')), 500)),
+  ]);
+  await harness.ready;
+  assert.ok(core);
+  assert.equal(core.state.ready, true);
+  assert.ok(harness.order.indexOf('core.activate') < harness.order.indexOf('packages.update'));
+  assert.equal(harness.order.includes('packages.update'), true);
+  assert.equal(harness.coreDestroyed, false);
+  gate.resolve(true);
+});
+
+test('one-shot Test startup sampling starts before package restore and consumes its flag', async () => {
+  const order = [];
+  const sampler = { start() { order.push('sampler.start'); return { active: true }; } };
+  const harness = makeHarness({ startupSample: true, performanceSampler: sampler, order });
+  const core = await harness.startup;
+  await harness.ready;
+  assert.ok(core);
+  assert.ok(order.indexOf('sampler.start') < order.indexOf('host.resolve'));
+  assert.ok(order.indexOf('sampler.start') < order.indexOf('packages.restore'));
+  assert.ok(order.indexOf('storage.remove') < order.indexOf('sampler.start'));
+  assert.equal(harness.hostWindow.localStorage.getItem(STARTUP_SAMPLE_KEY), null);
+  assert.ok(harness.performance.snapshot().stages.some(stage => stage.name === 'core.startup-performance-sampler.start'));
+});
+
+test('startup sampling remains disabled without the one-shot flag', async () => {
+  const order = [];
+  const sampler = { start() { order.push('sampler.start'); return { active: true }; } };
+  const harness = makeHarness({ performanceSampler: sampler, order });
+  const core = await harness.startup;
+  await harness.ready;
+  assert.ok(core);
+  assert.equal(order.includes('sampler.start'), false);
+  assert.equal(core.state.ready, true);
+});
+
+test('sampler startup failure does not block Core readiness when explicitly armed', async () => {
+  const order = [];
+  const sampler = { start() { order.push('sampler.start'); throw new Error('observer unavailable'); } };
+  const harness = makeHarness({ startupSample: true, performanceSampler: sampler, order });
+  const core = await harness.startup;
+  await harness.ready;
+  assert.ok(core);
+  assert.equal(order.includes('sampler.start'), true);
+  assert.equal(core.state.ready, true);
+  const stage = harness.performance.snapshot().stages.find(item => item.name === 'core.startup-performance-sampler.start');
+  assert.equal(stage?.status, 'failed');
+});
+
+test('v3 startup records Loader-to-Core timing and the fully activated Core-ready barrier', async () => {
+  const harness = makeHarness({ previous: false });
+  const core = await harness.startup;
+  assert.ok(core);
+  await harness.ready;
+  const report = harness.performance.snapshot();
+  assert.equal(report.loader.channel, 'test');
+  assert.equal(report.loader.version, '0.3.12');
+  assert.equal(report.startSource, 'loader.diagnostics.startedAt');
+  assert.ok(report.totalToCoreReadyMs >= 0);
+  assert.ok(report.loaderToCoreEntryMs >= 0);
+  assert.ok(report.stages.some(stage => stage.name === 'core.host-adapter.resolve'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.packages.restore'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.packages.update'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.activate'));
+  assert.ok(report.stages.some(stage => stage.name === 'core.ready'));
 });
 
 test('v3 startup accepts intentionally disabled packages but requires every enabled package and navigation', async () => {

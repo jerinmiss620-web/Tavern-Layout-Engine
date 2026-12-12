@@ -2893,6 +2893,26 @@
             return true;
           }
         };
+        if (ownerId === "organizer") {
+          Object.defineProperty(view, "showNativeInputPopup", {
+            enumerable: true,
+            configurable: false,
+            writable: false,
+            value(content, initialValue = "", popupOptions = {}) {
+              assertActive();
+              const context = typeof hostAdapter.getContext === "function" ? hostAdapter.getContext() : null;
+              const inputType = context?.POPUP_TYPE?.INPUT;
+              if (!context || inputType == null || typeof context.callGenericPopup !== "function") {
+                const error = fail2("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u539F\u751F\u8F93\u5165\u5F39\u7A97\u3002");
+                error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
+                error.capability = "ui:input-popup";
+                throw error;
+              }
+              const options = popupOptions && typeof popupOptions === "object" ? popupOptions : {};
+              return context.callGenericPopup.call(context, content, inputType, String(initialValue ?? ""), options);
+            }
+          });
+        }
         if (ownerId === "information-station") {
           view.getNativeStreamingState = () => readNativeStreamingState();
           view.setNativeStreamingEnabled = (value) => writeNativeStreamingState(value);
@@ -3207,13 +3227,14 @@
       const ids = /* @__PURE__ */ new Set();
       const names = /* @__PURE__ */ new Set();
       for (const group of groups) {
-        const name = group.name.trim().toLocaleLowerCase();
-        if (!group.id || !group.name.trim() || ids.has(group.id) || names.has(name)) {
+        const normalizedName = group.name.trim();
+        const duplicateKey = item.id === "theme" ? normalizedName : normalizedName.toLocaleLowerCase();
+        if (!group.id || !normalizedName || ids.has(group.id) || names.has(duplicateKey)) {
           throw fail4("\u300C" + item.title + "\u300D\u5B58\u5728\u91CD\u590D\u6216\u7A7A\u767D\u7684\u5206\u7EC4\u540D\u79F0 / ID\u3002");
         }
-        group.name = group.name.trim();
+        group.name = normalizedName;
         ids.add(group.id);
-        names.add(name);
+        names.add(duplicateKey);
       }
       result.groupsByModule[item.id] = groups;
       const rawMap = raw.assignments?.[item.id];
@@ -3325,18 +3346,35 @@
       }
     }
     function quickThemeItems() {
-      const select = quickSelect("themes");
-      if (!select) return [];
+      let nativeItems = null;
+      if (typeof hostAdapter.listThemes === "function") {
+        try {
+          nativeItems = hostAdapter.listThemes();
+        } catch {
+          return [];
+        }
+      } else {
+        const select = quickSelect("themes");
+        if (!select) return [];
+        nativeItems = [...select.options].filter((option) => Boolean(option.value)).map((option) => ({
+          key: JSON.stringify(["themes", option.value]),
+          value: option.value,
+          label: option.textContent.trim() || option.value,
+          selected: option.selected,
+          disabled: select.disabled || option.disabled || option.parentElement?.disabled === true
+        }));
+      }
+      if (!Array.isArray(nativeItems)) return [];
       const active = String(hostAdapter.getActiveTheme?.() || "").trim();
-      const hasActive = [...select.options].some((option) => option.value === active);
-      return [...select.options].filter((option) => Boolean(option.value)).map((option) => ({
-        key: JSON.stringify(["themes", option.value]),
+      const hasActive = nativeItems.some((option) => option.value === active);
+      return nativeItems.filter((option) => Boolean(option?.value)).map((option) => ({
+        key: option.key || JSON.stringify(["themes", option.value]),
         value: option.value,
         selectId: "themes",
-        label: option.textContent.trim() || option.value,
+        label: String(option.label || option.value),
         section: "",
-        selected: hasActive ? option.value === active : option.selected,
-        disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
+        selected: hasActive ? option.value === active : option.selected === true,
+        disabled: option.disabled === true,
         multiple: false
       }));
     }
@@ -3766,7 +3804,9 @@
       requireHost();
       if (!CATALOG_MODULES.some((item) => item.id === id)) return [];
       if (id === "theme") {
-        if (!quickSelect("themes") && mount) await waitForSelect("themes", signal, 2500);
+        if (!quickSelect("themes") && mount && hostAdapter.id !== "tt") {
+          await waitForSelect("themes", signal, 2500);
+        }
         assertSignal4(signal);
         return quickThemeItems();
       }
@@ -4650,6 +4690,7 @@
   var API_PATHS = /* @__PURE__ */ new Set([
     "/api/backgrounds/all",
     "/api/backgrounds/delete",
+    "/api/backgrounds/rename",
     "/api/chats/search",
     "/api/chats/delete",
     "/api/characters/merge-attributes"
@@ -4785,10 +4826,14 @@
         const active = globalActive || chatActive;
         let previewUrl = "";
         try {
-          const nativePath = String(native.getBackgroundPath(filename) || "").trim();
-          if (nativePath) {
-            const resolved = new URL(nativePath, hostWindow2.location.href);
-            if (resolved.origin === hostWindow2.location.origin && (resolved.protocol === "http:" || resolved.protocol === "https:")) {
+          const ttThumbnailPath = hostAdapter.id === "tt" && typeof hostAdapter.getThumbnailUrl === "function" ? String(hostAdapter.getThumbnailUrl("bg", filename, current) || "").trim() : "";
+          const previewPath = ttThumbnailPath || String(native.getBackgroundPath(filename) || "").trim();
+          if (previewPath) {
+            const resolved = new URL(previewPath, hostWindow2.location.href);
+            const tauriHost = hostAdapter.id === "tt" && hostWindow2.location?.protocol === "tauri:";
+            const sameOrigin = tauriHost ? resolved.protocol === "tauri:" && resolved.host === hostWindow2.location.host && !resolved.username && !resolved.password : resolved.origin === hostWindow2.location.origin && ["http:", "https:"].includes(resolved.protocol);
+            if (sameOrigin) {
+              if (ttThumbnailPath && isAnimated) resolved.searchParams.set("static", "true");
               previewUrl = resolved.href;
             }
           }
@@ -4808,6 +4853,100 @@
         });
       }).filter(Boolean);
       return Object.freeze(entries);
+    }
+    function backgroundFileExtension(filename) {
+      const dot = filename.lastIndexOf(".");
+      return dot > 0 ? filename.slice(dot) : "";
+    }
+    function validateBackgroundFilename(filename) {
+      const value = String(filename ?? "");
+      const invalidCharacters = /[\u0000-\u001f\u007f<>:"\/\\|?*]/u;
+      const reservedWindowsName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
+      const byteLength = typeof TextEncoder === "function" ? new TextEncoder().encode(value).length : value.length;
+      if (!value || value !== value.trim() || value === "." || value === ".." || invalidCharacters.test(value) || /[. ]$/u.test(value) || reservedWindowsName.test(value) || byteLength > 240) {
+        throw fail6("\u6587\u4EF6\u540D\u4E3A\u7A7A\u6216\u5305\u542B\u4E0D\u652F\u6301\u7684\u5B57\u7B26\uFF1B\u4E0D\u80FD\u5305\u542B\u8DEF\u5F84\u3001\u63A7\u5236\u5B57\u7B26\u6216 Windows \u4FDD\u7559\u540D\u79F0\u3002");
+      }
+      return value;
+    }
+    async function renameBackgroundImpl(entry, newFilename, signal) {
+      assertAlive();
+      assertSignal3(signal);
+      const oldName = String(entry?.value || "");
+      if (!oldName) throw fail6("\u6CA1\u6709\u63D0\u4F9B\u9700\u8981\u91CD\u547D\u540D\u7684\u80CC\u666F\u6587\u4EF6\u3002");
+      const nextName = validateBackgroundFilename(newFilename);
+      const oldExtension = backgroundFileExtension(oldName);
+      if (backgroundFileExtension(nextName) !== oldExtension) {
+        throw fail6("\u4E0D\u80FD\u4FEE\u6539\u80CC\u666F\u6587\u4EF6\u7684\u6269\u5C55\u540D\uFF1B\u8BF7\u53EA\u4FEE\u6539\u6587\u4EF6\u540D\u4E3B\u4F53\u3002");
+      }
+      if (nextName === oldName) {
+        const unchanged = await listBackgroundsImpl(signal);
+        const current2 = unchanged.find((item) => item.value === oldName);
+        if (!current2) throw fail6("\u539F\u80CC\u666F\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u3002");
+        if (current2.active || current2.disabled) throw fail6("\u5F53\u524D\u6B63\u5728\u4F7F\u7528\u7684\u80CC\u666F\u4E0D\u53EF\u91CD\u547D\u540D\u3002");
+        return Object.freeze({
+          unchanged: true,
+          oldName,
+          newName: oldName,
+          oldKey: current2.key,
+          newKey: current2.key,
+          refreshed: unchanged,
+          selectorRefreshFailed: false
+        });
+      }
+      if (nextName.toLocaleLowerCase() === oldName.toLocaleLowerCase()) {
+        throw fail6("\u4E0D\u652F\u6301\u53EA\u4FEE\u6539\u6587\u4EF6\u540D\u5927\u5C0F\u5199\uFF1B\u8BF7\u4F7F\u7528\u4E0D\u540C\u7684\u6587\u4EF6\u540D\u3002");
+      }
+      const before = await listBackgroundsImpl(signal);
+      const current = before.find((item) => item.value === oldName);
+      if (!current) throw fail6("\u539F\u80CC\u666F\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u3002");
+      if (current.active || current.disabled) throw fail6("\u5F53\u524D\u6B63\u5728\u4F7F\u7528\u7684\u80CC\u666F\u4E0D\u53EF\u91CD\u547D\u540D\u3002");
+      if (before.some((item) => item.value.toLocaleLowerCase() === nextName.toLocaleLowerCase())) {
+        throw fail6("\u76EE\u6807\u6587\u4EF6\u540D\u5DF2\u5B58\u5728\uFF1B\u672A\u4FEE\u6539\u4EFB\u4F55\u6587\u4EF6\u3002");
+      }
+      const response = await post("/api/backgrounds/rename", { old_bg: oldName, new_bg: nextName }, signal);
+      if (!response?.ok) {
+        const status = Number(response?.status || 0);
+        if ([404, 405, 501].includes(status)) {
+          const error = fail6("\u5F53\u524D ST/TT \u672A\u63D0\u4F9B\u9152\u9986\u539F\u751F\u80CC\u666F\u91CD\u547D\u540D\u63A5\u53E3\uFF1B\u672A\u4FEE\u6539\u539F\u6587\u4EF6\u3002");
+          error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
+          error.capability = "background:rename";
+          throw error;
+        }
+        if (status === 409) throw fail6("\u76EE\u6807\u6587\u4EF6\u540D\u5DF2\u5B58\u5728\uFF1B\u672A\u4FEE\u6539\u539F\u6587\u4EF6\u3002");
+        throw fail6("\u80CC\u666F\u91CD\u547D\u540D\u8BF7\u6C42\u5931\u8D25\uFF08HTTP " + String(response?.status ?? "\u672A\u77E5") + "\uFF09\uFF1B\u672A\u786E\u8BA4\u6587\u4EF6\u5DF2\u4FEE\u6539\u3002");
+      }
+      let refreshed;
+      try {
+        refreshed = await listBackgroundsImpl(signal);
+      } catch (error) {
+        throw fail6("\u9152\u9986\u5DF2\u63A5\u53D7\u91CD\u547D\u540D\u8BF7\u6C42\uFF0C\u4F46\u65E0\u6CD5\u91CD\u65B0\u8BFB\u53D6\u80CC\u666F\u76EE\u5F55\u6838\u5BF9\u7ED3\u679C\uFF1B\u672A\u81EA\u52A8\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u786E\u8BA4\u3002", error);
+      }
+      const oldStillExists = refreshed.some((item) => item.value === oldName);
+      const newExists = refreshed.some((item) => item.value === nextName);
+      if (oldStillExists || !newExists) {
+        const state = oldStillExists && newExists ? "\u65E7\u6587\u4EF6\u548C\u65B0\u6587\u4EF6\u540C\u65F6\u5B58\u5728" : oldStillExists ? "\u65E7\u6587\u4EF6\u4ECD\u5B58\u5728" : "\u65E7\u6587\u4EF6\u4E0E\u65B0\u6587\u4EF6\u5747\u672A\u627E\u5230";
+        throw fail6("\u91CD\u547D\u540D\u540E\u7684\u76EE\u5F55\u6838\u5BF9\u5F02\u5E38\uFF1A" + state + "\u3002\u672A\u81EA\u52A8\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u6838\u5BF9\u73B0\u573A\u3002");
+      }
+      let selectorRefreshFailed = false;
+      try {
+        const native = await importHostModule("/scripts/backgrounds.js", signal);
+        if (hostDocument2.getElementById("bg_menu_content") && typeof native?.getBackgrounds === "function") {
+          await native.getBackgrounds();
+        }
+      } catch {
+        selectorRefreshFailed = true;
+      }
+      const renamed = refreshed.find((item) => item.value === nextName);
+      if (!renamed) throw fail6("\u65B0\u80CC\u666F\u6587\u4EF6\u5DF2\u51FA\u73B0\uFF0C\u4F46\u672A\u80FD\u751F\u6210\u65B0\u7684\u8D44\u6E90\u8BB0\u5F55\uFF1B\u8BF7\u5237\u65B0\u5217\u8868\u6838\u5BF9\u3002");
+      return Object.freeze({
+        unchanged: false,
+        oldName,
+        newName: nextName,
+        oldKey: current.key,
+        newKey: renamed.key,
+        refreshed: Object.freeze([...refreshed]),
+        selectorRefreshFailed
+      });
     }
     async function deleteBackgroundsImpl(entries, signal) {
       assertAlive();
@@ -5492,6 +5631,9 @@
       return Object.freeze({
         listBackgrounds(options2 = {}) {
           return run(listBackgroundsImpl, options2?.signal);
+        },
+        renameBackground(entry, newFilename, options2 = {}) {
+          return run((innerSignal) => renameBackgroundImpl(entry, newFilename, innerSignal), options2?.signal);
         },
         deleteBackgrounds(entries, options2 = {}) {
           return run((innerSignal) => deleteBackgroundsImpl(entries, innerSignal), options2?.signal);
@@ -7132,6 +7274,290 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     });
   }
 
+  // runtime/core/mobile-debugger.js
+  var DEBUGGER_ID = "tle-mobile-debugger";
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === "function") {
+      try {
+        if (dialog.open) dialog.close();
+        else dialog.removeAttribute("open");
+        return;
+      } catch {
+      }
+    }
+    dialog.removeAttribute("open");
+  }
+  function formatConsoleValue(value) {
+    if (typeof value === "string") return value;
+    try {
+      const json = JSON.stringify(value);
+      return json === void 0 ? String(value) : json;
+    } catch {
+      return String(value);
+    }
+  }
+  function createMobileDebugger(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const onReport = typeof options.onReport === "function" ? options.onReport : null;
+    if (!hostWindow2 || !hostDocument2?.createElement) {
+      throw new Error("[TLE Mobile Debugger] \u7F3A\u5C11\u5BBF\u4E3B window/document\u3002");
+    }
+    let panel = null;
+    let destroyed = false;
+    let executionActive = false;
+    function open() {
+      if (destroyed) return null;
+      const existing = hostDocument2.getElementById(DEBUGGER_ID);
+      if (existing) {
+        panel = existing;
+        if (typeof panel.showModal === "function" && !panel.open) {
+          try {
+            panel.showModal();
+          } catch {
+            panel.setAttribute("open", "");
+          }
+        } else if (!panel.open) {
+          panel.setAttribute("open", "");
+        }
+        return panel;
+      }
+      panel = hostDocument2.createElement("dialog");
+      panel.id = DEBUGGER_ID;
+      panel.className = "popup left_aligned_dialogue_popup";
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-modal", "true");
+      panel.setAttribute("aria-label", "TLE \u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0");
+      panel.innerHTML = [
+        '<header class="tle-debug-head">',
+        "<strong>TLE Debugger</strong>",
+        "<span>\u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0</span>",
+        '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="\u5173\u95ED"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>',
+        "</header>",
+        '<div class="tle-debug-body">',
+        '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u53EF\u4F7F\u7528 window\u3001document\uFF0C\u4EE5\u53CA TLE \u8F85\u52A9\u67E5\u8BE2\u5BF9\u8C61\u3002</p>',
+        '<textarea class="text_pole interactable" data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// \u793A\u4F8B\uFF1A&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
+        '<div class="tle-debug-actions">',
+        '<button class="menu_button interactable" type="button" data-debug-action="run">\u8FD0\u884C JS</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="copy">\u590D\u5236\u7ED3\u679C</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="clear">\u6E05\u7A7A</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="report">\u590D\u5236\u5B8C\u6574\u8BCA\u65AD</button>',
+        "</div>",
+        '<div class="tle-debug-label">\u6267\u884C\u7ED3\u679C / console \u8F93\u51FA</div>',
+        '<pre class="text_pole" data-debug-output>\u7B49\u5F85\u6267\u884C\u3002\u53EF\u4F7F\u7528 TLE.inspect(selector)\u3001TLE.ancestors(selector)\u3001TLE.styles(selector)\u3002</pre>',
+        '<div class="tle-debug-label">\u5FEB\u6377\u67E5\u8BE2</div>',
+        '<div class="tle-debug-actions">',
+        '<button class="menu_button interactable" type="button" data-debug-action="reasoning">\u68C0\u67E5\u63A8\u7406\u63A7\u4EF6</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="station">\u68C0\u67E5\u4FE1\u606F\u7AD9</button>',
+        "</div>",
+        "</div>"
+      ].join("");
+      const nativeDrawerHost = hostDocument2.querySelector(
+        "#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer"
+      );
+      const mount = nativeDrawerHost || hostDocument2.body || hostDocument2.documentElement;
+      mount.appendChild(panel);
+      panel.dataset.tleMount = nativeDrawerHost ? "advanced-formatting" : "body-fallback";
+      panel.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeDialog(panel);
+      });
+      panel.addEventListener("click", async (event) => {
+        const button = event.target?.closest?.("[data-debug-action]");
+        if (!button || !panel.contains(button)) return;
+        const action = button.dataset.debugAction;
+        const output = panel.querySelector("[data-debug-output]");
+        const code = panel.querySelector("[data-debug-code]");
+        if (action === "close") {
+          closeDialog(panel);
+          return;
+        }
+        if (action === "clear") {
+          output.textContent = "";
+          return;
+        }
+        if (action === "copy") {
+          try {
+            if (!hostWindow2.navigator?.clipboard?.writeText) {
+              throw new Error("\u5F53\u524D\u73AF\u5883\u672A\u5F00\u653E\u526A\u8D34\u677F API\uFF1B\u53EF\u957F\u6309\u7ED3\u679C\u6587\u672C\u624B\u52A8\u590D\u5236\u3002");
+            }
+            await hostWindow2.navigator.clipboard.writeText(output.textContent);
+            output.textContent += "\n\n[\u5DF2\u590D\u5236]";
+          } catch (error) {
+            output.textContent += "\n\u590D\u5236\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+          return;
+        }
+        if (action === "report") {
+          try {
+            await onReport?.();
+          } catch (error) {
+            output.textContent = "\u8BCA\u65AD\u62A5\u544A\u751F\u6210\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+          return;
+        }
+        if (action === "reasoning") {
+          code.value = "return [...document.querySelectorAll('#reasoning_select, #AdvancedFormatting select, #openai_reasoning_effort')].map(el => ({tag:el.tagName,id:el.id,value:el.value,selectedText:el.selectedOptions?.[0]?.textContent?.trim(),options:[...(el.options||[])].map(o=>({value:o.value,text:o.textContent.trim(),selected:o.selected})),html:el.outerHTML.slice(0,3000)}));";
+        } else if (action === "station") {
+          code.value = "return [...document.querySelectorAll('.tle-sidebar-info, .tle-sidebar-info *')].slice(0,100).map(el => {const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',text:el.children.length?'':el.textContent?.trim().slice(0,120),display:s.display,visibility:s.visibility,opacity:s.opacity,color:s.color,rect:{x:r.x,y:r.y,width:r.width,height:r.height}}});";
+        }
+        if (action === "run" || action === "reasoning" || action === "station") {
+          if (executionActive) {
+            output.textContent = "\u4E0A\u4E00\u6BB5 JavaScript \u5C1A\u672A\u6267\u884C\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8FD0\u884C\u3002";
+            return;
+          }
+          executionActive = true;
+          const executionControls = panel.querySelectorAll(
+            '[data-debug-action="run"], [data-debug-action="reasoning"], [data-debug-action="station"]'
+          );
+          executionControls.forEach((control) => {
+            control.disabled = true;
+          });
+          const logs = [];
+          const methods = ["log", "info", "warn", "error", "debug"];
+          const consoleObject = hostWindow2.console;
+          const original = /* @__PURE__ */ Object.create(null);
+          for (const method of methods) {
+            original[method] = consoleObject?.[method];
+            try {
+              if (consoleObject) {
+                consoleObject[method] = (...args) => {
+                  logs.push("[console." + method + "] " + args.map(formatConsoleValue).join(" "));
+                  if (logs.length > 100) logs.shift();
+                };
+              }
+            } catch {
+            }
+          }
+          try {
+            if (typeof hostWindow2.Function !== "function") {
+              throw new Error("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301 JavaScript \u52A8\u6001\u6267\u884C\u3002");
+            }
+            const runner = hostWindow2.Function(
+              "TLE",
+              "window",
+              "document",
+              "return (async()=>{" + code.value + "\n})()"
+            );
+            const TLE = {
+              inspect(selector, root = hostDocument2) {
+                return [...root.querySelectorAll(selector)].slice(0, 100).map((el) => ({
+                  tag: el.tagName,
+                  id: el.id,
+                  className: typeof el.className === "string" ? el.className : "",
+                  text: el.children.length ? "" : (el.textContent || "").trim().slice(0, 200),
+                  html: el.outerHTML?.slice(0, 4e3),
+                  value: "value" in el ? el.value : void 0,
+                  rect: ((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }))(el.getBoundingClientRect())
+                }));
+              },
+              styles(selector, root = hostDocument2) {
+                return [...root.querySelectorAll(selector)].slice(0, 100).map((el) => {
+                  const style = hostWindow2.getComputedStyle(el);
+                  const rect = el.getBoundingClientRect();
+                  return {
+                    selector,
+                    tag: el.tagName,
+                    id: el.id,
+                    className: typeof el.className === "string" ? el.className : "",
+                    display: style.display,
+                    visibility: style.visibility,
+                    opacity: style.opacity,
+                    color: style.color,
+                    background: style.backgroundColor,
+                    position: style.position,
+                    zIndex: style.zIndex,
+                    overflow: style.overflow,
+                    pointerEvents: style.pointerEvents,
+                    rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+                  };
+                });
+              },
+              ancestors(selector) {
+                const element = hostDocument2.querySelector(selector);
+                if (!element) return [];
+                const rows = [];
+                let current = element;
+                while (current && rows.length < 20) {
+                  const style = hostWindow2.getComputedStyle(current);
+                  const rect = current.getBoundingClientRect();
+                  rows.push({
+                    tag: current.tagName,
+                    id: current.id,
+                    className: typeof current.className === "string" ? current.className : "",
+                    display: style.display,
+                    visibility: style.visibility,
+                    opacity: style.opacity,
+                    position: style.position,
+                    zIndex: style.zIndex,
+                    overflow: style.overflow,
+                    rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+                  });
+                  current = current.parentElement;
+                }
+                return rows;
+              }
+            };
+            const result = await runner(TLE, hostWindow2, hostDocument2);
+            let rendered;
+            try {
+              rendered = JSON.stringify(result, null, 2);
+            } catch {
+              rendered = String(result);
+            }
+            output.textContent = [rendered ?? String(result), ...logs].filter(Boolean).join("\n\n") || "\u6267\u884C\u5B8C\u6210\uFF08\u65E0\u8FD4\u56DE\u503C\uFF09\u3002";
+          } catch (error) {
+            output.textContent = (error?.name || "Error") + ": " + (error?.message || error) + "\n" + (error?.stack || "");
+          } finally {
+            for (const method of methods) {
+              try {
+                consoleObject[method] = original[method];
+              } catch {
+              }
+            }
+            executionActive = false;
+            executionControls.forEach((control) => {
+              control.disabled = false;
+            });
+          }
+        }
+      });
+      try {
+        if (typeof panel.showModal === "function") {
+          panel.showModal();
+          panel.dataset.tleTopLayer = "native-dialog";
+        } else {
+          panel.setAttribute("open", "");
+          panel.dataset.tleTopLayer = "open-attribute-fallback";
+        }
+      } catch (error) {
+        panel.setAttribute("open", "");
+        panel.dataset.tleTopLayer = "open-attribute-fallback";
+      }
+      return panel;
+    }
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      const current = panel || hostDocument2.getElementById(DEBUGGER_ID);
+      closeDialog(current);
+      try {
+        current?.remove();
+      } catch {
+      }
+      panel = null;
+      return true;
+    }
+    return Object.freeze({
+      open,
+      destroy,
+      get panel() {
+        return panel;
+      }
+    });
+  }
+
   // runtime/core/engine-panel.js
   var STYLE_ID3 = "tle-engine-panel-style";
   var STYLE2 = "";
@@ -7498,20 +7924,28 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;
       }
       #tle-mobile-debugger .tle-debug-head span { opacity: .7; }
-      #tle-mobile-debugger .tle-debug-head button { margin-left: auto; }
+      #tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid !important; flex: 0 0 30px !important; width: 30px !important; min-width: 30px !important; height: 30px !important; min-height: 30px !important; aspect-ratio: 1 / 1 !important; box-sizing: border-box !important; margin: 0 0 0 auto !important; padding: 0 !important; place-items: center !important; text-align: center !important; font-size: 17px !important; line-height: 1 !important; }
       #tle-mobile-debugger .tle-debug-body {
         display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;
         gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
       }
+      #tle-mobile-debugger .tle-debug-head,
+      #tle-mobile-debugger .tle-debug-body,
+      #tle-mobile-debugger .tle-debug-body > :not(.tle-debug-actions),
+      #tle-mobile-debugger .tle-debug-hint,
+      #tle-mobile-debugger .tle-debug-label,
+      #tle-mobile-debugger textarea.text_pole,
+      #tle-mobile-debugger pre { text-align: left !important; }
+      #tle-mobile-debugger .tle-debug-actions { justify-content: flex-start !important; }
       #tle-mobile-debugger .tle-debug-hint { margin: 0; font-size: 12px; opacity: .75; }
-      #tle-mobile-debugger textarea { width: 100%; min-height: 150px; max-height: 34vh; resize: vertical; box-sizing: border-box; }
+      #tle-mobile-debugger textarea.text_pole { width: 100%; min-height: 150px; max-height: 34vh; margin: 0; resize: vertical; box-sizing: border-box; }
       #tle-mobile-debugger .tle-debug-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; }
+      #tle-mobile-debugger .tle-debug-actions > .menu_button { flex: 0 0 auto; width: auto; margin: 0; white-space: nowrap; }
       #tle-mobile-debugger .tle-debug-label { font-weight: 650; font-size: 12px; opacity: .85; }
       #tle-mobile-debugger pre {
         margin: 0; min-height: 100px; max-height: 34vh; overflow: auto;
-        white-space: pre-wrap; overflow-wrap: anywhere; background: #100f12;
-        border: 1px solid #40383e; border-radius: 8px; padding: 10px;
+        white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px;
         font: 11px/1.5 ui-monospace, monospace; user-select: text;
       }
       @media (max-width: 480px) {
@@ -7560,10 +7994,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
     const tleSurfaceSelector = ':is([id^="tle-"], [data-tle-quick-panel], .tle-sidebar-info, [data-tle-gallery-greetings], .tle-companion-worldbook-menu, .welcomePanel.freesia-gallery-active, .freesia-gallery-greetings-popup, .freesia-gallery-description-editor-popup)';
     style.textContent += `
-    ${tleSurfaceSelector},
-    ${tleSurfaceSelector} * { scrollbar-width: thin; }
-    ${tleSurfaceSelector}::-webkit-scrollbar,
-    ${tleSurfaceSelector} *::-webkit-scrollbar { width: 5px; height: 5px; }
     [data-tle-quick-panel] .menu_button,
     ${tleSurfaceSelector} .menu_button,
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
@@ -8450,8 +8880,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-diagnostics-errors");
     diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
     diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
-    const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
-    const diagnosticDebuggerDrawer = makeInlineDrawer(hostDocument2, "tle-diagnostics-debugger", diagnosticDebuggerSummary, false);
+    const diagnosticReportOutputSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA");
+    const diagnosticReportOutputDrawer = makeInlineDrawer(hostDocument2, "tle-diagnostics-report-output", diagnosticReportOutputSummary, false);
     const diagnosticOutput = hostDocument2.createElement("textarea");
     diagnosticOutput.readOnly = true;
     diagnosticOutput.rows = 8;
@@ -8459,7 +8889,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     diagnosticOutput.className = "text_pole textarea_compact tle-diagnostics-output";
     diagnosticOutput.dataset.tleDiagnosticsOutput = "";
     diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
-    diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
+    diagnosticReportOutputDrawer.content.appendChild(diagnosticOutput);
     const hostEnvironmentHeading = makeNode(hostDocument2, "strong", "", "\u5BBF\u4E3B\u73AF\u5883");
     const iframeHostRow = makeNode(hostDocument2, "div", "tle-row");
     iframeHostRow.append(makeNode(hostDocument2, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
@@ -8480,7 +8910,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       diagnosticsActions,
       diagnosticsRetentionHint,
       diagnosticErrorDrawer.drawer,
-      diagnosticDebuggerDrawer.drawer,
+      diagnosticReportOutputDrawer.drawer,
       hostEnvironmentHeading,
       iframeHostRow,
       mainDocumentRow
@@ -8961,8 +9391,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         diagnosticsStatus.textContent = label + "\u5DF2\u590D\u5236\u3002";
         return true;
       }
-      diagnosticDebuggerDrawer.setOpen(true);
-      diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u8C03\u8BD5\u53F0\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
+      diagnosticReportOutputDrawer.setOpen(true);
+      diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u62A5\u544A\u8F93\u51FA\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
       return false;
     }
     async function copyDiagnosticsReport() {
@@ -8972,12 +9402,22 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           diagnosticsStatus.textContent = "\u5F15\u64CE\u8BCA\u65AD\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002";
           return false;
         }
-        return await copyDiagnosticsText(JSON.stringify(report2, null, 2), "\u8BCA\u65AD\u62A5\u544A");
+        const reportText = JSON.stringify(report2, null, 2);
+        const copied = await copyDiagnosticsText(reportText, "\u8BCA\u65AD\u62A5\u544A");
+        if (copied) {
+          const kb = Math.max(1, Math.round(reportText.length / 1024));
+          try {
+            hostWindow2.toastr?.success?.("\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A\u5DF2\u590D\u5236\uFF08" + kb + " KB\uFF09", "TLE");
+          } catch {
+          }
+        }
+        return copied;
       } catch (error) {
         diagnosticsStatus.textContent = "\u8BCA\u65AD\u62A5\u544A\u751F\u6210\u5931\u8D25\uFF1A" + (error?.message || error);
         return false;
       }
     }
+    const mobileDebugger = createMobileDebugger({ hostWindow: hostWindow2, hostDocument: hostDocument2, onReport: copyDiagnosticsReport });
     async function performCoreSafetyAction(action) {
       if (destroyed) return false;
       if (action === "emergency-restore") {
@@ -9352,8 +9792,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         if (diagnosticsAction === "copy-diagnostic") {
           void copyDiagnosticsReport();
         } else if (diagnosticsAction === "open-debugger") {
-          diagnosticDebuggerDrawer.setOpen(true);
-          diagnosticOutput.scrollIntoView?.({ block: "nearest" });
+          mobileDebugger.open();
         } else if (diagnosticsAction === "clear-diagnostic-errors") {
           const cleared = options.diagnostics?.clearErrors?.();
           refreshDiagnosticsUI();
@@ -9415,6 +9854,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (destroyed) return false;
       close();
       destroyed = true;
+      try {
+        mobileDebugger.destroy();
+      } catch {
+      }
       drawerObserver?.disconnect();
       panel.removeEventListener("click", onClick);
       panel.removeEventListener("change", onPanelChange);
@@ -10647,7 +11090,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return Date.now();
       }
     }
-    function round(value) {
+    function round2(value) {
       return Math.round((Number(value) || 0) * 100) / 100;
     }
     function readMemory() {
@@ -10788,13 +11231,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function rankRows(map, resolved) {
       return Array.from(map.values(), (row) => ({
         ...row,
-        totalDurationMs: round(row.totalDurationMs),
-        maxDurationMs: round(row.maxDurationMs),
-        forcedStyleAndLayoutMs: round(row.forcedStyleAndLayoutMs),
-        pauseMs: round(row.pauseMs),
-        duringGenerationMs: round(row.duringGenerationMs),
-        outsideGenerationMs: round(row.outsideGenerationMs + (resolved ? row.unknownGenerationMs : 0)),
-        unknownGenerationMs: round(resolved ? 0 : row.unknownGenerationMs)
+        totalDurationMs: round2(row.totalDurationMs),
+        maxDurationMs: round2(row.maxDurationMs),
+        forcedStyleAndLayoutMs: round2(row.forcedStyleAndLayoutMs),
+        pauseMs: round2(row.pauseMs),
+        duringGenerationMs: round2(row.duringGenerationMs),
+        outsideGenerationMs: round2(row.outsideGenerationMs + (resolved ? row.unknownGenerationMs : 0)),
+        unknownGenerationMs: round2(resolved ? 0 : row.unknownGenerationMs)
       })).sort((a, b) => b.totalDurationMs - a.totalDurationMs);
     }
     function worstCandidate(rows, duration) {
@@ -10837,10 +11280,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             ...functionMeta,
             invokerType,
             invoker,
-            durationMs: round(duration),
-            executionOffsetMs: round((Number(script?.executionStart) || 0) - active.startedAtPerformance),
-            forcedStyleAndLayoutDurationMs: round(forced),
-            pauseDurationMs: round(pause)
+            durationMs: round2(duration),
+            executionOffsetMs: round2((Number(script?.executionStart) || 0) - active.startedAtPerformance),
+            forcedStyleAndLayoutDurationMs: round2(forced),
+            pauseDurationMs: round2(pause)
           });
           scripts.sort((a, b) => b.durationMs - a.durationMs);
           if (scripts.length > 8) scripts.pop();
@@ -10927,8 +11370,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       return Object.values(groups).map((row) => ({
         ...row,
-        overlapDurationMs: round(row.overlapDurationMs),
-        maxOverlapDurationMs: round(row.maxOverlapDurationMs)
+        overlapDurationMs: round2(row.overlapDurationMs),
+        maxOverlapDurationMs: round2(row.maxOverlapDurationMs)
       })).sort((a, b) => b.overlapDurationMs - a.overlapDurationMs).slice(0, 12);
     }
     function isDuringGeneration(startTime, endTime) {
@@ -10950,8 +11393,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (active.generationIntervals.length > MAX_GENERATION_INTERVALS) active.generationIntervals.shift();
       const current = active.currentGenerationSession;
       if (current) {
-        current.endOffsetMs = round(end - active.startedAtPerformance);
-        current.durationMs = round(end - startTime);
+        current.endOffsetMs = round2(end - active.startedAtPerformance);
+        current.durationMs = round2(end - startTime);
         current.completion = completion;
         active.generationSessions.push(current);
         if (active.generationSessions.length > MAX_GENERATION_SESSIONS) {
@@ -10976,7 +11419,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       active.currentGenerationSession = {
         index: active.generationStartedCount,
         generationType: safeText2(generationType, 32),
-        startOffsetMs: round(startTime - active.startedAtPerformance),
+        startOffsetMs: round2(startTime - active.startedAtPerformance),
         endOffsetMs: null,
         durationMs: null,
         streamEventCount: 0,
@@ -11030,8 +11473,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const current = active.currentGenerationSession;
         if (current) {
           current.streamEventCount += 1;
-          if (current.firstStreamEventOffsetMs === null) current.firstStreamEventOffsetMs = round(time - active.startedAtPerformance);
-          current.lastStreamEventOffsetMs = round(time - active.startedAtPerformance);
+          if (current.firstStreamEventOffsetMs === null) current.firstStreamEventOffsetMs = round2(time - active.startedAtPerformance);
+          current.lastStreamEventOffsetMs = round2(time - active.startedAtPerformance);
         } else {
           active.streamEventsOutsideGenerationCount += 1;
         }
@@ -11130,7 +11573,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           if (!isTleRepositoryAsset && !isTleNamedAsset) continue;
           entries.push({
             path: pathname.slice(-180),
-            durationMs: round(item.duration),
+            durationMs: round2(item.duration),
             transferSize: Number(item.transferSize) || 0,
             decodedBodySize: Number(item.decodedBodySize) || 0
           });
@@ -11187,15 +11630,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               }
               const taskContext = safeText2(entry.name || "unknown", 40);
               addRank(active.taskContextRanks, taskContext, { context: taskContext }, duration, 0, 0, duringGeneration);
-              if (worstCandidate(active.worstTasks, duration)) retainWorst(active.worstTasks, { offsetMs: round(startTime - active.startedAtPerformance), durationMs: round(duration), context: taskContext, duringGeneration });
+              if (worstCandidate(active.worstTasks, duration)) retainWorst(active.worstTasks, { offsetMs: round2(startTime - active.startedAtPerformance), durationMs: round2(duration), context: taskContext, duringGeneration });
               if (active.longTasks.length >= MAX_LONG_TASK_DETAILS) {
                 active.longTaskDetailsDropped += 1;
                 continue;
               }
               const attribution = Array.from(entry.attribution || []);
               pushBounded(active.longTasks, {
-                offsetMs: round(startTime - active.startedAtPerformance),
-                durationMs: round(duration),
+                offsetMs: round2(startTime - active.startedAtPerformance),
+                durationMs: round2(duration),
                 context: safeText2(entry.name || "unknown", 40),
                 containerTypes: [...new Set(attribution.map((item) => safeText2(item?.containerType, 32)).filter(Boolean))],
                 duringGeneration,
@@ -11248,12 +11691,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               if (!retainDetail) active.longAnimationFrameDetailsDropped += 1;
               if (!retainDetail && !retainWorstDetail) continue;
               const detail = {
-                offsetMs: round(startTime - active.startedAtPerformance),
-                durationMs: round(duration),
-                blockingDurationMs: round(entry.blockingDuration),
-                renderDurationMs: round(data.render),
-                styleAndLayoutDurationMs: round(data.layout),
-                attributedScriptDurationMs: round(data.attributed),
+                offsetMs: round2(startTime - active.startedAtPerformance),
+                durationMs: round2(duration),
+                blockingDurationMs: round2(entry.blockingDuration),
+                renderDurationMs: round2(data.render),
+                styleAndLayoutDurationMs: round2(data.layout),
+                attributedScriptDurationMs: round2(data.attributed),
                 scriptDetailsDropped: Math.max(0, data.count - data.scripts.length),
                 workHint: data.count ? "javascript-attribution-present" : data.render > 0 ? "render-phase-without-script-attribution" : "no-script-attribution",
                 duringGeneration,
@@ -11366,9 +11809,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return Object.entries(collection || {}).map(([label, row]) => ({
         label,
         calls: row.calls,
-        totalDurationMs: round(row.totalDurationMs),
-        averageDurationMs: row.calls ? round(row.totalDurationMs / row.calls) : 0,
-        maxDurationMs: round(row.maxDurationMs),
+        totalDurationMs: round2(row.totalDurationMs),
+        averageDurationMs: row.calls ? round2(row.totalDurationMs / row.calls) : 0,
+        maxDurationMs: round2(row.maxDurationMs),
         records: row.records,
         addedNodes: row.addedNodes,
         removedNodes: row.removedNodes
@@ -11413,14 +11856,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         endedCount: session.generationEndedCount,
         stoppedCount: session.generationStoppedCount,
         interruptedCount: session.generationInterruptedCount,
-        activeDurationMs: round(totalDurationMs),
+        activeDurationMs: round2(totalDurationMs),
         sessions,
         sessionsDropped: session.generationSessionsDropped,
         streamEventTrackingAvailable: session.streamEventTrackingAvailable,
         streamEventCount: session.streamEventCount,
         streamEventsOutsideGenerationCount: session.streamEventsOutsideGenerationCount,
-        firstStreamEventOffsetMs: session.firstStreamEventTime === null ? null : round(session.firstStreamEventTime - session.startedAtPerformance),
-        lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round(session.lastStreamEventTime - session.startedAtPerformance),
+        firstStreamEventOffsetMs: session.firstStreamEventTime === null ? null : round2(session.firstStreamEventTime - session.startedAtPerformance),
+        lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round2(session.lastStreamEventTime - session.startedAtPerformance),
         streamingEvidence: {
           status: streamingStatus,
           streamingObservedGenerationCount: streamingObserved,
@@ -11429,20 +11872,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           note: "\u89C2\u5BDF\u5230 STREAM_TOKEN_RECEIVED \u662F\u6D41\u5F0F\u4E8B\u4EF6\u7684\u6B63\u5411\u8BC1\u636E\uFF1B\u672A\u89C2\u5BDF\u5230\u4E8B\u4EF6\u4E0D\u7B49\u4E8E\u5DF2\u8BC1\u660E\u5173\u95ED\u6D41\u5F0F\u8F93\u51FA\u3002"
         },
         longTasksDuringGeneration: duringLongTasks,
-        longTaskDurationDuringGenerationMs: round(session.longTaskDurationDuringGenerationMs),
+        longTaskDurationDuringGenerationMs: round2(session.longTaskDurationDuringGenerationMs),
         longTasksOutsideGeneration: outsideLongTasks,
-        longTaskDurationOutsideGenerationMs: round(outsideLongTaskDurationMs),
+        longTaskDurationOutsideGenerationMs: round2(outsideLongTaskDurationMs),
         longTasksGenerationUnknown: unknownLongTasks,
         longAnimationFramesDuringGeneration: duringFrames,
-        longAnimationFrameDurationDuringGenerationMs: round(session.longAnimationFrameDurationDuringGenerationMs),
+        longAnimationFrameDurationDuringGenerationMs: round2(session.longAnimationFrameDurationDuringGenerationMs),
         longAnimationFramesOutsideGeneration: outsideFrames,
-        longAnimationFrameDurationOutsideGenerationMs: round(outsideFrameDurationMs),
+        longAnimationFrameDurationOutsideGenerationMs: round2(outsideFrameDurationMs),
         longAnimationFramesGenerationUnknown: unknownFrames,
         classificationNote: "\u89C2\u5BDF\u5230\u9996\u8F6E\u771F\u5B9E\u751F\u6210\u4E8B\u4EF6\u540E\uFF0C\u9996\u8F6E\u751F\u6210\u5F00\u59CB\u524D\u7684\u957F\u4EFB\u52A1/\u957F\u5E27\u56DE\u6EAF\u5F52\u7C7B\u4E3A\u751F\u6210\u4E4B\u5916\uFF1B\u82E5\u6574\u6B21\u91C7\u6837\u672A\u89C2\u5BDF\u5230\u751F\u6210\u4E8B\u4EF6\u5219\u4FDD\u7559\u672A\u77E5\u3002\u751F\u6210\u671F\u95F4\u4EC5\u8868\u793A\u65F6\u95F4\u91CD\u53E0\uFF0C\u4E0D\u8BC1\u660E\u751F\u6210\u6216\u6D41\u5F0F\u8F93\u51FA\u662F\u957F\u4EFB\u52A1\u7684\u539F\u56E0\u3002"
       };
     }
     function perMinute(value, durationMs) {
-      return durationMs > 0 ? round((Number(value) || 0) * 6e4 / durationMs) : null;
+      return durationMs > 0 ? round2((Number(value) || 0) * 6e4 / durationMs) : null;
     }
     function snapshot() {
       if (!active) return { active: false };
@@ -11455,7 +11898,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         generationEventSubscriptionAvailable: active.generationEventSubscriptionAvailable,
         generationEventsObserved: active.generationStartedCount > 0,
         longTaskCount: active.longTaskCount,
-        longTaskDurationMs: round(active.longTaskDurationMs),
+        longTaskDurationMs: round2(active.longTaskDurationMs),
         longAnimationFrameCount: active.longAnimationFrameCount,
         observerCount: Object.values(active.observers).reduce((sum, row) => sum + row.calls, 0),
         operationCount: Object.values(active.operations).reduce((sum, row) => sum + row.calls, 0)
@@ -11490,7 +11933,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       longAnimationFrameObserver = null;
       const memoryAfter = readMemory();
       const resources = getResources(session.startedAtPerformance);
-      const sampleDurationMs = round(Math.max(0, stoppedAtPerformance - session.startedAtPerformance));
+      const sampleDurationMs = round2(Math.max(0, stoppedAtPerformance - session.startedAtPerformance));
       const observerRows = summarize(session.observers);
       const operationRows = summarize(session.operations);
       const observerTotalDurationMs = observerRows.reduce((sum, item) => sum + item.totalDurationMs, 0);
@@ -11546,14 +11989,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           longTaskApiAvailable: session.longTaskApiAvailable,
           longTaskAttributionAvailable: session.longTaskAttributionAvailable,
           longTaskCount: session.longTaskCount,
-          longTaskDurationMs: round(session.longTaskDurationMs),
-          longTaskMaxDurationMs: round(session.longTaskMaxDurationMs),
+          longTaskDurationMs: round2(session.longTaskDurationMs),
+          longTaskMaxDurationMs: round2(session.longTaskMaxDurationMs),
           longTaskDetailsCount: session.longTasks.length,
           longTaskDetailsDropped: session.longTaskDetailsDropped,
           longAnimationFrameApiAvailable: session.longAnimationFrameApiAvailable,
           longAnimationFrameCount: session.longAnimationFrameCount,
-          longAnimationFrameDurationMs: round(session.longAnimationFrameDurationMs),
-          longAnimationFrameMaxDurationMs: round(session.longAnimationFrameMaxDurationMs),
+          longAnimationFrameDurationMs: round2(session.longAnimationFrameDurationMs),
+          longAnimationFrameMaxDurationMs: round2(session.longAnimationFrameMaxDurationMs),
           longAnimationFrameDetailsCount: session.longAnimationFrames.length,
           longAnimationFrameDetailsDropped: session.longAnimationFrameDetailsDropped,
           generationEventSubscriptionAvailable: session.generationEventSubscriptionAvailable,
@@ -11578,14 +12021,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           framesProcessed: session.attributionFramesProcessed,
           framesWithScriptEvidence: session.attributionFramesWithScripts,
           framesWithoutScriptEvidence: session.attributionFramesWithoutScripts,
-          scriptEvidenceFramePercent: session.attributionFramesProcessed ? round(100 * session.attributionFramesWithScripts / session.attributionFramesProcessed) : null,
+          scriptEvidenceFramePercent: session.attributionFramesProcessed ? round2(100 * session.attributionFramesWithScripts / session.attributionFramesProcessed) : null,
           scriptEntries: session.attributionScriptCount,
-          scriptDurationMs: round(session.attributionScriptDurationMs),
-          forcedStyleAndLayoutMs: round(session.attributionForcedLayoutMs),
-          scriptPauseMs: round(session.attributionPauseMs),
-          renderPhaseMs: round(session.attributionRenderMs),
-          styleAndLayoutPhaseMs: round(session.attributionLayoutMs),
-          blockingDurationMs: round(session.attributionBlockingMs),
+          scriptDurationMs: round2(session.attributionScriptDurationMs),
+          forcedStyleAndLayoutMs: round2(session.attributionForcedLayoutMs),
+          scriptPauseMs: round2(session.attributionPauseMs),
+          renderPhaseMs: round2(session.attributionRenderMs),
+          styleAndLayoutPhaseMs: round2(session.attributionLayoutMs),
+          blockingDurationMs: round2(session.attributionBlockingMs),
           sourceIdentityLimit: MAX_SOURCE_IDENTITIES,
           sourceIdentityOverflowEntries: session.sourceIdentityOverflow,
           rankRowLimit: MAX_RANK_ROWS,
@@ -11597,9 +12040,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           tleSynchronousWork: rankRows(session.tleSyncRanks, generation.eventsObserved),
           worstLongTasks: resolveGenerationDetails(session.worstTasks),
           worstLongFrames: resolveGenerationDetails(session.worstFrames),
-          aggregationProcessingMs: round(session.attributionProcessingMs),
-          longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
-          longFrameObserverProcessingMs: round(session.longFrameObserverProcessingMs),
+          aggregationProcessingMs: round2(session.attributionProcessingMs),
+          longTaskObserverProcessingMs: round2(session.longTaskObserverProcessingMs),
+          longFrameObserverProcessingMs: round2(session.longFrameObserverProcessingMs),
           overheadNote: "\u89C2\u5BDF\u5668\u5904\u7406\u8017\u65F6\u5305\u542B\u5404\u81EA\u660E\u7EC6\u53CA\u805A\u5408\u5904\u7406\uFF1BaggregationProcessingMs \u662F\u957F\u5E27\u5904\u7406\u7684\u5B50\u9879\uFF0C\u4E0D\u5F97\u76F8\u52A0\u3002\u4E0D\u542B\u5168\u90E8\u57CB\u70B9\u5F00\u9500\u6216\u5BFC\u51FA\u5E8F\u5217\u5316\u65F6\u95F4\u3002",
           note: "\u6765\u6E90\u6392\u540D\u4EC5\u7EDF\u8BA1\u6D4F\u89C8\u5668\u63D0\u4F9B\u7684\u811A\u672C\u8BC1\u636E\uFF1B\u4E0D\u540C\u53E3\u5F84\u53EF\u80FD\u91CD\u53E0\uFF0C\u4E0D\u4EE3\u8868 CPU \u5360\u6BD4\u3002Blob ID \u4EC5\u5728\u672C\u6B21\u91C7\u6837\u6709\u6548\uFF0C\u4E0D\u80FD\u8BC1\u660E\u811A\u672C\u5F52\u5C5E\u3002\u8DEF\u5F84\u5F52\u7C7B\u662F\u8BC1\u636E\u63D0\u793A\u800C\u975E\u8C03\u7528\u8005\u8BC1\u660E\uFF1B\u672A\u66B4\u9732\u811A\u672C\u4FDD\u6301\u672A\u77E5\u3002TLE \u540C\u6B65\u57CB\u70B9\u53EF\u80FD\u5D4C\u5957\uFF0C\u4E0D\u80FD\u4E0E LoAF \u6216\u5F02\u6B65\u7B49\u5F85\u76F8\u52A0\u3002"
         },
@@ -11976,6 +12419,754 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return api;
   }
 
+  // runtime/core/host-diagnostics.js
+  var KEY_SELECTORS = [
+    "body",
+    "#chat",
+    "#sheld",
+    "#form_sheld",
+    "#send_form",
+    "#send_textarea",
+    "#send_but",
+    "#top-bar",
+    "#top-settings-holder",
+    "#left-nav-panel",
+    ".fillRight",
+    "#right-nav-panel",
+    ".drawer-content",
+    "#tle-control-panel",
+    "#tle-nav-entry",
+    "#tle-mobile-hamburger",
+    "#tle-chat-shortcut",
+    "#tle-chat-tools-toggle",
+    "#tle-chat-tools-panel",
+    "#tle-scroll-bottom",
+    "#tle-diagnostic-float",
+    "#tle-global-search-panel",
+    "#tle-organizer-panel",
+    "#tle-quick-picker",
+    "#WorldInfo",
+    "#completion_prompt_manager_popup",
+    "#character_popup",
+    "#user-settings-block",
+    "#rm_api_block",
+    "#advanced_formatting",
+    "#AdvancedFormatting",
+    "#reasoning_select",
+    "#themes"
+  ];
+  var STYLE_FIELDS = [
+    "display",
+    "visibility",
+    "opacity",
+    "position",
+    "zIndex",
+    "isolation",
+    "overflow",
+    "overflowX",
+    "overflowY",
+    "pointerEvents",
+    "boxSizing",
+    "width",
+    "height",
+    "minWidth",
+    "minHeight",
+    "maxWidth",
+    "maxHeight",
+    "margin",
+    "padding",
+    "flex",
+    "flexDirection",
+    "flexWrap",
+    "alignItems",
+    "alignContent",
+    "justifyContent",
+    "gap",
+    "rowGap",
+    "columnGap",
+    "gridTemplateColumns",
+    "gridTemplateRows",
+    "transform",
+    "translate",
+    "filter",
+    "backdropFilter",
+    "perspective",
+    "contain",
+    "willChange"
+  ];
+  function safeLabel(value, limit = 160) {
+    return String(value ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, limit);
+  }
+  function diagnosticSafe(fn, fallback = null) {
+    try {
+      return fn();
+    } catch {
+      return fallback;
+    }
+  }
+  function rectOf(element) {
+    if (!element) return null;
+    try {
+      const rect = element.getBoundingClientRect();
+      return {
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        top: Math.round(rect.top),
+        right: Math.round(rect.right),
+        bottom: Math.round(rect.bottom),
+        left: Math.round(rect.left),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      };
+    } catch {
+      return null;
+    }
+  }
+  function versionFrom(objects) {
+    for (const [label, object] of objects) {
+      if (!object) continue;
+      for (const key of ["version", "appVersion", "buildVersion", "versionString", "VERSION"]) {
+        const value = diagnosticSafe(() => object[key], null);
+        if ((typeof value === "string" || typeof value === "number") && String(value).trim() && /^[0-9a-z][0-9a-z.+_-]{0,60}$/i.test(String(value).trim())) {
+          return { value: String(value).trim(), source: label + "." + key, status: "detected" };
+        }
+      }
+    }
+    return { value: null, source: null, status: "not-exposed-by-host" };
+  }
+  function parseBrowser(userAgent, clientHints) {
+    const tests = [
+      ["Microsoft Edge", /EdgA?\/([\d.]+)/],
+      ["Opera", /OPR\/([\d.]+)/],
+      ["Samsung Internet", /SamsungBrowser\/([\d.]+)/],
+      ["Firefox", /(?:Firefox|FxiOS)\/([\d.]+)/],
+      ["Chrome", /(?:Chrome|CriOS)\/([\d.]+)/],
+      ["Safari", /Version\/([\d.]+).*Safari/]
+    ];
+    let parsed = { name: "Unknown", version: null, source: "unparsed userAgent" };
+    for (const [name, regex] of tests) {
+      const match = userAgent.match(regex);
+      if (match) {
+        parsed = { name, version: match[1], source: "userAgent" };
+        break;
+      }
+    }
+    const preferred = clientHints.fullVersionList?.find((item) => item.brand && item.version) || clientHints.brands?.find((item) => item.brand && item.version && !/chromium/i.test(item.brand));
+    if (preferred) parsed = { name: preferred.brand, version: preferred.version, source: "User-Agent Client Hints" };
+    let engine = { name: "Unknown", version: null };
+    if (/Firefox|FxiOS/i.test(userAgent)) {
+      engine = { name: "Gecko", version: (userAgent.match(/rv:([\d.]+)/i) || [])[1] || null };
+    } else if (/AppleWebKit\/([\d.]+)/i.test(userAgent)) {
+      engine = {
+        name: /Chrome|CriOS|Edg|OPR/i.test(userAgent) ? "Blink" : "WebKit",
+        version: (userAgent.match(/AppleWebKit\/([\d.]+)/i) || [])[1] || null
+      };
+    }
+    return { ...parsed, engine };
+  }
+  function parseOperatingSystem(userAgent, nav) {
+    let match;
+    if (match = userAgent.match(/Android\s+([\d.]+)/i)) {
+      return { name: "Android", version: match[1], source: "userAgent", confidence: "medium" };
+    }
+    if ((match = userAgent.match(/(?:iPhone|iPad|iPod).*?OS\s([\d_]+)/i)) || (match = userAgent.match(/CPU(?: iPhone)? OS\s([\d_]+)/i))) {
+      return { name: "iOS/iPadOS", version: match[1].replace(/_/g, "."), source: "userAgent", confidence: "medium" };
+    }
+    if (match = userAgent.match(/Windows NT\s([\d.]+)/i)) {
+      const versions = { "10.0": "10/11 family", "6.3": "8.1", "6.2": "8", "6.1": "7" };
+      return { name: "Windows", version: versions[match[1]] || match[1], source: "userAgent", confidence: "medium" };
+    }
+    if (/Macintosh/i.test(userAgent) && Number(nav.maxTouchPoints || 0) > 1) {
+      return { name: "iPadOS/macOS touch-capable UA (ambiguous)", version: null, source: "userAgent + maxTouchPoints", confidence: "low" };
+    }
+    if (match = userAgent.match(/Mac OS X\s([\d_]+)/i)) {
+      return { name: "macOS", version: match[1].replace(/_/g, "."), source: "userAgent", confidence: "medium" };
+    }
+    if (/CrOS/i.test(userAgent)) return { name: "ChromeOS", version: null, source: "userAgent", confidence: "low" };
+    if (/Linux/i.test(userAgent)) return { name: "Linux", version: null, source: "userAgent", confidence: "low" };
+    return { name: "Unknown", version: null, source: "unavailable", confidence: "none" };
+  }
+  function collectSafeArea(hostWindow2, hostDocument2) {
+    const body = hostDocument2?.body;
+    if (!body) return { status: "unavailable" };
+    let probe = null;
+    try {
+      probe = hostDocument2.createElement("div");
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = [
+        "position:fixed",
+        "left:-10000px",
+        "top:0",
+        "width:0",
+        "height:0",
+        "visibility:hidden",
+        "pointer-events:none",
+        "contain:strict",
+        "padding-top:env(safe-area-inset-top, 0px)",
+        "padding-right:env(safe-area-inset-right, 0px)",
+        "padding-bottom:env(safe-area-inset-bottom, 0px)",
+        "padding-left:env(safe-area-inset-left, 0px)"
+      ].join(";");
+      body.appendChild(probe);
+      const style = hostWindow2.getComputedStyle(probe);
+      return { top: style.paddingTop, right: style.paddingRight, bottom: style.paddingBottom, left: style.paddingLeft };
+    } catch {
+      return { status: "unavailable" };
+    } finally {
+      try {
+        probe?.remove();
+      } catch {
+      }
+    }
+  }
+  function collectHostDiagnosticsSnapshot(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    if (!hostWindow2 || !hostDocument2?.documentElement) {
+      return {
+        environment: { host: { name: "unknown" }, status: "host window/document unavailable" },
+        slashCommands: { status: "unavailable" },
+        moduleRuntime: { status: "unavailable", modules: [] },
+        engine: { lifecycle: { active: false, destroyed: true } },
+        drawers: [],
+        keyElements: [],
+        ancestorChains: [],
+        occlusion: [],
+        visualCandidates: { scannedNodes: 0, capturedCandidates: 0, candidates: [] },
+        performance: { longTaskApiAvailable: false, longTaskCount: null, longTaskDurationMs: null, memory: null },
+        notes: ["\u5BBF\u4E3B window/document \u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u91C7\u96C6\u9875\u9762\u8BCA\u65AD\u3002"]
+      };
+    }
+    const body = hostDocument2.body;
+    const html = hostDocument2.documentElement;
+    const nav = hostWindow2.navigator || {};
+    const userAgent = String(nav.userAgent || "");
+    const context = diagnosticSafe(() => hostWindow2.SillyTavern?.getContext?.(), null);
+    const ttRuntime = diagnosticSafe(() => hostWindow2.__TAURITAVERN_PANEL_RUNTIME__ || hostWindow2.__TAURITAVERN__ || null, null);
+    const stApi = diagnosticSafe(() => hostWindow2.SillyTavern || null, null);
+    const userAgentData = diagnosticSafe(() => nav.userAgentData || null, null);
+    const clientHints = {
+      available: Boolean(userAgentData),
+      mobile: typeof userAgentData?.mobile === "boolean" ? userAgentData.mobile : null,
+      platform: safeLabel(userAgentData?.platform || "", 80) || null,
+      brands: Array.isArray(userAgentData?.brands) ? userAgentData.brands.slice(0, 8).map((item) => ({
+        brand: safeLabel(item?.brand || "", 80),
+        version: safeLabel(item?.version || "", 40)
+      })) : [],
+      highEntropyValuesRequested: false
+    };
+    const hostName = ttRuntime ? "TauriTavern" : stApi ? "SillyTavern" : "unknown";
+    const hostVersion = versionFrom([
+      ["TauriTavern runtime", ttRuntime],
+      ["SillyTavern API", stApi],
+      ["SillyTavern context", context]
+    ]);
+    const helperGlobals = diagnosticSafe(
+      () => Object.getOwnPropertyNames(hostWindow2).filter((name) => /tavern.*helper|helper.*tavern/i.test(name)).slice(0, 20),
+      []
+    );
+    const helperObject = diagnosticSafe(
+      () => hostWindow2.TavernHelper || hostWindow2.tavernHelper || hostWindow2.TAVERN_HELPER || null,
+      null
+    );
+    const helperVersion = versionFrom([["TavernHelper", helperObject]]);
+    const browser = parseBrowser(userAgent, clientHints);
+    const osFromUA = parseOperatingSystem(userAgent, nav);
+    const operatingSystem = clientHints.platform ? {
+      name: clientHints.platform,
+      version: osFromUA.version,
+      source: "User-Agent Client Hints platform",
+      confidence: "high"
+    } : osFromUA;
+    const touchPoints = Number(nav.maxTouchPoints || 0);
+    const deviceClass = clientHints.mobile === true || /Android|iPhone|iPod|Mobile/i.test(userAgent) ? /iPad|Tablet/i.test(userAgent) || /Android/i.test(userAgent) && !/Mobile/i.test(userAgent) ? "tablet" : "mobile" : clientHints.mobile === false ? "desktop" : touchPoints > 0 && /MacIntel/i.test(String(nav.platform || "")) ? "touch-capable desktop/tablet-class" : "desktop/unknown";
+    const visualViewport = hostWindow2.visualViewport || null;
+    const active = hostDocument2.activeElement;
+    const activeTag = active?.tagName || "";
+    const activeType = active?.getAttribute?.("type") || "";
+    const activeIsTextEntry = Boolean(active && (activeTag === "TEXTAREA" || activeTag === "INPUT" && !/^(button|submit|reset|checkbox|radio|range|color|file|hidden)$/i.test(activeType) || active.isContentEditable));
+    const keyboardDelta = visualViewport ? Math.max(0, Math.round(hostWindow2.innerHeight - visualViewport.height - Math.max(0, visualViewport.offsetTop))) : null;
+    const keyboardLikelyOpen = Boolean(activeIsTextEntry && keyboardDelta !== null && keyboardDelta > 100);
+    const orientation = diagnosticSafe(() => ({
+      type: hostWindow2.screen?.orientation?.type || null,
+      angle: hostWindow2.screen?.orientation?.angle ?? null
+    }), { type: null, angle: null });
+    const safeAreaInsets = collectSafeArea(hostWindow2, hostDocument2);
+    const screen = hostWindow2.screen || {};
+    const pointer = {
+      coarse: diagnosticSafe(() => hostWindow2.matchMedia("(pointer: coarse)").matches, null),
+      fine: diagnosticSafe(() => hostWindow2.matchMedia("(pointer: fine)").matches, null),
+      hover: diagnosticSafe(() => hostWindow2.matchMedia("(hover: hover)").matches, null),
+      reducedMotion: diagnosticSafe(() => hostWindow2.matchMedia("(prefers-reduced-motion: reduce)").matches, null),
+      portrait: diagnosticSafe(() => hostWindow2.matchMedia("(orientation: portrait)").matches, null)
+    };
+    const themeControl = hostDocument2.querySelector("#themes");
+    const currentTheme = themeControl?.selectedOptions?.[0]?.textContent?.trim().slice(0, 120) || null;
+    const storageReadable = diagnosticSafe(() => {
+      hostWindow2.localStorage.getItem("tle.diagnosticMode");
+      return true;
+    }, false);
+    const viewport = {
+      window: {
+        innerWidth: hostWindow2.innerWidth,
+        innerHeight: hostWindow2.innerHeight,
+        outerWidth: hostWindow2.outerWidth,
+        outerHeight: hostWindow2.outerHeight,
+        devicePixelRatio: hostWindow2.devicePixelRatio || 1
+      },
+      document: {
+        clientWidth: html.clientWidth,
+        clientHeight: html.clientHeight,
+        scrollWidth: html.scrollWidth,
+        scrollHeight: html.scrollHeight,
+        scrollX: hostWindow2.scrollX || 0,
+        scrollY: hostWindow2.scrollY || 0
+      },
+      screen: {
+        width: screen.width ?? null,
+        height: screen.height ?? null,
+        availWidth: screen.availWidth ?? null,
+        availHeight: screen.availHeight ?? null,
+        colorDepth: screen.colorDepth ?? null,
+        pixelDepth: screen.pixelDepth ?? null
+      },
+      visualViewport: visualViewport ? {
+        width: visualViewport.width,
+        height: visualViewport.height,
+        offsetTop: visualViewport.offsetTop,
+        offsetLeft: visualViewport.offsetLeft,
+        pageTop: visualViewport.pageTop,
+        pageLeft: visualViewport.pageLeft,
+        scale: visualViewport.scale
+      } : null,
+      orientation,
+      pointer,
+      focusedElement: active ? {
+        tag: active.tagName,
+        id: active.id || "",
+        className: typeof active.className === "string" ? active.className.slice(0, 120) : "",
+        type: activeType || "",
+        contentEditable: Boolean(active.isContentEditable),
+        rect: rectOf(active)
+      } : null,
+      fullscreen: Boolean(hostDocument2.fullscreenElement),
+      safeAreaInsets,
+      keyboard: {
+        focusedElementIsTextEntry: activeIsTextEntry,
+        likelyOpen: keyboardLikelyOpen,
+        estimatedViewportDeltaPx: keyboardDelta,
+        estimateMethod: "innerHeight - visualViewport.height - visualViewport.offsetTop; heuristic only"
+      }
+    };
+    const styleFields = STYLE_FIELDS;
+    const describeElement = (element, selector) => {
+      try {
+        const style = hostWindow2.getComputedStyle(element);
+        const rect = rectOf(element);
+        const computed = {};
+        for (const field of styleFields) computed[field] = style[field] || "";
+        return {
+          selector,
+          tag: element.tagName,
+          id: element.id || "",
+          className: typeof element.className === "string" ? element.className.slice(0, 220) : "",
+          connected: element.isConnected,
+          visible: Boolean(element.getClientRects().length && rect?.width > 0 && rect?.height > 0),
+          rect,
+          computed,
+          scroll: {
+            scrollTop: element.scrollTop,
+            scrollLeft: element.scrollLeft,
+            scrollWidth: element.scrollWidth,
+            scrollHeight: element.scrollHeight,
+            clientWidth: element.clientWidth,
+            clientHeight: element.clientHeight
+          }
+        };
+      } catch (error) {
+        return { selector, error: safeLabel(error?.message || error, 160) };
+      }
+    };
+    const keyElements = [];
+    for (const selector of KEY_SELECTORS) {
+      try {
+        const nodes = [...hostDocument2.querySelectorAll(selector)].slice(0, selector === ".drawer-content" ? 30 : 12);
+        for (const node of nodes) keyElements.push(describeElement(node, selector));
+      } catch {
+      }
+    }
+    const ancestorChains = [];
+    for (const selector of [
+      "#sheld",
+      "#chat",
+      "#form_sheld",
+      "#send_form",
+      "#send_textarea",
+      "#top-settings-holder",
+      "#left-nav-panel",
+      ".fillRight"
+    ]) {
+      try {
+        const target = hostDocument2.querySelector(selector);
+        if (!target) {
+          ancestorChains.push({ selector, found: false });
+          continue;
+        }
+        const chain = [];
+        for (let node = target; node && node !== hostDocument2 && chain.length < 12; node = node.parentElement) {
+          const style = hostWindow2.getComputedStyle(node);
+          const rect = rectOf(node);
+          const createsStackingContext = style.position !== "static" && style.zIndex !== "auto" || Number(style.opacity) < 1 || style.transform !== "none" || style.filter !== "none" || style.backdropFilter && style.backdropFilter !== "none" || style.isolation === "isolate" || style.perspective !== "none" || /paint|layout|strict|content/.test(style.contain);
+          chain.push({
+            tag: node.tagName,
+            id: node.id || "",
+            className: typeof node.className === "string" ? node.className.slice(0, 180) : "",
+            position: style.position,
+            zIndex: style.zIndex,
+            display: style.display,
+            overflow: [style.overflow, style.overflowX, style.overflowY].join("/"),
+            transform: style.transform,
+            filter: style.filter,
+            backdropFilter: style.backdropFilter || style.webkitBackdropFilter || "none",
+            opacity: style.opacity,
+            isolation: style.isolation,
+            contain: style.contain,
+            createsStackingContext: Boolean(createsStackingContext),
+            rect
+          });
+        }
+        ancestorChains.push({ selector, found: true, chain });
+      } catch (error) {
+        ancestorChains.push({ selector, error: safeLabel(error?.message || error, 160) });
+      }
+    }
+    const occlusion = [];
+    if (typeof hostDocument2.elementsFromPoint === "function") {
+      for (const selector of ["#send_form", "#form_sheld", "#chat", "#top-settings-holder", "#tle-control-panel"]) {
+        const element = hostDocument2.querySelector(selector);
+        const rect = rectOf(element);
+        if (!element || !rect || rect.width <= 0 || rect.height <= 0) {
+          occlusion.push({ selector, found: Boolean(element), status: "not-visible" });
+          continue;
+        }
+        const x = Math.max(0, Math.min((hostWindow2.innerWidth || 1) - 1, Math.round(rect.left + rect.width / 2)));
+        const y = Math.max(0, Math.min((hostWindow2.innerHeight || 1) - 1, Math.round(rect.top + rect.height / 2)));
+        const stack = hostDocument2.elementsFromPoint(x, y).slice(0, 6).map((node) => {
+          const style = hostWindow2.getComputedStyle(node);
+          return {
+            tag: node.tagName,
+            id: node.id || "",
+            className: typeof node.className === "string" ? node.className.slice(0, 140) : "",
+            position: style.position,
+            zIndex: style.zIndex,
+            pointerEvents: style.pointerEvents
+          };
+        });
+        occlusion.push({
+          selector,
+          sample: { x, y },
+          stack,
+          targetInStack: stack.some((item) => item.id === element.id || element.id === "" && item.tag === element.tagName)
+        });
+      }
+    } else {
+      occlusion.push({ status: "elementsFromPoint-unavailable" });
+    }
+    const visualCandidates = [];
+    let visualNodesScanned = 0;
+    try {
+      for (const element of hostDocument2.querySelectorAll("body *")) {
+        visualNodesScanned++;
+        if (visualNodesScanned > 3500 || visualCandidates.length >= 180) break;
+        let style;
+        try {
+          style = hostWindow2.getComputedStyle(element);
+        } catch {
+          continue;
+        }
+        const opacity = Number.parseFloat(style.opacity);
+        const backdrop = style.backdropFilter || style.webkitBackdropFilter || "none";
+        const hasEffect = style.filter !== "none" || backdrop && backdrop !== "none" || Number.isFinite(opacity) && opacity < 0.99 || style.transform !== "none" || style.perspective !== "none" || /paint|layout|strict|content/.test(style.contain) || style.isolation === "isolate" || style.position !== "static" && style.zIndex !== "auto";
+        if (!hasEffect) continue;
+        const rect = rectOf(element);
+        if (!rect || !rect.width && !rect.height && style.display === "none") continue;
+        visualCandidates.push({
+          tag: element.tagName,
+          id: element.id || "",
+          className: typeof element.className === "string" ? element.className.slice(0, 180) : "",
+          display: style.display,
+          visibility: style.visibility,
+          opacity: style.opacity,
+          filter: style.filter,
+          backdropFilter: backdrop,
+          transform: style.transform,
+          perspective: style.perspective,
+          contain: style.contain,
+          isolation: style.isolation,
+          position: style.position,
+          zIndex: style.zIndex,
+          overflow: [style.overflow, style.overflowX, style.overflowY].join("/"),
+          willChange: style.willChange,
+          rect
+        });
+      }
+    } catch {
+    }
+    const drawers = [...hostDocument2.querySelectorAll(".drawer-content")].slice(0, 80).map((element) => ({
+      id: element.id || "",
+      className: typeof element.className === "string" ? element.className.slice(0, 160) : "",
+      open: element.classList.contains("openDrawer"),
+      display: diagnosticSafe(() => hostWindow2.getComputedStyle(element).display, null),
+      visibility: diagnosticSafe(() => hostWindow2.getComputedStyle(element).visibility, null),
+      zIndex: diagnosticSafe(() => hostWindow2.getComputedStyle(element).zIndex, null),
+      rect: rectOf(element)
+    }));
+    const modules = Array.isArray(options.modules) ? options.modules : [];
+    const moduleById = (id) => modules.find((item) => item.id === id) || null;
+    const diagnosticsButton = hostDocument2.getElementById("tle-diagnostic-float");
+    const debuggerPanel = hostDocument2.getElementById("tle-mobile-debugger");
+    const navRoot = hostDocument2.getElementById("top-settings-holder");
+    const informationStation = hostDocument2.querySelector(".tle-sidebar-info");
+    const chatRoot = hostDocument2.getElementById("chat");
+    const requiredSelectors = [
+      "#chat",
+      "#send_form",
+      "#send_textarea",
+      "#top-settings-holder",
+      "#left-nav-panel",
+      "#right-nav-panel",
+      "#tle-control-panel"
+    ];
+    const requiredNodes = Object.fromEntries(requiredSelectors.map((selector) => [
+      selector,
+      Boolean(hostDocument2.querySelector(selector))
+    ]));
+    const missingRequiredNodes = Object.entries(requiredNodes).filter(([, exists]) => !exists).map(([selector]) => selector);
+    const slashCommands = {
+      contextAvailable: Boolean(context),
+      getRequestHeadersAvailable: typeof context?.getRequestHeaders === "function",
+      executeSlashCommandsWithOptions: typeof context?.executeSlashCommandsWithOptions === "function",
+      executeSlashCommands: typeof context?.executeSlashCommands === "function",
+      executeSlashCommand: typeof context?.executeSlashCommand === "function",
+      commandsExecuted: false
+    };
+    const performance = {
+      longTaskApiAvailable: false,
+      longTaskCount: null,
+      longTaskDurationMs: null,
+      memory: null,
+      supportedEntryTypes: []
+    };
+    try {
+      if (typeof hostWindow2.performance?.getEntriesByType === "function") {
+        const entries = hostWindow2.performance.getEntriesByType("longtask");
+        performance.longTaskApiAvailable = true;
+        performance.longTaskCount = entries.length;
+        performance.longTaskDurationMs = Math.round(entries.reduce((sum, entry) => sum + (Number(entry.duration) || 0), 0));
+      }
+    } catch {
+    }
+    try {
+      const memory = hostWindow2.performance?.memory;
+      if (memory) {
+        performance.memory = {
+          usedJSHeapSize: memory.usedJSHeapSize,
+          totalJSHeapSize: memory.totalJSHeapSize,
+          jsHeapSizeLimit: memory.jsHeapSizeLimit
+        };
+      }
+    } catch {
+    }
+    try {
+      performance.supportedEntryTypes = Array.isArray(hostWindow2.PerformanceObserver?.supportedEntryTypes) ? hostWindow2.PerformanceObserver.supportedEntryTypes.filter((value) => ["longtask", "long-animation-frame"].includes(value)) : [];
+    } catch {
+    }
+    const engine = {
+      version: safeLabel(options.coreVersion || "unknown", 40),
+      apiVersion: 3,
+      lifecycle: {
+        active: options.started === true && options.destroyed !== true,
+        destroyed: options.destroyed === true,
+        diagnosticsStarted: options.started === true,
+        hostWindowReferenceValid: Boolean(hostWindow2),
+        hostDocumentReferenceValid: Boolean(hostDocument2?.documentElement)
+      },
+      modules,
+      navigation: {
+        mode: body?.getAttribute("data-tle-nav") || "native",
+        docked: Boolean(hostDocument2.querySelector("#tle-navigation-dock, [data-tle-navigation-docked]")),
+        navRootPresent: Boolean(navRoot),
+        navEntryPresent: Boolean(hostDocument2.getElementById("tle-nav-entry")),
+        mobileHamburgerPresent: Boolean(hostDocument2.getElementById("tle-mobile-hamburger")),
+        globalSearchPresent: Boolean(hostDocument2.getElementById("tle-global-search-panel")),
+        moduleStatus: moduleById("navigation")
+      },
+      workspace: {
+        moduleStatus: moduleById("host.workspaces"),
+        organizerPanelPresent: Boolean(hostDocument2.getElementById("tle-organizer-panel"))
+      },
+      informationStation: {
+        present: Boolean(informationStation),
+        itemCount: informationStation?.querySelectorAll("*").length || 0
+      },
+      quickSwitch: {
+        pickerOpen: Boolean(hostDocument2.getElementById("tle-quick-picker")),
+        quickPanelPresent: Boolean(hostDocument2.querySelector("[data-tle-quick-panel]")),
+        groupManagerPresent: Boolean(hostDocument2.querySelector("[data-tle-group-manager]"))
+      },
+      optionalFolds: {
+        activeFoldCount: hostDocument2.querySelectorAll("[data-tle-fold-wrapper]").length,
+        moduleStatus: moduleById("native-folds")
+      },
+      chatTools: {
+        enabledButtonPresent: Boolean(hostDocument2.getElementById("tle-chat-tools-toggle")),
+        panelPresent: Boolean(hostDocument2.getElementById("tle-chat-tools-panel")),
+        moduleStatus: moduleById("session.floor")
+      },
+      maskHero: moduleById("session.mask") || { status: "not-exposed" },
+      chatShortcut: {
+        present: Boolean(hostDocument2.getElementById("tle-chat-shortcut")),
+        destination: hostDocument2.getElementById("tle-chat-shortcut")?.dataset?.destination || null
+      },
+      chatFade: moduleById("chat.fade") || { status: "not-exposed" },
+      chatSurface: {
+        apiPresent: Boolean(hostWindow2.__TAURITAVERN__?.api?.chatSurface),
+        directChildCount: chatRoot?.children.length ?? 0,
+        directChildren: chatRoot ? [...chatRoot.children].slice(0, 30).map((child) => ({
+          tag: child.tagName.toLowerCase(),
+          id: child.id || "",
+          className: typeof child.className === "string" ? child.className.slice(0, 120) : "",
+          isMessageRoot: child.matches(".mes")
+        })) : []
+      },
+      scrollBottom: {
+        buttonPresent: Boolean(hostDocument2.getElementById("tle-scroll-bottom")),
+        moduleStatus: moduleById("chat.scroll-bottom")
+      },
+      compatibility: {
+        layerRepair: body?.getAttribute("data-tle-compat-layer-repair") || null,
+        navigationRepair: body?.getAttribute("data-tle-compat-navigation-repair") || null,
+        structureRepair: body?.getAttribute("data-tle-compat-structure-repair") || null,
+        moduleStatus: moduleById("host.compatibility")
+      },
+      diagnostics: {
+        enabled: options.enabled === true,
+        floatingButtonPresent: Boolean(diagnosticsButton?.isConnected),
+        recentErrorCount: Number(options.errorCount) || 0,
+        debuggerPanel: {
+          present: Boolean(debuggerPanel?.isConnected),
+          tag: debuggerPanel?.tagName || null,
+          nativeDialog: Boolean(debuggerPanel && typeof debuggerPanel.showModal === "function"),
+          open: Boolean(debuggerPanel?.open),
+          topLayerMode: debuggerPanel?.dataset?.tleTopLayer || null,
+          mount: debuggerPanel?.dataset?.tleMount || null
+        }
+      },
+      observers: { status: "not-exposed-through-public-Core-v3-diagnostics-api" },
+      requiredNodes,
+      missingRequiredNodes
+    };
+    return {
+      environment: {
+        host: {
+          name: hostName,
+          signals: {
+            tauriTavernRuntimePresent: Boolean(ttRuntime),
+            sillyTavernApiPresent: Boolean(stApi),
+            sillyTavernGetContextPresent: typeof stApi?.getContext === "function"
+          },
+          version: hostVersion,
+          tavernHelper: {
+            scriptType: "Tavern Helper script (package type=script)",
+            version: helperVersion,
+            matchingGlobalNames: helperGlobals
+          }
+        },
+        device: {
+          class: deviceClass,
+          model: null,
+          modelSource: "not-exposed; not inferred",
+          touchSupported: "ontouchstart" in hostWindow2 || touchPoints > 0,
+          maxTouchPoints: touchPoints,
+          platform: safeLabel(nav.platform || "", 80) || null
+        },
+        operatingSystem,
+        browser: { ...browser, userAgent: userAgent.slice(0, 260), clientHints },
+        locale: {
+          language: safeLabel(nav.language || "", 40) || null,
+          languages: Array.isArray(nav.languages) ? nav.languages.slice(0, 10).map((value) => safeLabel(value, 40)) : [],
+          online: typeof nav.onLine === "boolean" ? nav.onLine : null,
+          cookieEnabled: typeof nav.cookieEnabled === "boolean" ? nav.cookieEnabled : null,
+          isSecureContext: typeof hostWindow2.isSecureContext === "boolean" ? hostWindow2.isSecureContext : null
+        },
+        hardware: {
+          hardwareConcurrency: nav.hardwareConcurrency ?? null,
+          deviceMemoryGB: nav.deviceMemory ?? null,
+          connection: diagnosticSafe(() => ({
+            effectiveType: nav.connection?.effectiveType || null,
+            rtt: nav.connection?.rtt ?? null,
+            downlinkMbps: nav.connection?.downlink ?? null,
+            saveData: nav.connection?.saveData ?? null
+          }), null)
+        },
+        capabilities: {
+          visualViewport: Boolean(visualViewport),
+          userAgentClientHints: Boolean(userAgentData),
+          clipboardWrite: typeof nav.clipboard?.writeText === "function",
+          mutationObserver: typeof hostWindow2.MutationObserver === "function",
+          resizeObserver: typeof hostWindow2.ResizeObserver === "function",
+          intersectionObserver: typeof hostWindow2.IntersectionObserver === "function",
+          elementsFromPoint: typeof hostDocument2.elementsFromPoint === "function",
+          css: diagnosticSafe(() => ({
+            maskImage: hostWindow2.CSS?.supports?.("mask-image", "linear-gradient(to bottom, black, transparent)") || false,
+            webkitMaskImage: hostWindow2.CSS?.supports?.("-webkit-mask-image", "linear-gradient(to bottom, black, transparent)") || false,
+            backdropFilter: hostWindow2.CSS?.supports?.("backdrop-filter", "blur(2px)") || false,
+            dynamicViewportUnit: hostWindow2.CSS?.supports?.("height", "100dvh") || false,
+            hasSelector: hostWindow2.CSS?.supports?.("selector(:has(*))") || false
+          }), null)
+        },
+        document: {
+          readyState: hostDocument2.readyState,
+          compatMode: hostDocument2.compatMode,
+          visibilityState: hostDocument2.visibilityState,
+          hasFocus: diagnosticSafe(() => hostDocument2.hasFocus(), null),
+          htmlClass: safeLabel(html.className || "", 180),
+          bodyClass: safeLabel(body?.className || "", 180),
+          htmlOverflow: diagnosticSafe(() => hostWindow2.getComputedStyle(html).overflow, null),
+          bodyOverflow: diagnosticSafe(() => body ? hostWindow2.getComputedStyle(body).overflow : null, null)
+        },
+        viewport,
+        theme: { activeTheme: null, themeSelectCatalogLabel: currentTheme, themeSelectPresent: Boolean(themeControl) },
+        storage: { localStorageReadable: storageReadable, rawStorageCollected: false }
+      },
+      slashCommands,
+      moduleRuntime: {
+        source: "Core API v3 public module status registry",
+        count: modules.length,
+        modules
+      },
+      engine,
+      drawers,
+      keyElements,
+      ancestorChains,
+      occlusion,
+      visualCandidates: {
+        scannedNodes: visualNodesScanned,
+        capturedCandidates: visualCandidates.length,
+        candidates: visualCandidates
+      },
+      performance,
+      notes: [
+        "\u952E\u76D8\u9AD8\u5EA6\u4E3A visualViewport \u5DEE\u503C\u4F30\u7B97\uFF0C\u4E0D\u662F\u76F4\u63A5\u8BFB\u53D6\u64CD\u4F5C\u7CFB\u7EDF\u8F93\u5165\u6CD5\u9AD8\u5EA6\u3002",
+        "Slash command \u68C0\u6D4B\u53EA\u68C0\u67E5\u6267\u884C\u63A5\u53E3\uFF0C\u4E0D\u6267\u884C\u4EFB\u4F55\u659C\u6760\u547D\u4EE4\u3002",
+        "\u5BBF\u4E3B\u3001\u6D4F\u89C8\u5668\u4E0E Helper \u7248\u672C\u53EA\u5728\u8FD0\u884C\u65F6\u660E\u786E\u516C\u5F00\u65F6\u586B\u5199\uFF0C\u4E0D\u4ECE\u6587\u4EF6\u540D\u6216 UA \u731C\u6D4B\u3002",
+        "\u89C6\u89C9\u5019\u9009\u6700\u591A 180 \u4E2A\uFF0C\u6700\u591A\u626B\u63CF 3500 \u4E2A DOM \u8282\u70B9\uFF1B\u590D\u6742\u9875\u9762\u53EF\u80FD\u622A\u65AD\u3002",
+        "FPS \u672A\u8FDB\u884C\u4E3B\u52A8\u91C7\u6837\uFF0C\u907F\u514D\u8BCA\u65AD\u52A8\u4F5C\u81EA\u8EAB\u589E\u52A0\u8D1F\u8F7D\u3002",
+        "DOM \u8BCA\u65AD\u53EA\u91C7\u96C6\u5143\u7D20\u6807\u8BC6\u3001\u51E0\u4F55\u548C\u8BA1\u7B97\u6837\u5F0F\uFF0C\u4E0D\u8BFB\u53D6\u804A\u5929\u6B63\u6587\u3001\u8F93\u5165\u503C\u6216\u4EFB\u610F HTML\u3002"
+      ]
+    };
+  }
+
   // runtime/core/engine-diagnostics.js
   var STORAGE_KEY2 = "tle.diagnosticMode";
   var ERROR_LIMIT = 30;
@@ -12045,6 +13236,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     }
     const performanceSampler = options.performanceSampler || null;
+    const startupTrace = options.startupTrace || null;
     const errors = [];
     let enabled = readEnabled(storage);
     let started = false;
@@ -12276,11 +13468,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       });
     }
     function collectReport() {
-      const nav = hostWindow2?.navigator || {};
-      const screen = hostWindow2?.screen || {};
-      const doc = hostDocument2?.documentElement;
-      const isTT = Boolean(hostWindow2?.__TAURITAVERN_PANEL_RUNTIME__ || hostWindow2?.__TAURITAVERN__ || hostWindow2?.__TAURI_RUNNING__);
-      const isST = Boolean(hostWindow2?.SillyTavern);
       let modules = [];
       try {
         modules = safeModuleSnapshot(options.getCoreStatus?.());
@@ -12291,62 +13478,60 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         sampleStatus = performanceSampler?.snapshot?.() || sampleStatus;
       } catch {
       }
-      let memoryAvailable = false;
-      try {
-        memoryAvailable = Boolean(hostWindow2?.performance?.memory);
-      } catch {
-      }
-      let supportedEntryTypes = [];
-      try {
-        supportedEntryTypes = Array.isArray(hostWindow2?.PerformanceObserver?.supportedEntryTypes) ? hostWindow2.PerformanceObserver.supportedEntryTypes.filter((value) => ["longtask", "long-animation-frame"].includes(value)) : [];
-      } catch {
-      }
+      const hostSnapshot = collectHostDiagnosticsSnapshot({
+        hostWindow: hostWindow2,
+        hostDocument: hostDocument2,
+        coreVersion: options.getCoreVersion?.() || "unknown",
+        modules,
+        enabled,
+        started,
+        destroyed,
+        errorCount: errors.length
+      });
       return {
         reportType: "Tavern Layout Engine Diagnostics",
-        reportVersion: 1,
+        reportVersion: 2,
         generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        captureMode: "manual host snapshot; captured on explicit report request",
         core: {
           version: safeText(options.getCoreVersion?.() || "unknown", 40),
           apiVersion: 3,
           modules
         },
-        environment: {
-          host: isTT ? "TauriTavern" : isST ? "SillyTavern" : "unknown",
-          userAgent: safeText(nav.userAgent || "", 260),
-          platform: safeText(nav.platform || "", 80),
-          language: safeText(nav.language || "", 40),
-          online: typeof nav.onLine === "boolean" ? nav.onLine : null,
-          viewport: {
-            width: Number(doc?.clientWidth || hostWindow2?.innerWidth) || null,
-            height: Number(doc?.clientHeight || hostWindow2?.innerHeight) || null,
-            devicePixelRatio: Number(hostWindow2?.devicePixelRatio) || 1,
-            screenWidth: Number(screen.width) || null,
-            screenHeight: Number(screen.height) || null
-          },
-          performance: {
-            performanceObserverAvailable: typeof hostWindow2?.PerformanceObserver === "function",
-            supportedEntryTypes,
-            memoryAvailable
-          }
-        },
+        ...hostSnapshot,
         diagnostics: {
           modeEnabled: enabled,
           errorCount: errors.length,
           errors: getErrors()
         },
         performanceSampling: sampleStatus,
+        startupPerformance: (() => {
+          try {
+            return startupTrace?.snapshot?.() || null;
+          } catch {
+            return null;
+          }
+        })(),
+        recentErrors: getErrors(),
         privacy: {
           collected: [
-            "\u6D4F\u89C8\u5668\u4E0E\u5BBF\u4E3B\u7C7B\u578B\u7684\u53EF\u7528\u6807\u8BC6\u3001\u89C6\u53E3\u5C3A\u5BF8\u3001TLE Core \u7248\u672C\u53CA\u529F\u80FD\u5305\u72B6\u6001",
-            "\u7528\u6237\u4E3B\u52A8\u5F00\u542F\u8BCA\u65AD\u6A21\u5F0F\u540E\uFF0C\u672C\u9875\u9762\u751F\u547D\u5468\u671F\u5185\u6700\u8FD1 30 \u6761\u8131\u654F\u9519\u8BEF\u8BB0\u5F55",
-            "\u7528\u6237\u4E3B\u52A8\u5F00\u59CB\u6027\u80FD\u91C7\u6837\u65F6\u4EA7\u751F\u7684\u6027\u80FD\u62A5\u544A\u6458\u8981"
+            "\u8BBE\u5907\u4E0E\u6D4F\u89C8\u5668\u8BC6\u522B\u4FE1\u606F\uFF08UA/\u53EF\u7528 Client Hints\uFF09\u3001\u5BBF\u4E3B\u7C7B\u578B\u4E0E\u5B9E\u9645\u516C\u5F00\u7684\u7248\u672C\u5B57\u6BB5",
+            "\u5C4F\u5E55\u3001\u89C6\u53E3\u3001\u5B89\u5168\u533A\u3001\u7126\u70B9\u4E0E\u952E\u76D8\u9AD8\u5EA6\u4F30\u7B97",
+            "TLE Core \u7248\u672C\u3001\u529F\u80FD\u5305\u72B6\u6001\u3001\u5BFC\u822A/\u4FE1\u606F\u7AD9/\u5FEB\u5207/\u804A\u5929\u5DE5\u5177\u7684\u53EF\u89C1\u8FD0\u884C\u72B6\u6001",
+            "\u5173\u952E DOM \u51E0\u4F55\u3001\u8BA1\u7B97\u6837\u5F0F\u3001\u7956\u5148\u5C42\u53E0\u4E0A\u4E0B\u6587\u4E0E\u906E\u6321\u547D\u4E2D",
+            "\u6D4F\u89C8\u5668\u80FD\u529B\u3001\u53EF\u7528\u7684\u6027\u80FD\u6458\u8981\u53CA Long Task \u7EDF\u8BA1",
+            "\u8BCA\u65AD\u6A21\u5F0F\u5F00\u542F\u540E\uFF0C\u672C\u9875\u9762\u751F\u547D\u5468\u671F\u5185\u6700\u8FD1 30 \u6761\u8131\u654F JS \u9519\u8BEF",
+            "\u7528\u6237\u4E3B\u52A8\u5F00\u59CB\u6027\u80FD\u91C7\u6837\u65F6\u4EA7\u751F\u7684\u6027\u80FD\u62A5\u544A\u6458\u8981",
+            "TLE \u542F\u52A8\u9636\u6BB5\u8017\u65F6\u4E0E\u6BCF\u4E2A Runtime \u5305\u7684 init \u8017\u65F6"
           ],
           excluded: [
             "\u804A\u5929\u6B63\u6587\u3001\u6D88\u606F\u5185\u5BB9\u3001\u89D2\u8272\u5361\u3001\u4E16\u754C\u4E66\u6B63\u6587\u3001\u63D0\u793A\u8BCD",
-            "\u8F93\u5165\u6846\u5185\u5BB9\u3001\u8868\u5355\u503C\u3001API Key\u3001\u8BBF\u95EE\u4EE4\u724C\u3001Cookie\u3001\u5BC6\u7801",
+            ,
+            "input/textarea \u5185\u5BB9\u3001\u8868\u5355\u503C\u3001API Key\u3001\u8BBF\u95EE\u4EE4\u724C\u3001Cookie\u3001\u5BC6\u7801",
             "localStorage/sessionStorage \u539F\u59CB\u6570\u636E\u53CA\u4EFB\u610F DOM \u6587\u672C/HTML",
             "\u5B8C\u6574\u9875\u9762 URL\u3001\u8D44\u6E90\u67E5\u8BE2\u53C2\u6570\u3001\u7247\u6BB5\u3001\u6D4F\u89C8\u5668\u6269\u5C55 ID\u3001\u672C\u5730\u6587\u4EF6\u5B8C\u6574\u8DEF\u5F84"
-          ]
+          ],
+          note: "\u8BBE\u5907\u578B\u53F7\u3001\u7CFB\u7EDF\u7248\u672C\u4E0E\u5BBF\u4E3B\u7248\u672C\u53EA\u5728\u6D4F\u89C8\u5668\u6216\u5BBF\u4E3B\u660E\u786E\u66B4\u9732\u65F6\u586B\u5199\uFF1BUA \u89E3\u6790\u503C\u4F1A\u6807\u6CE8\u6765\u6E90\uFF0C\u4E0D\u4F1A\u4ECE\u7F3A\u5931\u4FE1\u606F\u63A8\u65AD\u3002"
         }
       };
     }
@@ -12765,6 +13950,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const onError = typeof options.onError === "function" ? options.onError : () => {
     };
     const performanceSampler = options.performanceSampler || null;
+    const startupTrace = options.startupTrace || null;
     const measurePerformance = (label, callback) => performanceSampler?.measure ? performanceSampler.measure(label, callback) : callback();
     const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
     const modules = /* @__PURE__ */ new Map();
@@ -12970,19 +14156,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const performance = Object.freeze({
         measure(label, callback) {
           if (typeof callback !== "function") throw makeError("performance.measure \u9700\u8981\u51FD\u6570\u3002");
-          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "operation";
-          return measurePerformance("module." + moduleId + "." + safeLabel, callback);
+          const safeLabel2 = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "operation";
+          return measurePerformance("module." + moduleId + "." + safeLabel2, callback);
         },
         wrapObserver(label, callback) {
           if (typeof callback !== "function") throw makeError("performance.wrapObserver \u9700\u8981\u51FD\u6570\u3002");
-          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "observer";
-          const wrapped = performanceSampler?.wrapObserver?.("module." + moduleId + "." + safeLabel, callback);
+          const safeLabel2 = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "observer";
+          const wrapped = performanceSampler?.wrapObserver?.("module." + moduleId + "." + safeLabel2, callback);
           return typeof wrapped === "function" ? wrapped : callback;
         },
         wrapCallback(label, callback) {
           if (typeof callback !== "function") throw makeError("performance.wrapCallback \u9700\u8981\u51FD\u6570\u3002");
-          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "callback";
-          const wrapped = performanceSampler?.wrapCallback?.("module." + moduleId + "." + safeLabel, callback);
+          const safeLabel2 = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "callback";
+          const wrapped = performanceSampler?.wrapCallback?.("module." + moduleId + "." + safeLabel2, callback);
           return typeof wrapped === "function" ? wrapped : callback;
         }
       });
@@ -13060,7 +14246,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       record.startPromise = (async () => {
         let result;
         try {
-          result = await measurePerformance("core.module." + record.definition.id + ".init", () => record.definition.init(context));
+          result = await (startupTrace?.measure ? startupTrace.measure("runtime.package.init", () => measurePerformance(
+            "core.module." + record.definition.id + ".init",
+            () => record.definition.init(context)
+          ), { packageId: record.definition.id, version: record.definition.version }) : measurePerformance("core.module." + record.definition.id + ".init", () => record.definition.init(context)));
           if (record.controller.signal.aborted || destroyed || record.generation !== generation) {
             if (typeof result === "function") record.disposers.push(result);
             else if (typeof result?.dispose === "function") record.disposers.push(() => result.dispose());
@@ -13634,6 +14823,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       hostDocument: hostDocument2,
       storage,
       performanceSampler,
+      startupTrace: options.startupTrace || null,
       getCoreVersion: () => runtime?.version || options.version || null,
       getCoreStatus: getModuleStatus,
       onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.()
@@ -13733,6 +14923,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       storage,
       services,
       performanceSampler,
+      startupTrace: options.startupTrace || null,
       onError(error, details) {
         diagnostics.recordCoreError(error, details);
         try {
@@ -14203,6 +15394,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           "/scripts/personas.js",
           "/scripts/power-user.js",
           "/scripts/preset-manager.js",
+          "/scripts/openai.js",
           "/scripts/slash-commands.js",
           "/scripts/group-chats.js"
         ]);
@@ -14216,8 +15408,28 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       withThemeControl(action) {
         if (typeof action !== "function") throw new Error("\u4E3B\u9898\u63A7\u4EF6\u56DE\u8C03\u5FC5\u987B\u662F\u51FD\u6570\u3002");
-        const select = hostDocument2.getElementById("themes");
-        return action(select?.tagName === "SELECT" && select.isConnected ? select : null);
+        const getSelect = () => {
+          const select = hostDocument2.getElementById("themes");
+          return select?.tagName === "SELECT" && select.isConnected ? select : null;
+        };
+        const connected = getSelect();
+        if (connected) return action(connected);
+        if (id !== "tt") return action(null);
+        const panel = hostDocument2.getElementById("user-settings-block");
+        const runtime = hostWindow2.__TAURITAVERN_PANEL_RUNTIME__;
+        const slot = panel?.dataset?.ttRuntimeSlotId;
+        if (!slot || typeof runtime?.setVisible !== "function" || typeof runtime?.reconcile !== "function") {
+          return action(null);
+        }
+        const restoreVisible = panel.classList.contains("openDrawer");
+        try {
+          runtime.setVisible(slot, true);
+          runtime.reconcile();
+          return action(getSelect());
+        } finally {
+          runtime.setVisible(slot, restoreVisible);
+          runtime.reconcile();
+        }
       },
       getThemeSelect() {
         return adapter.withThemeControl((select) => select);
@@ -14251,9 +15463,22 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       getThumbnailUrl(type, file, context = null) {
         try {
+          if (!file) return "";
+          if (id === "tt") {
+            const assets = hostWindow2.__TAURITAVERN__?.assets;
+            const helper2 = typeof assets?.thumbnailUrl === "function" ? assets.thumbnailUrl : hostWindow2.__TAURITAVERN_THUMBNAIL__;
+            if (typeof helper2 !== "function") return "";
+            const source = String(helper2.call(assets, type, file) || "").trim();
+            if (!source) return "";
+            const resolved = new URL(source, hostWindow2.location.href);
+            const tauriHost = id === "tt" && hostWindow2.location?.protocol === "tauri:";
+            const sameOrigin = tauriHost ? resolved.protocol === "tauri:" && resolved.host === hostWindow2.location.host && !resolved.username && !resolved.password : resolved.origin === hostWindow2.location.origin && ["http:", "https:"].includes(resolved.protocol);
+            if (!sameOrigin) return "";
+            return resolved.href;
+          }
           const hostContext = context || adapter.getContext();
           const helper = hostContext?.getThumbnailUrl || hostWindow2.getThumbnailUrl;
-          return typeof helper === "function" && file ? String(helper(type, file) || "") : "";
+          return typeof helper === "function" ? String(helper(type, file) || "") : "";
         } catch {
           return "";
         }
@@ -14349,7 +15574,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             const remove = source?.removeListener || source?.off;
             return Boolean(source && typeof source.on === "function" && typeof remove === "function" && types && Object.values(types).some((type) => typeof type === "string" && type));
           })(),
-          themeControlAvailable: hostDocument2.getElementById("themes")?.tagName === "SELECT",
+          themeControlAvailable: Boolean(
+            hostDocument2.getElementById("themes")?.tagName === "SELECT" || id === "tt" && (() => {
+              const panel = hostDocument2.getElementById("user-settings-block");
+              const runtime = hostWindow2.__TAURITAVERN_PANEL_RUNTIME__;
+              return Boolean(panel?.dataset?.ttRuntimeSlotId && typeof runtime?.setVisible === "function" && typeof runtime?.reconcile === "function");
+            })()
+          ),
           extensionStoreAvailable: id === "tt" && (() => {
             const store = hostWindow2.__TAURITAVERN__?.api?.extension?.store;
             return ["tryGetJson", "getJson", "setJson", "listKeys", "getBlob", "setBlob"].every((method) => typeof store?.[method] === "function");
@@ -14419,6 +15650,23 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var STORE_MANIFESTS = "manifests";
   var STORE_STATES = "states";
   var MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
+  var CACHE_READ_BATCH_SIZE = 16;
+  var RESTORE_PRELOAD_CONCURRENCY = 3;
+  var TEST_RESTORE_ACTIVATION_BUDGET_MS = 32;
+  async function runBounded(items, concurrency, callback) {
+    let cursor = 0;
+    const workerCount = Math.min(items.length, Math.max(1, Math.floor(concurrency) || 1));
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (true) {
+        const index = cursor++;
+        if (index >= items.length) return;
+        await callback(items[index], index);
+      }
+    });
+    const settled = await Promise.allSettled(workers);
+    const failed = settled.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
+  }
   var ID_PATTERN4 = /^[a-z][a-z0-9.-]{0,95}$/;
   var VERSION_PATTERN4 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
   var PERMISSION_PATTERN2 = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
@@ -14590,6 +15838,59 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     async function getModule(channel, id, version2) {
       return request(STORE_MODULES, "readonly", "get", makeKey(channel, id, version2));
     }
+    async function getModules(channel, items, measureRead) {
+      const requests = Array.isArray(items) ? items : [];
+      if (!requests.length) return [];
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        let transaction = null;
+        let objectStore = null;
+        try {
+          transaction = db.transaction(STORE_MODULES, "readonly");
+          objectStore = transaction.objectStore(STORE_MODULES);
+        } catch (error) {
+          try {
+            transaction?.abort();
+          } catch {
+          }
+          reject(error);
+          return;
+        }
+        const transactionDone = new Promise((resolveTransaction, rejectTransaction) => {
+          transaction.oncomplete = () => resolveTransaction(true);
+          transaction.onerror = () => rejectTransaction(transaction.error || new Error("Package cache transaction failed."));
+          transaction.onabort = () => rejectTransaction(transaction.error || new Error("Package cache transaction aborted."));
+        });
+        let reads;
+        try {
+          reads = requests.map((item) => {
+            const read = () => new Promise((resolveRead, rejectRead) => {
+              let request2;
+              try {
+                request2 = objectStore.get(makeKey(channel, item.id, item.version));
+              } catch (error) {
+                rejectRead(error);
+                return;
+              }
+              request2.onsuccess = () => resolveRead(request2.result || null);
+              request2.onerror = () => rejectRead(request2.error || new Error("Package cache request failed."));
+            });
+            return typeof measureRead === "function" ? measureRead(item, read) : read();
+          });
+        } catch (error) {
+          try {
+            transaction.abort();
+          } catch {
+          }
+          reject(error);
+          return;
+        }
+        const readsDone = Promise.all(reads);
+        readsDone.catch(() => {
+        });
+        Promise.all([readsDone, transactionDone]).then(([records]) => resolve(records), reject);
+      });
+    }
     async function putModule(record) {
       const saved = await put(STORE_MODULES, record);
       if (saved.sha256 !== record.sha256 || saved.source !== record.source || saved.size_bytes !== record.size_bytes) throw new Error("Package source cache verification failed: " + record.id);
@@ -14623,7 +15924,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       dbPromise = null;
       return true;
     }
-    return Object.freeze({ open, getModule, putModule, getState, putState, listStates, putManifest, close });
+    return Object.freeze({ open, getModule, getModules, putModule, getState, putState, listStates, putManifest, close });
   }
   function createPackageUpdater(options = {}) {
     const hostWindow2 = options.hostWindow || null;
@@ -14633,9 +15934,79 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
     const fetcher = options.fetcher || hostWindow2?.fetch?.bind(hostWindow2);
     const TextEncoderCtor = options.TextEncoder || hostWindow2?.TextEncoder || globalThis.TextEncoder;
+    const setTimer = hostWindow2?.setTimeout?.bind(hostWindow2) || globalThis.setTimeout.bind(globalThis);
+    const clearTimer = hostWindow2?.clearTimeout?.bind(hostWindow2) || globalThis.clearTimeout.bind(globalThis);
+    const configuredManifestTimeout = Number(options.manifestTimeoutMs);
+    const manifestTimeoutMs = Number.isFinite(configuredManifestTimeout) && configuredManifestTimeout > 0 ? Math.min(6e4, Math.max(1, Math.round(configuredManifestTimeout))) : 12e3;
     const cache = options.cache || createPackageCache(hostWindow2?.indexedDB);
     const executeOverride = typeof options.executeSource === "function" ? options.executeSource : null;
     const onVerifiedModuleSource = typeof options.onVerifiedModuleSource === "function" ? options.onVerifiedModuleSource : null;
+    const startupTrace = options.startupTrace || null;
+    function measureStartup(name, callback, metadata = {}) {
+      return typeof startupTrace?.measure === "function" ? startupTrace.measure(name, callback, metadata) : callback();
+    }
+    function yieldToMainThread() {
+      const scheduler = hostWindow2?.scheduler;
+      if (typeof scheduler?.yield === "function") {
+        try {
+          const scheduled = scheduler.yield.call(scheduler);
+          if (scheduled && typeof scheduled.then === "function") return scheduled;
+        } catch {
+        }
+      }
+      const MessageChannelCtor = hostWindow2?.MessageChannel || globalThis.MessageChannel;
+      if (typeof MessageChannelCtor === "function") {
+        let channel2 = null;
+        try {
+          channel2 = new MessageChannelCtor();
+        } catch {
+        }
+        if (channel2?.port1 && channel2?.port2) {
+          return new Promise((resolve) => {
+            let settled = false;
+            const cleanup = () => {
+              try {
+                channel2.port1.onmessage = null;
+              } catch {
+              }
+              try {
+                channel2.port1.close?.();
+              } catch {
+              }
+              try {
+                channel2.port2.close?.();
+              } catch {
+              }
+            };
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              resolve();
+            };
+            try {
+              channel2.port1.onmessage = finish;
+              channel2.port2.postMessage(0);
+            } catch {
+              if (!settled) {
+                settled = true;
+                cleanup();
+                setTimer(resolve, 0);
+              }
+            }
+          });
+        }
+        try {
+          channel2?.port1?.close?.();
+        } catch {
+        }
+        try {
+          channel2?.port2?.close?.();
+        } catch {
+        }
+      }
+      return new Promise((resolve) => setTimer(resolve, 0));
+    }
     const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
     let destroyed = false;
     let updatePromise = null;
@@ -14663,13 +16034,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     async function fetchSource(record, signal) {
       if (typeof fetcher !== "function") throw new Error("Package \u6E90\u7801\u4E0B\u8F7D\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
       let lastError = null;
-      for (const url of sourceRoutes(record.source_url)) {
+      const routes = sourceRoutes(record.source_url);
+      const routeNames = ["jsdelivr", "fastly", "raw"];
+      for (let index = 0; index < routes.length; index++) {
+        const url = routes[index];
+        const route = routeNames[index] || "raw";
         assertSignal4(signal);
+        const metadata = { packageId: record.id, version: record.version, source: "network", route };
         try {
-          const response = await fetcher(url, { cache: "no-cache", signal });
+          const response = await measureStartup("runtime.package.source-fetch", () => fetcher(url, { cache: "no-cache", signal }), metadata);
           if (!response?.ok) throw new Error("HTTP " + (response?.status ?? "unknown"));
-          const source = await response.text();
-          const verified = await hashSource(source);
+          const source = await measureStartup("runtime.package.source-read", () => response.text(), metadata);
+          const verified = await measureStartup("runtime.package.source-verify", () => hashSource(source), metadata);
           if (verified.bytes.byteLength !== record.size_bytes || verified.sha256 !== record.sha256) {
             throw new Error("Package \u6E90\u7801\u5927\u5C0F\u6216 SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
           }
@@ -14725,84 +16101,114 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function integrityFor(sha2562) {
       return "sha256-" + hexToBase64(sha2562, hostWindow2);
     }
-    function appendScript(url, integrity, signal) {
-      if (!hostDocument2?.createElement || !hostDocument2.head) return Promise.reject(new Error("\u5BBF\u4E3B document.head \u4E0D\u53EF\u7528\u3002"));
-      return new Promise((resolve, reject) => {
-        const script = hostDocument2.createElement("script");
-        let settled = false;
-        const cleanup = () => {
-          signal?.removeEventListener?.("abort", onAbort);
-          script.onload = null;
-          script.onerror = null;
-          try {
-            script.remove();
-          } catch {
-          }
-        };
-        const finish = (error) => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          if (error) reject(error);
-          else resolve(true);
-        };
-        const onAbort = () => finish(Object.assign(new Error("Package script load aborted."), { name: "AbortError" }));
-        script.async = true;
-        script.src = url;
-        script.crossOrigin = "anonymous";
-        if (integrity) script.integrity = integrity;
-        script.onload = () => finish(null);
-        script.onerror = () => finish(new Error("Package script load failed: " + url));
-        signal?.addEventListener?.("abort", onAbort, { once: true });
+    async function appendScript(url, integrity, signal, phase, metadata = {}) {
+      if (!hostDocument2?.createElement || !hostDocument2.head) throw new Error("\u5BBF\u4E3B document.head \u4E0D\u53EF\u7528\u3002");
+      const script = measureStartup("runtime.package." + phase + ".script-element-create", () => {
+        const element = hostDocument2.createElement("script");
+        element.async = true;
+        element.src = url;
+        element.crossOrigin = "anonymous";
+        if (integrity) element.integrity = integrity;
+        return element;
+      }, metadata);
+      await measureStartup("runtime.package." + phase + ".script-append-wait", async () => {
+        let finish = null;
+        const loadPromise = new Promise((resolve, reject) => {
+          let settled = false;
+          const cleanup = () => {
+            signal?.removeEventListener?.("abort", onAbort);
+            script.onload = null;
+            script.onerror = null;
+            try {
+              script.remove();
+            } catch {
+            }
+          };
+          finish = (error) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            if (error) reject(error);
+            else resolve(true);
+          };
+          const onAbort = () => finish(Object.assign(new Error("Package script load aborted."), { name: "AbortError" }));
+          script.onload = () => finish(null);
+          script.onerror = () => finish(new Error("Package script load failed: " + url));
+          signal?.addEventListener?.("abort", onAbort, { once: true });
+        });
         if (signal?.aborted) {
-          onAbort();
-          return;
+          finish?.(Object.assign(new Error("Package script load aborted."), { name: "AbortError" }));
+        } else {
+          try {
+            measureStartup("runtime.package." + phase + ".script-append", () => hostDocument2.head.appendChild(script), metadata);
+          } catch (error) {
+            finish?.(error);
+          }
         }
-        hostDocument2.head.appendChild(script);
-      });
+        await measureStartup("runtime.package." + phase + ".script-load-wait", () => loadPromise, metadata);
+      }, metadata);
     }
-    async function executeSource(record, source, signal) {
-      if (executeOverride) return executeOverride(record, source);
+    async function executeBlobSource(record, source, signal, phase, metadata) {
+      if (typeof hostWindow2?.Blob !== "function" || typeof hostWindow2?.URL?.createObjectURL !== "function") {
+        throw new Error("Blob script fallback is unavailable.");
+      }
+      const url = measureStartup(
+        "runtime.package." + phase + ".blob-create",
+        () => hostWindow2.URL.createObjectURL(new hostWindow2.Blob([source], { type: "text/javascript" })),
+        metadata
+      );
+      try {
+        await appendScript(url, null, signal, phase, metadata);
+        const module = measureStartup("runtime.package." + phase + ".module-resolve", () => {
+          const resolved = resolveGlobal(record.global_name);
+          if (resolved?.definition?.id === record.id && resolved.definition.version === record.version) return resolved;
+          throw new Error("Verified cached Package did not expose its definition.");
+        }, metadata);
+        try {
+          onVerifiedModuleSource?.(url, record.id, record.version);
+        } catch {
+        }
+        return module;
+      } finally {
+        try {
+          measureStartup("runtime.package." + phase + ".blob-revoke", () => hostWindow2.URL.revokeObjectURL(url), metadata);
+        } catch {
+        }
+      }
+    }
+    async function executeNetworkSource(record, signal, phase = "update", initialError = null) {
       const integrity = integrityFor(record.sha256);
-      let lastError = null;
-      for (const url of sourceRoutes(record.source_url)) {
+      const routeNames = ["jsdelivr", "fastly", "raw"];
+      let lastError = initialError;
+      const routes = sourceRoutes(record.source_url);
+      for (let index = 0; index < routes.length; index++) {
+        const url = routes[index];
+        const route = routeNames[index] || "raw";
         assertSignal4(signal);
         try {
-          await appendScript(url, integrity, signal);
-          const module = resolveGlobal(record.global_name);
-          const definition = module?.definition;
-          if (definition?.id === record.id && definition?.version === record.version) return module;
-          throw new Error("Package script loaded but its definition is missing or mismatched.");
+          return await measureStartup("runtime.package." + phase + ".script-load", async () => {
+            await appendScript(url, integrity, signal, phase, { packageId: record.id, version: record.version, source: "network", route });
+            return measureStartup("runtime.package." + phase + ".module-resolve", () => {
+              const module = resolveGlobal(record.global_name);
+              if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
+              throw new Error("Package script loaded but its definition is missing or mismatched.");
+            }, { packageId: record.id, version: record.version, source: "network", route });
+          }, { packageId: record.id, version: record.version, source: "network", route });
         } catch (error) {
           if (error?.name === "AbortError") throw error;
           lastError = error;
         }
       }
+      throw new Error("Package script execution failed: " + record.id + " \xB7 " + safeString(lastError?.message || lastError));
+    }
+    async function executeSource(record, source, signal, phase = "update") {
+      if (executeOverride) return executeOverride(record, source);
+      const metadata = { packageId: record.id, version: record.version, source: "memory", route: "blob" };
       try {
-        if (typeof hostWindow2?.Blob !== "function" || typeof hostWindow2?.URL?.createObjectURL !== "function") {
-          throw new Error("Blob script fallback is unavailable.");
-        }
-        const url = hostWindow2.URL.createObjectURL(new hostWindow2.Blob([source], { type: "text/javascript" }));
-        try {
-          await appendScript(url, null, signal);
-          const module = resolveGlobal(record.global_name);
-          if (module?.definition?.id === record.id && module.definition.version === record.version) {
-            try {
-              onVerifiedModuleSource?.(url, record.id, record.version);
-            } catch {
-            }
-            return module;
-          }
-          throw new Error("Verified cached Package did not expose its definition.");
-        } finally {
-          try {
-            hostWindow2.URL.revokeObjectURL(url);
-          } catch {
-          }
-        }
+        return await measureStartup("runtime.package." + phase + ".script-load", () => executeBlobSource(record, source, signal, phase, metadata), metadata);
       } catch (error) {
         if (error?.name === "AbortError") throw error;
-        throw new Error("Package script execution failed: " + record.id + " \xB7 " + safeString(error?.message || lastError?.message || error));
+        return executeNetworkSource(record, signal, phase, error);
       }
     }
     async function cachedRecord(record) {
@@ -14833,77 +16239,197 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       return verified;
     }
-    async function applyRecord(core, record, source, enabled, signal) {
+    async function applyRecord(core, record, source, enabled, signal, phase = "update", prepared = null) {
+      const metadata = { packageId: record.id, version: record.version };
       const current = core.getStatus(record.id);
-      const previousGlobal = resolveGlobal(record.global_name);
-      const previousDefinition = previousGlobal?.definition || null;
-      await executeSource(record, source, signal);
-      const definition = validateDefinition(record, definitionFromGlobal(record));
+      const previousGlobal = prepared ? prepared.previousGlobal : resolveGlobal(record.global_name);
+      const previousDefinition = prepared ? prepared.previousDefinition : previousGlobal?.definition || null;
+      let coreMutationStarted = false;
       try {
+        const module = prepared?.module || await executeSource(record, source, signal, phase);
+        const definition = validateDefinition(record, module?.definition || definitionFromGlobal(record));
         if (current && !enabled && current.status === "active") {
-          await core.stop(record.id);
+          coreMutationStarted = true;
+          await measureStartup("runtime.package." + phase + ".core-stop", () => core.stop(record.id), metadata);
         }
         if (current) {
+          coreMutationStarted = true;
           await core.replace(record.id, definition);
         } else {
+          coreMutationStarted = true;
           core.register(definition);
         }
         let status = core.getStatus(record.id);
-        if (enabled && status?.status !== "active") await core.start(record.id);
-        else if (!enabled && status?.status === "active") await core.stop(record.id);
+        if (enabled && status?.status !== "active") {
+          coreMutationStarted = true;
+          await measureStartup("runtime.package." + phase + ".core-start", () => core.start(record.id), metadata);
+        } else if (!enabled && status?.status === "active") {
+          coreMutationStarted = true;
+          await measureStartup("runtime.package." + phase + ".core-stop", () => core.stop(record.id), metadata);
+        }
+        coreMutationStarted = true;
         core.setEnabledState(record.id, enabled);
         status = core.getStatus(record.id);
         if (enabled && status?.status !== "active") throw new Error("Package \u672A\u8FDB\u5165 active \u72B6\u6001\uFF1A" + record.id);
         if (!enabled && status?.status === "active") throw new Error("Package \u5E94\u4FDD\u6301\u505C\u7528\u72B6\u6001\uFF1A" + record.id);
         return { status, previousVersion: current?.version || null };
       } catch (error) {
-        if (current && previousDefinition) {
-          try {
-            await core.replace(record.id, previousDefinition);
-          } catch {
+        if (coreMutationStarted) {
+          if (current && previousDefinition) {
+            try {
+              await core.replace(record.id, previousDefinition);
+            } catch {
+            }
+          } else {
+            try {
+              if (core.getStatus(record.id)) await core.stop(record.id);
+              if (core.getStatus(record.id)) core.setEnabledState(record.id, false);
+            } catch {
+            }
           }
-          assignGlobal(record.global_name, previousGlobal);
-        } else {
-          try {
-            if (core.getStatus(record.id)) await core.stop(record.id);
-            if (core.getStatus(record.id)) core.setEnabledState(record.id, false);
-          } catch {
-          }
-          assignGlobal(record.global_name, previousGlobal);
         }
+        assignGlobal(record.global_name, previousGlobal);
         throw error;
       }
     }
     async function restore(core) {
       assertAlive();
       if (updatePromise || remotePromise) throw new Error("Package update \u6B63\u5728\u6267\u884C\uFF0C\u4E0D\u80FD\u5E76\u884C\u6062\u590D\u3002");
-      await cache.open();
-      const states = await cache.listStates(channel);
+      await measureStartup("package.restore.cache-open", () => cache.open(), { source: "indexeddb" });
+      const states = await measureStartup("package.restore.state-list", () => cache.listStates(channel), { source: "indexeddb" });
       const restored = [], rolledBack = [], failed = [];
+      const activeCache = /* @__PURE__ */ new Map();
+      if (typeof cache.getModules === "function") {
+        const activeRequests = states.filter((state) => typeof state.activeVersion === "string").map((state) => ({ id: state.id, version: state.activeVersion }));
+        for (let offset = 0; offset < activeRequests.length; offset += CACHE_READ_BATCH_SIZE) {
+          const batch = activeRequests.slice(offset, offset + CACHE_READ_BATCH_SIZE);
+          try {
+            const records = await measureStartup(
+              "package.restore.cache-batch-read",
+              () => cache.getModules(channel, batch, (item, read) => measureStartup(
+                "runtime.package.restore.cache-read",
+                read,
+                { packageId: item.id, version: item.version, source: "indexeddb" }
+              )),
+              { source: "indexeddb" }
+            );
+            batch.forEach((item, index) => {
+              activeCache.set(makeKey(channel, item.id, item.version), records[index] || null);
+            });
+          } catch {
+            break;
+          }
+        }
+      }
+      const activePreparation = /* @__PURE__ */ new Map();
+      const activePreloadCandidates = [];
+      if (!executeOverride) {
+        for (const state of states) {
+          if (typeof state.activeVersion !== "string") continue;
+          const cacheKey = makeKey(channel, state.id, state.activeVersion);
+          if (!activeCache.has(cacheKey)) continue;
+          const cached = activeCache.get(cacheKey);
+          if (!cached) continue;
+          const previousGlobal = resolveGlobal(cached.global_name);
+          activePreloadCandidates.push({
+            cacheKey,
+            cached,
+            previousGlobal,
+            previousDefinition: previousGlobal?.definition || null
+          });
+        }
+        await runBounded(activePreloadCandidates, RESTORE_PRELOAD_CONCURRENCY, async (item) => {
+          const { cached, cacheKey, previousGlobal, previousDefinition } = item;
+          const record = { ...cached, channel };
+          const prepared = { previousGlobal, previousDefinition, module: null, verifyError: null, blobError: null };
+          activePreparation.set(cacheKey, prepared);
+          try {
+            await measureStartup("runtime.package.restore.cache-verify", () => verifyCached(cached), {
+              packageId: record.id,
+              version: record.version,
+              source: "lkg"
+            });
+          } catch (error) {
+            prepared.verifyError = error;
+            return;
+          }
+          try {
+            prepared.module = await measureStartup(
+              "runtime.package.restore.script-load",
+              () => executeBlobSource(record, cached.source, null, "restore", {
+                packageId: record.id,
+                version: record.version,
+                source: "memory",
+                route: "blob"
+              }),
+              { packageId: record.id, version: record.version, source: "memory", route: "blob" }
+            );
+          } catch (error) {
+            if (error?.name === "AbortError") throw error;
+            prepared.blobError = error;
+            assignGlobal(record.global_name, previousGlobal);
+          }
+        });
+      }
+      const activationClock = hostWindow2?.performance?.now?.bind(hostWindow2.performance) || Date.now;
+      let activationSliceStart = activationClock();
+      let completedActivation = false;
       for (const state of states) {
         const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) => typeof value === "string" && all.indexOf(value) === index);
         if (!versions.length) continue;
+        assertAlive();
+        if (channel === "test" && completedActivation && activationClock() - activationSliceStart >= TEST_RESTORE_ACTIVATION_BUDGET_MS) {
+          await measureStartup("package.restore.activation-yield", yieldToMainThread);
+          assertAlive();
+          activationSliceStart = activationClock();
+        }
         let loaded = false;
         let lastError = null;
         for (const version2 of versions) {
-          const cached = await cache.getModule(channel, state.id, version2);
+          const metadata = { packageId: state.id, version: version2, source: "indexeddb" };
+          const cacheKey = makeKey(channel, state.id, version2);
+          const cached = version2 === state.activeVersion && activeCache.has(cacheKey) ? activeCache.get(cacheKey) : await measureStartup("runtime.package.restore.cache-read", () => cache.getModule(channel, state.id, version2), metadata);
           if (!cached) {
             lastError = new Error("Cached Package record missing.");
             continue;
           }
           try {
-            await verifyCached(cached);
             const record = { ...cached, channel };
             const enabled = state.enabled !== false;
-            await applyRecord(core, record, cached.source, enabled, null);
+            let prepared = null;
+            const active = version2 === state.activeVersion ? activePreparation.get(cacheKey) : null;
+            if (active) {
+              if (active.verifyError) throw active.verifyError;
+              let module = active.module;
+              if (!module) {
+                try {
+                  module = await executeNetworkSource(record, null, "restore", active.blobError);
+                } catch (error) {
+                  assignGlobal(record.global_name, active.previousGlobal);
+                  throw error;
+                }
+              }
+              prepared = {
+                module,
+                previousGlobal: active.previousGlobal,
+                previousDefinition: active.previousDefinition
+              };
+            } else {
+              await measureStartup("runtime.package.restore.cache-verify", () => verifyCached(cached), {
+                packageId: state.id,
+                version: version2,
+                source: "lkg"
+              });
+            }
+            await applyRecord(core, record, cached.source, enabled, null, "restore", prepared);
             if (version2 !== state.activeVersion) {
-              await cache.putState({
+              await measureStartup("runtime.package.restore.state-write", () => cache.putState({
                 ...state,
                 activeVersion: version2,
                 previousVersion: state.activeVersion,
                 failedVersion: state.activeVersion,
                 updatedAt: now()
-              });
+              }), { packageId: state.id, version: version2, source: "indexeddb" });
               rolledBack.push({ id: state.id, from: state.activeVersion, to: version2 });
             } else restored.push({ id: state.id, version: version2 });
             loaded = true;
@@ -14913,6 +16439,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }
         }
         if (!loaded) failed.push({ id: state.id, error: safeString(lastError?.message || lastError) });
+        completedActivation = true;
       }
       return Object.freeze({
         restored: Object.freeze(restored),
@@ -14927,11 +16454,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const manifest = validateManifest(input);
       if (manifest.channel !== channel) throw new Error("Package manifest channel does not match this Loader channel.");
       const task = (async () => {
-        await cache.open();
+        await measureStartup("package.update.cache-open", () => cache.open(), { source: "indexeddb" });
         const updated = [], unchanged = [], disabled = [], failed = [];
         for (const record of manifest.packages) {
           assertSignal4(signal);
-          const state = await cache.getState(channel, record.id);
+          const metadata = { packageId: record.id, version: record.version, source: "indexeddb" };
+          const state = await measureStartup("runtime.package.update.state-read", () => cache.getState(channel, record.id), metadata);
           const current = core.getStatus(record.id);
           const enabled = state?.enabled ?? record.enabled_by_default;
           if (current?.version === record.version) {
@@ -14939,19 +16467,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               if (enabled && current.status !== "active") await core.start(record.id);
               else if (!enabled && current.status === "active") await core.stop(record.id);
               core.setEnabledState(record.id, enabled);
-              let saved = await cache.getModule(channel, record.id, record.version);
+              let saved = await measureStartup("runtime.package.update.cache-read", () => cache.getModule(channel, record.id, record.version), metadata);
               if (saved) {
                 try {
-                  await verifyCached(saved);
+                  await measureStartup("runtime.package.update.cache-verify", () => verifyCached(saved), { ...metadata, source: "lkg" });
                 } catch {
                   saved = null;
                 }
               }
               if (!saved) {
                 const source = await fetchSource(record, signal);
-                await cache.putModule(await cachedRecord({ ...record, channel, source }));
+                await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
               }
-              await cache.putState({
+              await measureStartup("runtime.package.update.state-write", () => cache.putState({
                 key: makeKey(channel, record.id, "state"),
                 channel,
                 id: record.id,
@@ -14959,7 +16487,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
                 previousVersion: state?.previousVersion || null,
                 enabled,
                 updatedAt: state?.updatedAt || now()
-              });
+              }), metadata);
               unchanged.push({ id: record.id, version: record.version, enabled });
             } catch (error) {
               if (error?.name === "AbortError") throw error;
@@ -14970,9 +16498,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           let previousGlobal = resolveGlobal(record.global_name);
           let previousDefinition = previousGlobal?.definition || null;
           try {
-            const source = await fetchSource(record, null);
-            await cache.putModule(await cachedRecord({ ...record, channel, source }));
-            const result = await applyRecord(core, record, source, enabled, signal);
+            const source = await fetchSource(record, signal);
+            await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
+            const result = await applyRecord(core, record, source, enabled, signal, "update");
             const previousVersion = result.previousVersion || state?.activeVersion || null;
             const nextState = {
               key: makeKey(channel, record.id, "state"),
@@ -14984,7 +16512,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               updatedAt: now()
             };
             try {
-              await cache.putState(nextState);
+              await measureStartup("runtime.package.update.state-write", () => cache.putState(nextState), metadata);
             } catch (error) {
               if (previousDefinition && core.getStatus(record.id)) {
                 try {
@@ -15007,13 +16535,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
           }
         }
-        await cache.putManifest({
+        await measureStartup("package.update.manifest-write", () => cache.putManifest({
           key: manifestKey(channel),
           channel,
           version: manifest.version,
           packageIds: manifest.packages.map((item) => item.id),
           updatedAt: now()
-        });
+        }), { source: "indexeddb" });
         const manifestIds = new Set(manifest.packages.map((item) => item.id));
         const unlistedInstalled = core.getStatus().filter((item) => !manifestIds.has(item.id)).map((item) => item.id);
         return Object.freeze({
@@ -15042,21 +16570,47 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const signal = controller?.signal || null;
       remoteController = controller;
       const task = (async () => {
-        const response = await fetcher(manifestUrl, { cache: "no-cache", signal });
-        assertAlive();
-        assertSignal4(signal);
-        if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
-        const raw = await response.text();
-        assertSignal4(signal);
-        const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
-        if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
-        let manifest;
+        let timer = null;
+        let request;
         try {
-          manifest = JSON.parse(raw);
-        } catch {
-          throw new Error("Package manifest JSON is invalid.");
+          request = Promise.resolve(fetcher(manifestUrl, { cache: "no-cache", signal }));
+        } catch (error) {
+          request = Promise.reject(error);
         }
-        return update(core, manifest, { fromRemote: true, signal });
+        const timeout = new Promise((_, reject) => {
+          timer = setTimer(() => {
+            const error = new Error("Package manifest request timed out after " + manifestTimeoutMs + " ms.");
+            error.name = "TimeoutError";
+            reject(error);
+            try {
+              controller?.abort();
+            } catch {
+            }
+          }, manifestTimeoutMs);
+        });
+        try {
+          const response = await measureStartup(
+            "package.update.manifest-fetch",
+            () => Promise.race([request, timeout]),
+            { source: "network" }
+          );
+          assertAlive();
+          assertSignal4(signal);
+          if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
+          const raw = await measureStartup("package.update.manifest-read", () => response.text(), { source: "network" });
+          assertSignal4(signal);
+          const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+          if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
+          let manifest;
+          try {
+            manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw));
+          } catch {
+            throw new Error("Package manifest JSON is invalid.");
+          }
+          return update(core, manifest, { fromRemote: true, signal });
+        } finally {
+          if (timer !== null) clearTimer(timer);
+        }
       })();
       remotePromise = task;
       try {
@@ -15074,7 +16628,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const cached = await cache.getModule(channel, key, previousVersion);
           if (cached) {
             await verifyCached(cached);
-            await applyRecord(core, { ...cached, channel }, cached.source, false, null);
+            await applyRecord(core, { ...cached, channel }, cached.source, false, null, "rollback");
             await cache.putState({
               key: makeKey(channel, key, "state"),
               channel,
@@ -15183,7 +16737,185 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy });
   }
 
+  // runtime/core/startup-performance.js
+  var ID_PATTERN5 = /^[a-z][a-z0-9.-]{0,63}$/;
+  var VERSION_PATTERN5 = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+  function round(value) {
+    return Math.round(Math.max(0, Number(value) || 0) * 10) / 10;
+  }
+  function readLoader(hostWindow2) {
+    for (const key of ["__TLE_REMOTE_LOADER_TEST_V1__", "__TLE_REMOTE_LOADER_STABLE_V1__"]) {
+      let api = null;
+      try {
+        api = hostWindow2?.[key] || null;
+      } catch {
+      }
+      const diagnostics = api?.diagnostics || null;
+      const startedAt = Date.parse(diagnostics?.startedAt || "");
+      if (Number.isFinite(startedAt) && startedAt > 0) {
+        return {
+          version: VERSION_PATTERN5.test(String(api?.version || "")) ? String(api.version) : null,
+          channel: key.includes("_TEST_") ? "test" : "stable",
+          startedAt,
+          ready: api?.ready || null
+        };
+      }
+    }
+    return null;
+  }
+  function cleanMetadata(input = {}) {
+    const output = {};
+    const packageId = String(input.packageId || "");
+    const version2 = String(input.version || "");
+    if (ID_PATTERN5.test(packageId)) output.packageId = packageId;
+    if (VERSION_PATTERN5.test(version2)) output.version = version2;
+    if (["indexeddb", "network", "lkg", "memory", "unknown"].includes(input.source)) output.source = input.source;
+    if (["blob", "jsdelivr", "fastly", "raw"].includes(input.route)) output.route = input.route;
+    if (Number.isSafeInteger(input.bytes) && input.bytes >= 0) output.bytes = input.bytes;
+    if (["success", "failed", "skipped", "rollback"].includes(input.status)) output.status = input.status;
+    return output;
+  }
+  function createStartupPerformanceTrace(hostWindow2, coreVersion = null) {
+    const performance = hostWindow2?.performance || globalThis.performance || null;
+    const now = () => {
+      try {
+        if (typeof performance?.now === "function") return Number(performance.now()) || 0;
+      } catch {
+      }
+      return Date.now();
+    };
+    const wallStart = Date.now();
+    const loader = readLoader(hostWindow2);
+    const loaderElapsed = loader ? Math.max(0, wallStart - loader.startedAt) : 0;
+    const startedAtPerformance = now() - loaderElapsed;
+    const coreEntryAt = now();
+    const stages = [];
+    let coreReadyAt = null;
+    let loaderCompleteAt = null;
+    let loaderCompletionStatus = null;
+    function record(name, durationMs, metadata = {}, explicitStartOffset = null) {
+      if (stages.length >= 256) return false;
+      const safeName = String(name || "").replace(/[^a-z0-9._-]/gi, "").slice(0, 96);
+      if (!safeName) return false;
+      const duration = round(durationMs);
+      const startOffsetMs = explicitStartOffset == null ? round(Math.max(0, now() - startedAtPerformance - duration)) : round(explicitStartOffset);
+      stages.push({ name: safeName, startOffsetMs, durationMs: duration, ...cleanMetadata(metadata) });
+      return true;
+    }
+    function measure(name, callback, metadata = {}) {
+      if (typeof callback !== "function") throw new TypeError("Startup measurement callback must be a function.");
+      const started = now();
+      const startOffset = Math.max(0, started - startedAtPerformance);
+      const finish = (status) => record(name, now() - started, { ...metadata, status }, startOffset);
+      let result;
+      try {
+        result = callback();
+      } catch (error) {
+        finish("failed");
+        throw error;
+      }
+      if (result && typeof result.then === "function") {
+        return result.then((value) => {
+          finish("success");
+          return value;
+        }, (error) => {
+          finish("failed");
+          throw error;
+        });
+      }
+      finish("success");
+      return result;
+    }
+    function finishCoreReady() {
+      if (coreReadyAt !== null) return false;
+      coreReadyAt = now();
+      record("core.ready", 0, { status: "success" }, coreReadyAt - startedAtPerformance);
+      return true;
+    }
+    function finishLoaderReady(status = "success") {
+      if (loaderCompleteAt !== null) return false;
+      loaderCompleteAt = now();
+      loaderCompletionStatus = status === "failed" ? "failed" : "success";
+      record("loader.startup-complete", 0, { status: loaderCompletionStatus }, loaderCompleteAt - startedAtPerformance);
+      return true;
+    }
+    if (loader?.ready && typeof loader.ready.then === "function") {
+      Promise.resolve(loader.ready).then(
+        () => finishLoaderReady("success"),
+        () => finishLoaderReady("failed")
+      );
+    }
+    record("loader.pre-core", loaderElapsed, { status: loader ? "success" : "skipped" }, 0);
+    function snapshot() {
+      const elapsedAtReportMs = round(now() - startedAtPerformance);
+      const coreReadyMs = coreReadyAt === null ? null : round(coreReadyAt - startedAtPerformance);
+      const loaderCompleteMs = loaderCompleteAt === null ? null : round(loaderCompleteAt - startedAtPerformance);
+      const byPackage = /* @__PURE__ */ new Map();
+      for (const stage of stages) {
+        if (stage.name !== "runtime.package.init" || !stage.packageId) continue;
+        const current = byPackage.get(stage.packageId) || {
+          packageId: stage.packageId,
+          version: stage.version || null,
+          initMs: 0,
+          initCount: 0,
+          failedInits: 0
+        };
+        current.initMs += stage.durationMs;
+        current.initCount += 1;
+        if (stage.status === "failed") current.failedInits += 1;
+        byPackage.set(stage.packageId, current);
+      }
+      const chronological = stages.map((item) => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
+      const slowestStages = stages.map((item) => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
+      const slowestPackages = [...byPackage.values()].map((item) => ({ ...item, initMs: round(item.initMs) })).sort((a, b) => b.initMs - a.initMs);
+      return {
+        schemaVersion: 1,
+        coreVersion: VERSION_PATTERN5.test(String(coreVersion || "")) ? String(coreVersion) : null,
+        loader: loader ? { channel: loader.channel, version: loader.version } : null,
+        startSource: loader ? "loader.diagnostics.startedAt" : "core.entry.fallback",
+        loaderToCoreEntryMs: round(coreEntryAt - startedAtPerformance),
+        coreToReadyMs: coreReadyAt === null ? null : round(coreReadyAt - coreEntryAt),
+        totalToCoreReadyMs: coreReadyMs,
+        loaderStartupTotalMs: loaderCompleteMs,
+        postCoreReadyLoaderMs: coreReadyAt !== null && loaderCompleteAt !== null ? round(loaderCompleteAt - coreReadyAt) : null,
+        loaderCompletionStatus,
+        elapsedAtReportMs,
+        stages: chronological,
+        slowestStages,
+        packages: slowestPackages,
+        notes: [
+          "\u8D77\u70B9\u6765\u81EA Loader diagnostics.startedAt\uFF1B\u4E0D\u5305\u542B\u9152\u9986\u52A9\u624B\u5728\u6267\u884C Loader \u524D\u7684\u811A\u672C\u8C03\u5EA6\u65F6\u95F4\u3002",
+          "Core ready \u8868\u793A\u5FC5\u9700\u529F\u80FD\u5305\u5DF2 active \u4E14 Engine Hub UI Root \u5DF2\u6FC0\u6D3B\uFF1B\u7F13\u5B58\u6EE1\u8DB3\u542F\u52A8\u6761\u4EF6\u65F6\u4E0D\u7B49\u5F85\u8FDC\u7A0B\u66F4\u65B0\u3002",
+          "\u7F13\u5B58\u53EF\u7528\u65F6\uFF0C\u8FDC\u7A0B\u529F\u80FD\u5305\u66F4\u65B0\u5728 Core Ready \u540E\u540E\u53F0\u6267\u884C\uFF0C\u5355\u72EC\u8BB0\u5F55\u4E3A core.packages.update.background\u3002",
+          "Loader startup completion \u5355\u72EC\u8BB0\u5F55 Loader \u81EA\u8EAB\u7684\u6536\u5C3E\u9636\u6BB5\uFF0C\u4E0D\u4EE3\u8868\u540E\u53F0\u529F\u80FD\u5305\u66F4\u65B0\u5DF2\u7ECF\u7ED3\u675F\u3002",
+          "\u7F51\u7EDC\u3001\u7F13\u5B58\u4E0E\u6A21\u5757 init \u5206\u9636\u6BB5\u7EDF\u8BA1\uFF1B\u672C\u62A5\u544A\u4E0D\u63A8\u65AD CPU \u65F6\u95F4\u3002",
+          "\u70ED\u542F\u52A8\u65F6\u5F53\u524D\u7248\u672C\u7F13\u5B58\u8BFB\u53D6\u91C7\u7528\u6709\u754C IndexedDB \u53EA\u8BFB\u6279\u6B21\uFF1B\u5355\u5305 cache-read \u8BB0\u5F55\u8BF7\u6C42\u54CD\u5E94\uFF0Ccache-batch-read \u8BB0\u5F55\u6574\u6279\u4E8B\u52A1\u5B8C\u6210\u3002"
+        ]
+      };
+    }
+    return Object.freeze({ measure, record, finishCoreReady, finishLoaderReady, snapshot });
+  }
+
   // runtime/core/startup.js
+  var TEST_STARTUP_SAMPLE_KEY = "tle.test.startupPerformanceSampleOnce";
+  function consumeTestStartupSampleRequest(hostWindow2) {
+    try {
+      if (!hostWindow2?.__TLE_REMOTE_LOADER_TEST_V1__) return false;
+      const storage = hostWindow2.localStorage;
+      if (storage?.getItem(TEST_STARTUP_SAMPLE_KEY) !== "true") return false;
+      try {
+        storage.removeItem(TEST_STARTUP_SAMPLE_KEY);
+      } catch {
+        try {
+          storage.setItem(TEST_STARTUP_SAMPLE_KEY, "false");
+        } catch {
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
   function startTLECore(options = {}) {
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
@@ -15192,6 +16924,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const requiredPackageIds2 = Array.isArray(options.requiredPackageIds) ? [...new Set(options.requiredPackageIds.map((value) => String(value || "").trim()).filter(Boolean))] : [];
     const AbortControllerCtor = options.AbortController || hostWindow2?.AbortController || globalThis.AbortController;
     if (!hostWindow2 || !hostDocument2 || !version2 || !requiredPackageIds2.length || typeof AbortControllerCtor !== "function" || typeof options.resolveHostAdapter !== "function" || typeof options.createCore !== "function" || typeof options.createPackageUpdater !== "function" || typeof options.resolvePackageFeed !== "function") throw new Error("[TLE Core v3] \u542F\u52A8\u53C2\u6570\u6216\u5BBF\u4E3B\u80FD\u529B\u4E0D\u5B8C\u6574\u3002");
+    const startupTrace = options.startupTrace || createStartupPerformanceTrace(hostWindow2, version2);
     const controller = new AbortControllerCtor();
     const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => version2);
     const previous = hostWindow2[globalKey] || null;
@@ -15247,30 +16980,37 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       destroy: destroyPending
     });
     hostWindow2[globalKey] = pendingApi;
+    if (consumeTestStartupSampleRequest(hostWindow2)) {
+      try {
+        startupTrace.measure("core.startup-performance-sampler.start", () => performanceSampler.start());
+      } catch {
+      }
+    }
     const startup = (async () => {
       try {
         assertActive();
-        const hostAdapter = await options.resolveHostAdapter(hostWindow2, hostDocument2);
+        const hostAdapter = await startupTrace.measure("core.host-adapter.resolve", () => options.resolveHostAdapter(hostWindow2, hostDocument2));
         assertActive();
-        const packageFeed = options.resolvePackageFeed(hostWindow2);
-        const packageUpdater = options.createPackageUpdater({
+        const packageFeed = startupTrace.measure("core.package-feed.resolve", () => options.resolvePackageFeed(hostWindow2));
+        const packageUpdater = startupTrace.measure("core.package-updater.create", () => options.createPackageUpdater({
           hostWindow: hostWindow2,
           hostDocument: hostDocument2,
           ...packageFeed,
+          startupTrace,
           onVerifiedModuleSource: (url, id, moduleVersion) => {
             performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
           }
-        });
+        }));
         if (previous && previous.state?.destroyed !== true) {
           if (typeof previous.destroy !== "function") throw new Error("[TLE Core v3] \u65E7 Core \u7F3A\u5C11 destroy()\uFF1B\u62D2\u7EDD\u5E76\u884C\u542F\u52A8\u4E24\u4E2A\u8FD0\u884C\u65F6\u3002");
-          await previous.destroy();
+          await startupTrace.measure("core.previous-runtime.destroy", () => previous.destroy());
           assertActive();
           if (previous.state && previous.state.destroyed !== true) {
             throw new Error("[TLE Core v3] \u65E7 Core \u672A\u786E\u8BA4\u9500\u6BC1\uFF1B\u62D2\u7EDD\u542F\u52A8\u7B2C\u4E8C\u4E2A\u8FD0\u884C\u65F6\u3002");
           }
         }
         const coreState = { destroyed: false, ready: false };
-        core = options.createCore({
+        core = startupTrace.measure("core.runtime.create", () => options.createCore({
           hostWindow: hostWindow2,
           hostDocument: hostDocument2,
           hostAdapter,
@@ -15280,8 +17020,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           staged: true,
           ready,
           state: coreState,
-          performanceSampler
-        });
+          performanceSampler,
+          startupTrace
+        }));
         if (!core || typeof core.setPackageUpdater !== "function" || typeof core.restorePackages !== "function" || typeof core.updatePackages !== "function" || typeof core.getStatus !== "function" || typeof core.activate !== "function" || typeof core.destroy !== "function") throw new Error("[TLE Core v3] Core runtime \u672A\u63D0\u4F9B\u5B8C\u6574\u7684\u542F\u52A8\u5951\u7EA6\u3002");
         exposedCore = Object.freeze({
           ...core,
@@ -15294,41 +17035,71 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         core.setPackageUpdater(packageUpdater);
         let restoreError = null;
         try {
-          await core.restorePackages();
+          await startupTrace.measure("core.packages.restore", () => core.restorePackages());
         } catch (error) {
           restoreError = error;
         }
         assertActive();
-        let updateError = null;
-        let updateResult = null;
-        try {
-          updateResult = await core.updatePackages();
-        } catch (error) {
-          updateError = error;
-        }
-        assertActive();
-        const unavailable = requiredPackageIds2.filter((id) => {
+        const checkUnavailable = () => startupTrace.measure("core.required-package-check", () => requiredPackageIds2.filter((id) => {
           const status = core.getStatus(id);
           return !status || status.enabled !== false && status.status !== "active";
-        });
+        }));
+        let unavailable = checkUnavailable();
+        let updateError = null;
+        let updateResult = null;
+        let updateWasRequiredForStartup = false;
+        if (unavailable.length) {
+          updateWasRequiredForStartup = true;
+          try {
+            updateResult = await startupTrace.measure("core.packages.update", () => core.updatePackages());
+          } catch (error) {
+            updateError = error;
+          }
+          assertActive();
+          unavailable = checkUnavailable();
+        }
         const navigation = core.getStatus("navigation");
         if (unavailable.length || navigation?.status !== "active") {
           const details = unavailable.length ? "\u672A\u5C31\u7EEA\u529F\u80FD\u5305\uFF1A" + unavailable.join(", ") : "\u4FA7\u8FB9\u5BFC\u822A\u672A\u8FDB\u5165 active \u72B6\u6001";
           throw new Error("[TLE Core v3] \u5FC5\u9700\u529F\u80FD\u5305\u672A\u901A\u8FC7\u542F\u52A8\u68C0\u67E5\uFF1A" + details + (updateError ? "\uFF1B\u66F4\u65B0\u9519\u8BEF\uFF1A" + String(updateError?.message || updateError) : ""));
         }
-        if (restoreError || updateError || updateResult?.failed?.length) {
-          const detail = updateError?.message || restoreError?.message || updateResult?.failed?.map((item) => item.id + ": " + item.message).join("\uFF1B") || "\u4F7F\u7528\u5DF2\u9A8C\u8BC1\u7684 LKG \u529F\u80FD\u5305\u7EE7\u7EED\u8FD0\u884C";
+        const updateFailureDetail = (error, result) => error?.message || result?.failed?.map((item) => item.id + ": " + (item.error || item.message || "\u66F4\u65B0\u5931\u8D25")).join("\uFF1B") || "\u4F7F\u7528\u5DF2\u9A8C\u8BC1\u7684 LKG \u529F\u80FD\u5305\u7EE7\u7EED\u8FD0\u884C";
+        const warnUpdateFailure = (error, result) => {
+          if (core?.state?.destroyed || controller.signal.aborted) return;
+          if (!error && !result?.failed?.length) return;
           try {
-            options.onWarning?.("[TLE Core v3] \u8FDC\u7A0B\u66F4\u65B0\u672A\u5B8C\u5168\u6210\u529F\uFF0C\u5DF2\u9A8C\u8BC1\u7684\u529F\u80FD\u5305\u4ECD\u7136\u5065\u5EB7\uFF1A" + detail);
+            options.onWarning?.("[TLE Core v3] \u8FDC\u7A0B\u66F4\u65B0\u672A\u5B8C\u5168\u6210\u529F\uFF0C\u5DF2\u9A8C\u8BC1\u7684\u529F\u80FD\u5305\u4ECD\u7136\u5065\u5EB7\uFF1A" + updateFailureDetail(error, result));
           } catch {
           }
+        };
+        if (restoreError || updateError || updateResult?.failed?.length) {
+          warnUpdateFailure(updateError || restoreError, updateResult);
         }
-        core.activate();
+        startupTrace.measure("core.activate", () => core.activate());
         core.state.ready = true;
+        startupTrace.finishCoreReady();
         settled = true;
         resolveReady(true);
+        if (!updateWasRequiredForStartup) {
+          try {
+            const backgroundUpdate = startupTrace.measure(
+              "core.packages.update.background",
+              () => core.updatePackages()
+            );
+            Promise.resolve(backgroundUpdate).then(
+              (result) => warnUpdateFailure(null, result),
+              (error) => warnUpdateFailure(error, null)
+            );
+          } catch (error) {
+            warnUpdateFailure(error, null);
+          }
+        }
         return exposedCore;
       } catch (error) {
+        try {
+          startupTrace.record("core.startup-failed", 0, { status: "failed" });
+        } catch {
+        }
         try {
           if (core) {
             if (core.state) core.state.ready = false;
@@ -15364,14 +17135,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return null;
       }
     })();
-    return Object.freeze({ ready, startup, cancel: destroyPending, pendingApi });
+    return Object.freeze({ ready, startup, cancel: destroyPending, pendingApi, performance: startupTrace });
   }
 
   // runtime/core/entry.js
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.443";
+  var version = "0.3.463";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

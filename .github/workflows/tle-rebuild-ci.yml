@@ -23,6 +23,7 @@ on:
       - 'tests/tle-test-feed-compat.test.mjs'
       - 'tests/tle-work-checkpoint.test.mjs'
       - 'tests/tle-module-manifest.test.mjs'
+      - 'tests/tle-mobile-debugger.test.mjs'
       - 'scripts/work-checkpoint.mjs'
       - 'scripts/build-core.mjs'
       - 'scripts/build-core-v2-reference.mjs'
@@ -61,6 +62,7 @@ on:
       - 'tests/tle-test-feed-compat.test.mjs'
       - 'tests/tle-work-checkpoint.test.mjs'
       - 'tests/tle-module-manifest.test.mjs'
+      - 'tests/tle-mobile-debugger.test.mjs'
       - 'scripts/work-checkpoint.mjs'
       - 'scripts/build-core.mjs'
       - 'scripts/build-core-v2-reference.mjs'
@@ -152,7 +154,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref_name }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -185,8 +187,8 @@ jobs:
           git clone --no-tags --single-branch --branch "$BRANCH_NAME" "https://github.com/$REPOSITORY.git" "$RUNNER_TEMP/tle-resume-clone"
           git -C "$RUNNER_TEMP/tle-resume-clone" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           node "$RUNNER_TEMP/tle-resume-clone/scripts/work-checkpoint.mjs" resume
-      - name: Build and test only affected runtime packages
-        if: needs.detect-impact.outputs.scopes != '' && needs.detect-impact.outputs.full != 'true'
+      - name: Build and test affected runtime packages, including shared Core changes
+        if: needs.detect-impact.outputs.scopes != ''
         env:
           TLE_BEFORE_SHA: ${{ github.event.before }}
         run: node scripts/test-runtime-affected.mjs

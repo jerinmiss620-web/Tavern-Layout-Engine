@@ -124,12 +124,20 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must not apply no-wrap to every button indiscriminately');
     assert.equal(workspaceStyle.includes('#tle-organizer-panel :is(\n  .tle-search-heading-tools'), false,
       'menu-button text wrapping must not override Organizer flex/grid layout');
-    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-heading\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*nowrap;/,
-      'the original Stable Organizer heading layout must remain unchanged');
-    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-tabs\s*\{\s*flex-wrap:\s*nowrap;\s*overflow-x:\s*auto;/,
-      'the original Stable Organizer tabs scrolling behavior must remain unchanged');
-    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-bar\s*\{\s*flex:\s*0 0 auto;\s*flex-wrap:\s*nowrap;/,
-      'the original Stable Organizer group-bar layout must remain unchanged');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-heading\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*wrap;/,
+      'Organizer title and action controls can wrap at narrow widths');
+    assert.doesNotMatch(workspaceStyle, /flex-wrap:\s*nowrap/,
+      'Organizer must not force parent flex containers to remain on one row');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-heading\s*\{[\s\S]*?flex-wrap:\s*wrap;/,
+      'group title and group actions may wrap naturally when the available width is limited');
+    assert.doesNotMatch(workspaceStyle, /::-webkit-scrollbar|scrollbar-(?:width|color)/,
+      'Organizer leaves scrollbar appearance to the active Tavern UI theme');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);/,
+      'resource categories use a single-column PC grid with no horizontal scrolling');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-tabs\s*\{\s*flex-wrap:\s*wrap;\s*overflow-x:\s*hidden;/,
+      'resource category tabs do not force a no-wrap horizontal scroller');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-bar\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*wrap;/,
+      'Organizer group controls wrap naturally instead of forcing horizontal scrolling');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading'),
       'Stable Organizer manager heading styling must be restored');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar'),
@@ -137,16 +145,22 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     assert.ok(workspaceStyle.includes('@media (max-width: 700px)'),
       'Stable Organizer mobile layout rules must be retained');
 
-    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
-    assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
-    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/,
-      'mobile grid row heights match the Stable 0.3.369 Organizer layout');
-    assert.match(workspaceStyle, /grid-template-areas:[\s\S]*?"target actions"[\s\S]*?"manage manage"[\s\S]*?"world world"/,
-      'mobile Organizer keeps resource actions, group management and World Info filters in their original rows');
-    assert.doesNotMatch(workspaceStyle, /"grouphead grouphead"/,
-      'mobile Organizer does not add a separate group-heading row absent from Stable 0.3.369');
-    assert.match(workspaceStyle, /\.tle-quick-group-heading\s*\{\s*display:\s*none;/,
-      'mobile Organizer hides the desktop-only group heading as in Stable 0.3.369');
+    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(150px,\s*\.82fr\)\s+minmax\(180px,\s*\.98fr\)\s+minmax\(360px,\s*2\.2fr\)/,
+      'PC Organizer retains three balanced resource columns');
+    const mobileResourceLayout = workspaceStyle.slice(
+      workspaceStyle.indexOf('@media (max-width: 1000px)'),
+      workspaceStyle.indexOf('.tle-quick-manager .tle-quick-filter-item {', workspaceStyle.indexOf('@media (max-width: 1000px)')),
+    );
+    assert.match(mobileResourceLayout, /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/,
+      'mobile resource categories use a compact four-column grid');
+    assert.doesNotMatch(mobileResourceLayout, /grid-template-areas:|grid-template-rows:/,
+      'mobile Organizer no longer reserves fixed rows for every toolbar');
+    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-group-pane \.tle-organizer-pane-title\s*\{\s*display:\s*block;/,
+      'mobile group title stays visible beside group actions');
+    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-quick-group-heading\s*\{\s*display:\s*flex;/,
+      'mobile group title and actions share one heading row');
+    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-resource-pane\s*\{\s*display:\s*flex;/,
+      'mobile resource pane owns the remaining list height');
 
     navigation.activate('organizer');
     const panel = win.document.getElementById('tle-organizer-panel');

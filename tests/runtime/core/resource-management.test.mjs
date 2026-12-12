@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
 
 function response(data, ok = true, status = ok ? 200 : 500) {
   return { ok, status, async json() { return data; } };
@@ -63,6 +64,23 @@ function makeHost(dom, options = {}) {
     async fetch(path, init) {
       calls.push({ path, init, body: init?.body ? JSON.parse(init.body) : null });
       if (path === '/api/backgrounds/all') return response({ images: backgrounds });
+      if (path === '/api/backgrounds/rename') {
+        const { old_bg: oldName, new_bg: newName } = calls.at(-1).body;
+        if (options.renameStatus) return response({ error: 'rename unavailable' }, false, options.renameStatus);
+        if (!backgrounds.some(item => item.filename === oldName)) return response({ error: 'source missing' }, false, 404);
+        if (backgrounds.some(item => item.filename.toLocaleLowerCase() === newName.toLocaleLowerCase())) {
+          return response({ error: 'target exists' }, false, 409);
+        }
+        const source = backgrounds.find(item => item.filename === oldName);
+        if (options.renameBehavior === 'both') {
+          backgrounds.push({ ...source, filename: newName });
+        } else if (options.renameBehavior === 'missing') {
+          backgrounds = backgrounds.filter(item => item.filename !== oldName);
+        } else if (options.renameBehavior !== 'no-change') {
+          backgrounds = backgrounds.map(item => item.filename === oldName ? { ...item, filename: newName } : item);
+        }
+        return response({ renamed: true });
+      }
       if (path === '/api/backgrounds/delete') {
         const deletedName = calls.at(-1).body.bg;
         backgrounds = backgrounds.filter(item => item.filename !== deletedName);
@@ -177,6 +195,157 @@ test('resource management exposes only same-origin verified native background pr
       'https://st.test/backgrounds/unused-bg.png');
     assert.equal(entries.find(item => item.value === 'chat-bg.png').previewUrl, '');
     assert.equal(entries.find(item => item.value === 'global-bg.png').previewUrl, '');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management uses TT native thumbnails and static previews for animated backgrounds', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tt.test/', pretendToBeVisual: true,
+  });
+  const { context } = makeContext();
+  context.getRequestHeaders = () => ({ 'X-Test': 'tt' });
+  dom.window.SillyTavern = { getContext: () => context };
+  const thumbnailCalls = [];
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 2,
+    ready: Promise.resolve(true),
+    assets: {
+      thumbnailUrl(type, file) {
+        thumbnailCalls.push([type, file]);
+        if (file === 'chat-bg.png') return 'https://evil.example/thumbnail?type=bg';
+        return '/thumbnail?type=' + encodeURIComponent(type) + '&file=' + encodeURIComponent(file);
+      },
+    },
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  dom.window.fetch = async path => {
+    if (String(path).includes('/api/backgrounds/all')) {
+      return response({ images: [
+        { filename: 'global-bg.png' },
+        { filename: 'chat-bg.png' },
+        { filename: 'unused-bg.gif', isAnimated: true },
+      ] });
+    }
+    throw new Error('unexpected TT API request: ' + path);
+  };
+  dom.window.Function = () => () => Promise.resolve({
+    background_settings: { name: 'global-bg.png' },
+    getBackgroundPath: name => '/backgrounds/' + name,
+  });
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  assert.equal(adapter.getThumbnailUrl('bg', 'chat-bg.png'), '',
+    'the TT Host Adapter rejects cross-origin thumbnail URLs');
+  const { core, resources } = await createService(dom, adapter);
+  try {
+    const entries = await resources.listBackgrounds();
+    assert.equal(entries.find(item => item.value === 'global-bg.png').previewUrl,
+      'https://tt.test/thumbnail?type=bg&file=global-bg.png');
+    assert.equal(entries.find(item => item.value === 'chat-bg.png').previewUrl,
+      'https://tt.test/backgrounds/chat-bg.png',
+      'a rejected thumbnail URL falls back only to the verified same-origin native path');
+    const animated = new URL(entries.find(item => item.value === 'unused-bg.gif').previewUrl);
+    assert.equal(animated.pathname, '/thumbnail');
+    assert.equal(animated.searchParams.get('type'), 'bg');
+    assert.equal(animated.searchParams.get('file'), 'unused-bg.gif');
+    assert.equal(animated.searchParams.get('static'), 'true',
+      'animated backgrounds use TT static-preview mode');
+    assert.deepEqual(thumbnailCalls.slice(1), [
+      ['bg', 'global-bg.png'],
+      ['bg', 'chat-bg.png'],
+      ['bg', 'unused-bg.gif'],
+    ]);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management accepts same-origin TT Tauri thumbnails and native background paths', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'tauri://localhost/', pretendToBeVisual: true,
+  });
+  const { context } = makeContext();
+  context.getRequestHeaders = () => ({ 'X-Test': 'tt' });
+  dom.window.SillyTavern = { getContext: () => context };
+  const thumbnailCalls = [];
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 2,
+    ready: Promise.resolve(),
+    assets: {
+      thumbnailUrl(type, file) {
+        thumbnailCalls.push([type, file]);
+        if (file === 'chat-bg.png') return 'https://evil.example/thumbnail?type=bg';
+        if (file === 'foreign-bg.png') return 'tauri://evil.example/thumbnail?type=bg';
+        return '/thumbnail?type=' + encodeURIComponent(type) + '&file=' + encodeURIComponent(file);
+      },
+    },
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  dom.window.fetch = async path => {
+    if (String(path).includes('/api/backgrounds/all')) {
+      return response({ images: [
+        { filename: 'global-bg.png' },
+        { filename: 'chat-bg.png' },
+        { filename: 'unused-bg.gif', isAnimated: true },
+      ] });
+    }
+    throw new Error('unexpected TT API request: ' + path);
+  };
+  dom.window.Function = () => () => Promise.resolve({
+    background_settings: { name: 'global-bg.png' },
+    getBackgroundPath: name => '/backgrounds/' + name,
+  });
+
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  assert.equal(
+    adapter.getThumbnailUrl('bg', 'global-bg.png'),
+    'tauri://localhost/thumbnail?type=bg&file=global-bg.png',
+    'TT Tauri same-origin thumbnail URLs are accepted',
+  );
+  assert.equal(
+    adapter.getThumbnailUrl('bg', 'foreign-bg.png'),
+    '',
+    'TT Tauri thumbnail URLs with a different host are rejected',
+  );
+  assert.equal(
+    adapter.getThumbnailUrl('bg', 'chat-bg.png'),
+    '',
+    'TT Tauri thumbnail URLs with a different protocol and origin are rejected',
+  );
+
+  const { core, resources } = await createService(dom, adapter);
+  try {
+    const entries = await resources.listBackgrounds();
+    assert.equal(
+      entries.find(item => item.value === 'global-bg.png').previewUrl,
+      'tauri://localhost/thumbnail?type=bg&file=global-bg.png',
+    );
+    assert.equal(
+      entries.find(item => item.value === 'chat-bg.png').previewUrl,
+      'tauri://localhost/backgrounds/chat-bg.png',
+      'a rejected thumbnail URL falls back to the same-origin native Tauri background path',
+    );
+
+    const animated = new URL(
+      entries.find(item => item.value === 'unused-bg.gif').previewUrl
+    );
+    assert.equal(animated.protocol, 'tauri:');
+    assert.equal(animated.pathname, '/thumbnail');
+    assert.equal(animated.searchParams.get('type'), 'bg');
+    assert.equal(animated.searchParams.get('file'), 'unused-bg.gif');
+    assert.equal(
+      animated.searchParams.get('static'),
+      'true',
+      'animated backgrounds use TT static-preview mode',
+    );
+    assert.deepEqual(thumbnailCalls.slice(3), [
+      ['bg', 'global-bg.png'],
+      ['bg', 'chat-bg.png'],
+      ['bg', 'unused-bg.gif'],
+    ]);
   } finally {
     await core.destroy();
     dom.window.close();
@@ -623,6 +792,122 @@ test('resource management restores World Info extra links when native deletion i
     assert.match(result.failures[0].message, /未确认删除|仍存在/);
     assert.deepEqual(worldInfo.charLore, originalLinks);
     assert.equal(saves, 2, 'cleanup and rollback must both be persisted');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+
+test('resource management renames one inactive background through the native API and verifies the new file', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="bg_menu_content"></div></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const host = makeHost(dom);
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const listed = await resources.listBackgrounds();
+    const original = listed.find(item => item.value === 'unused-bg.png');
+    assert.ok(original);
+    assert.equal(original.active, false);
+    const result = await resources.renameBackground(original, 'renamed-bg.png');
+    assert.equal(result.unchanged, false);
+    assert.equal(result.oldName, 'unused-bg.png');
+    assert.equal(result.newName, 'renamed-bg.png');
+    assert.equal(result.oldKey, JSON.stringify(['background', 'unused-bg.png']));
+    assert.equal(result.newKey, JSON.stringify(['background', 'renamed-bg.png']));
+    assert.equal(host.backgrounds.some(item => item.filename === 'unused-bg.png'), false);
+    assert.equal(host.backgrounds.find(item => item.filename === 'renamed-bg.png')?.isAnimated, true,
+      'the native endpoint must preserve the animated-background metadata');
+    assert.equal(result.refreshed.find(item => item.value === 'renamed-bg.png')?.detail, '动画背景');
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/rename').length, 1);
+    assert.equal(host.calls.find(call => call.path === '/api/backgrounds/rename')?.body.old_bg, 'unused-bg.png');
+    assert.equal(host.calls.find(call => call.path === '/api/backgrounds/rename')?.body.new_bg, 'renamed-bg.png');
+    assert.equal(host.backgroundRefreshes, 1, 'the open native background selector is refreshed after verification');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management rejects active, chat-locked, colliding, unsafe, and extension-changing background renames before writing', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const host = makeHost(dom);
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const entries = await resources.listBackgrounds();
+    const byName = name => entries.find(item => item.value === name);
+    await assert.rejects(resources.renameBackground(byName('global-bg.png'), 'new-global.png'), /正在使用/);
+    await assert.rejects(resources.renameBackground(byName('chat-bg.png'), 'new-chat.png'), /正在使用/);
+    await assert.rejects(resources.renameBackground(byName('unused-bg.png'), '../escape.png'), /文件名/);
+    await assert.rejects(resources.renameBackground(byName('unused-bg.png'), 'renamed.jpg'), /扩展名/);
+    await assert.rejects(resources.renameBackground(byName('unused-bg.png'), 'chat-bg.png'), /已存在/);
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/rename').length, 0);
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/delete').length, 0);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management safely degrades when the host has no native background rename endpoint', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tt.test/', pretendToBeVisual: true,
+  });
+  const host = makeHost(dom, { id: 'tt', renameStatus: 404 });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const entry = (await resources.listBackgrounds()).find(item => item.value === 'unused-bg.png');
+    await assert.rejects(resources.renameBackground(entry, 'renamed-bg.png'), error =>
+      error?.code === 'TLE_HOST_CAPABILITY_UNSUPPORTED' && error?.capability === 'background:rename');
+    assert.ok(host.backgrounds.some(item => item.filename === 'unused-bg.png'));
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/delete').length, 0);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management leaves partial native background rename states untouched for manual inspection', async () => {
+  for (const renameBehavior of ['both', 'missing']) {
+    const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+      url: 'https://st.test/', pretendToBeVisual: true,
+    });
+    const host = makeHost(dom, { renameBehavior });
+    const { core, resources } = await createService(dom, host.adapter);
+    try {
+      const entry = (await resources.listBackgrounds()).find(item => item.value === 'unused-bg.png');
+      await assert.rejects(resources.renameBackground(entry, 'renamed-bg.png'), /目录核对异常/);
+      assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/delete').length, 0);
+      if (renameBehavior === 'both') {
+        assert.ok(host.backgrounds.some(item => item.filename === 'unused-bg.png'));
+        assert.ok(host.backgrounds.some(item => item.filename === 'renamed-bg.png'));
+      } else {
+        assert.equal(host.backgrounds.some(item => item.filename === 'unused-bg.png'), false);
+        assert.equal(host.backgrounds.some(item => item.filename === 'renamed-bg.png'), false);
+      }
+    } finally {
+      await core.destroy();
+      dom.window.close();
+    }
+  }
+});
+
+
+test('resource management preserves the original background when the native endpoint reports a concurrent name conflict', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const host = makeHost(dom, { renameStatus: 409 });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const entry = (await resources.listBackgrounds()).find(item => item.value === 'unused-bg.png');
+    await assert.rejects(resources.renameBackground(entry, 'server-conflict.png'), /目标文件名已存在/);
+    assert.ok(host.backgrounds.some(item => item.filename === 'unused-bg.png'));
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/rename').length, 1);
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/delete').length, 0);
   } finally {
     await core.destroy();
     dom.window.close();

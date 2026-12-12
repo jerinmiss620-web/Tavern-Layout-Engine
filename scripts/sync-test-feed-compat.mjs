@@ -46,7 +46,7 @@ export function validateTestManifest(manifest, label = 'Test manifest') {
   const minimumLoader = String(manifest.minimum_loader_version || '');
   const pinnedLoader = String(manifest.loader_release?.version || '');
   const recommendedLoader = String(manifest.recommended_loader_version || minimumLoader);
-  const supportedLoaders = ['0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12'];
+  const supportedLoaders = ['0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14'];
   assert.ok(supportedLoaders.includes(minimumLoader), label + ': supported Test Loader minimum');
   assert.ok(supportedLoaders.includes(pinnedLoader), label + ': supported pinned Test Loader');
   assert.ok(compareVersions(pinnedLoader, minimumLoader) >= 0,

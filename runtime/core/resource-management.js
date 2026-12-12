@@ -1,6 +1,7 @@
 const API_PATHS = new Set([
   '/api/backgrounds/all',
   '/api/backgrounds/delete',
+  '/api/backgrounds/rename',
   '/api/chats/search',
   '/api/chats/delete',
   '/api/characters/merge-attributes',
@@ -130,11 +131,22 @@ export function createResourceManagementService(options = {}) {
       const active = globalActive || chatActive;
       let previewUrl = '';
       try {
-        const nativePath = String(native.getBackgroundPath(filename) || '').trim();
-        if (nativePath) {
-          const resolved = new URL(nativePath, hostWindow.location.href);
-          if (resolved.origin === hostWindow.location.origin &&
-              (resolved.protocol === 'http:' || resolved.protocol === 'https:')) {
+        const ttThumbnailPath = hostAdapter.id === 'tt' && typeof hostAdapter.getThumbnailUrl === 'function'
+          ? String(hostAdapter.getThumbnailUrl('bg', filename, current) || '').trim()
+          : '';
+        const previewPath = ttThumbnailPath || String(native.getBackgroundPath(filename) || '').trim();
+        if (previewPath) {
+          const resolved = new URL(previewPath, hostWindow.location.href);
+          const tauriHost = hostAdapter.id === 'tt' &&
+            hostWindow.location?.protocol === 'tauri:';
+          const sameOrigin = tauriHost
+            ? resolved.protocol === 'tauri:' &&
+              resolved.host === hostWindow.location.host &&
+              !resolved.username && !resolved.password
+            : resolved.origin === hostWindow.location.origin &&
+              ['http:', 'https:'].includes(resolved.protocol);
+          if (sameOrigin) {
+            if (ttThumbnailPath && isAnimated) resolved.searchParams.set('static', 'true');
             previewUrl = resolved.href;
           }
         }
@@ -151,6 +163,103 @@ export function createResourceManagementService(options = {}) {
       });
     }).filter(Boolean);
     return Object.freeze(entries);
+  }
+
+  function backgroundFileExtension(filename) {
+    const dot = filename.lastIndexOf('.');
+    return dot > 0 ? filename.slice(dot) : '';
+  }
+
+  function validateBackgroundFilename(filename) {
+    const value = String(filename ?? '');
+    const invalidCharacters = /[\u0000-\u001f\u007f<>:"\/\\|?*]/u;
+    const reservedWindowsName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
+    const byteLength = typeof TextEncoder === 'function' ? new TextEncoder().encode(value).length : value.length;
+    if (!value || value !== value.trim() || value === '.' || value === '..' ||
+        invalidCharacters.test(value) || /[. ]$/u.test(value) ||
+        reservedWindowsName.test(value) || byteLength > 240) {
+      throw fail('文件名为空或包含不支持的字符；不能包含路径、控制字符或 Windows 保留名称。');
+    }
+    return value;
+  }
+
+  async function renameBackgroundImpl(entry, newFilename, signal) {
+    assertAlive();
+    assertSignal(signal);
+    const oldName = String(entry?.value || '');
+    if (!oldName) throw fail('没有提供需要重命名的背景文件。');
+    const nextName = validateBackgroundFilename(newFilename);
+    const oldExtension = backgroundFileExtension(oldName);
+    if (backgroundFileExtension(nextName) !== oldExtension) {
+      throw fail('不能修改背景文件的扩展名；请只修改文件名主体。');
+    }
+    if (nextName === oldName) {
+      const unchanged = await listBackgroundsImpl(signal);
+      const current = unchanged.find(item => item.value === oldName);
+      if (!current) throw fail('原背景文件已不存在，请刷新列表。');
+      if (current.active || current.disabled) throw fail('当前正在使用的背景不可重命名。');
+      return Object.freeze({
+        unchanged: true, oldName, newName: oldName,
+        oldKey: current.key, newKey: current.key,
+        refreshed: unchanged, selectorRefreshFailed: false,
+      });
+    }
+    if (nextName.toLocaleLowerCase() === oldName.toLocaleLowerCase()) {
+      throw fail('不支持只修改文件名大小写；请使用不同的文件名。');
+    }
+
+    const before = await listBackgroundsImpl(signal);
+    const current = before.find(item => item.value === oldName);
+    if (!current) throw fail('原背景文件已不存在，请刷新列表。');
+    if (current.active || current.disabled) throw fail('当前正在使用的背景不可重命名。');
+    if (before.some(item => item.value.toLocaleLowerCase() === nextName.toLocaleLowerCase())) {
+      throw fail('目标文件名已存在；未修改任何文件。');
+    }
+
+    const response = await post('/api/backgrounds/rename', { old_bg: oldName, new_bg: nextName }, signal);
+    if (!response?.ok) {
+      const status = Number(response?.status || 0);
+      if ([404, 405, 501].includes(status)) {
+        const error = fail('当前 ST/TT 未提供酒馆原生背景重命名接口；未修改原文件。');
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'background:rename';
+        throw error;
+      }
+      if (status === 409) throw fail('目标文件名已存在；未修改原文件。');
+      throw fail('背景重命名请求失败（HTTP ' + String(response?.status ?? '未知') + '）；未确认文件已修改。');
+    }
+
+    let refreshed;
+    try {
+      refreshed = await listBackgroundsImpl(signal);
+    } catch (error) {
+      throw fail('酒馆已接受重命名请求，但无法重新读取背景目录核对结果；未自动删除任何文件，请刷新列表确认。', error);
+    }
+    const oldStillExists = refreshed.some(item => item.value === oldName);
+    const newExists = refreshed.some(item => item.value === nextName);
+    if (oldStillExists || !newExists) {
+      const state = oldStillExists && newExists
+        ? '旧文件和新文件同时存在'
+        : oldStillExists ? '旧文件仍存在' : '旧文件与新文件均未找到';
+      throw fail('重命名后的目录核对异常：' + state + '。未自动删除任何文件，请刷新列表核对现场。');
+    }
+
+    let selectorRefreshFailed = false;
+    try {
+      const native = await importHostModule('/scripts/backgrounds.js', signal);
+      if (hostDocument.getElementById('bg_menu_content') && typeof native?.getBackgrounds === 'function') {
+        await native.getBackgrounds();
+      }
+    } catch {
+      selectorRefreshFailed = true;
+    }
+    const renamed = refreshed.find(item => item.value === nextName);
+    if (!renamed) throw fail('新背景文件已出现，但未能生成新的资源记录；请刷新列表核对。');
+    return Object.freeze({
+      unchanged: false, oldName, newName: nextName,
+      oldKey: current.key, newKey: renamed.key,
+      refreshed: Object.freeze([...refreshed]), selectorRefreshFailed,
+    });
   }
 
   async function deleteBackgroundsImpl(entries, signal) {
@@ -785,6 +894,9 @@ export function createResourceManagementService(options = {}) {
     }
     return Object.freeze({
       listBackgrounds(options = {}) { return run(listBackgroundsImpl, options?.signal); },
+      renameBackground(entry, newFilename, options = {}) {
+        return run(innerSignal => renameBackgroundImpl(entry, newFilename, innerSignal), options?.signal);
+      },
       deleteBackgrounds(entries, options = {}) {
         return run(innerSignal => deleteBackgroundsImpl(entries, innerSignal), options?.signal);
       },

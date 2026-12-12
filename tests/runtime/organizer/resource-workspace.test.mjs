@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { definition as organizerDefinition } from '../../../runtime/features/organizer/entry.js';
+import { ORGANIZER_RESOURCE_STYLE } from '../../../runtime/features/organizer/resource-styles.js';
 import { createNavigationModule } from '../../../runtime/features/navigation/index.js';
 
 function confirmResourceDeletion(panel) {
@@ -17,6 +18,7 @@ function confirmResourceDeletion(panel) {
 test('Organizer three-pane workspace preserves groups and safely manages backgrounds and character chat files', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div>
+    <div id="bg_menu_content"></div>
     <div id="top-settings-holder">
       <div class="drawer">
         <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设置"><div class="drawer-icon fa-solid fa-user interactable closedIcon"></div></div>
@@ -29,9 +31,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
-  let confirmResult = true;
-  win.confirm = () => confirmResult;
+  let mobileBackgroundRenameMode = false;
+  win.matchMedia = () => ({ matches: mobileBackgroundRenameMode });
+  const confirmMessages = [];
+  win.confirm = message => { confirmMessages.push(String(message || '')); return true; };
   const deletedBackgrounds = [];
+  const backgroundRenameCalls = [];
+  let backgroundRefreshes = 0;
   const deletedThemes = [];
   let themeChangeEvents = 0;
   let themeReloads = 0;
@@ -62,8 +68,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const themeManagerSource = {
     version: 2,
     enabled: true,
-    groups: [{ id: 'tm-favorites', name: '主题收藏', icon: '✦', keyword: 'Cloudy', collapsed: false }],
-    map: { Cloudy: 'tm-favorites', 'Not Installed': 'tm-favorites' },
+    groups: [
+      { id: 'tm-favorites', name: 'Favorites', icon: '✦', keyword: 'Cloudy', collapsed: false },
+      { id: 'tm-favorites-lower', name: 'favorites', icon: '☆', keyword: '', collapsed: false },
+    ],
+    map: { Cloudy: 'tm-favorites', 'Not Installed': 'tm-favorites-lower' },
   };
   win.localStorage.setItem('__ThemeManagerLite_groups_v2', JSON.stringify(themeManagerSource));
   const context = {
@@ -95,8 +104,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   };
   const backgroundsModule = {
     background_settings: { name: 'active.jpg' },
-    getBackgroundPath: name => '/backgrounds/' + name,
-    getBackgrounds: async () => {},
+    getBackgroundPath: name => name === 'sky-alt.jpg' ? '' : '/backgrounds/' + name,
+    getBackgrounds: async () => { backgroundRefreshes++; },
   };
   const scriptModule = {
     unshallowCharacter: async () => {},
@@ -162,6 +171,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       }
       if (path === '/api/backgrounds/all') {
         return { ok: true, status: 200, async json() { return { images: [...backgroundNames] }; } };
+      }
+      if (path === '/api/backgrounds/rename') {
+        const body = JSON.parse(init.body);
+        backgroundRenameCalls.push(body);
+        backgroundNames = backgroundNames.map(name => name === body.old_bg ? body.new_bg : name);
+        return { ok: true, status: 200 };
       }
       if (path === '/api/backgrounds/delete') {
         const name = JSON.parse(init.body).bg;
@@ -246,17 +261,23 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'Organizer does not duplicate Navigation-owned global-search and focus-marker styles');
     assert.doesNotMatch(organizerStyle, /grouphead grouphead/,
       'mobile Organizer grid matches the Stable 0.3.369 row structure');
-    assert.match(organizerStyle, /tle-quick-group-heading \{\s*display: none;/,
-      'the group heading remains hidden on mobile as in Stable 0.3.369');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: none;/,
-      'category and group pane headings remain hidden as in Stable 0.3.369');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-category-pane > \.tle-organizer-pane-title \{\s*display: none;/,
+      'the mobile category heading is omitted to preserve the compact resource picker');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-group-pane \.tle-organizer-pane-title \{\s*display: block;/,
+      'the mobile group heading remains visible beside its action buttons');
     const desktopOrganizerStyle = organizerStyle.slice(organizerStyle.indexOf('@media screen and (min-width: 1001px)'));
     assert.match(desktopOrganizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: block;/,
       'desktop pane headings remain visible exactly as in Stable 0.3.369');
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-operations\s*\{[^}]*flex:\s*0 0 auto;[\s\S]*?gap:\s*5px;/,
-      'resource operation controls retain the Stable wrapping flex layout');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-toolbar\s*\{[^}]*display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
+      'the resource toolbar wraps naturally when its available width requires it');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-operations\s*\{[^}]*display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
+      'resource operations share a compact wrapping flex group');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/,
+      'the assign-group select is not forced into a standalone grid row');
+    assert.doesNotMatch(organizerStyle, /\.tle-content-heading\s*\{[^}]*display:\s*block/,
+      'the resource title bar has no display:block override');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
       'resource group tags retain the Stable compact right-side label style');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:\s*999px/,
@@ -267,6 +288,23 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-page="resources"]')?.textContent, '资源整理');
     assert.equal(panel.querySelector('[data-page="content"]')?.textContent, '查找替换');
     assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步');
+    assert.equal(panel.querySelector('[data-role="background-view-switch"]').hidden, true,
+      'the list/grid switch is only shown for the Backgrounds category');
+    assert.equal(panel.querySelector('.tle-content-heading [data-role="background-view-switch"]'), null,
+      'the list/grid switch is not embedded in the resource title bar');
+    assert.equal(panel.querySelector('.tle-quick-toolbar [data-role="background-view-switch"]')?.hidden, true,
+      'the list/grid switch is owned by the compact resource toolbar');
+    assert.match(organizerStyle, /\.tle-quick-list\[data-view="grid"\]\s*\{\s*display:\s*grid;/,
+      'background grid view uses CSS Grid');
+    assert.match(organizerStyle, /grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(min\(100%,\s*190px\),\s*1fr\)\)/,
+      'desktop grid columns adapt to the available width');
+    assert.match(organizerStyle, /@media \(max-width: 1000px\)[\s\S]*?tle-quick-list\[data-view="grid"\][\s\S]*?160px/,
+      'tablet grid cards use a smaller responsive minimum width');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?tle-quick-list\[data-view="grid"\][\s\S]*?130px/,
+      'phone grid cards use a compact but readable minimum width');
+    assert.match(organizerStyle,
+      /tle-quick-background-actions\s*\{\s*display:\s*flex;[\s\S]*?justify-content:\s*space-between;/,
+      'background group and rename controls share a dedicated footer row');
     assert.ok(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import > button')?.classList.contains('tle-quick-icon-action'),
       'the theme import action retains the Stable 0.3.369 icon-action class');
     assert.equal(panel.querySelector('[data-action="close"]'), null,
@@ -275,7 +313,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(operations.classList.contains('flex-container') && operations.classList.contains('flexWrap'),
       'resource operations retain Stable 0.3.369 flex-container/flexWrap utilities');
     assert.ok(panel.querySelector('[data-action="refresh"]')?.closest('.tle-quick-operations'),
-      'refresh remains in the original resource operations row');
+      'refresh remains in the resource operations group');
+    assert.ok(operations.closest('.tle-quick-toolbar'),
+      'operation buttons, assign-group select and background view switch share one toolbar');
     assert.equal(panel.querySelector('[data-role="search"]')?.closest('.tle-organizer-resource-search-row')?.parentElement?.classList.contains('tle-organizer-resource-pane'), true,
       'the resource search input stays in the original resource-list column below its heading');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
@@ -283,6 +323,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(panel.querySelector('.tle-quick-count'), null,
       'Stable 0.3.369 does not add a count badge to the resource heading');
+    assert.equal(panel.querySelector('[data-category="themes"] .tle-quick-tab-count')?.textContent, '2',
+      'the loaded category shows its actual resource count');
+    assert.equal(panel.querySelector('[data-category="backgrounds"] .tle-quick-tab-count')?.textContent, '—',
+      'categories not yet read show an unknown count rather than a false zero');
     assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,
       'resource totals and selection summary stay in the original footer status row');
 
@@ -296,6 +340,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');
     assert.ok(groupTools, 'Organizer must render the group-management toolbar');
+    assert.ok(groupTools.parentElement.classList.contains('tle-quick-group-heading'),
+      'group-management actions share the group-title row');
     assert.ok(groupTools.querySelector('[data-action="add-group"].tle-quick-icon-action'));
     assert.ok(groupTools.querySelector('[data-action="auto-group"].tle-quick-icon-action'));
     assert.ok(groupTools.querySelector('[data-action="manage-groups"].tle-quick-icon-action'));
@@ -332,14 +378,18 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(worldInfoFilterBar.compareDocumentPosition(targetGroupToolbar) & win.Node.DOCUMENT_POSITION_FOLLOWING,
       'World Info filters precede the target-group toolbar as in Stable 0.3.369');
     assert.equal(resourceOperations.querySelector('[data-action="scan-world-info"]')?.parentElement, resourceOperations,
-      'the World Info scan action remains in the original resource-operations row');
+      'the World Info scan action remains inside the resource-operations group');
+    assert.equal(resourceOperations.parentElement, targetGroupToolbar,
+      'the resource-operations group is nested in the compact toolbar');
+    assert.equal(panel.querySelector('[data-role="background-view-switch"]')?.parentElement, targetGroupToolbar,
+      'the background list/grid switch is nested in the compact toolbar');
     assert.equal(worldInfoFilterBar.querySelector('[data-action="scan-world-info"]'), null,
       'the filter bar contains only filter controls, not the scan action');
     const resourcePane = panel.querySelector('.tle-organizer-resource-pane');
     const resourcePaneOrder = [...resourcePane.children].map(node =>
       ['tle-organizer-resource-heading', 'tle-organizer-resource-search-row', 'tle-worldbook-filter-bar',
         'tle-quick-toolbar', 'tle-quick-import-confirm', 'tle-quick-delete-confirm',
-        'tle-quick-operations', 'tle-quick-list', 'tle-quick-status']
+        'tle-quick-list', 'tle-quick-status']
         .find(className => node.classList.contains(className)) || node.classList[0]);
     assert.deepEqual(resourcePaneOrder, [
       'tle-content-heading',
@@ -348,10 +398,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'tle-quick-toolbar',
       'tle-quick-import-confirm',
       'tle-quick-delete-confirm',
-      'tle-quick-operations',
       'tle-quick-list',
       'tle-quick-status',
-    ], 'resource pane children retain the Stable 0.3.369 order');
+    ], 'the compact toolbar precedes confirmations and the resource list');
     const initialResourceRow = panel.querySelector('.tle-quick-item');
     assert.equal(initialResourceRow?.tagName, 'DIV',
       'resource entries retain the original div row instead of inheriting checkbox_label centering');
@@ -437,6 +486,16 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     assert.equal(worldToolbar.hidden, false);
+    const worldFilters = [...worldToolbar.querySelectorAll('[data-action="world-filter"]')];
+    assert.ok(worldFilters.every(button => button.classList.contains('menu_button') && button.classList.contains('interactable')),
+      'World Info filters inherit Tavern native button and focus styles');
+    assert.ok(worldFilters.some(button => button.dataset.filter === 'all' && button.getAttribute('aria-pressed') === 'true'),
+      'selected World Info filter remains exposed through aria-pressed');
+    assert.ok(worldFilters.every(button => !button.classList.contains('active')),
+      'World Info filters avoid Tavern active white overlay');
+    assert.ok(ORGANIZER_RESOURCE_STYLE.includes('.tle-worldbook-filter[aria-pressed="true"] {'));
+    assert.ok(ORGANIZER_RESOURCE_STYLE.includes('border-color: var(--SmartThemeQuoteColor, currentColor);'),
+      'selected filter uses the current theme accent instead of a fixed bright fill');
     assert.equal(worldToolbar.querySelector('.tle-worldbook-filter-buttons'), null,
       'World Info filters do not add a rebuilt nested wrapper');
     assert.ok([...worldToolbar.querySelectorAll('[data-action="world-filter"]')]
@@ -692,9 +751,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     const afterThemeImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
-    assert.deepEqual(afterThemeImport.groupsByModule.theme.map(item => item.id), ['tm-favorites']);
+    assert.deepEqual(afterThemeImport.groupsByModule.theme.map(item => item.id),
+      ['tm-favorites', 'tm-favorites-lower'],
+      'case-distinct source group names must both survive the complete UI import');
     assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'tm-favorites');
-    assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Not Installed'])], 'tm-favorites');
+    assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Not Installed'])], 'tm-favorites-lower');
+    assert.match(panel.querySelector('[data-role="status"]').textContent, /已导入 2 个主题分组/,
+      'the UI reports the number of groups successfully synchronized');
     assert.deepEqual(afterThemeImport.groupsByModule.backgrounds.map(item => item.id),
       [group.id, secondGroup.id], 'Theme Manager import must leave background groups untouched.');
     assert.equal(win.localStorage.getItem('__ThemeManagerLite_groups_v2'), JSON.stringify(themeManagerSource),
@@ -704,9 +767,197 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     for (let i = 0; i < 20 && !panel.querySelector('.tle-quick-item'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
+    const backgroundViewSwitch = panel.querySelector('[data-role="background-view-switch"]');
+    const backgroundList = panel.querySelector('[data-role="list"]');
+    const listViewButton = backgroundViewSwitch.querySelector('[data-view="list"]');
+    const gridViewButton = backgroundViewSwitch.querySelector('[data-view="grid"]');
+    assert.equal(backgroundViewSwitch.hidden, false);
+    assert.equal(backgroundList.dataset.view, 'list');
+    gridViewButton.click();
+    assert.equal(backgroundList.dataset.view, 'grid');
+    assert.equal(gridViewButton.getAttribute('aria-pressed'), 'true');
+    assert.equal(backgroundList.querySelectorAll('.tle-quick-item').length, 3);
+    const initialGridImages = [...backgroundList.querySelectorAll('img')];
+    assert.equal(initialGridImages.length, 2,
+      'the background without a valid preview path uses a placeholder instead of an image request');
+    assert.equal(initialGridImages.every(img =>
+      img.loading === 'lazy' && img.decoding === 'async' && img.getAttribute('fetchpriority') === 'low'), true,
+      'grid thumbnails are lazy-loaded, asynchronously decoded and low priority');
+    assert.ok(backgroundList.querySelector('.tle-quick-background-preview.is-fallback'),
+      'missing preview paths render a clear placeholder');
+    const gridSkyRow = [...backgroundList.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky.jpg'));
+    assert.equal(gridSkyRow.querySelectorAll('.tle-quick-item-detail').length, 0,
+      'background grid cards omit the redundant background-type description');
+    const backgroundActions = gridSkyRow.querySelector('.tle-quick-background-actions');
+    assert.ok(backgroundActions, 'background grid cards render one shared action footer');
+    assert.equal(backgroundActions.querySelector('.tle-quick-group-tag')?.parentElement, backgroundActions,
+      'the group tag stays inside the shared footer');
+    assert.equal(backgroundActions.querySelector('[data-action="rename-background"]')?.parentElement, backgroundActions,
+      'the rename icon stays beside the group tag instead of occupying a separate row');
+    const gridSkyCheckbox = gridSkyRow.querySelector('input');
+    gridSkyCheckbox.checked = true;
+    gridSkyCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    listViewButton.click();
+    assert.equal(backgroundList.dataset.view, 'list');
+    assert.equal([...backgroundList.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky.jpg')).querySelector('input').checked, true,
+      'switching to list view preserves the selected resource');
+    gridViewButton.click();
+    assert.equal(backgroundList.dataset.view, 'grid');
+    assert.equal([...backgroundList.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky.jpg')).querySelector('input').checked, true,
+      'switching back to grid view preserves the selected resource');
     panel.querySelector('[data-action="select-group"][data-group-id="' + group.id + '"]').click();
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2);
     panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
+    const skyAltForRename = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-alt.jpg'));
+    assert.ok(skyAltForRename);
+    assert.ok(skyAltForRename.querySelector('[data-action="rename-background"]'),
+      'inactive background rows expose a single-file rename action');
+    const activeBackgroundRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('active.jpg'));
+    assert.ok(activeBackgroundRow);
+    assert.equal(activeBackgroundRow.querySelector('[data-action="rename-background"]'), null,
+      'the active global background cannot be renamed');
+    skyAltForRename.querySelector('[data-action="rename-background"]').click();
+    let backgroundRenameInput = panel.querySelector('[data-role="background-rename-name"]');
+    assert.ok(backgroundRenameInput);
+    assert.equal(backgroundRenameInput.value, 'sky-alt',
+      'the editor exposes the filename stem and keeps the extension separate');
+    const skyAltEditorRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-alt.jpg'));
+    assert.ok(skyAltEditorRow, 'the renamed background row remains visible while editing');
+    const renameHints = [...skyAltEditorRow.querySelectorAll('.tle-quick-item-detail')]
+      .map(element => element.textContent).join(' ');
+    assert.match(renameHints, /扩展名保持为 \.jpg/,
+      'the inline editor keeps the original extension visible');
+    assert.match(renameHints, /其他聊天的锁定背景/,
+      'the inline editor warns that other-chat lock references are not rewritten');
+    assert.match(renameHints, /第三方「主题绑定壁纸」/,
+      'the inline editor warns that third-party filename bindings need manual updates');
+    const confirmCountBeforeCancel = confirmMessages.length;
+    backgroundRenameInput.value = 'sky-cancelled';
+    panel.querySelector('[data-action="cancel-background-rename"]').click();
+    assert.equal(backgroundRenameCalls.length, 0, 'canceling the inline editor must not call the native endpoint');
+    assert.ok(backgroundNames.includes('sky-alt.jpg'));
+    assert.equal(confirmMessages.length, confirmCountBeforeCancel,
+      'canceling the inline editor does not open a blocking confirmation dialog');
+    const skyAltRowAgain = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-alt.jpg'));
+    skyAltRowAgain.querySelector('[data-action="rename-background"]').click();
+    backgroundRenameInput = panel.querySelector('[data-role="background-rename-name"]');
+    backgroundRenameInput.value = 'sky-renamed';
+    const confirmCountBeforeSubmit = confirmMessages.length;
+    panel.querySelector('[data-action="confirm-background-rename"]').click();
+    assert.equal(confirmMessages.length, confirmCountBeforeSubmit,
+      'submitting the inline rename editor must not open a second confirmation dialog');
+    for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('背景已重命名'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(backgroundRenameCalls, [{ old_bg: 'sky-alt.jpg', new_bg: 'sky-renamed.jpg' }]);
+    assert.ok(backgroundNames.includes('sky-renamed.jpg'));
+    assert.equal(backgroundNames.includes('sky-alt.jpg'), false);
+    const savedGroupsAfterRename = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(savedGroupsAfterRename.assignments.backgrounds[JSON.stringify(['background', 'sky-renamed.jpg'])], group.id,
+      'the renamed file inherits its previous TLE group assignment');
+    assert.equal(Object.hasOwn(savedGroupsAfterRename.assignments.backgrounds, JSON.stringify(['background', 'sky-alt.jpg'])), false,
+      'the old resource key is removed after successful rename');
+    assert.equal(backgroundRefreshes, 1, 'the native background picker is refreshed after the rename');
+
+    const viewportListeners = new Map();
+    const visualViewport = {
+      height: 620,
+      width: 390,
+      offsetTop: 0,
+      addEventListener(type, listener) { viewportListeners.set(type, listener); },
+      removeEventListener(type, listener) {
+        if (viewportListeners.get(type) === listener) viewportListeners.delete(type);
+      },
+    };
+    Object.defineProperty(win, 'visualViewport', { configurable: true, value: visualViewport });
+    context.POPUP_TYPE = { INPUT: 3 };
+    let mobilePopupValue = null;
+    const mobilePopupCalls = [];
+    context.callGenericPopup = async (content, type, initialValue, options) => {
+      const dialog = win.document.createElement('dialog');
+      dialog.className = 'popup';
+      const body = win.document.createElement('div');
+      body.className = 'popup-body';
+      const input = win.document.createElement('input');
+      input.className = 'popup-input';
+      input.value = initialValue;
+      body.appendChild(input);
+      dialog.appendChild(body);
+      win.document.body.appendChild(dialog);
+      const popup = { dlg: dialog, mainInput: input };
+      options.onOpen?.(popup);
+      const topBeforeKeyboard = dialog.style.top;
+      visualViewport.height = 260;
+      visualViewport.offsetTop = 12;
+      viewportListeners.get('resize')?.();
+      const topAfterKeyboard = dialog.style.top;
+      mobilePopupCalls.push({
+        contentText: content.textContent,
+        type,
+        initialValue,
+        options,
+        input,
+        topBeforeKeyboard,
+        topAfterKeyboard,
+      });
+      options.onClose?.(popup);
+      dialog.remove();
+      visualViewport.height = 620;
+      visualViewport.offsetTop = 0;
+      return mobilePopupValue;
+    };
+    mobileBackgroundRenameMode = true;
+    const mobileRenameRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-renamed.jpg'));
+    assert.ok(mobileRenameRow);
+    mobilePopupValue = null;
+    mobileRenameRow.querySelector('[data-action="rename-background"]').click();
+    assert.equal(panel.querySelector('[data-role="background-rename-name"]'), null,
+      'mobile background rename must not render the inline editor underneath the system keyboard');
+    for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('已取消重命名'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(mobilePopupCalls.length, 1);
+    assert.equal(mobilePopupCalls[0].type, context.POPUP_TYPE.INPUT);
+    assert.equal(mobilePopupCalls[0].initialValue, 'sky-renamed');
+    assert.equal(mobilePopupCalls[0].input.maxLength, 236,
+      'the native mobile popup keeps the existing filename length limit after reserving the extension');
+    assert.equal(mobilePopupCalls[0].input.getAttribute('aria-label'), '新背景文件名（不含扩展名）');
+    assert.match(mobilePopupCalls[0].contentText, /文件扩展名将保持为 \.jpg/);
+    assert.match(mobilePopupCalls[0].contentText, /其他聊天的锁定背景/);
+    assert.equal(mobilePopupCalls[0].options.okButton, '确认');
+    assert.equal(mobilePopupCalls[0].options.cancelButton, '取消');
+    assert.ok(Number.parseFloat(mobilePopupCalls[0].topAfterKeyboard) <
+      Number.parseFloat(mobilePopupCalls[0].topBeforeKeyboard),
+    'the popup repositions inside the reduced visual viewport after the iPhone keyboard opens');
+    assert.equal(viewportListeners.size, 0,
+      'visual viewport listeners are removed when the native popup closes');
+    assert.equal(backgroundRenameCalls.length, 1,
+      'canceling the mobile popup must not call the native rename endpoint');
+    assert.match(panel.querySelector('[data-role="status"]').textContent, /已取消重命名/);
+
+    mobilePopupValue = 'sky-mobile-renamed';
+    const mobileRenameRowAgain = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-renamed.jpg'));
+    mobileRenameRowAgain.querySelector('[data-action="rename-background"]').click();
+    for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('背景已重命名'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(backgroundRenameCalls[1], {
+      old_bg: 'sky-renamed.jpg',
+      new_bg: 'sky-mobile-renamed.jpg',
+    });
+    assert.ok(backgroundNames.includes('sky-mobile-renamed.jpg'));
+    assert.equal(backgroundNames.includes('sky-renamed.jpg'), false);
+    assert.equal(backgroundRefreshes, 2,
+      'the native background picker refreshes after the mobile popup rename as well');
     const skyForDelete = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky.jpg'));
     assert.ok(skyForDelete);
@@ -738,7 +989,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     resourceSearch.dispatchEvent(new win.Event('input', { bubbles: true }));
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2,
       'clearing the search must reveal both remaining resources.');
-    assert.ok([...panel.querySelectorAll('.tle-quick-item')].some(row => row.textContent.includes('sky-alt.jpg')));
+    assert.ok([...panel.querySelectorAll('.tle-quick-item')].some(row => row.textContent.includes('sky-mobile-renamed.jpg')));
     assert.equal(win.location.href, 'https://tavern.test/');
 
     panel.querySelector('[data-category="chats"]').click();
@@ -818,6 +1069,28 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal([...panel.querySelectorAll('.tle-quick-item')]
       .some(row => row.querySelector('.tle-quick-item-title')?.textContent === 'Alice'), false);
     assert.equal(win.location.href, 'https://tavern.test/');
+    // Empty and large background catalogs keep the same grid view and lazy image policy.
+    panel.querySelector('[data-category="backgrounds"]').click();
+    backgroundNames = [];
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 30 && !panel.querySelector('.tle-quick-empty'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.ok(panel.querySelector('.tle-quick-empty'));
+    assert.equal(panel.querySelector('[data-role="list"]').dataset.view, 'grid');
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 0);
+
+    backgroundNames = Array.from({ length: 64 }, (_, index) => 'wallpaper-' + String(index + 1).padStart(2, '0') + '.jpg');
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 60 && panel.querySelectorAll('.tle-quick-item').length !== 64; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    const largeGrid = panel.querySelector('[data-role="list"]');
+    assert.equal(largeGrid.querySelectorAll('.tle-quick-item').length, 64);
+    assert.equal(largeGrid.querySelectorAll('img').length, 64);
+    assert.equal([...largeGrid.querySelectorAll('img')].every(img =>
+      img.loading === 'lazy' && img.decoding === 'async' && img.getAttribute('fetchpriority') === 'low'), true,
+      'large background grids never mark all original images eager or high priority');
     const organizerApi = core.getModuleAPI('organizer');
     assert.ok(organizerApi);
     assert.equal(organizerApi.isOpen, true);

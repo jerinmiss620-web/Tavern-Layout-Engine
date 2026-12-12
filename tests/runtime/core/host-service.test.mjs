@@ -54,6 +54,56 @@ test('Core Host Service exposes a narrow module-scoped facade, not raw Tavern gl
   dom.window.close();
 });
 
+test('Organizer receives a native input popup bridge without exposing Tavern Context', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+    url: 'https://st.test/',
+    pretendToBeVisual: true,
+  });
+  const state = makeContext();
+  state.context.POPUP_TYPE = { INPUT: 3, CONFIRM: 2 };
+  const popupCalls = [];
+  state.context.callGenericPopup = function (...args) {
+    popupCalls.push({ receiver: this, args });
+    return Promise.resolve('renamed-background');
+  };
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  const service = createHostService(createSillyTavernAdapter(dom.window, dom.window.document));
+  const organizerController = new dom.window.AbortController();
+  const otherController = new dom.window.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: organizerController.signal });
+  const other = service.createModuleView({ id: 'navigation', signal: otherController.signal });
+  const content = dom.window.document.createElement('div');
+  content.textContent = 'Rename background';
+
+  assert.equal(organizer.getContext, undefined,
+    'Organizer must not receive the raw Tavern Context to open a popup');
+  assert.equal(typeof organizer.showNativeInputPopup, 'function');
+  assert.equal(other.showNativeInputPopup, undefined,
+    'the native input popup bridge is only exposed to Organizer');
+  const result = await organizer.showNativeInputPopup(content, 'old-name', {
+    okButton: '确认',
+    cancelButton: '取消',
+    placeholder: '新文件名',
+  });
+  assert.equal(result, 'renamed-background');
+  assert.equal(popupCalls.length, 1);
+  assert.equal(popupCalls[0].receiver, state.context);
+  assert.equal(popupCalls[0].args[0], content);
+  assert.equal(popupCalls[0].args[1], state.context.POPUP_TYPE.INPUT);
+  assert.equal(popupCalls[0].args[2], 'old-name');
+  assert.deepEqual(popupCalls[0].args[3], {
+    okButton: '确认',
+    cancelButton: '取消',
+    placeholder: '新文件名',
+  });
+
+  organizerController.abort();
+  otherController.abort();
+  assert.throws(() => organizer.showNativeInputPopup(content, 'x'), /模块服务引用已失效/);
+  dom.window.close();
+});
+
 test('Navigation Host Service exposes only the minimal context, migrated settings and scoped lifecycle events', () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   const listeners = new Map();
@@ -234,10 +284,34 @@ test('Host Service applies the same narrow facade to TT ABI v2 without exposing 
     async getBlob() { return new Blob(); },
     async setBlob() { return true; },
   } } };
+  state.context.POPUP_TYPE = { INPUT: 7, CONFIRM: 8 };
+  const popupCalls = [];
+  state.context.callGenericPopup = function (...args) {
+    popupCalls.push({ receiver: this, args });
+    return Promise.resolve('tt-renamed-background');
+  };
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
-  const view = createHostService(adapter).createModuleView({
+  const service = createHostService(adapter);
+  const view = service.createModuleView({
     id: 'navigation', signal: new dom.window.AbortController().signal,
   });
+  const organizerController = new dom.window.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: organizerController.signal });
+  const popupContent = dom.window.document.createElement('div');
+  popupContent.textContent = 'Rename background';
+  assert.equal(typeof organizer.showNativeInputPopup, 'function');
+  assert.equal(view.showNativeInputPopup, undefined);
+  assert.equal(await organizer.showNativeInputPopup(popupContent, 'old-name', {
+    okButton: '确认',
+    cancelButton: '取消',
+  }), 'tt-renamed-background');
+  assert.equal(popupCalls.length, 1);
+  assert.equal(popupCalls[0].receiver, state.context);
+  assert.equal(popupCalls[0].args[0], popupContent);
+  assert.equal(popupCalls[0].args[1], state.context.POPUP_TYPE.INPUT);
+  assert.equal(popupCalls[0].args[2], 'old-name');
+  assert.deepEqual(popupCalls[0].args[3], { okButton: '确认', cancelButton: '取消' });
+  organizerController.abort();
   assert.equal(view.getHostKind(), 'mobile');
   assert.equal(view.getInfo().runtimeAbi, 2);
   assert.equal(view.getExtensionStore, undefined);

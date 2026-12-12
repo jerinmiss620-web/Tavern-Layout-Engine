@@ -50,13 +50,20 @@ function normalizeGroups(raw) {
     const ids = new Set();
     const names = new Set();
     for (const group of groups) {
-      const name = group.name.trim().toLocaleLowerCase();
-      if (!group.id || !group.name.trim() || ids.has(group.id) || names.has(name)) {
+      // Theme Manager Lite treats group names as case-sensitive. Preserve that
+      // contract through the final TLE save/read normalization, not only in
+      // the source converter; otherwise "Favorites" and "favorites" pass
+      // conversion but are rejected when the imported groups are persisted.
+      const normalizedName = group.name.trim();
+      const duplicateKey = item.id === 'theme'
+        ? normalizedName
+        : normalizedName.toLocaleLowerCase();
+      if (!group.id || !normalizedName || ids.has(group.id) || names.has(duplicateKey)) {
         throw fail('「' + item.title + '」存在重复或空白的分组名称 / ID。');
       }
-      group.name = group.name.trim();
+      group.name = normalizedName;
       ids.add(group.id);
-      names.add(name);
+      names.add(duplicateKey);
     }
     result.groupsByModule[item.id] = groups;
     const rawMap = raw.assignments?.[item.id];
@@ -163,18 +170,32 @@ export function createResourceCatalogService(options = {}) {
     } catch { return lastKnownReasoningFormat; }
   }
   function quickThemeItems() {
-    const select = quickSelect('themes');
-    if (!select) return [];
+    let nativeItems = null;
+    if (typeof hostAdapter.listThemes === 'function') {
+      try { nativeItems = hostAdapter.listThemes(); }
+      catch { return []; }
+    } else {
+      const select = quickSelect('themes');
+      if (!select) return [];
+      nativeItems = [...select.options].filter(option => Boolean(option.value)).map(option => ({
+        key: JSON.stringify(['themes', option.value]),
+        value: option.value,
+        label: option.textContent.trim() || option.value,
+        selected: option.selected,
+        disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
+      }));
+    }
+    if (!Array.isArray(nativeItems)) return [];
     const active = String(hostAdapter.getActiveTheme?.() || '').trim();
-    const hasActive = [...select.options].some(option => option.value === active);
-    return [...select.options].filter(option => Boolean(option.value)).map(option => ({
-      key: JSON.stringify(['themes', option.value]),
+    const hasActive = nativeItems.some(option => option.value === active);
+    return nativeItems.filter(option => Boolean(option?.value)).map(option => ({
+      key: option.key || JSON.stringify(['themes', option.value]),
       value: option.value,
       selectId: 'themes',
-      label: option.textContent.trim() || option.value,
+      label: String(option.label || option.value),
       section: '',
-      selected: hasActive ? option.value === active : option.selected,
-      disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
+      selected: hasActive ? option.value === active : option.selected === true,
+      disabled: option.disabled === true,
       multiple: false,
     }));
   }
@@ -584,7 +605,12 @@ export function createResourceCatalogService(options = {}) {
     requireHost();
     if (!CATALOG_MODULES.some(item => item.id === id)) return [];
     if (id === 'theme') {
-      if (!quickSelect('themes') && mount) await waitForSelect('themes', signal, 2500);
+      // TT can synchronously lease its parked native theme control through the
+      // Host Adapter. Waiting for a permanently connected select would time out
+      // because the closed settings drawer intentionally remains parked.
+      if (!quickSelect('themes') && mount && hostAdapter.id !== 'tt') {
+        await waitForSelect('themes', signal, 2500);
+      }
       assertSignal(signal);
       return quickThemeItems();
     }

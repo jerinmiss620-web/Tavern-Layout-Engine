@@ -38,6 +38,44 @@ function makeDefinition(record, shouldFail) {
   };
 }
 
+function makeCountingIndexedDB() {
+  const indexedDB = new IDBFactory();
+  const counters = { moduleReadonlyTransactions: 0 };
+  let failNextModuleReadonly = false;
+  const factory = {
+    open(...args) {
+      const request = indexedDB.open(...args);
+      request.addEventListener('success', () => {
+        const db = request.result;
+        if (db.__tleTransactionCounterInstalled) return;
+        const originalTransaction = db.transaction.bind(db);
+        Object.defineProperty(db, 'transaction', {
+          configurable: true,
+          value(storeNames, mode, options) {
+            const names = typeof storeNames === 'string' ? [storeNames] : Array.from(storeNames || []);
+            if (names.includes('modules') && (mode === 'readonly' || mode === undefined)) {
+              counters.moduleReadonlyTransactions += 1;
+              if (failNextModuleReadonly) {
+                failNextModuleReadonly = false;
+                throw new Error('simulated module cache transaction failure');
+              }
+            }
+            return originalTransaction(storeNames, mode, options);
+          },
+        });
+        Object.defineProperty(db, '__tleTransactionCounterInstalled', { value: true });
+      }, { once: true });
+      return request;
+    },
+  };
+  return {
+    factory,
+    counters,
+    reset() { counters.moduleReadonlyTransactions = 0; },
+    failNextModuleReadonlyTransaction() { failNextModuleReadonly = true; },
+  };
+}
+
 function makeHarness(indexedDB, options = {}) {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
     url: 'https://package-updater-orchestration.test/', pretendToBeVisual: true,
@@ -59,6 +97,7 @@ function makeHarness(indexedDB, options = {}) {
       return { ok: true, status: 200, async text() { return source; } };
     },
     executeSource: async record => {
+      options.restoreOrder?.push(record.id);
       const key = record.id + '@' + record.version;
       const definition = makeDefinition(record, () => options.failInitRecords?.has(key));
       win.TLEPackages ||= {};
@@ -74,6 +113,62 @@ function addSource(harness, record, source) {
   harness.sources.set(record.source_url, source);
   harness.sources.set('/' + record.source_path, source);
 }
+
+test('warm restore batches active module reads in one readonly transaction and preserves package order', async () => {
+  const indexedDB = makeCountingIndexedDB();
+  const restoreOrder = [];
+  const harness = makeHarness(indexedDB.factory, { restoreOrder });
+  const records = [
+    makeRecord('alpha', '1.0.0', 'alpha-v1'),
+    makeRecord('beta', '1.0.0', 'beta-v1'),
+    makeRecord('gamma', '1.0.0', 'gamma-v1'),
+  ];
+  for (const record of records) addSource(harness, record, record.id + '-v1');
+  const update = await harness.core.updatePackages(makeManifest(records));
+  assert.equal(update.updated.length, records.length);
+  await harness.core.destroy();
+  harness.dom.window.close();
+
+  restoreOrder.length = 0;
+  indexedDB.reset();
+  const restored = makeHarness(indexedDB.factory, { restoreOrder });
+  const report = await restored.core.restorePackages();
+  assert.deepEqual(report.failed, []);
+  assert.deepEqual(report.restored.map(item => item.id), ['alpha', 'beta', 'gamma']);
+  assert.equal(indexedDB.counters.moduleReadonlyTransactions, 1);
+  assert.deepEqual(restoreOrder, ['alpha', 'beta', 'gamma']);
+  for (const record of records) {
+    assert.equal(restored.core.getStatus(record.id)?.status, 'active');
+  }
+  await restored.core.destroy();
+  restored.dom.window.close();
+});
+
+test('warm restore falls back to per-package reads if a batch transaction fails', async () => {
+  const indexedDB = makeCountingIndexedDB();
+  const harness = makeHarness(indexedDB.factory);
+  const records = [
+    makeRecord('alpha', '1.0.0', 'alpha-v1'),
+    makeRecord('beta', '1.0.0', 'beta-v1'),
+  ];
+  for (const record of records) addSource(harness, record, record.id + '-v1');
+  const update = await harness.core.updatePackages(makeManifest(records));
+  assert.equal(update.updated.length, records.length);
+  await harness.core.destroy();
+  harness.dom.window.close();
+
+  indexedDB.reset();
+  indexedDB.failNextModuleReadonlyTransaction();
+  const restored = makeHarness(indexedDB.factory);
+  const report = await restored.core.restorePackages();
+  assert.deepEqual(report.failed, []);
+  assert.equal(indexedDB.counters.moduleReadonlyTransactions, 3);
+  for (const record of records) {
+    assert.equal(restored.core.getStatus(record.id)?.status, 'active');
+  }
+  await restored.core.destroy();
+  restored.dom.window.close();
+});
 
 test('one package failure rolls back only that package while unrelated packages advance and restore independently', async () => {
   const indexedDB = new IDBFactory();
@@ -185,6 +280,43 @@ test('remote package manifest fetches are serialized and aborted when the update
   await assert.rejects(() => updater.updateFromRemote(core), /已在执行/);
   assert.equal(updater.destroy(), true);
   await assert.rejects(pending, error => error?.name === 'AbortError');
+  await core.destroy();
+  dom.window.close();
+});
+
+test('remote package manifest fetch has a bounded timeout and aborts the pending request', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://package-updater-timeout.test/',
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.456' });
+  let requestedSignal = null;
+  const updater = createPackageUpdater({
+    hostWindow: win,
+    hostDocument: win.document,
+    channel: 'test',
+    manifestTimeoutMs: 20,
+    fetcher: (_url, options) => new Promise((_resolve, reject) => {
+      requestedSignal = options.signal;
+      options.signal?.addEventListener('abort', () => {
+        const error = new Error('manifest fetch aborted');
+        error.name = 'AbortError';
+        reject(error);
+      }, { once: true });
+    }),
+  });
+  core.setPackageUpdater(updater);
+  const startedAt = Date.now();
+  await assert.rejects(
+    () => updater.updateFromRemote(core),
+    error => error?.name === 'TimeoutError' && /20 ms/.test(error.message),
+  );
+  assert.ok(Date.now() - startedAt < 1000);
+  assert.equal(requestedSignal?.aborted, true);
+  updater.destroy();
   await core.destroy();
   dom.window.close();
 });

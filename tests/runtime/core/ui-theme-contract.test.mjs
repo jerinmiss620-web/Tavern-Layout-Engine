@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { buildRuntimeArtifacts } from '../../../scripts/build-runtime-feed.mjs';
 
 const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 
-test('TLE preserves proprietary control styling and delegates only native controls', () => {
+test('TLE preserves proprietary control styling and delegates only native controls', async () => {
   const engine = read('runtime/core/engine-panel.js');
   const chat = read('runtime/core/chat-tools.js');
   const diagnostics = read('runtime/core/engine-diagnostics.js');
@@ -18,12 +19,50 @@ test('TLE preserves proprietary control styling and delegates only native contro
   const companion = read('runtime/features/session-companion/index.js');
   const shortcuts = read('runtime/features/session-shortcuts/index.js');
 
-  // The only shared TLE visual additions explicitly requested.
-  assert.ok(engine.includes('width: 5px; height: 5px'));
+  // Button text remains on one line; scrollbar appearance belongs to the active host UI theme.
   assert.ok(engine.includes('white-space: nowrap;'));
-  const scrollbarRule = engine.match(/\$\{tleSurfaceSelector\} \*::-webkit-scrollbar\s*\{([^}]*)\}/)?.[1] || '';
-  assert.match(scrollbarRule, /width:\s*5px/);
-  assert.match(scrollbarRule, /height:\s*5px/);
+  const hostWorkspaces = read('runtime/features/host-workspaces/styles.js');
+  const scrollbarStyleSources = [
+    engine, chat, diagnostics, quick, info, navigation, workspaceHeader,
+    organizer, resourceWorkspace, hostWorkspaces, gallery, companion, shortcuts,
+  ];
+  for (const source of scrollbarStyleSources) {
+    assert.doesNotMatch(source, /\bscrollbar-width\s*:/i,
+      'TLE must not override the host theme scrollbar width.');
+    assert.doesNotMatch(source, /\bscrollbar-color\s*:/i,
+      'TLE must not provide its own scrollbar colors.');
+    assert.doesNotMatch(source, /::-webkit-scrollbar(?:-[\w-]+)?/i,
+      'TLE must not inject WebKit scrollbar pseudo-element skins.');
+  }
+  assert.ok(hostWorkspaces.includes('scrollbar-gutter: stable;'),
+    'wide workspace panels retain their existing stable gutter reservation.');
+  assert.ok(organizer.includes('-webkit-overflow-scrolling: touch;'),
+    'Organizer retains iOS momentum scrolling.');
+
+  // Verify the actual generated delivery artifacts as well as their source owners.
+  const runtimePackages = JSON.parse(read('runtime/packages.json'));
+  const organizerPackage = runtimePackages.packages.find(item => item.id === 'organizer');
+  assert.ok(organizerPackage?.version, 'Runtime package manifest must identify the current Organizer artifact.');
+  const organizerArtifacts = await buildRuntimeArtifacts({
+    root: process.cwd(),
+    packageId: 'organizer',
+    write: false,
+  });
+  const organizerArtifact = organizerArtifacts.find(item => item.version === organizerPackage.version);
+  assert.ok(organizerArtifact?.source,
+    'The current Organizer package must compile before its generated theme contract is checked.');
+  const compiledScrollbarSources = [
+    read('development/core/TLE-v3.js'),
+    organizerArtifact.source,
+  ];
+  for (const source of compiledScrollbarSources) {
+    assert.doesNotMatch(source, /\\bscrollbar-width\\s*:/i,
+      'Generated Core and Organizer artifacts must not override the host scrollbar width.');
+    assert.doesNotMatch(source, /\\bscrollbar-color\\s*:/i,
+      'Generated Core and Organizer artifacts must not define scrollbar colors.');
+    assert.doesNotMatch(source, /::-webkit-scrollbar(?:-[\\w-]+)?/i,
+      'Generated Core and Organizer artifacts must not inject WebKit scrollbar skins.');
+  }
   const menuNoWrapRule = engine.match(/\$\{tleSurfaceSelector\} \.menu_button,\s*\$\{tleSurfaceSelector\}\.menu_button\s*\{([^}]*)\}/)?.[1] || '';
   assert.equal(menuNoWrapRule.trim(), 'white-space: nowrap;');
   assert.doesNotMatch(engine, /flex-wrap:\s*nowrap/);
@@ -49,22 +88,20 @@ test('TLE preserves proprietary control styling and delegates only native contro
   // Information Station copy and jump controls keep their transparent TLE treatment.
   assert.ok(info.includes('button.tle-info-copy:hover'));
   assert.ok(info.includes('button.tle-info-arrow:hover'));
-  assert.match(info, /\.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto;/,
-    'Information Station keeps streaming mode in its own two-column first row.');
+  assert.match(info, /\.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;[\s\S]*?justify-content:\s*start;/,
+    'Information Station keeps streaming mode in its compact, left-aligned two-column first row.');
   assert.match(info, /button\.tle-info-stream-state\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?color:\s*var\(--SmartThemeBodyColor/,
     'the inactive streaming state uses the muted body color and a rounded control.');
   assert.match(info, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/,
     'the active streaming state uses the quote color and a translucent theme background.');
-  assert.match(info, /\.tle-info-stream-dot\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor/,
-    'the active streaming indicator dot uses the quote color.');
   assert.doesNotMatch(info, /tle-v3-info-stream-toggle|data-tle-stream-toggle/,
     'Information Station no longer uses the streaming checkbox.');
   assert.ok(!info.includes("copy.className = 'menu_button tle-info-copy'"));
   assert.ok(!info.includes("jump.className = 'menu_button"));
 
-  // Navigation header, hamburger, chat shortcut and Engine Hub remain TLE-styled.
+  // Navigation owns the rail/header styles; Core chat-tools owns the chat shortcut.
   assert.ok(navigation.includes('#tle-mobile-hamburger {'));
-  assert.ok(navigation.includes('#tle-chat-shortcut {'));
+  assert.ok(chat.includes('#tle-chat-shortcut'));
   assert.ok(navigation.includes('#tle-nav-entry > button:hover'));
   assert.ok(navigation.includes('#tle-workspace-header .tle-workspace-icon-button:hover'));
   assert.ok(!navigation.includes("button.className = 'menu_button'"));

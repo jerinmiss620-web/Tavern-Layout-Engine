@@ -30,6 +30,14 @@ function cloneGroups(data) {
   };
 }
 
+function splitBackgroundFilename(filename) {
+  const value = String(filename || '');
+  const dot = value.lastIndexOf('.');
+  return dot > 0
+    ? { stem: value.slice(0, dot), extension: value.slice(dot) }
+    : { stem: value, extension: '' };
+}
+
 function makeGroupId(win) {
   try {
     if (typeof win?.crypto?.randomUUID === 'function') return 'g-' + win.crypto.randomUUID();
@@ -105,13 +113,13 @@ export function createOrganizerResourceView(options = {}) {
       <section class="tle-organizer-pane tle-organizer-group-pane" aria-label="分组目录">
         <div class="tle-quick-group-heading">
           <strong class="tle-organizer-pane-title standoutHeader" data-role="group-title">分组目录</strong>
-        </div>
-        <div class="tle-quick-group-actions" data-role="group-tools" hidden>
+          <div class="tle-quick-group-actions" data-role="group-tools" hidden>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="add-group" aria-label="新建分组" title="新建分组"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="auto-group" aria-label="自动分组" title="自动分组" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="manage-groups" aria-label="管理分组" title="管理分组" aria-pressed="false"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="rename-selected-group" aria-label="重命名已勾选的分组" title="重命名已勾选的分组" aria-description="仅当恰好勾选一个自定义分组时可用。" hidden disabled><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="delete-selected-groups" aria-label="批量删除已勾选的分组" title="批量删除已勾选的分组" aria-description="可同时删除多个自定义分组；不会删除其中的资源。" hidden disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+        </div>
         </div>
         <div class="tle-quick-group-editor flex-container flexFlowColumn" data-role="group-editor" hidden>
           <div class="tle-quick-group-create-row flex-container flexWrap alignItemsCenter" hidden>
@@ -145,7 +153,7 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-quick-filter-bar" data-role="groups"></div>
       </section>
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
-        <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
+        <div class="tle-content-heading standoutHeader flex-container alignItemsCenter">
           <strong>资源列表</strong>
         </div>
         <div class="tle-organizer-resource-search-row">
@@ -156,8 +164,21 @@ export function createOrganizerResourceView(options = {}) {
           </div>
         </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
-        <div class="tle-quick-toolbar">
+        <div class="tle-quick-toolbar" role="group" aria-label="资源列表工具">
           <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
+          <div class="tle-quick-background-view-switch" data-role="background-view-switch" aria-label="背景图片查看方式" hidden>
+            <button type="button" class="menu_button" data-action="background-view" data-view="list" aria-pressed="true">列表</button>
+            <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
+          </div>
+          <div class="flex-container flexWrap tle-quick-operations">
+          <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="assign" disabled>归入目标分组</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="ungroup" disabled>移回未分组</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
+          <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
+        </div>
         </div>
         <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
@@ -172,15 +193,6 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" class="menu_button menu_button_icon" data-action="cancel-delete">取消</button>
             <button type="button" class="menu_button menu_button_icon" data-action="confirm-delete">确认删除</button>
           </div>
-        </div>
-        <div class="flex-container flexWrap tle-quick-operations">
-          <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="assign" disabled>归入目标分组</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="ungroup" disabled>移回未分组</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
-          <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
         </div>
         <div class="tle-quick-list" data-role="list"></div>
         <small class="tle-quick-status" data-role="status" role="status" aria-live="polite"></small>
@@ -225,6 +237,7 @@ export function createOrganizerResourceView(options = {}) {
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
   const list = element.querySelector('[data-role="list"]');
+  const backgroundViewSwitch = element.querySelector('[data-role="background-view-switch"]');
   const importFile = element.querySelector('[data-role="import-file"]');
   const worldInfoToolbar = element.querySelector('[data-role="world-info-toolbar"]');
   const worldInfoFilters = worldInfoToolbar;
@@ -245,6 +258,7 @@ export function createOrganizerResourceView(options = {}) {
   let currentPage = 'resources';
 
   let category = 'themes';
+  let backgroundView = 'list';
   let groupFilter = 'all';
   let characterFilter = 'all';
   let worldInfoFilter = 'all';
@@ -253,6 +267,8 @@ export function createOrganizerResourceView(options = {}) {
   let worldInfoScanProgress = '';
   let groups = resourceCatalog.readGroups();
   let resources = [];
+  const categoryCounts = new Map();
+  let loadedResourcesCategory = null;
   let chatFailures = [];
   let selected = new Set();
   let busy = false;
@@ -260,6 +276,7 @@ export function createOrganizerResourceView(options = {}) {
   let statusMessage = '';
   let refreshQueued = false;
   let editingGroupId = null;
+  let editingBackground = null;
   let managingGroups = false;
   let selectedGroupIds = new Set();
   let deletingGroupIds = [];
@@ -338,11 +355,10 @@ export function createOrganizerResourceView(options = {}) {
     for (const [id, label] of filters) {
       const button = doc.createElement('button');
       button.type = 'button';
-      button.className = 'tle-worldbook-filter';
+      button.className = 'menu_button interactable tle-worldbook-filter';
       button.dataset.action = 'world-filter';
       button.dataset.filter = id;
       button.setAttribute('aria-pressed', String(worldInfoFilter === id));
-      button.classList.toggle('active', worldInfoFilter === id);
       button.textContent = label + ' · ' + resources.filter(item => matchesWorldInfoFilter(item, id)).length;
       if (id === 'unbound' && unloadedCount) {
         button.title = '仍有 ' + unloadedCount + ' 张角色卡未加载；扫描完成前不将未知绑定误判为未绑定。';
@@ -383,12 +399,20 @@ export function createOrganizerResourceView(options = {}) {
       button.setAttribute('aria-current', category === item.id ? 'page' : 'false');
       button.setAttribute('aria-pressed', String(category === item.id));
       button.classList.toggle('active', category === item.id);
+      const count = categoryCounts.get(item.id);
       const icon = doc.createElement('i');
       icon.className = item.icon;
       icon.setAttribute('aria-hidden', 'true');
       const label = doc.createElement('span');
+      label.className = 'tle-quick-tab-label';
       label.textContent = item.label;
-      button.append(icon, label);
+      const countNode = doc.createElement('small');
+      countNode.className = 'tle-quick-tab-count';
+      countNode.textContent = Number.isInteger(count) ? String(count) : '—';
+      countNode.title = Number.isInteger(count) ? count + ' 项' : '切换分类后读取数量';
+      button.setAttribute('aria-label', item.label + '，' +
+        (Number.isInteger(count) ? count + ' 项' : '数量尚未读取'));
+      button.append(icon, label, countNode);
       categoriesRoot.appendChild(button);
     }
   }
@@ -543,6 +567,14 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderResources() {
     const filtered = visibleResources();
+    const isBackgrounds = category === 'backgrounds';
+    const isBackgroundGrid = isBackgrounds && backgroundView === 'grid';
+    backgroundViewSwitch.hidden = !isBackgrounds;
+    list.dataset.view = isBackgrounds ? backgroundView : 'list';
+    for (const button of backgroundViewSwitch.querySelectorAll('button[data-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === backgroundView));
+      button.disabled = busy;
+    }
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
     clearSelectionButton.disabled = busy || selected.size === 0;
     ungroupButton.disabled = busy || !moduleId() || selected.size === 0;
@@ -551,6 +583,7 @@ export function createOrganizerResourceView(options = {}) {
       const row = doc.createElement('div');
       row.className = 'tle-quick-item';
       row.classList.toggle('tle-quick-item-worldbook', category === 'worldInfo');
+      row.classList.toggle('tle-quick-item-background', category === 'backgrounds');
       const disabled = busy || item.disabled === true || item.isCurrent === true;
       row.setAttribute('aria-disabled', String(disabled));
       const checkbox = doc.createElement('input');
@@ -561,7 +594,9 @@ export function createOrganizerResourceView(options = {}) {
       checkbox.disabled = disabled;
       const copy = doc.createElement('div');
       copy.className = 'tle-quick-item-copy';
-      copy.title = item.detail || item.label || item.chatName || '';
+      copy.title = category === 'backgrounds'
+        ? item.label || item.value || ''
+        : item.detail || item.label || item.chatName || '';
       const name = doc.createElement('span');
       name.className = 'tle-quick-item-title';
       name.textContent = (item.section ? String(item.section) + ' · ' : '') +
@@ -575,7 +610,7 @@ export function createOrganizerResourceView(options = {}) {
           item.fileSize,
           item.timestamp ? new Date(item.timestamp).toLocaleString() : '',
         ].filter(Boolean).join(' · ');
-      } else {
+      } else if (category !== 'backgrounds') {
         detail.textContent = item.detail || item.search || '';
       }
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
@@ -599,21 +634,75 @@ export function createOrganizerResourceView(options = {}) {
         copy.appendChild(name);
       }
       if (detail.textContent) copy.appendChild(detail);
-      row.append(checkbox);
-      if (category === 'backgrounds' && item.previewUrl) {
-        const preview = doc.createElement('img');
-        preview.className = '';
-        preview.alt = '';
-        preview.loading = 'lazy';
-        preview.decoding = 'async';
-        preview.referrerPolicy = 'no-referrer';
-        preview.src = String(item.previewUrl);
-        preview.addEventListener('error', () => preview.remove(), { once: true });
+      if (category === 'backgrounds' && editingBackground?.key === item.key) {
+        const editor = doc.createElement('div');
+        editor.className = 'tle-quick-group-rename-row';
+        editor.dataset.role = 'background-rename-editor';
+        const input = doc.createElement('input');
+        input.type = 'text';
+        input.className = 'text_pole';
+        input.dataset.role = 'background-rename-name';
+        input.maxLength = Math.max(1, 240 - editingBackground.extension.length);
+        input.value = editingBackground.stem;
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.setAttribute('aria-label', '新背景文件名（不含扩展名）');
+        const confirm = doc.createElement('button');
+        confirm.type = 'button';
+        confirm.className = 'menu_button menu_button_icon tle-quick-icon-action';
+        confirm.dataset.action = 'confirm-background-rename';
+        confirm.title = '确认重命名';
+        confirm.setAttribute('aria-label', '确认重命名背景文件');
+        const confirmIcon = doc.createElement('i');
+        confirmIcon.className = 'fa-solid fa-check';
+        confirmIcon.setAttribute('aria-hidden', 'true');
+        confirm.appendChild(confirmIcon);
+        const cancel = doc.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'menu_button menu_button_icon tle-quick-icon-action';
+        cancel.dataset.action = 'cancel-background-rename';
+        cancel.title = '取消重命名';
+        cancel.setAttribute('aria-label', '取消重命名背景文件');
+        const cancelIcon = doc.createElement('i');
+        cancelIcon.className = 'fa-solid fa-xmark';
+        cancelIcon.setAttribute('aria-hidden', 'true');
+        cancel.appendChild(cancelIcon);
+        editor.append(input, confirm, cancel);
+        copy.appendChild(editor);
+        const extensionHint = doc.createElement('small');
+        extensionHint.className = 'tle-quick-item-detail';
+        extensionHint.textContent = editingBackground.extension
+          ? '扩展名保持为 ' + editingBackground.extension
+          : '此文件没有扩展名';
+        copy.appendChild(extensionHint);
+        const referenceWarning = doc.createElement('small');
+        referenceWarning.className = 'tle-quick-item-detail';
+        referenceWarning.textContent = '其他聊天的锁定背景和第三方「主题绑定壁纸」引用不会自动更新旧文件名；如有使用，请手动同步。';
+        copy.appendChild(referenceWarning);
+      }
+      if (category === 'backgrounds') {
         const previewWrap = doc.createElement('div');
-        previewWrap.className = 'tle-quick-avatar';
+        previewWrap.className = 'tle-quick-avatar tle-quick-background-preview';
         previewWrap.dataset.kind = 'background';
-        previewWrap.appendChild(preview);
-        row.appendChild(previewWrap);
+        if (item.previewUrl) {
+          const preview = doc.createElement('img');
+          preview.alt = '';
+          preview.loading = 'lazy';
+          preview.decoding = 'async';
+          preview.setAttribute('fetchpriority', 'low');
+          preview.referrerPolicy = 'no-referrer';
+          preview.src = String(item.previewUrl);
+          preview.addEventListener('error', () => {
+            previewWrap.classList.add('is-fallback');
+            preview.remove();
+          }, { once: true });
+          previewWrap.appendChild(preview);
+        } else {
+          previewWrap.classList.add('is-fallback');
+        }
+        row.append(checkbox, previewWrap);
+      } else {
+        row.appendChild(checkbox);
       }
       if (item.avatarKind) {
         const avatarWrap = doc.createElement('span');
@@ -636,6 +725,8 @@ export function createOrganizerResourceView(options = {}) {
         row.appendChild(avatarWrap);
       }
       row.appendChild(copy);
+      const backgroundActions = isBackgroundGrid ? doc.createElement('div') : null;
+      if (backgroundActions) backgroundActions.className = 'tle-quick-background-actions';
       const module = moduleId();
       if (module) {
         const assignment = resourceCatalog.assignmentFor(groups, module, item.key);
@@ -651,8 +742,24 @@ export function createOrganizerResourceView(options = {}) {
         groupTag.textContent = groupLabel;
         groupTag.title = '点击查看该分组中的全部项目';
         groupTag.setAttribute('aria-label', '筛选分组：' + (assignedGroup?.name || '未分组'));
-        row.appendChild(groupTag);
+        (backgroundActions || row).appendChild(groupTag);
       }
+      if (category === 'backgrounds' && !editingBackground &&
+          !item.active && !item.disabled && typeof resourceManagement.renameBackground === 'function') {
+        const renameButton = doc.createElement('button');
+        renameButton.type = 'button';
+        renameButton.className = 'menu_button menu_button_icon tle-quick-icon-action';
+        renameButton.dataset.action = 'rename-background';
+        renameButton.dataset.resourceKey = item.key;
+        renameButton.title = '重命名背景文件';
+        renameButton.setAttribute('aria-label', '重命名背景文件：' + item.value);
+        const renameIcon = doc.createElement('i');
+        renameIcon.className = 'fa-solid fa-pen-to-square';
+        renameIcon.setAttribute('aria-hidden', 'true');
+        renameButton.appendChild(renameIcon);
+        (backgroundActions || row).appendChild(renameButton);
+      }
+      if (backgroundActions?.childElementCount) row.appendChild(backgroundActions);
       fragment.appendChild(row);
     }
     list.replaceChildren(fragment);
@@ -684,6 +791,7 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function render() {
+    if (loadedResourcesCategory === category) categoryCounts.set(category, resources.length);
     renderCategories();
     renderGroupList();
     renderAssignOptions();
@@ -695,6 +803,216 @@ export function createOrganizerResourceView(options = {}) {
   function setStatus(message) {
     statusMessage = String(message || '');
     status.textContent = [listSummary, statusMessage].filter(Boolean).join(' · ');
+  }
+
+  function isMobileBackgroundRename() {
+    try {
+      if (typeof win.matchMedia === 'function') {
+        return win.matchMedia('(max-width: 700px)').matches;
+      }
+    } catch {
+      // Fall back to the actual viewport width when matchMedia is unavailable.
+    }
+    return Number(win.innerWidth) <= 700;
+  }
+
+  function bindBackgroundRenamePopupViewport(popup) {
+    const viewport = win.visualViewport;
+    const dialog = popup?.dlg;
+    if (!viewport || !dialog?.style || typeof viewport.addEventListener !== 'function') {
+      return () => {};
+    }
+    const update = () => {
+      const height = Math.max(1, Number(viewport.height) || Number(win.innerHeight) || 1);
+      const width = Math.max(1, Number(viewport.width) || Number(win.innerWidth) || 1);
+      const offsetTop = Number(viewport.offsetTop) || 0;
+      const maxHeight = Math.max(1, Math.floor(height - 16));
+      const measuredHeight = Number(dialog.getBoundingClientRect?.().height) ||
+        Number(dialog.offsetHeight) || 0;
+      const effectiveHeight = Math.min(Math.max(measuredHeight, Math.min(180, maxHeight)), maxHeight);
+      dialog.style.position = 'fixed';
+      dialog.style.left = '50%';
+      dialog.style.right = 'auto';
+      dialog.style.top = Math.round(offsetTop + Math.max(8, (height - effectiveHeight) / 2)) + 'px';
+      dialog.style.bottom = 'auto';
+      dialog.style.margin = '0';
+      dialog.style.transform = 'translateX(-50%)';
+      dialog.style.maxHeight = maxHeight + 'px';
+      dialog.style.maxWidth = Math.max(1, Math.floor(width - 24)) + 'px';
+      const body = dialog.querySelector('.popup-body');
+      if (body) body.style.maxHeight = Math.max(1, maxHeight - 8) + 'px';
+    };
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    win.addEventListener('resize', update);
+    update();
+    return () => {
+      viewport.removeEventListener?.('resize', update);
+      viewport.removeEventListener?.('scroll', update);
+      win.removeEventListener('resize', update);
+    };
+  }
+
+  async function requestBackgroundRenamePopup(editing) {
+    const showNativeInputPopup = host?.showNativeInputPopup;
+    if (typeof showNativeInputPopup !== 'function') {
+      setStatus('当前 Core 未提供整理侠原生输入弹窗能力；移动端无法安全重命名背景文件。');
+      return false;
+    }
+
+    const content = doc.createElement('div');
+    const extensionHint = doc.createElement('p');
+    extensionHint.textContent = editing.extension
+      ? '文件扩展名将保持为 ' + editing.extension + '。'
+      : '此文件没有扩展名。';
+    const referenceWarning = doc.createElement('small');
+    referenceWarning.textContent = '其他聊天的锁定背景和第三方「主题绑定壁纸」引用不会自动更新旧文件名；如有使用，请手动同步。';
+    content.append(extensionHint, referenceWarning);
+
+    let cleanupViewport = () => {};
+    let result;
+    try {
+      result = await showNativeInputPopup.call(host, content, editing.stem, {
+        okButton: '确认',
+        cancelButton: '取消',
+        placeholder: '新背景文件名（不含扩展名）',
+        animation: 'fast',
+        onOpen(popup) {
+          const input = popup?.mainInput;
+          if (input) {
+            input.maxLength = Math.max(1, 240 - editing.extension.length);
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            input.setAttribute('aria-label', '新背景文件名（不含扩展名）');
+          }
+          cleanupViewport = bindBackgroundRenamePopupViewport(popup);
+        },
+        onClose() {
+          cleanupViewport();
+          cleanupViewport = () => {};
+        },
+      });
+    } catch (error) {
+      cleanupViewport();
+      setStatus('打开背景重命名窗口失败：' + (error?.message || error));
+      return false;
+    }
+    if (result == null || result === false) {
+      setStatus('已取消重命名，文件未修改。');
+      return false;
+    }
+    const stem = String(result).trim();
+    if (!stem) {
+      setStatus('文件名不能为空。');
+      return false;
+    }
+    return commitBackgroundRename(editing, stem);
+  }
+
+  async function beginRenameBackground(key) {
+    if (category !== 'backgrounds' || busy || signal.aborted) return false;
+    if (typeof resourceManagement.renameBackground !== 'function') {
+      setStatus('当前 Core 尚未提供背景重命名接口；请先更新 Test Core。');
+      return false;
+    }
+    const item = resources.find(candidate => candidate.key === String(key || ''));
+    if (!item) {
+      setStatus('背景文件已不在当前列表中，请刷新后重试。');
+      return false;
+    }
+    if (item.active || item.disabled) {
+      setStatus('当前正在使用的背景不可重命名；请先切换到其他背景。');
+      return false;
+    }
+    const { stem, extension } = splitBackgroundFilename(item.value);
+    const editing = { key: item.key, value: item.value, stem, extension };
+    if (isMobileBackgroundRename()) return requestBackgroundRenamePopup(editing);
+    editingBackground = editing;
+    renderResources();
+    const input = list.querySelector('[data-role="background-rename-name"]');
+    input?.focus();
+    input?.select();
+    return true;
+  }
+
+  function cancelBackgroundRename() {
+    if (!editingBackground) return false;
+    editingBackground = null;
+    renderResources();
+    setStatus('已取消重命名，文件未修改。');
+    return true;
+  }
+
+  async function commitBackgroundRename(editing, rawStem) {
+    if (!editing || busy || signal.aborted) return false;
+    const stem = String(rawStem ?? '').trim();
+    if (!stem) {
+      setStatus('文件名不能为空。');
+      return false;
+    }
+    const nextName = stem + editing.extension;
+    if (nextName === editing.value) {
+      if (editingBackground?.key === editing.key) {
+        editingBackground = null;
+        renderResources();
+      }
+      setStatus('文件名没有变化，未执行重命名。');
+      return false;
+    }
+    const item = resources.find(candidate => candidate.key === editing.key);
+    if (!item || item.active || item.disabled) {
+      if (editingBackground?.key === editing.key) {
+        editingBackground = null;
+        renderResources();
+      }
+      setStatus('背景状态已变化或文件已不存在；未执行重命名，请刷新列表。');
+      return false;
+    }
+    editingBackground = null;
+    busy = true;
+    render();
+    setStatus('正在重命名背景文件…');
+    let summary = '';
+    try {
+      const result = await resourceManagement.renameBackground(item, nextName, { signal });
+      const module = moduleId();
+      if (module) {
+        const assignment = resourceCatalog.assignmentFor(groups, module, item.key);
+        const next = cloneGroups(groups);
+        const assignments = next.assignments[module] || {};
+        delete assignments[item.key];
+        if (assignment) assignments[result.newKey] = assignment;
+        next.assignments[module] = assignments;
+        try {
+          saveGroups(next);
+        } catch (error) {
+          summary += '背景已重命名，但分组归属迁移失败：' + (error?.message || error) + '。';
+        }
+      }
+      selected.delete(item.key);
+      summary += '背景已重命名：' + editing.value + ' → ' + result.newName + '。';
+      if (result.selectorRefreshFailed) summary += '酒馆原生背景选择器刷新失败，请手动刷新背景列表。';
+    } catch (error) {
+      if (error?.name !== 'AbortError') summary = '背景重命名失败：' + (error?.message || error);
+    } finally {
+      busy = false;
+      await refresh();
+      if (summary) setStatus(summary);
+    }
+    return true;
+  }
+
+  async function confirmBackgroundRename() {
+    const editing = editingBackground;
+    if (!editing || busy || signal.aborted) return false;
+    const input = list.querySelector('[data-role="background-rename-name"]');
+    const stem = String(input?.value ?? '').trim();
+    if (!stem) {
+      setStatus('文件名不能为空。');
+      input?.focus();
+      return false;
+    }
+    return commitBackgroundRename(editing, stem);
   }
 
   async function refresh() {
@@ -747,6 +1065,7 @@ export function createOrganizerResourceView(options = {}) {
       setStatus(chatFailures.length
         ? '已读取 ' + resources.length + ' 个聊天文件；' + chatFailures.length + ' 个角色读取失败。'
         : '');
+      loadedResourcesCategory = requestedCategory;
       render();
       return true;
     } catch (error) {
@@ -757,6 +1076,8 @@ export function createOrganizerResourceView(options = {}) {
       if (error?.name !== 'AbortError') setStatus('读取失败：' + (error?.message || error));
       resources = [];
       chatFailures = [];
+      loadedResourcesCategory = null;
+      categoryCounts.delete(requestedCategory);
       render();
       return false;
     } finally {
@@ -1055,8 +1376,10 @@ export function createOrganizerResourceView(options = {}) {
 
   async function importThemeManagerGroups() {
     if (moduleId() !== 'theme' || busy) return false;
+    let phase = '读取美化管理脚本的本机分组数据';
     try {
       const source = resourceCatalog.readThemeManagerSource();
+      phase = '校验分组名称与主题归属';
       const converted = convertThemeManagerGroups(source);
       if (!converted.groups.length) throw new Error('Theme Manager Lite v2 中没有可导入的主题分组。');
       const currentCount = resourceCatalog.groupsFor(groups, 'theme').length;
@@ -1075,6 +1398,7 @@ export function createOrganizerResourceView(options = {}) {
       ].join('\n');
       if (!await confirmGroupTransfer(message, '导入 UI 主题分组')) return false;
       if (signal.aborted) return false;
+      phase = '保存 TLE 的 UI 主题分组';
       groups = resourceCatalog.saveGroups(next);
       groupFilter = 'all';
       selectedGroupIds.clear();
@@ -1084,7 +1408,7 @@ export function createOrganizerResourceView(options = {}) {
       render();
       return true;
     } catch (error) {
-      setStatus('读取主题管理分组失败：' + (error?.message || error));
+      setStatus('同步 UI 主题分组失败（' + phase + '）：' + (error?.message || error));
       return false;
     }
   }
@@ -1249,6 +1573,7 @@ export function createOrganizerResourceView(options = {}) {
     if (button.dataset.category) {
       if (busy || category === button.dataset.category) return;
       category = button.dataset.category;
+      editingBackground = null;
       managingGroups = false;
       selectedGroupIds.clear();
       editingGroupId = null;
@@ -1265,6 +1590,7 @@ export function createOrganizerResourceView(options = {}) {
       searchInput.value = '';
       selected.clear();
       resources = [];
+      loadedResourcesCategory = null;
       chatFailures = [];
       render();
       void refresh();
@@ -1274,6 +1600,17 @@ export function createOrganizerResourceView(options = {}) {
     const action = button.dataset.action;
     if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
+    else if (action === 'background-view') {
+      if (category !== 'backgrounds') return;
+      const view = button.dataset.view;
+      if (view === 'list' || view === 'grid') {
+        backgroundView = view;
+        renderResources();
+      }
+    }
+    else if (action === 'rename-background') void beginRenameBackground(button.dataset.resourceKey);
+    else if (action === 'confirm-background-rename') void confirmBackgroundRename();
+    else if (action === 'cancel-background-rename') cancelBackgroundRename();
     else if (action === 'delete') beginDeleteSelected();
     else if (action === 'confirm-delete') void deleteSelected();
     else if (action === 'cancel-delete') cancelDeleteSelected();
@@ -1343,6 +1680,17 @@ export function createOrganizerResourceView(options = {}) {
     if (event.target === searchInput) renderResources();
   }, { signal });
 
+  element.addEventListener('keydown', event => {
+    if (event.target?.dataset?.role !== 'background-rename-name') return;
+    if (event.key === 'Enter' && !event.repeat) {
+      event.preventDefault();
+      void confirmBackgroundRename();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      cancelBackgroundRename();
+    }
+  }, { signal });
+
   groupName.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
@@ -1374,6 +1722,8 @@ export function createOrganizerResourceView(options = {}) {
         style.remove();
         element.remove();
         resources = [];
+        categoryCounts.clear();
+        loadedResourcesCategory = null;
         selected.clear();
         selectedGroupIds.clear();
         chatFailures = [];

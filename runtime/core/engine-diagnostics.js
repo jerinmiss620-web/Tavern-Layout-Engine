@@ -1,3 +1,5 @@
+import { collectHostDiagnosticsSnapshot } from './host-diagnostics.js';
+
 const STORAGE_KEY = 'tle.diagnosticMode';
 const ERROR_LIMIT = 30;
 const FLOAT_BUTTON_ID = 'tle-diagnostic-float';
@@ -73,6 +75,7 @@ export function createEngineDiagnosticsService(options = {}) {
     try { storage = hostWindow.localStorage; } catch {}
   }
   const performanceSampler = options.performanceSampler || null;
+  const startupTrace = options.startupTrace || null;
   const errors = [];
   let enabled = readEnabled(storage);
   let started = false;
@@ -296,70 +299,59 @@ export function createEngineDiagnosticsService(options = {}) {
   }
 
   function collectReport() {
-    const nav = hostWindow?.navigator || {};
-    const screen = hostWindow?.screen || {};
-    const doc = hostDocument?.documentElement;
-    const isTT = Boolean(hostWindow?.__TAURITAVERN_PANEL_RUNTIME__ || hostWindow?.__TAURITAVERN__ || hostWindow?.__TAURI_RUNNING__);
-    const isST = Boolean(hostWindow?.SillyTavern);
     let modules = [];
     try { modules = safeModuleSnapshot(options.getCoreStatus?.()); } catch {}
     let sampleStatus = { active: false };
     try { sampleStatus = performanceSampler?.snapshot?.() || sampleStatus; } catch {}
-    let memoryAvailable = false;
-    try { memoryAvailable = Boolean(hostWindow?.performance?.memory); } catch {}
-    let supportedEntryTypes = [];
-    try {
-      supportedEntryTypes = Array.isArray(hostWindow?.PerformanceObserver?.supportedEntryTypes)
-        ? hostWindow.PerformanceObserver.supportedEntryTypes.filter(value => ['longtask', 'long-animation-frame'].includes(value))
-        : [];
-    } catch {}
+
+    const hostSnapshot = collectHostDiagnosticsSnapshot({
+      hostWindow,
+      hostDocument,
+      coreVersion: options.getCoreVersion?.() || 'unknown',
+      modules,
+      enabled,
+      started,
+      destroyed,
+      errorCount: errors.length,
+    });
 
     return {
       reportType: 'Tavern Layout Engine Diagnostics',
-      reportVersion: 1,
+      reportVersion: 2,
       generatedAt: new Date().toISOString(),
+      captureMode: 'manual host snapshot; captured on explicit report request',
       core: {
         version: safeText(options.getCoreVersion?.() || 'unknown', 40),
         apiVersion: 3,
         modules,
       },
-      environment: {
-        host: isTT ? 'TauriTavern' : isST ? 'SillyTavern' : 'unknown',
-        userAgent: safeText(nav.userAgent || '', 260),
-        platform: safeText(nav.platform || '', 80),
-        language: safeText(nav.language || '', 40),
-        online: typeof nav.onLine === 'boolean' ? nav.onLine : null,
-        viewport: {
-          width: Number(doc?.clientWidth || hostWindow?.innerWidth) || null,
-          height: Number(doc?.clientHeight || hostWindow?.innerHeight) || null,
-          devicePixelRatio: Number(hostWindow?.devicePixelRatio) || 1,
-          screenWidth: Number(screen.width) || null,
-          screenHeight: Number(screen.height) || null,
-        },
-        performance: {
-          performanceObserverAvailable: typeof hostWindow?.PerformanceObserver === 'function',
-          supportedEntryTypes,
-          memoryAvailable,
-        },
-      },
+      ...hostSnapshot,
       diagnostics: {
         modeEnabled: enabled,
         errorCount: errors.length,
         errors: getErrors(),
       },
       performanceSampling: sampleStatus,
+      startupPerformance: (() => { try { return startupTrace?.snapshot?.() || null; } catch { return null; } })(),
+      recentErrors: getErrors(),
       privacy: {
         collected: [
-          '浏览器与宿主类型的可用标识、视口尺寸、TLE Core 版本及功能包状态',
-          '用户主动开启诊断模式后，本页面生命周期内最近 30 条脱敏错误记录',
+          '设备与浏览器识别信息（UA/可用 Client Hints）、宿主类型与实际公开的版本字段',
+          '屏幕、视口、安全区、焦点与键盘高度估算',
+          'TLE Core 版本、功能包状态、导航/信息站/快切/聊天工具的可见运行状态',
+          '关键 DOM 几何、计算样式、祖先层叠上下文与遮挡命中',
+          '浏览器能力、可用的性能摘要及 Long Task 统计',
+          '诊断模式开启后，本页面生命周期内最近 30 条脱敏 JS 错误',
           '用户主动开始性能采样时产生的性能报告摘要',
+          'TLE 启动阶段耗时与每个 Runtime 包的 init 耗时',
         ],
         excluded: [
-          '聊天正文、消息内容、角色卡、世界书正文、提示词',
-          '输入框内容、表单值、API Key、访问令牌、Cookie、密码',
+          '聊天正文、消息内容、角色卡、世界书正文、提示词',,
+          'input/textarea 内容、表单值、API Key、访问令牌、Cookie、密码',
           'localStorage/sessionStorage 原始数据及任意 DOM 文本/HTML',
           '完整页面 URL、资源查询参数、片段、浏览器扩展 ID、本地文件完整路径',
         ],
+        note: '设备型号、系统版本与宿主版本只在浏览器或宿主明确暴露时填写；UA 解析值会标注来源，不会从缺失信息推断。',
       },
     };
   }

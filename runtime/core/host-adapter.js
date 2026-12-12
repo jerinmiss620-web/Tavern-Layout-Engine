@@ -238,6 +238,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         '/scripts/personas.js',
         '/scripts/power-user.js',
         '/scripts/preset-manager.js',
+        '/scripts/openai.js',
         '/scripts/slash-commands.js',
         '/scripts/group-chats.js',
       ]);
@@ -251,8 +252,34 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     },
     withThemeControl(action) {
       if (typeof action !== 'function') throw new Error('主题控件回调必须是函数。');
-      const select = hostDocument.getElementById('themes');
-      return action(select?.tagName === 'SELECT' && select.isConnected ? select : null);
+      const getSelect = () => {
+        const select = hostDocument.getElementById('themes');
+        return select?.tagName === 'SELECT' && select.isConnected ? select : null;
+      };
+      const connected = getSelect();
+      if (connected) return action(connected);
+      if (id !== 'tt') return action(null);
+
+      const panel = hostDocument.getElementById('user-settings-block');
+      const runtime = hostWindow.__TAURITAVERN_PANEL_RUNTIME__;
+      const slot = panel?.dataset?.ttRuntimeSlotId;
+      if (!slot || typeof runtime?.setVisible !== 'function' || typeof runtime?.reconcile !== 'function') {
+        return action(null);
+      }
+
+      // TT parks the closed settings drawer and disconnects its native theme
+      // select. Temporarily lease the real control without clicking the drawer
+      // toggle (which would interfere with the active TLE picker), then restore
+      // the drawer's original open/closed state even when the callback throws.
+      const restoreVisible = panel.classList.contains('openDrawer');
+      try {
+        runtime.setVisible(slot, true);
+        runtime.reconcile();
+        return action(getSelect());
+      } finally {
+        runtime.setVisible(slot, restoreVisible);
+        runtime.reconcile();
+      }
     },
     getThemeSelect() {
       return adapter.withThemeControl(select => select);
@@ -286,9 +313,29 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     },
     getThumbnailUrl(type, file, context = null) {
       try {
+        if (!file) return '';
+        if (id === 'tt') {
+          const assets = hostWindow.__TAURITAVERN__?.assets;
+          const helper = typeof assets?.thumbnailUrl === 'function'
+            ? assets.thumbnailUrl
+            : hostWindow.__TAURITAVERN_THUMBNAIL__;
+          if (typeof helper !== 'function') return '';
+          const source = String(helper.call(assets, type, file) || '').trim();
+          if (!source) return '';
+          const resolved = new URL(source, hostWindow.location.href);
+          const tauriHost = id === 'tt' && hostWindow.location?.protocol === 'tauri:';
+          const sameOrigin = tauriHost
+            ? resolved.protocol === 'tauri:' &&
+              resolved.host === hostWindow.location.host &&
+              !resolved.username && !resolved.password
+            : resolved.origin === hostWindow.location.origin &&
+              ['http:', 'https:'].includes(resolved.protocol);
+          if (!sameOrigin) return '';
+          return resolved.href;
+        }
         const hostContext = context || adapter.getContext();
         const helper = hostContext?.getThumbnailUrl || hostWindow.getThumbnailUrl;
-        return typeof helper === 'function' && file ? String(helper(type, file) || '') : '';
+        return typeof helper === 'function' ? String(helper(type, file) || '') : '';
       } catch { return ''; }
     },
 
@@ -386,7 +433,15 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
           return Boolean(source && typeof source.on === 'function' &&
             typeof remove === 'function' && types && Object.values(types).some(type => typeof type === 'string' && type));
         })(),
-        themeControlAvailable: hostDocument.getElementById('themes')?.tagName === 'SELECT',
+        themeControlAvailable: Boolean(
+          hostDocument.getElementById('themes')?.tagName === 'SELECT' ||
+          id === 'tt' && (() => {
+            const panel = hostDocument.getElementById('user-settings-block');
+            const runtime = hostWindow.__TAURITAVERN_PANEL_RUNTIME__;
+            return Boolean(panel?.dataset?.ttRuntimeSlotId &&
+              typeof runtime?.setVisible === 'function' && typeof runtime?.reconcile === 'function');
+          })()
+        ),
         extensionStoreAvailable: id === 'tt' && (() => { const store = hostWindow.__TAURITAVERN__?.api?.extension?.store; return ['tryGetJson', 'getJson', 'setJson', 'listKeys', 'getBlob', 'setBlob'].every(method => typeof store?.[method] === 'function'); })(),
         ...extra,
       });

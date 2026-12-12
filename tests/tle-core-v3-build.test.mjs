@@ -54,7 +54,7 @@ assert.match(entry, /__TLE_REQUIRED_PACKAGE_IDS__/);
 assert.match(entry, /scriptWindow/);
 assert.match(startup, /scriptWindow: options\.scriptWindow \|\| hostWindow/);
 assert.match(startup, /hostWindow\[globalKey\] = pendingApi/);
-assert.match(startup, /await previous\.destroy\(\)/);
+assert.match(startup, /await startupTrace\.measure\('core\.previous-runtime\.destroy', \(\) => previous\.destroy\(\)\)/);
 assert.match(startup, /requiredPackageIds\.filter/);
 assert.match(startup, /resolveReady\(true\)/);
 assert.match(coreIndex, /ready: options\.ready && typeof options\.ready\.then === 'function'/);
@@ -96,9 +96,9 @@ const nextManifest = buildTestManifest(
   'Core API v3 functional parity restoration', stableManifest.latest_version,
 );
 assert.equal(nextManifest.minimum_loader_version, '0.3.11');
-assert.equal(nextManifest.recommended_loader_version, '0.3.12');
-assert.equal(nextManifest.loader_release.version, '0.3.12');
-assert.equal(nextManifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.12.js');
+assert.equal(nextManifest.recommended_loader_version, '0.3.14');
+assert.equal(nextManifest.loader_release.version, '0.3.14');
+assert.equal(nextManifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.14.js');
 assert.equal(nextManifest.stable_baseline_version, stableManifest.latest_version);
 assert.equal(nextManifest.release.size_bytes, Buffer.byteLength(built.source, 'utf8'));
 const candidatePath = 'test-releases/v' + built.version + '/TLE.js';

@@ -1,24 +1,24 @@
-# Latest checkpoint · Test Core 0.3.443 published; Organizer 1.0.29 published; World Info TT scan fix awaiting host acceptance · 2026-12-10
+# Latest checkpoint · Combined Organizer Test candidate · Core 0.3.446 / Organizer 1.0.32 · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
-- Current PR head before this checkpoint update: `f5948237a8c0b44508665720d47f30fbbfb64343`.
-- Test Core **0.3.443** is published and remotely verified; Test Loader **0.3.12**.
-- Core artifact: `test-releases/v0.3.443/TLE.js`, source commit `804caadb1f79e5c9c0d617afb354690c1262bc32`, 749,020 bytes, SHA-256 `8b22368f645c3dff8798e922d0c7a15453eb2ff319a88653c2090453c80a0ddd`.
-- Organizer **1.0.29** is published in the shared Test Runtime package feed. Organizer 1.0.28 removed the abandoned sorting/detail feature; Issue #126 is closed as `not_planned`.
-- Issue #144: Organizer 1.0.29 restores Theme Manager Lite group conversion behavior to match Stable 0.3.369 (case-sensitive group names; exact theme-name keys). ST/TT acceptance remains pending.
-- Issue #128: Core 0.3.443 supports `getOneCharacter(avatar)` when `unshallowCharacter(index)` is unavailable; missing character data remains 「待核对」. ST/TT scan acceptance remains pending. Native character-tag grouping is still outstanding.
-- Organizer backlog: #127 background image responsive grid; #129 theme-to-wallpaper binding; #138 theme-to-script binding. #131 is the separate preset/reasoning-format companion task.
-- Validation: guarded Core release `48583526688` PASS; full PR regression `48583539881` PASS; push release regression `48583526653` PASS. Latest PR check `48583787372` is `action_required` with no Jobs and may need manual approval.
-- Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged.
+- Branch: `rebuild/organizer-test-integration-20261211`; base `rebuild/tle-runtime-20261206`.
+- Test candidate source now includes:
+  - Issue #127: responsive background list/grid view, preview fallback, lazy thumbnails and 64-item coverage.
+  - Issue #146: direct background rename with no second confirmation, preserving extension and safety checks.
+  - Issue #144: Theme Manager Lite UI theme group names preserved case-sensitively through Core persistence; stage-specific failure reporting.
+- Test Core **0.3.446**; Organizer **1.0.32**; Test Loader remains **0.3.12**.
+- Affected-runtime CI workflow now runs the runtime scopes even when shared Core changes trigger the full classification.
+- Integrated CI, guarded Test publication and remote artifact verification are pending. Do not claim the 0.3.446 candidate is published yet.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, Permanent Bootstrap **1.0.6** remain unchanged.
 
 ## Next acceptance steps
 
-1. Install the same Test candidate in ST and TT.
-2. In Organizer → 世界书, click 「扫描绑定」 and verify that pending counts clear and primary/extra bindings display.
-3. Verify Theme Manager Lite group import in TT.
-4. Continue the remaining Organizer issues only after these P0 checks are confirmed.
-5. Keep PR #125 Draft; do not promote Stable until explicit host acceptance.
+1. Create the Draft integration PR against `rebuild/tle-runtime-20261206`.
+2. Pass affected-runtime Core + Organizer scopes and full release regression.
+3. Pass guarded Test release and remote verification for Core 0.3.446 / Organizer 1.0.32.
+4. Verify background grid and direct rename in ST / TT, and Theme Manager Lite group sync in TT.
+5. Only after all three features pass the same Test candidate in both hosts, consider Stable integration.
+
 
 ---
 
@@ -660,3 +660,120 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Candidate CI routing was corrected so unpublished `loader/candidates/**` files run the Loader scope; published Loader artifacts still require full validation.
 - Publication guardrails unchanged: Test Loader 0.3.11, Stable Loader 0.3.9, Stable Core 0.3.369, Test Core 0.3.442, Permanent Bootstrap 1.0.6. No public pointer moved and no Bootstrap bytes changed.
 - Next: inspect the guarded Test-feed publication path for Test Loader 0.3.12, including manifest minimum/recommended versions, immutable source pin, installer JSON byte identity, and remote verification. Do not publish until the entire guard passes. Stable Loader 0.3.10 remains candidate-only pending separate ST / TT host validation.
+
+
+## 2026-12-11 · Scrollbar theme inheritance · Test Core 0.3.453 candidate
+
+- Branch `rebuild/organizer-test-integration-20261211`; PR #152 remains Draft. Previous candidate commit `99fbcb1c0d600c169363e52637aad4e82eb0d7e0` removed the Core-wide thin/5px scrollbar skin and four Organizer `scrollbar-width: thin` declarations; added source-level regression coverage. Issue #155 tracks this work.
+- CI diagnosis: guarded release failed because `runtime/packages.json` Core package was `0.3.453` while its root `version` remained `0.3.452`, and Organizer package manifest was advanced to `1.0.36` while `runtime/features/organizer/entry.js` still declared `1.0.35`. The incremental Bootstrap smoke also ran against the still-published `0.3.452` Test package feed and reported Organizer not active; it must be re-evaluated after the guarded candidate pipeline stages the matching `0.3.453` Core and `1.0.36` package feed.
+- Corrective source checkpoint: align root Runtime version to `0.3.453`, Organizer entry version to `1.0.36`, and include `resource-workspace.js` in the scrollbar skin regression scan. This is a version-contract correction, not a feature rollback.
+- User acceptance recorded: Issue #127 responsive background grid and corrected layout complete; TT background preview works. Issue #146 single-file real rename complete. TT theme-group synchronization works; Issue #144 remains open only for separate ST regression.
+- Guardrails: Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Permanent Bootstrap `1.0.6` remain unchanged. Do not promote Stable before same-candidate ST/TT acceptance.
+
+
+## 2026-12-11 · Test Core 0.3.453 published · scrollbar bundle regression
+
+- Guarded Test Core release run `48707769021`: **SUCCESS**. Published Test Core `0.3.453` and Runtime package feed `0.3.453`; 11 immutable package artifacts pinned. Organizer `1.0.36` is pinned at `runtime/packages/organizer/v1.0.36/organizer.js`.
+- Core artifact: `test-releases/v0.3.453/TLE.js`, source commit `9f83b4c63563feadb3c66a40595f61ca1d7df110`, `806810` UTF-8 bytes, SHA-256 `0a02f771f9dbbeff29d8619d0fe1db1411b00958d3c56fdb882fb97c0ed2366e`.
+- Organizer `1.0.36` artifact: SHA-256 `a7f8e99d7cbf65b20ba71d326bdad3114cfad960452054c5dd1805301fe4ccdb`, `285637` bytes. Test Loader `0.3.12`; Stable Core `0.3.369`, Stable Loader `0.3.9`, Bootstrap `1.0.6` unchanged.
+- Verified the actual generated Core and Organizer artifacts contain no `scrollbar-width`, `scrollbar-color`, or WebKit scrollbar pseudo-element skin declarations. Added this compiled-artifact check to `tests/runtime/core/ui-theme-contract.test.mjs`, in addition to source-level checks. This prevents source cleanup from passing while an old generated package still ships the override.
+- User acceptance: #127 responsive background grid, preview and corrected layout complete; #146 real background-file rename complete; TT theme-group sync and TT background previews confirmed fixed. #144 remains open only for separate ST regression. #156 is a separate TT iPhone keyboard occlusion issue for the rename editor; do not confuse it with the file rename API, which is working.
+- Next: run post-publication push / PR full runtime regression against the aligned Test feed, then obtain ST/TT visual acceptance for scrollbar inheritance. No Stable promotion.
+
+
+## 2026-12-11 · Checkpoint schema correction after post-release CI
+
+- Post-publication incremental run `48708430968` and PR run `48708437871` stopped before Runtime scope tests because `development/WORK-STATE.json` stored numeric `pr: 152`; the checkpoint validator requires `pr` to be `null` or a string. This is a checkpoint metadata schema error, not a Core / Organizer runtime failure.
+- Corrected the value to string `"152"`. The compiled Core and Organizer artifacts were already verified to contain no scrollbar skin declarations. Rerun the full runtime regression against the published Test feed `0.3.453` / Organizer `1.0.36`.
+
+
+## 2026-12-11 · 用户验收状态纠正与任务清理
+
+- 用户确认 Issue #133（导航图标 / 文字间距）、#136（信息站流式快捷控制启用开关）、#137（回底侠按钮外观）早已完成；三项均已在 GitHub 关闭，不再列为待办。
+- 用户确认 Issue #153 的 TT Session Companion 兼容问题在修复 TT UI 主题读取后已一并解决；已关闭，不再要求重复验收。
+- 用户确认 Issue #141 的 TLE 面板外观 / 布局恢复暂时按完成处理；已关闭。未来若用户发现具体遗漏，按新问题定点处理，不重新启动整套 0.3.369 视觉恢复审计。
+- 此前用户确认 #127 背景网格 / 图片预览 / 排版、#146 单文件背景重命名完成；两项继续保持关闭。
+- Test Core `0.3.453` / Runtime feed `0.3.453` 已发布并远程验证；Organizer `1.0.36`；Test Loader `0.3.12`。PR #152 增量回归 `48708962758` 的 15 个 Runtime scopes 全部 PASS。
+- 仍待实机验收 / 跟进：#155 滚动条继承 UI 主题（ST / TT）；#144 仅剩 ST 主题分组同步；#156 TT iPhone 重命名编辑器键盘遮挡；移动端调试台、诊断成功 Toast、世界书筛选胶囊主题状态，以及 ST 对 #127 / #146 的独立验收。
+- 不得重复启动 #127、#133、#136、#137、#141、#146、#153；除非用户之后报告新的具体回归。
+
+
+## 2026-12-11 · Issue #156 mobile rename popup · Test Core 0.3.454
+
+- Mobile background rename now uses Tavern's native input popup via a narrowly scoped `showNativeInputPopup` Host Service capability available only to Organizer. Raw Tavern Context is not exposed to Organizer or other modules.
+- On mobile, the popup retains the filename stem and original extension, exposes Confirm / Cancel, includes the existing reference warning, and repositions against `window.visualViewport` resize / scroll events while the iOS keyboard opens. Listeners are removed when the popup closes. PC keeps the existing inline editor.
+- Added resource-workspace tests for mobile cancellation, extension length, keyboard-driven repositioning, listener cleanup, successful real rename and list refresh. Added Host Service tests for both ST and TT ABI v2.
+- Guarded Test release run `48714527506`: **SUCCESS**. Test Core `0.3.454` and Runtime feed `0.3.454` published and remotely verified; 11 immutable packages; Organizer `1.0.37`; Test Loader `0.3.12`.
+- Core artifact: `test-releases/v0.3.454/TLE.js`, source commit `6ab53fbb67b6e5d6084264a879e28e9c26782c48`, `807916` bytes, SHA-256 `8cb232f0773dd964e2fa248a4adf3e4279d9cbddf24fa62bff4e381e2c33bed7`.
+- Organizer `1.0.37` artifact: `291040` bytes, SHA-256 `01dedaa3bc4fb4e79594a80f8f4c9361e0255fd259c5eeb813b613474c6bb8f2`.
+- Full `npm test`: PASS. Affected-runtime run `48714862041`: PASS, including 14/14 Host Service tests and ST / TT native popup capability checks.
+- Issue #156 remains open for real TT iPhone keyboard acceptance. Issue #155 remains open for ST / TT scrollbar-theme visual acceptance. Issue #144 remains open only for ST Theme Manager Lite group-sync acceptance.
+- Next code task: Issue #157 Organizer resource-workspace layout redesign. PR #152 remains Draft; Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` unchanged.
+
+
+## 2026-12-11 · Issue #158 startup performance tracing · Test Core 0.3.455 candidate
+
+- Added a low-overhead startup trace to Core API v3. The trace starts from the existing Loader diagnostics.startedAt timestamp exposed by Stable Loader 0.3.9 and Test Loader 0.3.12. Permanent Bootstrap 1.0.6, Stable Loader 0.3.9 and Stable Core 0.3.369 are unchanged.
+- The Engine Hub copied diagnostics JSON now includes startupPerformance: Loader entry → Core entry, Host Adapter / package feed / updater setup, old Core teardown, Core creation, package restore, remote update, required-package check, activation, Core ready, Loader ready completion, and per-Runtime-package init timing / ranking.
+- Core ready and Loader startup completion are separate measurements; the latter can include post-ready silent update checks and must not be confused with the time until the UI is usable.
+- Instrumentation uses bounded performance.now() records only. No recurring timer, polling, MutationObserver, PerformanceObserver, extra network request or chat-content collection was added.
+- Candidate Core `0.3.455` source commit `d06405ba56343bdf79448179b1102a6cd4e77a73`; generated Core IIFE includes the new trace. Affected-runtime run `48721626318`: **PASS** (full Core scope, Core artifact contract, full regression suite).
+- This first pass measures package restore/update as separate aggregate phases and each package's init. If restore/update dominates, a second slice will instrument per-package IndexedDB/cache/download/hash/execute stages. No startup optimization is selected before real measurements.
+- Next: guarded Test Core `0.3.455` release, then collect a warm-start startupPerformance report from TT and compare with a same-condition Stable `0.3.369` baseline. Issue #158 remains open pending real-host data and measured optimization.
+
+
+## 2026-12-11 · Issue #158 startup performance diagnostics · Test Core 0.3.455 published
+
+- Test Core **0.3.455** and Runtime package feed **0.3.455** are published and remotely verified. Test Loader `0.3.12`; all **11 immutable Runtime packages** pinned. Organizer remains `1.0.37`.
+- Core artifact: `test-releases/v0.3.455/TLE.js`, source commit `5ebb3065ea8fa38a792a2465c3a51afd77c60a4c`, **817,055 bytes**, SHA-256 `1b7042cd8f56cb0fa4686649ad1e7f5e7fa041d893fafcf8e9b0664496ddb400`.
+- Guarded Test release run `48722259779`: **SUCCESS**. Full `npm test`, Test feed synchronization, immutable artifact checks, remote SHA-256 / byte-length verification and Loader verification passed. Affected-runtime regression run `48721626318`: **SUCCESS**.
+- The existing Engine Hub copied diagnostics JSON now includes `startupPerformance`: Loader entry → Core entry; Core setup, old Core teardown, Core creation, package restore/update, required-package check, activation and ready barrier; per-Runtime-package init duration/ranking; Loader completion separately from Core ready.
+- Measurement uses bounded `performance.now()` records. No recurring timer, polling, MutationObserver, PerformanceObserver, extra network request or Bootstrap change. The first pass aggregates package restore/update; if either dominates, drill down into per-package cache/network/hash/execute stages.
+- User confirmed TT iPhone background rename popup and actual rename work; Issue #156 closed. Issue #158 remains open pending a real TT startup report and same-condition Stable 0.3.369 comparison.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` unchanged. PR #152 remains Draft; no Stable promotion.
+
+
+## 2026-12-11 · Startup performance follow-up · Test Core 0.3.456
+
+- User's first 0.3.455 report: Loader → Core entry `940 ms`; Core → ready `2043.3 ms`; total `2983.3 ms`. `core.packages.restore` is `1604.5 ms`, remote package update `377 ms`, Core activation `41.1 ms`. All 11 package `init()` calls total only `45.4 ms`; the slowest is `session.shortcuts` at `15.5 ms`. This does not implicate any feature package's own init.
+- Static source audit found the production restore path reads and verifies each cached package, then `executeSource()` attempts immutable remote `<script src>` routes before using the already verified cached Blob fallback. The package update path also fetches/verifies source text and then attempts a second remote script load for execution. The report's network hints show `effectiveType=3g`, `rtt=1000 ms`, `downlink=0.5 Mbps`; remote script loads are a plausible contributor, not yet proven as the only cause.
+- Test Core `0.3.456` changes execution order for already SHA-256-verified source: execute the local Blob first, retain immutable remote SRI routes as fallback. No module order or enable policy change. Adds per-step timing for IndexedDB, cached hash verification, Blob/CDN script load, Core start, manifest fetch/parse, package source fetch/read/verify and cache/state writes.
+- Adds regression coverage that a restored verified LKG package uses Blob without a remote script request and records per-package restore timings. Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` remain unchanged.
+- Test candidate release pending CI. User report used Test Loader `0.3.11`; Test Loader `0.3.12` is required for the optional Loader-completion timing fields because it exposes `api.ready`.
+
+
+## 2026-12-11 · First startup report analysis · Test Core 0.3.455
+
+- User's real-host report (SillyTavern / Windows / Chrome 158, Test Loader 0.3.11): Loader entry → Core entry `940 ms`; Core → ready `2043.3 ms`; total Core-ready `2983.3 ms`; package restore `1604.5 ms`; package update `377 ms`; Core activation `41.1 ms`.
+- All 11 Runtime package `init()` calls total `45.4 ms`. Slowest: Session Shortcuts `15.5 ms`; Navigation `6.7 ms`; Organizer `4.7 ms`. No individual package init is the multi-second bottleneck.
+- Browser Network Information API reported `effectiveType=3g`, `rtt=1000 ms`, `downlink=0.5 Mbps` (a browser hint, not an independent speed test).
+- Source audit found restore was network-first even after reading and SHA-256-verifying cached LKG source; update fetched and verified source text and then attempted another remote script request for execution. This is a concrete avoidable path and a plausible contributor to restore/update latency.
+
+## 2026-12-11 · Test Core 0.3.456 · verified cached-source Blob-first restore
+
+- Production package execution now runs already SHA-256-verified source from local Blob first; immutable remote script routes with SRI remain as fallback when host CSP blocks Blob scripts. This removes the normal-path remote script request during LKG restore and avoids re-fetching source after update already downloaded and verified it.
+- Added detailed stage timings for IndexedDB open/state list/read, per-package cached hash verification, Blob/CDN script route and Core start, remote manifest fetch/read/parse, package source fetch/read/verify, module cache writes and state writes.
+- Regression test `restores verified cached package sources through Blob first and records per-package restore timings` passes and asserts no remote script request is made when Blob is available.
+- Affected-runtime run `48729458057`: **PASS**. Full Core scope, generated Core API v3 classic-script artifact verification and full regression passed. The test log explicitly confirms the new restore test passed.
+- Test Core `0.3.456` release is prepared but not yet published. Test Core `0.3.455` remains the current published candidate. Stable Core `0.3.369`, Stable Loader `0.3.9` and Permanent Bootstrap `1.0.6` unchanged.
+- Report used Test Loader `0.3.11`, which does not expose `api.ready`; Loader completion fields are null. Test Loader `0.3.12` is recommended for the next report so Loader completion can be measured separately.
+
+
+## 2026-12-11 · Test Core 0.3.456 published and remotely verified
+
+- Guarded Test release workflow `48730269747`: **SUCCESS**. Full `npm test`, local Test-channel verification, remote Core SHA-256 / UTF-8 byte-length verification and Test Loader verification passed. Release regression validator `48730269920`: **SUCCESS**. Affected-runtime run `48729458057`: **SUCCESS**.
+- Test Core **0.3.456** source commit `82d98371f550d718041a849a8cf066edc80543eb`; artifact `test-releases/v0.3.456/TLE.js`; **820,566 bytes**; SHA-256 `3653c29089a51ab1839ba600762ffaff9575f2dfe09a5113e83a0996af69f902`.
+- Test Runtime package feed **0.3.456**, 11 immutable packages; Organizer `1.0.37`; Test Loader `0.3.12`. Stable Core `0.3.369`, Stable Loader `0.3.9` and Permanent Bootstrap `1.0.6` unchanged; no Stable promotion.
+- The candidate executes already SHA-256-verified cached / fetched package source from Blob first; immutable remote SRI routes remain a CSP fallback. It includes detailed timings for IndexedDB, cached verification, script route, Core start, manifest fetch/parse, source fetch/read/verify and cache/state writes.
+- Next: user updates Test Core `0.3.456` and Test Loader `0.3.12`, performs a warm TT startup and sends the copied diagnostics JSON. Compare with Stable `0.3.369` under the same host/cache conditions. Issue #158 remains open for real-host validation and measurement of the remaining delay.
+
+
+## 2026-12-11 · Issue #158 · paired ST / TT startup reports and Test Core 0.3.457
+
+- Paired reports used Test Core `0.3.456` / Test Loader `0.3.12`, captured 18 seconds apart: ST Windows `Core Ready 4,810.6 ms`, Loader complete `6,176.4 ms`; TT iPhone `Core Ready 40,967 ms`, Loader complete `41,437 ms`.
+- TT's `core.packages.restore` was only `373 ms`; all 11 package `init()` calls total `89 ms`; `core.packages.update` took `39,522 ms`, of which `package.update.manifest-fetch` took `39,475 ms`. This isolated the blocking remote Manifest request as the direct delay. ST's Manifest fetch was `1,622.9 ms`; its 11 package init calls total `55.4 ms`. Both reports showed zero recent JS errors.
+- Source audit confirmed `runtime/core/startup.js` awaited remote `core.updatePackages()` before `core.activate()` / Core Ready, while `runtime/core/package-updater.js` had no independent Manifest request timeout.
+- Startup optimization commit `598a5968a32d0e3b560a286c651884ace3ea7f38`: when verified LKG cache contains every required package, Core now activates and resolves Ready before starting remote package update in the background (`core.packages.update.background`). If a required package is absent, the synchronous remote recovery path remains. Manifest fetch has a 12-second default timeout and aborts on expiry.
+- New tests cover warm-cache non-blocking Core Ready and bounded Manifest timeout/abort. Push + PR incremental runs `48791942740` / `48791951930` passed; guarded release `48793185700`, release regression `48793185714` and rebuild incremental `48793185655` passed.
+- Test Core **0.3.457** is published and remotely verified: source commit `e2f41548e98f785fb832296d747027dcde2a25eb`; artifact `test-releases/v0.3.457/TLE.js`; **823,280 bytes**; SHA-256 `57353702e8d9a6415ed32a4ad9088212beda0ced9afb1041782ac757e03f5949`. Test Runtime feed `0.3.457`, 11 packages; Organizer `1.0.37`; Test Loader `0.3.12`. Stable Core `0.3.369`, Stable Loader `0.3.9` and Permanent Bootstrap `1.0.6` unchanged.
+- Next real-host validation: update Test Core `0.3.457` and Test Loader `0.3.12`, perform a warm TT startup, and send the copied diagnostics JSON. Confirm Core Ready is no longer delayed by the Manifest request and that the background stage is separately recorded. Issue #158 remains open until this host validation is complete.
