@@ -125,7 +125,7 @@ async function assertResolvedManifestRoute(testLoader, expectedChannel, expected
     const expectedRouteBases = getPackageManifestRoutes(expectedChannel, expectedUrl, 'test').slice(0, 1)
     .map(url => url.split('?')[0]);
   assert.deepEqual(requests.map(url => url.split('?')[0]), expectedRouteBases);
-  assert.match(requests[0], /\\?_tle=\\d+$/);
+  assert.match(requests[0], /\?_tle=\d+$/);
   } finally {
     await core.destroy();
     dom.window.close();
@@ -198,7 +198,7 @@ test('Stable Package Updater falls through timed-out and failed manifest origins
       routes.map(url => url.split('?')[0]),
       'a timed-out jsDelivr route and failed Fastly route must fall through to GitHub Raw',
     );
-    assert.ok(requests.every(url => /\\?_tle=\\d+$/.test(url)), 'every manifest request must bypass stale mutable-feed caches');
+    assert.ok(requests.every(url => /\?_tle=\d+$/.test(url)), 'every manifest request must bypass stale mutable-feed caches');
   } finally {
     updater.destroy();
     await core.destroy();
