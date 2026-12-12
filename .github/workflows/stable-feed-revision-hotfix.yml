@@ -1,0 +1,75 @@
+name: Stable feed revision emergency release
+on:
+  push:
+    branches: [fix/stable-runtime-feed-revision-20261213]
+    paths: ['.github/workflows/stable-feed-revision-hotfix.yml']
+permissions:
+  contents: write
+jobs:
+  validate-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Stage immutable Core 0.3.469, preserving all existing package pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git merge-base --is-ancestor origin/main HEAD
+          echo "BASE_MAIN=$(git rev-parse origin/main)" >> "$GITHUB_ENV"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read = path => JSON.parse(fs.readFileSync(path,'utf8'));
+          const write = (path, doc) => fs.writeFileSync(path,JSON.stringify(doc,null,2)+'\n');
+          const version = '0.3.469';
+          const stable = read('channels/stable.json');
+          assert.equal(stable.latest_version, '0.3.468');
+          const catalog = read('runtime/packages.json');
+          catalog.packages.find(p=>p.id==='core').version=version;
+          write('runtime/packages.json',catalog);
+          const plan = read('release-plan.json');
+          plan.core=version;
+          write('release-plan.json',plan);
+          const feed=read('runtime/packages/latest.json');
+          assert.equal(feed.packages.find(p=>p.id==='gallery.home').version,'1.0.5');
+          feed.version=version;
+          feed.revision=(feed.revision||0)+1;
+          write('runtime/packages/latest.json',feed);
+          fs.mkdirSync('releases/v'+version,{recursive:true});
+          fs.writeFileSync('releases/v'+version+'/CHANGELOG.md','# v'+version+'\n\n修复独立功能包更新时误接受同 Core 版本的旧 CDN 清单。并行比较清单 Revision，防止远程功能包降级；保留 Gallery Home 1.0.5。Bootstrap 1.0.6 和 Loader 0.3.11 不变。\n');
+          JS
+          node scripts/build-core.mjs
+          node scripts/build-core.mjs --output development/organizer/TLE.js
+          cp development/core/TLE-v3.js releases/v0.3.469/TLE.js
+          cmp development/organizer/TLE.js releases/v0.3.469/TLE.js
+          node scripts/release.mjs prepare
+          node --test tests/runtime/core/package-channel.test.mjs tests/runtime/core/package-updater.test.mjs tests/runtime/gallery-home/gallery-home.test.mjs
+          git add runtime/packages.json runtime/packages/latest.json release-plan.json development/core/TLE-v3.js development/organizer/TLE.js releases/v0.3.469
+          git commit -m "release: immutable Stable Core 0.3.469 feed revision fix"
+          git push origin HEAD:refs/heads/fix/stable-runtime-feed-revision-20261213
+          node scripts/release.mjs pin "$(git rev-parse HEAD)"
+          git add channels/stable.json loader/latest.json
+          git commit -m "release: pin Stable Core 0.3.469"
+          git push origin HEAD:refs/heads/fix/stable-runtime-feed-revision-20261213
+      - name: Full regression before publishing Stable
+        run: env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main npm test
+      - name: Advance Stable atomically only after validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$BASE_MAIN"
+          git push origin HEAD:main
+          env GITHUB_HEAD_REF=main npm run verify:remote
+          env GITHUB_HEAD_REF=main node tests/tle-update-chain.test.mjs --remote
