@@ -11,6 +11,10 @@ const catalog = JSON.parse(read('runtime/packages.json'));
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
 function pinOtherPackages(catalog, feed, targetId) {
+  // Model a Test package publication from the pinned Test Core baseline.
+  catalog.version = core.latest_version;
+  const coreEntry = catalog.packages.find(item => item.id === 'core');
+  if (coreEntry) coreEntry.version = core.latest_version;
   for (const item of catalog.packages) {
     if (item.id === targetId) continue;
     const pin = feed.packages.find(record => record.id === item.id);
