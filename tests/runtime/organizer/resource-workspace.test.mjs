@@ -1198,6 +1198,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Alice'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
+    panel.querySelector('[data-action="character-directory"][data-source="custom"]').click();
     panel.querySelector('[data-action="add-group"]').click();
     panel.querySelector('[data-role="group-name"]').value = '角色收藏';
     panel.querySelector('[data-role="group-keyword"]').value = 'alice';

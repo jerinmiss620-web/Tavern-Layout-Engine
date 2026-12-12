@@ -536,3 +536,41 @@ test('Resource Catalog persists Theme Manager Lite case-sensitive groups through
     dom.window.close();
   }
 });
+
+
+test('character management uses native tags rather than card metadata, and distinguishes unknown world binding', async () => {
+  const dom = fixture();
+  const { context, adapter, nativeNavigation } = makeHost(dom);
+  context.tags = [{id:'a',name:'古风'}, {id:'b',name:'收藏'}, {id:'empty',name:'空标签'}];
+  context.tagMap = {'alice.png':['a','b']};
+  context.characters.push({avatar:'bob.png',name:'Bob',shallow:true}, {avatar:'carol.png',name:'Carol',data:{extensions:{}}});
+  const nativeImport = adapter.importHostModule;
+  adapter.importHostModule = async path => path === '/script.js' ? {saveSettingsDebounced(){},printCharactersDebounced(){}} : path === '/scripts/tags.js' ? {
+    tags:context.tags,tag_map:context.tagMap,
+    addTagsToEntity(tag, keys) { for(const key of keys) context.tagMap[key] = [...new Set([...(context.tagMap[key] || []),tag.id])]; },
+    removeTagFromEntity(tag, keys) { for(const key of keys) context.tagMap[key] = (context.tagMap[key] || []).filter(id=>id!==tag.id); },
+  } : nativeImport(path);
+  const core = createTLECoreRuntime({ hostWindow:dom.window, hostDocument:dom.window.document, hostAdapter:adapter, version:'0.3.377', services:{'native-navigation':nativeNavigation} });
+  let catalog;
+  core.register({id:'organizer',version:'1.0.0',apiVersion:3,permissions:['service:resource-catalog'],init(ctx){catalog=ctx.services.get('resource-catalog');}});
+  await core.start('organizer');
+  try {
+    const rows = await catalog.listForManagement('character');
+    assert.deepEqual(rows[0].nativeTagIds,['a','b']);
+    assert.equal(rows[0].detail,'古风 · 收藏');
+    assert.deepEqual(rows.map(row=>row.worldBinding),['bound','unknown','unbound']);
+    assert.equal(catalog.getCharacterDirectoryMeta().tags.length,3);
+    assert.deepEqual((await catalog.changeCharacterTagMembership('remove','a',['alice.png']))[0].nativeTagIds,['b']);
+    assert.deepEqual((await catalog.changeCharacterTagMembership('add','a',['alice.png']))[0].nativeTagIds,['b','a']);
+    await catalog.editCharacterTagDefinition('create','','新标签');
+    const created = context.tags.find(tag => tag.name === '新标签');
+    assert.ok(created?.id);
+    await catalog.editCharacterTagDefinition('rename',created.id,'改名');
+    assert.equal(created.name,'改名');
+    await catalog.changeCharacterTagMembership('add',created.id,['alice.png']);
+    await catalog.editCharacterTagDefinition('delete',created.id,'');
+    assert.ok(!context.tags.some(tag=>tag.id===created.id));
+    assert.ok(!context.tagMap['alice.png'].includes(created.id));
+    assert.deepEqual(context.characters[0].tags,[{name:'slow burn'},'fantasy','magic','fourth']);
+  } finally { await core.destroy(); dom.window.close(); }
+});

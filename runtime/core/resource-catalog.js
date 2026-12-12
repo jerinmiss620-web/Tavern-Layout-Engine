@@ -83,6 +83,7 @@ export function createResourceCatalogService(options = {}) {
   const nativeNavigation = options.nativeNavigation || null;
   let destroyed = false;
   let worldInfoCatalogMeta = Object.freeze({ totalCharacters: 0, unloadedCount: 0, unloadedIndices: [] });
+  let characterDirectoryMeta = Object.freeze({ tagsAvailable: false, tags: [], canEditMembership: false });
   let reasoningQueue = Promise.resolve();
   let lastKnownReasoningFormat = '';
 
@@ -684,8 +685,106 @@ export function createResourceCatalogService(options = {}) {
     return quickSelectItems(selectId);
   }
 
+  async function nativeCharacterTags(signal) {
+    const ctx = context();
+    let native = null;
+    try { native = await hostAdapter.importHostModule('/scripts/tags.js'); } catch {}
+    assertSignal(signal);
+    const tags = Array.isArray(ctx.tags) ? ctx.tags : native?.tags;
+    const map = ctx.tagMap ?? native?.tag_map;
+    if (!Array.isArray(tags) || !map || typeof map !== 'object' || Array.isArray(map)) return null;
+    let script = null;
+    try { script = await hostAdapter.importHostModule('/script.js'); } catch {}
+    assertSignal(signal);
+    const canEditDefinitions = native?.tags === tags && native?.tag_map === map &&
+      typeof script?.saveSettingsDebounced === 'function' && typeof script?.printCharactersDebounced === 'function';
+    return { tags, map, native, script, canEditDefinitions };
+  }
+
+  async function characterManagementCatalog(signal) {
+    const ctx = context();
+    const rows = await quickCatalog('character', { mount: false, signal });
+    const tagSource = await nativeCharacterTags(signal);
+    const definitions = tagSource ? tagSource.tags.filter(tag => typeof tag?.id === 'string' && tag.id && typeof tag.name === 'string' && tag.name.trim()) : [];
+    const known = new Map(definitions.map(tag => [tag.id, tag.name]));
+    characterDirectoryMeta = Object.freeze({
+      tagsAvailable: Boolean(tagSource),
+      canEditDefinitions: Boolean(tagSource?.canEditDefinitions),
+      tags: Object.freeze([...known].map(([id, name]) => Object.freeze({ id, name }))),
+      canEditMembership: Boolean(tagSource && typeof tagSource.native?.addTagsToEntity === 'function' && typeof tagSource.native?.removeTagFromEntity === 'function'),
+    });
+    let world = null;
+    try { world = await hostAdapter.importHostModule('/scripts/world-info.js'); } catch {}
+    assertSignal(signal);
+    const names = Array.isArray(world?.world_names) ? new Set(world.world_names) : null;
+    const extras = Array.isArray(world?.world_info?.charLore) ? world.world_info.charLore : null;
+    const cards = new Map((ctx.characters || []).map(card => [card.avatar, card]));
+    return rows.map(row => {
+      const card = cards.get(row.key);
+      const raw = tagSource && Object.hasOwn(tagSource.map, row.key) ? tagSource.map[row.key] : [];
+      const nativeTagIds = tagSource && Array.isArray(raw) ? [...new Set(raw.filter(id => known.has(id)))] : [];
+      const tagNames = nativeTagIds.map(id => known.get(id));
+      const primary = String(card?.data?.extensions?.world || card?.json_data?.extensions?.world || '').trim();
+      const owner = row.key.replace(/\.[^/.]+$/, '');
+      const extra = (extras || []).filter(record => record?.name === owner).flatMap(record => Array.isArray(record.extraBooks) ? record.extraBooks : []);
+      const bound = Boolean(names && [primary, ...extra].some(book => book && names.has(book)));
+      const missing = Boolean(primary || extra.length) && !bound;
+      const worldBinding = bound ? 'bound' : names && extras && isCharacterCardLoaded(card) && !missing ? 'unbound' : 'unknown';
+      return { ...row, nativeTagIds, nativeTagsKnown: Boolean(tagSource && Array.isArray(raw)), worldBinding,
+        ...(tagSource ? { tags: tagNames.slice(0,3), detail: tagNames.slice(0,3).join(' · ') + (tagNames.length > 3 ? ' +' + (tagNames.length - 3) : ''), search: tagNames.join(' ') } : {}) };
+    });
+  }
+
+  async function changeCharacterTagMembership(action, tagId, keys, signal) {
+    const source = await nativeCharacterTags(signal);
+    if (!source || !['add','remove'].includes(action)) throw fail('原生标签操作不可用。');
+    const tag = source.tags.find(item => item?.id === tagId);
+    const avatars = new Set((context().characters || []).map(card => card.avatar));
+    const ids = [...new Set(Array.isArray(keys) ? keys : [])];
+    if (!tag || !ids.length || ids.some(id => !avatars.has(id))) throw fail('标签或角色已变化，请刷新。');
+    const fn = action === 'add' ? source.native?.addTagsToEntity : source.native?.removeTagFromEntity;
+    if (typeof fn !== 'function') throw fail('当前宿主不支持原生标签写入。');
+    assertSignal(signal);
+    await fn(tag, ids);
+    assertSignal(signal);
+    const fresh = await nativeCharacterTags(signal);
+    if (!fresh || ids.some(id => Boolean(fresh.map[id]?.includes(tagId)) !== (action === 'add'))) throw fail('宿主未确认标签变更，请刷新核对。');
+    return characterManagementCatalog(signal);
+  }
+
+  async function editCharacterTagDefinition(action, id, requestedName, signal) {
+    const source = await nativeCharacterTags(signal);
+    if (!source?.canEditDefinitions) throw fail('当前宿主没有可靠的原生标签管理接口。');
+    if (!['create','rename','delete'].includes(action)) throw fail('未知标签操作。');
+    const tag = source.tags.find(item => item.id === id);
+    const name = String(requestedName || '').trim();
+    if (action !== 'create' && !tag) throw fail('标签不存在，请刷新。');
+    if (action !== 'delete' && (!name || name.length > 80)) throw fail('请输入 1–80 字符的标签名称。');
+    if (action !== 'delete' && source.tags.some(item => item !== tag && String(item.name).trim().toLocaleLowerCase() === name.toLocaleLowerCase())) throw fail('同名标签已存在。');
+    assertSignal(signal);
+    if (action === 'create') {
+      const crypto = hostWindow?.crypto;
+      if (!crypto?.randomUUID) throw fail('宿主无法生成安全标签 ID。');
+      source.tags.push({ id: crypto.randomUUID(), name, folder_type: 'NONE', filter_state: 'UNDEFINED',
+        sort_order: Math.max(0, ...source.tags.map(item => Number(item.sort_order) || 0)) + 1,
+        is_hidden_on_character_card: false, color: '', color2: '', create_date: Date.now() });
+    } else if (action === 'rename') {
+      tag.name = name;
+    } else {
+      for (const key of Object.keys(source.map)) {
+        if (Array.isArray(source.map[key]) && source.map[key].includes(id)) source.map[key] = source.map[key].filter(value => value !== id);
+      }
+      source.tags.splice(source.tags.indexOf(tag), 1);
+    }
+    await source.script.saveSettingsDebounced();
+    source.script.printCharactersDebounced();
+    source.native.applyCharacterTagsToMessageDivs?.();
+    return characterManagementCatalog(signal);
+  }
+
   async function quickManagerCatalog(id, { signal } = {}) {
     assertSignal(signal);
+    if (id === 'character') return characterManagementCatalog(signal);
     if (id !== 'worldInfo') return quickCatalog(id, { mount: false, signal });
     const hostContext = context();
     let native = null;
@@ -875,6 +974,17 @@ export function createResourceCatalogService(options = {}) {
         listModules() { assertActive(); return CATALOG_MODULES; },
         listGroupModules() { assertActive(); return GROUP_MODULES; },
         getWorldInfoMeta() { assertActive(); return worldInfoCatalogMeta; },
+        getCharacterDirectoryMeta() { assertActive(); return characterDirectoryMeta; },
+        editCharacterTagDefinition(action, id, name) {
+          assertActive();
+          if (ownerId !== 'organizer') throw fail('只有 Organizer 可以管理原生角色标签。');
+          return editCharacterTagDefinition(action, id, name, signal);
+        },
+        changeCharacterTagMembership(action, tagId, keys) {
+          assertActive();
+          if (ownerId !== 'organizer') throw fail('只有 Organizer 可以批量管理角色标签。');
+          return changeCharacterTagMembership(action, tagId, keys, signal);
+        },
         readGroups() { assertActive(); return readGroups(); },
         saveGroups(data) { assertActive(); return saveGroups(data); },
         normalizeGroupBackup(raw) { assertActive(); return normalizeGroupBackup(raw); },
