@@ -1,29 +1,31 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T17:22:00.000Z",
+  "updated_at": "2026-12-12T17:36:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-character-directory-three-views",
   "task": "Organizer character directory: native tags, custom groups and world-book status views",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "b897d82fd30c9ff868299390e0fb4ffe6328558d",
-  "recorded_at_commit": "010c9fe35d3b5b95047c21bb26519898cbc842d0",
-  "phase": "implementation",
+  "recorded_at_commit": "b574a688122e53f1003e0b9c734f42d70c39de36",
+  "phase": "test-release",
   "status": "in_progress",
-  "pr": null,
-  "ci": null,
+  "pr": "125",
+  "ci": "TLE rebuild incremental checks run 49004520097 passed, including Organizer runtime tests",
   "completed": [
     "Reference layout confirmed: three peer views in the left directory pane",
-    "Root cause confirmed: world-book controls were rendered as a separate trailing row and compressed the mobile directory"
+    "Root cause confirmed: world-book controls were rendered as a separate trailing row and compressed the mobile directory",
+    "Implemented three independent character directory views: native tags, custom groups and world-book binding status",
+    "Moved desktop directory tabs into the group heading row; mobile uses a separate horizontal tab row under the title/actions",
+    "Removed the trailing world-book filter row that compressed the mobile directory",
+    "Organizer affected-runtime regression suite passed in GitHub Actions run 49004520097"
   ],
   "pending": [
-    "Implement the three independent directory modes",
-    "Remove the trailing world-book filter row",
-    "Add mobile and view-filter regression coverage",
-    "Run Organizer and full release CI",
-    "Publish and remotely verify Test Core 0.3.467 / Organizer 1.0.55",
-    "Verify ST and TT behavior before marking Issue #128 complete"
+    "Run guarded Test Core release for Core 0.3.467 / Organizer 1.0.55",
+    "Verify the published Test manifest and remote artifact hashes",
+    "ST and TT real-host acceptance for native tags and world-book bound / unbound / unknown views",
+    "Do not close Issue #128 or promote Stable until ST / TT acceptance passes"
   ],
-  "next_step": "Run the Organizer regression suite and guarded Test release; do not promote Stable before ST/TT acceptance.",
+  "next_step": "Run the guarded Test Core 0.3.467 release and verify the remote package feed; then provide the Test update path. Keep ST/TT acceptance pending.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

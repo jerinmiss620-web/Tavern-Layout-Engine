@@ -1,46 +1,17 @@
-# Active checkpoint · Organizer character directory three-view redesign · 2026-12-12
+# Active checkpoint · Organizer character directory three-view redesign · Test candidate 0.3.467 · 2026-12-12
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/tle-runtime-20261206`
-- Base HEAD: `b897d82fd30c9ff868299390e0fb4ffe6328558d`
-- Target Test candidate: Core **0.3.467** / Organizer **1.0.55**.
-- Reference: desktop directory layout with three peer views: **标签 / 分组 / 世界书**.
-- Confirmed cause of the mobile defect: world-book status controls were rendered as a separate row after the scrollable directory list, consuming the pane's constrained height and making the directory appear clipped.
-- Planned behavior:
-  - Tags view reads and filters by Tavern native character tags.
-  - Groups view reads TLE custom character groups.
-  - World-book view lists all / bound / unbound / unknown using actual character binding state.
-  - No separate bottom world-book filter strip.
-  - Mobile keeps the three view controls on one horizontal row and lets the directory contents scroll in the remaining pane.
-- CI and Test publication are pending. ST / TT real-host acceptance is pending.
+- Branch: `rebuild/tle-runtime-20261206`; integration PR **#125**.
+- Source commit: `b574a688122e53f1003e0b9c734f42d70c39de36`; target Test Core **0.3.467** / Organizer **1.0.55**.
+- UI now follows the supplied desktop reference: **标签 / 分组 / 世界书** share the directory heading row with group actions; on mobile the title/actions remain on the first row and the three view controls move to their own horizontal row.
+- World-book status is a third independent directory mode with **全部 / 已绑定 / 未绑定 / 待核对**. It uses the existing host-derived binding state; unknown is never treated as unbound.
+- The separate trailing world-book filter strip has been removed.
+- GitHub Actions run **49004520097** passed the affected runtime checks, including the Organizer workspace regression test.
+- Guarded Test Core release and remote artifact verification are next. ST / TT real-host acceptance remains pending.
 - Permanent Bootstrap **1.0.6**, Stable Core, Stable Loader and Test Loader remain unchanged.
-- Do not mark Issue #128 complete until ST / TT acceptance passes.
+- Do not close Issue #128 or promote Stable until ST / TT acceptance passes.
 
-# Latest checkpoint · Combined Organizer Test candidate · Core 0.3.446 / Organizer 1.0.32 · 2026-12-11
-
-- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/organizer-test-integration-20261211`; base `rebuild/tle-runtime-20261206`.
-- Test candidate source now includes:
-  - Issue #127: responsive background list/grid view, preview fallback, lazy thumbnails and 64-item coverage.
-  - Issue #146: direct background rename with no second confirmation, preserving extension and safety checks.
-  - Issue #144: Theme Manager Lite UI theme group names preserved case-sensitively through Core persistence; stage-specific failure reporting.
-- Test Core **0.3.446**; Organizer **1.0.32**; Test Loader remains **0.3.12**.
-- Affected-runtime CI workflow now runs the runtime scopes even when shared Core changes trigger the full classification.
-- Integrated CI, guarded Test publication and remote artifact verification are pending. Do not claim the 0.3.446 candidate is published yet.
-- Stable Core **0.3.369**, Stable Loader **0.3.9**, Permanent Bootstrap **1.0.6** remain unchanged.
-
-## Next acceptance steps
-
-1. Create the Draft integration PR against `rebuild/tle-runtime-20261206`.
-2. Pass affected-runtime Core + Organizer scopes and full release regression.
-3. Pass guarded Test release and remote verification for Core 0.3.446 / Organizer 1.0.32.
-4. Verify background grid and direct rename in ST / TT, and Theme Manager Lite group sync in TT.
-5. Only after all three features pass the same Test candidate in both hosts, consider Stable integration.
-
-
----
-
-## Historical checkpoint · Test Core 0.3.427 published and remotely verified; Issue #141 visual acceptance pending · 2026-12-10
+# Historical checkpoint · Test Core 0.3.427 published and remotely verified; Issue #141 visual acceptance pending · 2026-12-10
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
