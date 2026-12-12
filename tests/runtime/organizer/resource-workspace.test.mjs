@@ -433,6 +433,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, true);
     assert.equal(win.document.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
     assert.ok(contentPage.querySelector('.tle-content-scope-select'));
+    const organizerResourceStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
+    assert.equal(organizerResourceStyle.includes('.tle-organizer-findreplace-page .tle-content-search-row'), false,
+      'legacy Find/Replace row rules are removed so the new page layout is not overridden');
+    assert.equal(organizerResourceStyle.includes('.tle-quick-manager .tle-content-rule-details'), false,
+      'legacy rule-panel layout rules are removed from the shared resource stylesheet');
     assert.equal(syncButton.hidden, false,
       'the global theme-group sync action remains visible on the Find/Replace page');
 
