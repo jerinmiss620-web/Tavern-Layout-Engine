@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { IDBFactory } from 'fake-indexeddb';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createPackageUpdater } from '../../../runtime/core/package-updater.js';
-import { PACKAGE_MANIFEST_URLS, resolvePackageFeed } from '../../../runtime/core/package-channel.js';
+import { PACKAGE_MANIFEST_URLS, getPackageManifestRoutes, resolvePackageFeed } from '../../../runtime/core/package-channel.js';
 
 const runtimeManifest = JSON.parse(readFileSync(
   new URL('../../../runtime/packages.json', import.meta.url), 'utf8',
@@ -33,6 +33,18 @@ test('package feed URLs are distinct and resolve only from an active Test Loader
   );
   assert.notEqual(PACKAGE_MANIFEST_URLS.stable, PACKAGE_MANIFEST_URLS.test);
   assert.ok(Object.isFrozen(PACKAGE_MANIFEST_URLS));
+
+  const stableRoutes = getPackageManifestRoutes('stable', PACKAGE_MANIFEST_URLS.stable, 'test-token');
+  assert.deepEqual(stableRoutes, [
+    'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@main/runtime/packages/latest.json?_tle=test-token',
+    'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@main/runtime/packages/latest.json?_tle=test-token',
+    PACKAGE_MANIFEST_URLS.stable + '?_tle=test-token',
+  ]);
+  assert.deepEqual(
+    getPackageManifestRoutes('test', PACKAGE_MANIFEST_URLS.test, 'test-token'),
+    [PACKAGE_MANIFEST_URLS.test + '?_tle=test-token'],
+    'Test remains pinned to its dedicated compatibility feed.',
+  );
 
   const stable = { __TLE_REMOTE_LOADER_STABLE_V1__: { channel: 'stable' } };
   const testAndStable = {
@@ -110,7 +122,7 @@ async function assertResolvedManifestRoute(testLoader, expectedChannel, expected
     const report = await core.updatePackages();
     assert.equal(report.channel, expectedChannel);
     assert.deepEqual(report.updated, []);
-    assert.deepEqual(requests, [expectedUrl]);
+    assert.deepEqual(requests, getPackageManifestRoutes(expectedChannel, expectedUrl, 'test').slice(0, 1));
   } finally {
     await core.destroy();
     dom.window.close();
@@ -133,3 +145,57 @@ test('Core Package Updater fails closed to Stable when the Test Loader is absent
     destroy() {},
   }, 'stable', PACKAGE_MANIFEST_URLS.stable);
 });
+
+test('Stable Package Updater falls through timed-out and failed manifest origins', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://package-feed-stable-fallback.test/',
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+
+  const routes = getPackageManifestRoutes('stable', PACKAGE_MANIFEST_URLS.stable, 'fallback-test');
+  const requests = [];
+  const manifest = {
+    schema_version: 1,
+    project: 'Tavern Layout Engine',
+    api_version: 3,
+    version: '0.3.467',
+    channel: 'stable',
+    packages: [],
+  };
+  const fetcher = async url => {
+    requests.push(String(url));
+    if (requests.length === 1) return new Promise(() => {});
+    if (requests.length === 2) return { ok: false, status: 503, async text() { return ''; } };
+    return { ok: true, status: 200, async text() { return JSON.stringify(manifest); } };
+  };
+
+  const core = createTLECoreRuntime({
+    hostWindow: win,
+    hostDocument: win.document,
+    version: CORE_VERSION,
+  });
+  const updater = createPackageUpdater({
+    hostWindow: win,
+    hostDocument: win.document,
+    channel: 'stable',
+    manifestUrl: PACKAGE_MANIFEST_URLS.stable,
+    fetcher,
+    manifestTimeoutMs: 8,
+  });
+  core.setPackageUpdater(updater);
+  try {
+    const report = await core.updatePackages();
+    assert.equal(report.channel, 'stable');
+    assert.deepEqual(report.updated, []);
+    assert.deepEqual(requests, routes,
+      'a timed-out jsDelivr route and failed Fastly route must fall through to GitHub Raw');
+  } finally {
+    updater.destroy();
+    await core.destroy();
+    win.close();
+  }
+});
+
