@@ -188,8 +188,9 @@ export function createTestPackageManifest(runtimeManifest, artifacts, sourceComm
   });
 }
 
-export function verifyPinnedArtifacts(manifest, readPinnedSource) {
-  assert.equal(manifest?.channel, 'test', 'This rebuild only publishes the Test package feed.');
+export function verifyPinnedArtifacts(manifest, readPinnedSource, { channel = 'test' } = {}) {
+  assert.ok(channel === 'test' || channel === 'stable', 'Unknown verification channel.');
+  assert.equal(manifest?.channel, channel, 'Pinned artifact verification channel mismatch.');
   assert.equal(typeof readPinnedSource, 'function');
   for (const record of manifest.packages) {
     assert.equal(record.source_url,

@@ -215,7 +215,9 @@ async function publish(packageId) {
     'tests/runtime/loader/independent-runtime-transaction.test.mjs'], { cwd: ROOT, stdio: 'inherit' });
   execFileSync(process.execPath, ['scripts/test-runtime-scope.mjs', scope], { cwd: ROOT, stdio: 'inherit' });
   verifyPinnedArtifacts(remoteFeed, pinned);
-  if (stableCoreVersion) verifyPinnedArtifacts(stableFeed, pinned);
+  if (stableCoreVersion && catalog.version === stableCoreVersion) {
+    verifyPinnedArtifacts(stableFeed, pinned, { channel: 'stable' });
+  }
   const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: false });
   const existing = remoteFeed.packages.find(item => item.id === packageId);
   // A rerun after an atomic push but before successful HTTP verification is safe.
