@@ -2,29 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.372",
-  "minimum_loader_version": "0.3.8",
+  "latest_version": "0.3.467",
+  "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.372",
-    "source_path": "test-releases/v0.3.372/TLE.js",
-    "source_commit": "a1b724dc6ae9af78a3d45d746c7f4e2e564c413f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1b724dc6ae9af78a3d45d746c7f4e2e564c413f/test-releases/v0.3.372/TLE.js",
-    "changelog_path": "test-releases/v0.3.372/CHANGELOG.md",
-    "size_bytes": 1020182,
-    "sha256": "67a4275a631f4471f2b31ccc19bc002263d4c7c898f30574e5d1438ec6a5f5a1"
+    "version": "0.3.467",
+    "source_path": "test-releases/v0.3.467/TLE.js",
+    "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/test-releases/v0.3.467/TLE.js",
+    "changelog_path": "test-releases/v0.3.467/CHANGELOG.md",
+    "sha256": "4005013ef50e3272e26a0602718f479dea9c26b6e4204f6b71f5503154d6589e",
+    "size_bytes": 851067
   },
-  "status": "TEST Core v0.3.372 · Organizer Resources 独立模块接线；背景图片与聊天文件管理移出 Core。",
-  "recommended_loader_version": "0.3.8",
+  "status": "TEST Core v0.3.467 · # Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为",
+  "recommended_loader_version": "0.3.14",
   "loader_release": {
-    "version": "0.3.8",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.8.js",
-    "source_commit": "708546746f911738f59cfb2984ab4039cf7c9466",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/708546746f911738f59cfb2984ab4039cf7c9466/loader/TLE-Remote-Loader-Test-0.3.8.js",
-    "sha256": "7a48ed75a0d12f861aa330924aa05aa2d02ce03edc035b8f691694ed67bd3d1d",
-    "size_bytes": 39879,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.8.json",
-    "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
+    "version": "0.3.14",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+    "size_bytes": 54161,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
+    "installer_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.372：Organizer Resources 1.0.0 Test-only，独立负责背景图片目录/删除与角色聊天文件管理；Core 仅保留模块接线和共享 Resource Catalog / Quick Picker。整理侠分组 UI、分组存储与父级抽屉仍在 Core，尚未完成全量 Organizer 拆分。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.467：# Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为左侧目录列表；按真实绑定状态分类，未知状态不归入未绑定。 - 移除独立的底部世界书筛选行；移动端三个视图入口保持同一横向行，目录列表不再被固定筛选条挤压。 - 三种视图分别保留自己的筛选状态；切换视图只清空当前资源选择，不改变角色标签或自定义分组数据。 - ST / TT 实机验收待完成；不晋升 Stable。 - Bootstrap 1.0.6、Stable Core、Stable Loader 和 Test Loader 保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.369"
 }

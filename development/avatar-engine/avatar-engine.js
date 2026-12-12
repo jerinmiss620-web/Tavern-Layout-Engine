@@ -1,7 +1,7 @@
 // TLE integrated engine, based on 桃mini「哇！头像变清晰啦！」v4.5.14.
 // Original avatar-loading technique by 桃mini, integrated with the author's permission.
 // TLE host adaptation and compatibility handling: 小松鼠 & ChatGPT（小松7）.
-function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
+export function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
   'use strict';
   const VERSION = '4.5.14';
   const noop = () => false;

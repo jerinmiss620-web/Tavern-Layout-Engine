@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const {core} = JSON.parse(read('release-plan.json'));
+const {core} = JSON.parse(read('tests/fixtures/legacy/release-plan-v2.json'));
 const coreSource = read('releases/v' + core + '/TLE.js');
 const companionSource = read('modules/src/session-companion.js');
 const rule = companionSource.match(/#tle-quick-picker#tle-quick-picker\s+\.tle-companion-schedule-row > input\[type="time"\]\.text_pole\s*\{([^}]+)\}/);

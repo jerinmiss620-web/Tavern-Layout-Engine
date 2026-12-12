@@ -7,9 +7,9 @@
  *   node loader/verify-test-channel.mjs --remote
  *
  * No third-party dependencies. The default mode validates the checked-out
- * manifest, immutable commit URLs, source hashes/byte sizes, installer sync,
- * and the diagnostic-button regression contract. --remote additionally
- * downloads each immutable GitHub artifact and verifies the published bytes.
+ * Core/Loader artifacts, manifest metadata and immutable module pins by
+ * downloading each exact raw source commit and verifying its bytes.
+ * --remote additionally downloads the published Core, Loader and installer.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -36,6 +36,15 @@ function readBytes(path) {
 }
 function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
+}
+function compareVersions(left, right) {
+  const a = String(left || '').split('.').map(Number);
+  const b = String(right || '').split('.').map(Number);
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const delta = (a[index] || 0) - (b[index] || 0);
+    if (delta) return Math.sign(delta);
+  }
+  return 0;
 }
 function expectedRawUrl(commit, path) {
   return `https://raw.githubusercontent.com/${OWNER}/${REPO}/${commit}/${path}`;
@@ -73,7 +82,8 @@ assert.equal(manifest.schema_version, 1);
 assert.equal(manifest.project, 'Tavern Layout Engine');
 assert.equal(manifest.channel, 'test');
 assert.equal(manifest.latest_version, manifest.release?.version);
-assert.equal(manifest.minimum_loader_version, '0.3.8');
+assert.match(manifest.minimum_loader_version || '', /^[0-9]+[.][0-9]+[.][0-9]+$/);
+assert.match(manifest.recommended_loader_version || '', /^[0-9]+[.][0-9]+[.][0-9]+$/);
 
 const release = manifest.release;
 assert.equal(release.source_path, `test-releases/v${release.version}/TLE.js`);
@@ -83,7 +93,10 @@ new Function(tleBytes.toString('utf8'));
 
 const loaderRelease = manifest.loader_release;
 assert.ok(loaderRelease, 'loader_release is required');
-assert.equal(loaderRelease.version, '0.3.8');
+assert.match(loaderRelease.version || '', /^[0-9]+[.][0-9]+[.][0-9]+$/);
+assert.ok(compareVersions(loaderRelease.version, manifest.minimum_loader_version) >= 0,
+  'Recommended Test Loader must satisfy the minimum compatible Loader version.');
+assert.equal(manifest.recommended_loader_version, loaderRelease.version);
 assert.equal(loaderRelease.source_path, `loader/TLE-Remote-Loader-Test-${loaderRelease.version}.js`);
 checkPinnedUrl(loaderRelease.source_url, loaderRelease.source_commit, loaderRelease.source_path, 'Loader release');
 const loaderBytes = checkLocalSource(loaderRelease.source_path, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
@@ -101,7 +114,86 @@ assert.equal(
   'Loader installer URL must use its pinned commit and path',
 );
 
-// Phase 3.2 Core API v2 and Session Page Registry Test manifest contract.
+const coreSource = tleBytes.toString('utf8');
+const isCoreApiV3 = coreSource.includes('apiVersion: 3') && coreSource.includes('startTLECore');
+
+if (isCoreApiV3) {
+  // Core API v3 consumes its own immutable Runtime package feed; it must not
+  // be validated against the retired API v2 Module Kernel/Loader manifest.
+  const runtimeFeed = JSON.parse(readText('channels/test-runtime-packages.json'));
+  const runtimePackageManifest = JSON.parse(readText('runtime/packages.json'));
+  assert.equal(runtimeFeed.schema_version, 1);
+  assert.equal(runtimeFeed.project, 'Tavern Layout Engine');
+  assert.equal(runtimeFeed.api_version, 3);
+  assert.equal(runtimeFeed.version, release.version);
+  assert.equal(runtimeFeed.channel, 'test');
+  assert.equal(runtimePackageManifest.schema_version, 1);
+  assert.equal(runtimePackageManifest.core_api_version, 3);
+
+  const coreRuntimeRecord = runtimePackageManifest.packages.find(item => item.id === 'core');
+  const loaderRuntimeRecord = runtimePackageManifest.packages.find(item => item.id === 'loader');
+  assert.ok(coreRuntimeRecord, 'Runtime catalog must declare the Core package');
+  assert.match(coreRuntimeRecord.version || '', /^\d+\.\d+\.\d+$/);
+  assert.ok(compareVersions(coreRuntimeRecord.version, release.version) >= 0,
+    'Working Runtime catalog may be newer than the pinned Test release, but must not be older');
+  assert.equal(coreRuntimeRecord.entry, 'runtime/core/entry.js');
+  assert.ok(loaderRuntimeRecord, 'Runtime catalog must declare the Loader package');
+  assert.equal(loaderRuntimeRecord.version, '1.0.0');
+
+  const requiredPrefix = 'var define_TLE_REQUIRED_PACKAGE_IDS_default = ';
+  const requiredStart = coreSource.indexOf(requiredPrefix);
+  assert.ok(requiredStart >= 0, 'Core API v3 must declare its required independent Runtime package IDs');
+  const arrayStart = requiredStart + requiredPrefix.length;
+  const arrayEnd = coreSource.indexOf(';', arrayStart);
+  assert.ok(arrayEnd > arrayStart, 'Core API v3 required package ID array must be complete');
+  const requiredPackageIds = JSON.parse(coreSource.slice(arrayStart, arrayEnd).trim());
+  const runtimePackages = runtimePackageManifest.packages.filter(item => item.id !== 'core' && item.id !== 'loader');
+  const runtimePackageIds = runtimePackages.map(item => item.id);
+  assert.equal(new Set(runtimePackageIds).size, runtimePackageIds.length,
+    'Working Runtime catalog package IDs must be unique');
+  assert.ok(requiredPackageIds.every(id => runtimePackageIds.includes(id)),
+    'Working Runtime catalog must retain every package required by the currently pinned Test Core; newer candidate packages may remain unpublished');
+  assert.deepEqual(runtimeFeed.packages.map(item => item.id), requiredPackageIds,
+    'Test Runtime feed must pin every required Core API v3 package in the same order');
+  assert.equal(runtimeFeed.packages.length, 11,
+    'Test Runtime feed must contain all eleven migrated independent feature packages');
+  assert.equal(new Set(runtimeFeed.packages.map(item => item.id)).size, runtimeFeed.packages.length,
+    'Test Runtime package IDs must be unique');
+
+  for (const entry of runtimeFeed.packages) {
+    const catalogEntry = runtimePackages.find(item => item.id === entry.id);
+    assert.ok(catalogEntry, entry.id + ': missing Runtime catalog record');
+    assert.equal(catalogEntry.api_version, 3, entry.id + ': package must target Core API v3');
+    assert.match(catalogEntry.version || '', /^\d+\.\d+\.\d+$/);
+    assert.ok(compareVersions(catalogEntry.version, entry.version) >= 0,
+      entry.id + ': working Runtime catalog may be newer than the pinned Test package, but must not be older');
+    assert.deepEqual(catalogEntry.dependencies || [], [], entry.id + ': feature packages must not depend on another feature package');
+    assert.equal(entry.source_path,
+      'runtime/packages/' + entry.id + '/v' + entry.version + '/' + entry.id + '.js',
+      entry.id + ': immutable package source path mismatch');
+    checkPinnedUrl(entry.source_url, entry.source_commit, entry.source_path, entry.id + ' Runtime package');
+    const bytes = checkLocalSource(entry.source_path, entry.sha256, entry.size_bytes, entry.id + ' Runtime package');
+    new Function(bytes.toString('utf8'));
+    await checkRemoteSource(entry.source_url, entry.sha256, entry.size_bytes, entry.id + ' Runtime package');
+  }
+
+  for (const marker of [
+    'createTLECoreRuntime',
+    'createPackageUpdater',
+    'resolvePackageFeed',
+    'startTLECore',
+    'channels/test-runtime-packages.json',
+    'runtime/packages/latest.json',
+  ]) {
+    assert.ok(coreSource.includes(marker), 'Core API v3 candidate must include ' + marker);
+  }
+  assert.doesNotMatch(coreSource, /TLE_MODULE_KERNEL_START|TLE_MODULE_LOADER_START|__TLE_MODULE_KERNEL_V2__/,
+    'Core API v3 candidate must not embed the retired API v2 Module Kernel or Module Loader');
+  assert.ok(!coreSource.includes('main/modules/test.json')
+    && !coreSource.includes('main/modules/stable-v2.json'),
+    'Core API v3 candidate must not consume API v2 module manifests');
+} else {
+  // Phase 3.2 Core API v2 and Session Page Registry Test manifest contract.
 const moduleManifest = JSON.parse(readText('modules/test.json'));
 assert.equal(moduleManifest.core_api_version, 2, 'Test manifest must require Core API v2');
 assert.ok(moduleManifest.modules.some(module => module.id === 'avatar.hd' && module.api_version === 1));
@@ -160,9 +252,9 @@ assert.equal(chatScrollBottom.parent_id, null);
 assert.deepEqual(chatScrollBottom.permissions, ['host:window', 'host:document']);
 for (const entry of moduleManifest.modules) {
   checkPinnedUrl(entry.source_url, entry.source_commit, entry.source_path, entry.id);
-  const source = readText(entry.source_path);
-  assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), entry.sha256, entry.id + ': SHA-256 mismatch');
-  assert.equal(Buffer.byteLength(source, 'utf8'), entry.size_bytes, entry.id + ': byte size mismatch');
+  // The working tree may contain newer module code than the immutable API v2
+  // source pinned by this legacy manifest. Verify the bytes the Loader fetches.
+  await checkRemoteSource(entry.source_url, entry.sha256, entry.size_bytes, entry.id + ' module');
 }
 assert.ok(tleBytes.toString('utf8').includes("const KERNEL_VERSION = '1.1.1';"));
 assert.ok(tleBytes.toString('utf8').includes('const API_VERSION = 2;'));
@@ -203,15 +295,21 @@ assert.equal(testManifestRoute[1], 'main/modules/test.json',
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
-assert.ok(loaderSource.includes("const LOADER_VERSION = '0.3.8'"));
-assert.ok(loaderSource.includes('integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json'));
 
+
+}
+
+assert.ok(loaderSource.includes("const LOADER_VERSION = '" + loaderRelease.version + "'"),
+  'Test Loader source version must match loader_release.version');
+assert.ok(loaderSource.includes('integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json'),
+  'Test Loader must use the compatibility Test manifest feed');
 // Loader trust-policy contract: commit pinning must remain strict.
 assert.ok(loaderSource.includes('[a-f0-9]{40}'), 'Loader must require a 40-character commit SHA');
 assert.ok(loaderSource.includes("sourceUrl.hostname !== 'raw.githubusercontent.com'"));
 assert.ok(loaderSource.includes('release.source_commit && release.source_commit !== commitMatch[1]'));
 
-// Diagnostic-button regression contract. This is a static guard, not a substitute
+if (!isCoreApiV3) {
+  // Diagnostic-button regression contract. This is a static guard, not a substitute
 // for an actual ST/TT/iPhone interaction test.
 const tleSource = tleBytes.toString('utf8');
 assert.ok(tleSource.includes("const raw = await fetchText(manifestUrl + '?_tle=' + Date.now(), MAX_MANIFEST_BYTES);"),
@@ -221,7 +319,7 @@ assert.ok(tleSource.includes("if (ref === 'main' && /^modules\\/(?:stable|stable
 assert.ok(tleSource.includes('return [official, ...cdnRoutes];'),
   'Mutable main-branch module manifests must not prefer potentially stale CDN aliases.');
 const coreApiStart = tleSource.indexOf('  const api = {');
-const coreApiEnd = tleSource.indexOf('\n  };', coreApiStart);
+const coreApiEnd = tleSource.indexOf('\n    };', coreApiStart);
 assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'TLE runtime API object must exist');
 assert.ok(tleSource.slice(coreApiStart, coreApiEnd).includes(`version: '${release.version}'`), 'TLE runtime API version must match manifest release.version');
 const diagStart = tleSource.indexOf('/* Diagnostic escape hatch:');
@@ -261,6 +359,9 @@ assert.ok(tleSource.includes('diagnosticButtonObserver'));
 assert.ok(tleSource.includes('buttonDisplayPriority'));
 assert.ok(tleSource.includes('buttonReceivesHit'));
 
+
+}
+
 // Current Core regression contracts are maintained by the focused regression tests
 // and the Phase 3 service checks above. Do not carry stale v0.3.196 UI assertions
 // into newer Test candidates.
@@ -268,9 +369,6 @@ assert.ok(tleSource.includes('buttonReceivesHit'));
 if (REMOTE) {
   await checkRemoteSource(release.source_url, release.sha256, release.size_bytes, 'TLE release');
   await checkRemoteSource(loaderRelease.source_url, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
-  for (const entry of moduleManifest.modules) {
-    await checkRemoteSource(entry.source_url, entry.sha256, entry.size_bytes, entry.id + ' module');
-  }
   const installerUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${loaderRelease.installer_commit}/${loaderRelease.installer_path}`;
   const response = await fetch(installerUrl, { redirect: 'error', cache: 'no-store' });
   assert.equal(response.status, 200, `Installer remote fetch failed (${response.status})`);
@@ -282,5 +380,10 @@ console.log('TLE test-channel verification passed.');
 console.log(`TLE v${release.version}: ${release.source_commit} · ${release.size_bytes} bytes · SHA-256 OK`);
 console.log(`Loader v${loaderRelease.version}: ${loaderRelease.source_commit} · ${loaderRelease.size_bytes} bytes · SHA-256 OK`);
 console.log('Loader installer sync: OK');
-console.log('Mobile diagnostic Top Layer / top-right regression contract: OK');
+if (isCoreApiV3) {
+  console.log('Core API v3 Runtime package feed and immutable package pins: OK');
+} else {
+  console.log('Immutable Test module source pins: OK');
+  console.log('Mobile diagnostic Top Layer / top-right regression contract: OK');
+}
 if (REMOTE) console.log('Immutable GitHub artifacts and remote installer: OK');

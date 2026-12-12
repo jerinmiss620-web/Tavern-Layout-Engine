@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "project": "Tavern Layout Engine",
+  "channel": "stable-loader",
+  "latest_version": "0.3.9",
+  "minimum_bootstrap_version": "1.0.0",
+  "release": {
+    "version": "0.3.9",
+    "source_path": "loader/runtime/v0.3.9/TLE-Remote-Loader.js",
+    "source_commit": "d486a828a27d5b882b6470a85ec5db7fd96bfabc",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d486a828a27d5b882b6470a85ec5db7fd96bfabc/loader/runtime/v0.3.9/TLE-Remote-Loader.js",
+    "changelog_path": "loader/runtime/v0.3.9/CHANGELOG.md",
+    "sha256": "bde83f5e93dc84d92a211700e4e3f41705fe30e5ec6c2b3240bd627ccb50d544",
+    "size_bytes": 56214
+  },
+  "notes": "Stable Loader v0.3.9：可变 main 分支版本清单只从 GitHub Raw 获取并有界重试，避免 CDN 分支缓存将 0.3.368 误报为 0.3.351；固定 Commit 源码仍保留 CDN 回退。Bootstrap 1.0.6 不变。"
+}
