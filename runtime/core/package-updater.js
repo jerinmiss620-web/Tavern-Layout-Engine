@@ -858,6 +858,7 @@ export function createPackageUpdater(options = {}) {
     const routeNames = channel === 'stable' ? ['jsdelivr', 'fastly', 'raw'] : ['raw'];
     const task = (async () => {
       const routeErrors = [];
+      let lastRouteError = null;
       let selectedManifest = null;
       let selectedController = null;
 
@@ -871,6 +872,7 @@ export function createPackageUpdater(options = {}) {
         const signal = controller?.signal || null;
         let timer = null;
         let timedOut = false;
+        let timeoutError = null;
         let routeAccepted = false;
         if (controller) remoteController = controller;
 
@@ -913,11 +915,11 @@ export function createPackageUpdater(options = {}) {
         const timeout = new Promise((_, reject) => {
           timer = setTimer(() => {
             timedOut = true;
-            try { controller?.abort(); } catch {}
-            const error = new Error('Package manifest request timed out after ' + manifestTimeoutMs +
+            timeoutError = new Error('Package manifest request timed out after ' + manifestTimeoutMs +
               ' ms (' + routeName + ').');
-            error.name = 'TimeoutError';
-            reject(error);
+            timeoutError.name = 'TimeoutError';
+            reject(timeoutError);
+            try { controller?.abort(); } catch {}
           }, manifestTimeoutMs);
         });
 
@@ -929,10 +931,12 @@ export function createPackageUpdater(options = {}) {
           routeAccepted = true;
           break;
         } catch (error) {
-          if (destroyed || (signal?.aborted && !timedOut) || (error?.name === 'AbortError' && !timedOut)) {
-            throw error;
+          const routeError = timedOut && timeoutError ? timeoutError : error;
+          if (destroyed || (signal?.aborted && !timedOut) || (routeError?.name === 'AbortError' && !timedOut)) {
+            throw routeError;
           }
-          routeErrors.push(routeName + ': ' + safeString(error?.message || error, 360));
+          lastRouteError = routeError;
+          routeErrors.push(routeName + ': ' + safeString(routeError?.message || routeError, 360));
         } finally {
           if (timer !== null) clearTimer(timer);
           if (!routeAccepted && remoteController === controller) remoteController = null;
@@ -940,6 +944,7 @@ export function createPackageUpdater(options = {}) {
       }
 
       if (!selectedManifest) {
+        if (routes.length === 1 && lastRouteError) throw lastRouteError;
         throw new Error('Package manifest unavailable from all routes: ' + routeErrors.join('；'));
       }
 
