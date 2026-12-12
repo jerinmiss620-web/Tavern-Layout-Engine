@@ -92,6 +92,8 @@ test('Organizer content page mounts inside its host surface, loads scoped config
     'find and replace fields stack vertically inside the compact sidebar');
   assert.equal(contentStyle.includes('@media (max-width: 1023px)'), true,
     'the two-pane layout stacks on mobile and narrow tablet widths');
+  assert.match(contentStyle, /summary > \.tle-content-chevron\s*\{[^}]*font-size:\s*clamp\(12px, 0\.8em, 14px\);/,
+    'disclosure chevrons use the requested bounded font size');
   const inputRuleStart = contentStyle.indexOf(':is(input, select, textarea)');
   const inputRuleEnd = contentStyle.indexOf('}', inputRuleStart);
   const inputRule = contentStyle.slice(inputRuleStart, inputRuleEnd);

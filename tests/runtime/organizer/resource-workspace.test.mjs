@@ -339,6 +339,12 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(panel.querySelector('.tle-quick-count'), null,
       'Stable 0.3.369 does not add a count badge to the resource heading');
+    assert.match(organizerStyle, /#tle-organizer-panel\.drawer-content\.openDrawer\s*\{[^}]*gap:\s*8px;/,
+      'Organizer drawer uses the requested 8px gap');
+    assert.match(organizerStyle, /\.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*padding:\s*4px;/,
+      'category navigation retains 4px padding');
+    assert.match(organizerStyle, /\.tle-quick-filter-bar\s*\{[^}]*padding:\s*0 5px;/,
+      'group navigation retains 5px horizontal padding');
     assert.equal(panel.querySelector('.tle-quick-tab-count'), null,
       'category navigation never shows counts or unloaded placeholders');
     assert.equal(panel.querySelector('[data-category="themes"]').getAttribute('aria-label'), 'UI 主题');

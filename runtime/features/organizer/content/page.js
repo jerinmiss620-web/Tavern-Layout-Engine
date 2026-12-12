@@ -188,7 +188,10 @@ const STYLE = `
 }
 #tle-v3-organizer-content-page summary::marker { content: ""; }
 #tle-v3-organizer-content-page summary::-webkit-details-marker { display: none; }
-#tle-v3-organizer-content-page summary > .tle-content-chevron { flex: 0 0 auto; }
+#tle-v3-organizer-content-page summary > .tle-content-chevron {
+  flex: 0 0 auto;
+  font-size: clamp(12px, 0.8em, 14px);
+}
 #tle-v3-organizer-content-page details[open] > summary > .tle-content-chevron { transform: rotate(90deg); }
 #tle-v3-organizer-content-page .tle-content-disclosure-label { flex: 1 1 auto; min-width: 0; }
 #tle-v3-organizer-content-page summary > small { flex: 0 0 auto; opacity: .72; }
