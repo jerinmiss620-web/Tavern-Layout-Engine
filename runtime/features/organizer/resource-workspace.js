@@ -149,7 +149,21 @@ export function createOrganizerResourceView(options = {}) {
             </div>
           </div>
         </div>
+        <div data-role="character-directory-controls" class="flex-container flexFlowColumn" hidden>
+          <div class="flex-container flexWrap" role="group" aria-label="角色分组来源">
+            <button type="button" class="menu_button" data-action="character-directory" data-source="tags">角色标签</button>
+            <button type="button" class="menu_button" data-action="character-directory" data-source="custom">自定义分组</button>
+          </div>
+          <small data-role="character-tag-status" hidden></small>
+        </div>
         <div class="tle-quick-filter-bar" data-role="groups"></div>
+        <div data-role="character-world-filters" class="flex-container flexWrap alignItemsCenter" role="group" aria-label="角色世界书绑定状态" hidden>
+          <small>世界书</small>
+          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="all">全部</button>
+          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="bound">已绑定</button>
+          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="unbound">未绑定</button>
+          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="unknown">待核对</button>
+        </div>
       </section>
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter">
@@ -286,6 +300,13 @@ export function createOrganizerResourceView(options = {}) {
   let backgroundView = 'list';
   let resourceView = 'list';
   let groupFilter = 'all';
+  let characterDirectory = 'custom';
+  let characterTagFilter = 'all';
+  let characterWorldFilter = 'all';
+  let characterDirectoryMeta = { tagsAvailable: false, tags: [], canEditMembership: false };
+  const characterDirectoryControls = element.querySelector('[data-role="character-directory-controls"]');
+  const characterWorldFilters = element.querySelector('[data-role="character-world-filters"]');
+  const nativeTagMode = () => category === 'character' && characterDirectory === 'tags' && characterDirectoryMeta.tagsAvailable;
   let characterFilter = 'all';
   let worldInfoFilter = 'all';
   let worldInfoMeta = resourceCatalog.getWorldInfoMeta?.() || { unloadedCount: 0 };
@@ -388,6 +409,8 @@ export function createOrganizerResourceView(options = {}) {
     settleTransferConfirm(false);
     groupFilter = 'all';
     characterFilter = 'all';
+    characterTagFilter = 'all';
+    characterWorldFilter = 'all';
     worldInfoFilter = 'all';
     searchInput.value = '';
     selected.clear();
@@ -444,7 +467,11 @@ export function createOrganizerResourceView(options = {}) {
     return resources.filter(item => {
       if (category === 'worldInfo' && !matchesWorldInfoFilter(item)) return false;
       if (category === 'chats' && characterFilter !== 'all' && item.avatar !== characterFilter) return false;
-      if (groupModule && groupFilter !== 'all') {
+      if (category === 'character' && characterWorldFilter !== 'all' && (item.worldBinding || 'unknown') !== characterWorldFilter) return false;
+      if (nativeTagMode() && characterTagFilter !== 'all') {
+        if (characterTagFilter === 'untagged' ? !item.nativeTagsKnown || item.nativeTagIds?.length : !item.nativeTagIds?.includes(characterTagFilter)) return false;
+      }
+      if (!nativeTagMode() && groupModule && groupFilter !== 'all') {
         const assignment = resourceCatalog.assignmentFor(groups, groupModule, item.key);
         if (groupFilter === 'ungrouped' ? Boolean(assignment) : assignment !== groupFilter) return false;
       }
@@ -483,6 +510,22 @@ export function createOrganizerResourceView(options = {}) {
     const module = moduleId();
     groupTitle.textContent = category === 'chats' ? '角色' : '分组目录';
     groupsRoot.replaceChildren();
+    characterDirectoryControls.hidden = category !== 'character';
+    characterWorldFilters.hidden = category !== 'character';
+    for (const button of characterDirectoryControls.querySelectorAll('button')) {
+      const active = button.dataset.source === characterDirectory;
+      button.disabled = button.dataset.source === 'tags' && !characterDirectoryMeta.tagsAvailable;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('active', active);
+    }
+    const tagStatus = characterDirectoryControls.querySelector('[data-role="character-tag-status"]');
+    tagStatus.hidden = characterDirectoryMeta.tagsAvailable;
+    tagStatus.textContent = '宿主未提供原生标签映射，保留自定义分组。';
+    for (const button of characterWorldFilters.querySelectorAll('button')) {
+      const active = button.dataset.filter === characterWorldFilter;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('active', active);
+    }
 
     const makeRow = (id, label, meta, selectedState, group = null) => {
       const row = doc.createElement('div');
@@ -491,7 +534,7 @@ export function createOrganizerResourceView(options = {}) {
       const choose = doc.createElement('button');
       choose.type = 'button';
       choose.className = 'menu_button menu_button_icon tle-quick-filter';
-      choose.dataset.action = category === 'chats' ? 'select-character' : 'select-group';
+      choose.dataset.action = category === 'chats' ? 'select-character' : nativeTagMode() ? 'select-native-tag' : 'select-group';
       if (category === 'chats') choose.dataset.characterId = id;
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
@@ -556,6 +599,17 @@ export function createOrganizerResourceView(options = {}) {
       return;
     }
 
+    if (nativeTagMode()) {
+      groupTools.hidden = true;
+      groupEditor.hidden = true;
+      const matches = resources.filter(item => characterWorldFilter === 'all' || (item.worldBinding || 'unknown') === characterWorldFilter);
+      makeRow('all', '全部角色', String(matches.length), characterTagFilter === 'all');
+      makeRow('untagged', '无标签', String(matches.filter(item => item.nativeTagsKnown && !item.nativeTagIds?.length).length), characterTagFilter === 'untagged');
+      for (const tag of characterDirectoryMeta.tags) {
+        makeRow(tag.id, tag.name, String(matches.filter(item => item.nativeTagIds?.includes(tag.id)).length), characterTagFilter === tag.id);
+      }
+      return;
+    }
     if (!module) {
       groupTools.hidden = true;
       groupEditor.hidden = true;
@@ -610,12 +664,35 @@ export function createOrganizerResourceView(options = {}) {
       moveTargetsOpen = false;
       moveResult = '';
     }
-    moveButton.hidden = !module || !selected.size;
-    moveButton.disabled = !module || !selected.size || busy;
+    const tagsMode = nativeTagMode();
+    const canMove = Boolean(module && (!tagsMode || characterDirectoryMeta.canEditMembership));
+    moveButton.hidden = !canMove || !selected.size;
+    moveButton.disabled = !canMove || !selected.size || busy;
+    moveButton.querySelector('span').textContent = tagsMode ? '标签' : '移动';
+    moveButton.title = tagsMode ? '添加或移除标签' : '移动到分组';
+    moveButton.setAttribute('aria-label', moveButton.title);
     moveButton.setAttribute('aria-expanded', String(moveTargetsOpen));
     moveButton.classList.toggle('active', moveTargetsOpen);
     moveTargets.hidden = !moveTargetsOpen;
     if (!moveTargetsOpen) return;
+    if (tagsMode) {
+      moveDestination.replaceChildren();
+      const placeholder = doc.createElement('option');
+      placeholder.value = ''; placeholder.textContent = '选择标签操作'; placeholder.disabled = true; placeholder.selected = true;
+      moveDestination.appendChild(placeholder);
+      const entries = resources.filter(item => selected.has(item.key));
+      for (const tag of characterDirectoryMeta.tags) {
+        for (const action of ['add', 'remove']) {
+          const option = doc.createElement('option');
+          option.value = action + ':' + tag.id;
+          option.textContent = (action === 'add' ? '添加：' : '移除：') + tag.name;
+          option.disabled = action === 'add' ? entries.every(item => item.nativeTagIds?.includes(tag.id)) : entries.every(item => !item.nativeTagIds?.includes(tag.id));
+          moveDestination.appendChild(option);
+        }
+      }
+      moveMessage.textContent = moveResult || '为所选 ' + selected.size + ' 个角色添加或移除标签，不影响其他标签。';
+      return;
+    }
     const available = resourceCatalog.groupsFor(groups, module);
     const groupNames = new Map(available.map(group => [group.id, group.name]));
     const selectedKeys = [...selected];
@@ -838,7 +915,15 @@ export function createOrganizerResourceView(options = {}) {
       const backgroundActions = isBackgroundGrid ? doc.createElement('div') : null;
       if (backgroundActions) backgroundActions.className = 'tle-quick-background-actions';
       const module = moduleId();
-      if (module) {
+      if (nativeTagMode()) {
+        const tags = characterDirectoryMeta.tags.filter(tag => item.nativeTagIds?.includes(tag.id));
+        for (const tag of tags.slice(0, 3)) {
+          const chip = doc.createElement('button');
+          chip.type = 'button'; chip.className = 'tle-quick-group-tag';
+          chip.dataset.action = 'select-native-tag'; chip.dataset.groupId = tag.id;
+          chip.textContent = tag.name; row.appendChild(chip);
+        }
+      } else if (module) {
         const assignment = resourceCatalog.assignmentFor(groups, module, item.key);
         const assignedGroup = resourceCatalog.groupsFor(groups, module).find(group => group.id === assignment);
         const groupLabel = assignedGroup
@@ -1316,6 +1401,13 @@ export function createOrganizerResourceView(options = {}) {
         if (category !== requestedCategory) { refreshQueued = true; return false; }
         resources = [...result];
         if (requestedCategory === 'worldInfo') worldInfoMeta = resourceCatalog.getWorldInfoMeta?.() || worldInfoMeta;
+        if (requestedCategory === 'character') {
+          const previousAvailable = characterDirectoryMeta.tagsAvailable;
+          characterDirectoryMeta = resourceCatalog.getCharacterDirectoryMeta?.() || { tagsAvailable: false, tags: [], canEditMembership: false };
+          if (!characterDirectoryMeta.tagsAvailable) characterDirectory = 'custom';
+          else if (!previousAvailable) characterDirectory = 'tags';
+          if (!['all','untagged'].includes(characterTagFilter) && !characterDirectoryMeta.tags.some(tag => tag.id === characterTagFilter)) characterTagFilter = 'all';
+        }
         chatFailures = [];
       } else if (requestedCategory === 'backgrounds') {
         const result = await resourceManagement.listBackgrounds({ signal });
@@ -1694,6 +1786,20 @@ export function createOrganizerResourceView(options = {}) {
     return importThemeManagerGroups();
   }
 
+  async function updateNativeTagMembership(action, id) {
+    if (busy || !nativeTagMode() || !characterDirectoryMeta.canEditMembership || !selected.size) return;
+    const keys = [...selected];
+    busy = true; render();
+    try {
+      const next = await resourceCatalog.changeCharacterTagMembership(action, id, keys);
+      if (signal.aborted || category !== 'character') return;
+      resources = [...next];
+      characterDirectoryMeta = resourceCatalog.getCharacterDirectoryMeta();
+      setStatus('已更新 ' + keys.length + ' 个角色的原生标签。');
+    } catch (error) { if (!signal.aborted) setStatus('标签操作失败：' + (error?.message || error)); }
+    finally { busy = false; if (!signal.aborted) render(); }
+  }
+
   function moveSelectedToGroup(groupId) {
     const module = moduleId();
     if (busy || !module || !selected.size || !moveTargetsOpen) return false;
@@ -1957,6 +2063,17 @@ export function createOrganizerResourceView(options = {}) {
       groupFilter = button.dataset.groupId || 'ungrouped';
       selected.clear();
       render();
+    } else if (action === 'character-directory' && category === 'character') {
+      if (button.dataset.source === 'tags' && !characterDirectoryMeta.tagsAvailable) return;
+      resetResourceOperation();
+      characterDirectory = button.dataset.source;
+      groupFilter = 'all'; characterTagFilter = 'all'; selected.clear();
+      managingGroups = false;
+      render();
+    } else if (action === 'character-world-filter' && category === 'character') {
+      resetResourceOperation(); characterWorldFilter = button.dataset.filter; selected.clear(); render();
+    } else if (action === 'select-native-tag' && nativeTagMode()) {
+      resetResourceOperation(); characterTagFilter = button.dataset.groupId; selected.clear(); render();
     } else if (action === 'select-group') {
       groupFilter = button.dataset.groupId;
       selected.clear();
@@ -1972,7 +2089,10 @@ export function createOrganizerResourceView(options = {}) {
     const target = event.target;
     if (target === importFile) { void importGroups(); return; }
     if (target === moveDestination) {
-      if (target.value.startsWith('group:')) moveSelectedToGroup(target.value.slice(6));
+      if (nativeTagMode() && /^(add|remove):/.test(target.value)) {
+        const [action, ...id] = target.value.split(':');
+        void updateNativeTagMembership(action, id.join(':'));
+      } else if (target.value.startsWith('group:')) moveSelectedToGroup(target.value.slice(6));
       return;
     }
     const selectedGroupId = target?.dataset?.groupSelectId;
