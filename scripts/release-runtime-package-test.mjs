@@ -187,9 +187,12 @@ async function publish(packageId) {
   const localCore = json('channels/test.json');
   const localFeed = json(RUNTIME_PACKAGE_FEED_PATH);
   const catalog = json('runtime/packages.json');
-  const stableManifest = json('channels/stable.json');
-  const stablePlan = json('release-plan.json');
-  const stableFeed = json('runtime/packages/latest.json');
+  // Issue branches may predate the Stable manifest layout. The authoritative
+  // Stable-only pins are the published main snapshot, not branch-local files.
+  const stableHead = git('rev-parse', ref('main')).trim();
+  const stableManifest = JSON.parse(pinned(stableHead, 'channels/stable.json'));
+  const stablePlan = JSON.parse(pinned(stableHead, 'release-plan.json'));
+  const stableFeed = JSON.parse(pinned(stableHead, 'runtime/packages/latest.json'));
   const stableCoreVersion = stableManifest.latest_version === stablePlan.core &&
     stableFeed.version === stablePlan.core ? stablePlan.core : null;
   // The fixed compatibility branch is authoritative for already-published Test
@@ -212,7 +215,9 @@ async function publish(packageId) {
     'tests/runtime/loader/independent-runtime-transaction.test.mjs'], { cwd: ROOT, stdio: 'inherit' });
   execFileSync(process.execPath, ['scripts/test-runtime-scope.mjs', scope], { cwd: ROOT, stdio: 'inherit' });
   verifyPinnedArtifacts(remoteFeed, pinned);
-  if (stableCoreVersion) verifyPinnedArtifacts(stableFeed, pinned);
+  if (stableCoreVersion && catalog.version === stableCoreVersion) {
+    verifyPinnedArtifacts(stableFeed, pinned, { channel: 'stable' });
+  }
   const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: false });
   const existing = remoteFeed.packages.find(item => item.id === packageId);
   // A rerun after an atomic push but before successful HTTP verification is safe.

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { verifyPinnedArtifacts } from '../../../scripts/build-runtime-feed.mjs';
 import { releaseScope, assertIndependentReleaseSource, assertIndependentReleaseBaseline, assertRemoteReleaseResult } from '../../../scripts/release-runtime-package-test.mjs';
 const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 const core = JSON.parse(read('channels/test.json'));
@@ -82,6 +83,14 @@ test('publication baseline rejects a newer local Core candidate and mismatched s
   assert.throws(() => assertIndependentReleaseBaseline({ ...args, localCore: changedCore }),
     /same Test Core version points to different immutable bytes/);
 });
+test('Stable-only pins are verified with explicit channel, while publication defaults to Test', () => {
+  const source = '/* pinned */';
+  const record = { ...feed.packages[0], size_bytes: Buffer.byteLength(source), sha256: createHash('sha256').update(source).digest('hex') };
+  const stable = { channel: 'stable', packages: [record] };
+  assert.throws(() => verifyPinnedArtifacts(stable, () => source), /channel mismatch/);
+  assert.equal(verifyPinnedArtifacts(stable, () => source, { channel: 'stable' }), true);
+  assert.throws(() => verifyPinnedArtifacts(stable, () => 'bad', { channel: 'stable' }), /byte length mismatch/);
+});
 test('remote verification checks exact Core and entire feed plus target bytes', () => {
   const candidate = structuredClone(feed);
   const packageId = 'chat.scroll-bottom';
@@ -107,6 +116,8 @@ test('package release is reachable from rebuild branch commits and shares Core p
   assert.doesNotMatch(single, /workflow_dispatch:/);
   assert.match(single, /startsWith\(github\.ref, 'refs\/heads\/rebuild\/issue-'\)/);
   assert.match(script, /git\('merge-base', '--is-ancestor', publishedTarget\.source_commit, originalHead\)/);
+  assert.match(script, /pinned\(stableHead, 'channels\/stable\.json'\)/);
+  assert.match(script, /pinned\(stableHead, 'runtime\/packages\/latest\.json'\)/);
   assert.match(script, /head\(\) \+ ':refs\/heads\/' \+ sourceBranch/);
   assert.match(single, /sed -nE/);
   assert.match(script, /git\('push', '--atomic', 'origin'/);
