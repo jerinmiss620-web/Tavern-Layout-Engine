@@ -36,13 +36,13 @@ function newerPublishedFeed() {
   remote.version = '0.3.464';
   remote.revision = (remote.revision ?? 0) + 1;
   const organizer = remote.packages.find(item => item.id === 'organizer');
-  organizer.version = '1.0.38';
-  organizer.source_path = 'runtime/packages/organizer/v1.0.38/organizer.js';
-  organizer.source_commit = 'b77160dda2d6f45131f58ec9023c3ec1a169fee3';
+  organizer.version = '1.0.39';
+  organizer.source_path = 'runtime/packages/organizer/v1.0.39/organizer.js';
+  organizer.source_commit = '817e7bf8cc14dd5d92ffe07ca1ee0cf0b89f13d7';
   organizer.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
     organizer.source_commit + '/' + organizer.source_path;
-  organizer.sha256 = '1f4cc7e8bd8620fde75825855d354ec8b97cfb823bf854d9442fb1f0ed9f6a90';
-  organizer.size_bytes = 289765;
+  organizer.sha256 = 'd63129f7541e5ca01d17c531e68e3f6fddb15523549e95d125952812f5098d65';
+  organizer.size_bytes = 289350;
   return remote;
 }
 function newerPublishedCore() {
@@ -102,11 +102,11 @@ test('candidate advances only target package and feed revision; no Core version 
 test('Organizer can publish on the newer remote Test baseline without changing Core or Information Station', () => {
   const remote = newerPublishedFeed();
   const packageId = 'organizer';
-  const source = '/* candidate 整理侠 1.0.39 */';
+  const source = '/* candidate 整理侠 1.0.40 */';
   const artifact = {
     id: packageId,
     version: catalog.packages.find(item => item.id === packageId).version,
-    path: 'runtime/packages/organizer/v1.0.39/organizer.js',
+    path: 'runtime/packages/organizer/v1.0.40/organizer.js',
     source,
     sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
     size_bytes: Buffer.byteLength(source, 'utf8'),
@@ -117,7 +117,7 @@ test('Organizer can publish on the newer remote Test baseline without changing C
   assert.equal(next.version, '0.3.464');
   assert.equal(next.revision, remote.revision + 1);
   assert.equal(next.packages.find(item => item.id === 'information-station').version, '1.0.27');
-  assert.equal(next.packages.find(item => item.id === 'organizer').version, '1.0.39');
+  assert.equal(next.packages.find(item => item.id === 'organizer').version, '1.0.40');
   for (const item of remote.packages) {
     if (item.id === packageId) continue;
     assert.deepEqual(next.packages.find(candidate => candidate.id === item.id), item);

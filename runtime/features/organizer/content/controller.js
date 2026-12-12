@@ -89,7 +89,14 @@ export class OrganizerContent {
         this.cancelButton = this.h.button('取消扫描', () => { this.cancelled = true; if (this.jobId) void this.api('cancel', { id: this.jobId }).catch(e => this.message(e.message)); }); this.cancelButton.hidden = true;
         this.backupButton = this.button('备份与恢复', () => this.backups());
         this.backupButton.classList.add('tle-content-backup-button');
-        actions.append(this.scopeControl, this.cancelButton, this.backupButton);
+        this.backupFooter = n('footer', 'tle-content-backup-footer');
+        const backupCopy = n('div', 'tle-content-backup-copy');
+        backupCopy.append(
+            n('strong', 'tle-content-backup-title', '替换前自动备份'),
+            n('small', 'tle-content-backup-subtext', '执行替换前会创建可恢复快照。'),
+        );
+        this.backupFooter.append(backupCopy, this.backupButton);
+        actions.append(this.scopeControl, this.cancelButton);
         this.ruleDetails = n('details', 'tle-content-rule-details');
         this.ruleDetails.append(n('summary', '', '规则组合与高级选项'));
         this.addRuleButton = this.button('添加规则', () => { if (this.rules.length >= 200) throw Error('最多 200 条规则。'); this.rules.push({ find: '', replace: '' }); this.invalidate(); this.renderRules(); });
@@ -119,7 +126,7 @@ export class OrganizerContent {
         this.ruleDetails.append(this.comboCreateRow, this.comboManageRow, this.ruleRows, this.ruleHelp, this.pathsLabel);
         this.selectionTools = n('div', 'tle-content-selection-tools flex-container flexWrap');
         this.selectionTools.append(this.button('全选当前结果', () => this.selectAll(true)), this.button('取消全选', () => this.selectAll(false)));
-        this.confirm = n('div', 'tle-quick-transfer-confirm'); this.confirm.hidden = true;
+        this.confirm = n('div', 'tle-quick-transfer-confirm tle-content-confirm'); this.confirm.hidden = true;
         this.confirmText = n('p'); this.applyButton = this.button('确认替换', () => this.apply());
         const confirmActions = n('div', 'flex-container');
         confirmActions.append(this.applyButton, this.button('返回选择', () => { this.previewed = false; this.confirm.hidden = true; this.renderList(); }));
@@ -127,7 +134,7 @@ export class OrganizerContent {
         this.capabilities = n('div', 'tle-content-capabilities');
         this.binding = n('div', 'tle-content-binding'); this.binding.hidden = true;
         this.ruleDetails.append(this.capabilities);
-        this.controls.append(actions, this.ruleDetails, this.binding, this.confirm);
+        this.controls.append(actions, this.ruleDetails, this.binding);
         this.renderCombinations(); this.syncScope();
     }
     async activate() {
@@ -199,7 +206,7 @@ export class OrganizerContent {
     }
     lock(value) {
         this.busy = value; this.h.lock(value);
-        for (const el of [...this.searchRow.querySelectorAll('input,select,button'), ...this.controls.querySelectorAll('input,select,textarea,button'), ...this.selectionTools.querySelectorAll('input,select,button')]) {
+        for (const el of [...this.searchRow.querySelectorAll('input,select,button'), ...this.controls.querySelectorAll('input,select,textarea,button'), ...this.backupFooter.querySelectorAll('input,select,button'), ...this.selectionTools.querySelectorAll('input,select,button')]) {
             if (value) {
                 if (el.dataset.contentDisabled === undefined) el.dataset.contentDisabled = String(el.disabled);
                 el.disabled = true;
@@ -423,7 +430,7 @@ export class OrganizerContent {
         try { this.h.signal.removeEventListener('abort', this.hostAbortListener); } catch {}
         try { this.store.close?.(); } catch {}
         try { this.h.lock(false); } catch {}
-        try { this.searchRow.remove(); this.controls.remove(); this.selectionTools.remove(); } catch {}
+        try { this.searchRow.remove(); this.controls.remove(); this.backupFooter.remove(); this.confirm.remove(); this.selectionTools.remove(); } catch {}
         try { this.h.list.replaceChildren(); } catch {}
         try {
             this.h.search.value = this.previousSearch.value;

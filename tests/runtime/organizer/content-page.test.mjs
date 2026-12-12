@@ -62,21 +62,31 @@ test('Organizer content page mounts inside its host surface, loads scoped config
   dom.window.document.body.append(page.element);
   page.element.hidden = false;
   assert.equal(await page.activate(), true);
-  assert.ok(page.element.querySelector('.tle-content-search-row'));
-  assert.ok(page.element.querySelector('.tle-content-controls'));
+  const sidebar = page.element.querySelector('.tle-content-sidebar');
+  const sidebarScroll = page.element.querySelector('.tle-content-sidebar-scroll');
+  assert.ok(sidebar, 'Find/Replace settings mount in a dedicated left sidebar');
+  assert.ok(sidebarScroll?.contains(page.element.querySelector('.tle-content-search-row')));
+  assert.ok(sidebarScroll?.contains(page.element.querySelector('.tle-content-controls')));
+  assert.ok(sidebar.contains(page.element.querySelector('.tle-content-backup-footer')));
+  assert.equal(sidebarScroll.contains(page.element.querySelector('.tle-content-backup-footer')), false,
+    'backup/restore remains pinned outside the sidebar scroll area');
   const findField = page.element.querySelector('.tle-content-find-row .tle-content-field');
   assert.equal(findField?.tagName, 'LABEL');
   assert.equal(findField?.querySelector('.tle-content-field-label')?.textContent, '查找内容');
   assert.ok(page.element.querySelector('.tle-content-scope-control .tle-content-scope-select'));
-  assert.ok(page.element.querySelector('.tle-content-results-panel'));
+  const resultsPanel = page.element.querySelector('.tle-content-results-panel');
+  assert.ok(resultsPanel, 'results occupy an independent right-side workbench');
+  assert.ok(resultsPanel.contains(page.element.querySelector('.tle-content-confirm')));
   const selectionTools = page.element.querySelector('.tle-content-results-header .tle-content-selection-tools');
   assert.ok(selectionTools, 'result selection actions belong beside the result heading, not in the setup controls');
   assert.equal(selectionTools.closest('.tle-content-controls'), null);
   const contentStyle = dom.window.document.getElementById('tle-v3-organizer-content-style')?.textContent || '';
-  assert.equal(contentStyle.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), true,
-    'desktop find/replace fields use a compact two-column layout');
-  assert.equal(contentStyle.includes('@media (max-width: 760px)'), true,
-    'the find/replace layout has a dedicated narrow-screen adaptation');
+  assert.equal(contentStyle.includes('grid-template-columns: minmax(320px, 376px) minmax(0, 1fr)'), true,
+    'desktop uses a fixed-width control sidebar and a flexible results workbench');
+  assert.equal(contentStyle.includes('.tle-content-search-row {\n  display: flex;\n  flex: 0 0 auto;\n  flex-direction: column;'), true,
+    'find and replace fields stack vertically inside the compact sidebar');
+  assert.equal(contentStyle.includes('@media (max-width: 1023px)'), true,
+    'the two-pane layout stacks on mobile and narrow tablet widths');
   const inputRuleStart = contentStyle.indexOf(':is(input, select, textarea)');
   const inputRuleEnd = contentStyle.indexOf('}', inputRuleStart);
   const inputRule = contentStyle.slice(inputRuleStart, inputRuleEnd);

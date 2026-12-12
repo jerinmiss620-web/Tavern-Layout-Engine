@@ -3,12 +3,13 @@ import { createBatchClient } from './batch-runtime.js';
 
 const STYLE_ID = 'tle-v3-organizer-content-style';
 const STYLE = `
-
 #tle-v3-organizer-content-page {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(320px, 376px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: 8px;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -23,12 +24,32 @@ const STYLE = `
   width: 100%;
   resize: vertical;
 }
+#tle-v3-organizer-content-page .tle-content-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding-right: 10px;
+  border-right: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
+}
+#tle-v3-organizer-content-page .tle-content-sidebar-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 5px 4px 0;
+  overscroll-behavior: contain;
+}
 #tle-v3-organizer-content-page .tle-content-search-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
-  gap: 10px;
+  display: flex;
   flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
 }
 #tle-v3-organizer-content-page .tle-content-find-row,
@@ -59,7 +80,7 @@ const STYLE = `
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 #tle-v3-organizer-content-page .tle-content-action-row {
@@ -71,42 +92,45 @@ const STYLE = `
 }
 #tle-v3-organizer-content-page .tle-content-scope-control {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
   min-width: 0;
 }
 #tle-v3-organizer-content-page .tle-content-scope-select {
-  flex: 0 1 240px;
+  flex: 1 1 150px;
   width: auto;
-  min-width: min(180px, 100%);
+  min-width: 0;
   max-width: 100%;
 }
 #tle-v3-organizer-content-page .tle-content-rule-details {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
 #tle-v3-organizer-content-page .tle-content-rule-details > summary {
-  grid-column: 1 / -1;
   cursor: pointer;
 }
 #tle-v3-organizer-content-page .tle-content-rule-toolbar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
-#tle-v3-organizer-content-page .tle-content-rule-create { grid-column: 1; }
+#tle-v3-organizer-content-page .tle-content-rule-create {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+#tle-v3-organizer-content-page .tle-content-rule-create > button:first-child {
+  grid-column: 1 / -1;
+}
 #tle-v3-organizer-content-page .tle-content-rule-manage {
-  grid-column: 2;
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
 #tle-v3-organizer-content-page .tle-content-rule-list {
   display: flex;
-  grid-column: 1 / -1;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
@@ -122,12 +146,12 @@ const STYLE = `
 #tle-v3-organizer-content-page .tle-content-rule-help,
 #tle-v3-organizer-content-page .tle-content-path-field,
 #tle-v3-organizer-content-page .tle-content-capabilities {
-  grid-column: 1 / -1;
   min-width: 0;
 }
 #tle-v3-organizer-content-page .tle-content-rule-help,
 #tle-v3-organizer-content-page .tle-content-capabilities {
   font-size: .78em;
+  line-height: 1.45;
   opacity: .72;
 }
 #tle-v3-organizer-content-page .tle-content-path-field {
@@ -143,14 +167,46 @@ const STYLE = `
   gap: 6px;
   min-width: 0;
 }
+#tle-v3-organizer-content-page .tle-content-backup-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
+}
+#tle-v3-organizer-content-page .tle-content-backup-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-backup-title {
+  font-size: .84em;
+  font-weight: 650;
+}
+#tle-v3-organizer-content-page .tle-content-backup-subtext {
+  font-size: .76em;
+  line-height: 1.35;
+  opacity: .68;
+}
+#tle-v3-organizer-content-page .tle-content-backup-button {
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: nowrap;
+}
 #tle-v3-organizer-content-page .tle-content-results-panel {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  padding-left: 10px;
 }
 #tle-v3-organizer-content-page .tle-content-results-header {
   display: flex;
@@ -171,11 +227,33 @@ const STYLE = `
   opacity: .78;
   overflow-wrap: anywhere;
 }
+#tle-v3-organizer-content-page .tle-content-confirm {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-confirm > p {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+}
+#tle-v3-organizer-content-page .tle-content-confirm > .flex-container {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
 #tle-v3-organizer-content-page .tle-content-results {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: 7px;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   padding: 0;
@@ -219,26 +297,21 @@ const STYLE = `
   white-space: pre-wrap;
 }
 #tle-v3-organizer-content-page [hidden] { display: none !important; }
-@media (max-width: 760px) {
-  #tle-v3-organizer-content-page { gap: 6px; }
-  #tle-v3-organizer-content-page .tle-content-search-row {
+@media (max-width: 1023px) {
+  #tle-v3-organizer-content-page {
     grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
+    grid-template-rows: minmax(0, 48dvh) minmax(0, 1fr);
+    gap: 8px;
   }
-  #tle-v3-organizer-content-page .tle-content-rule-details {
-    grid-template-columns: minmax(0, 1fr);
+  #tle-v3-organizer-content-page .tle-content-sidebar {
+    padding-right: 0;
+    padding-bottom: 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
   }
-  #tle-v3-organizer-content-page .tle-content-rule-details > summary,
-  #tle-v3-organizer-content-page .tle-content-rule-create,
-  #tle-v3-organizer-content-page .tle-content-rule-manage,
-  #tle-v3-organizer-content-page .tle-content-rule-list,
-  #tle-v3-organizer-content-page .tle-content-rule-help,
-  #tle-v3-organizer-content-page .tle-content-path-field,
-  #tle-v3-organizer-content-page .tle-content-capabilities {
-    grid-column: 1;
-  }
+  #tle-v3-organizer-content-page .tle-content-sidebar-scroll { padding-right: 4px; }
+  #tle-v3-organizer-content-page .tle-content-results-panel { padding-left: 0; }
 }
-
 `;
 
 function createNode(doc, tag, className = '', text = '') {
@@ -268,14 +341,17 @@ export function createOrganizerContentPage(options = {}) {
   element.id = 'tle-v3-organizer-content-page';
   element.classList.add('tle-organizer-findreplace-page');
   element.hidden = true;
+  const sidebar = createNode(doc, 'aside', 'tle-content-sidebar');
+  sidebar.setAttribute('aria-label', '查找替换控制区');
+  const sidebarScroll = createNode(doc, 'div', 'tle-content-sidebar-scroll');
   const searchWrap = createNode(doc, 'label', 'tle-content-field flex1');
   const search = createNode(doc, 'input', 'text_pole flex1');
   search.type = 'search';
   search.size = 1;
   search.placeholder = '查找内容（普通文本）…';
   searchWrap.append(createNode(doc, 'span', 'tle-content-field-label', '查找内容'), search);
-  const resultsPanel = createNode(doc, 'section', 'tle-content-results-panel');
-  resultsPanel.setAttribute('aria-label', '匹配结果');
+  const resultsPanel = createNode(doc, 'main', 'tle-content-results-panel');
+  resultsPanel.setAttribute('aria-label', '查找替换结果工作台');
   const resultsHeader = createNode(doc, 'div', 'tle-content-results-header');
   const resultsTitle = createNode(doc, 'strong', 'tle-content-results-title', '匹配结果');
   const status = createNode(doc, 'div', 'tle-organizer-content-status');
@@ -284,7 +360,7 @@ export function createOrganizerContentPage(options = {}) {
   resultsHeader.append(resultsTitle, status);
   const list = createNode(doc, 'div', 'tle-content-results');
   resultsPanel.append(resultsHeader, list);
-  element.append(resultsPanel);
+  element.append(sidebar, resultsPanel);
 
   let controller = null;
   let inventory = null;
@@ -368,8 +444,10 @@ export function createOrganizerContentPage(options = {}) {
   };
 
   controller = new OrganizerContent(pageHost);
-  element.prepend(controller.searchRow, controller.controls);
+  sidebarScroll.append(controller.searchRow, controller.controls);
+  sidebar.append(sidebarScroll, controller.backupFooter);
   resultsHeader.append(controller.selectionTools);
+  resultsPanel.insertBefore(controller.confirm, list);
 
   async function activate() {
     if (activated || signal.aborted) return false;
