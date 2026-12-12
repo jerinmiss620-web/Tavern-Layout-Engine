@@ -103,7 +103,7 @@ test('an independent Runtime revision may change package permissions only with a
     packages: [{
       ...oldPackage,
       version: newPackageVersion,
-      permissions: [...oldPackage.permissions, 'service:quick-ui'],
+      permissions: [...oldPackage.permissions, 'service:native-navigation'],
       source_path: newSourcePath,
       source_commit: 'b'.repeat(40),
       source_url: RAW + 'b'.repeat(40) + '/' + newSourcePath,
