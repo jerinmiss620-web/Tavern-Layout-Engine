@@ -113,13 +113,13 @@ export function createOrganizerResourceView(options = {}) {
       <section class="tle-organizer-pane tle-organizer-group-pane" aria-label="分组目录">
         <div class="tle-quick-group-heading">
           <strong class="tle-organizer-pane-title standoutHeader" data-role="group-title">分组目录</strong>
-        </div>
-        <div class="tle-quick-group-actions" data-role="group-tools" hidden>
+          <div class="tle-quick-group-actions" data-role="group-tools" hidden>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="add-group" aria-label="新建分组" title="新建分组"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="auto-group" aria-label="自动分组" title="自动分组" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="manage-groups" aria-label="管理分组" title="管理分组" aria-pressed="false"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="rename-selected-group" aria-label="重命名已勾选的分组" title="重命名已勾选的分组" aria-description="仅当恰好勾选一个自定义分组时可用。" hidden disabled><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="delete-selected-groups" aria-label="批量删除已勾选的分组" title="批量删除已勾选的分组" aria-description="可同时删除多个自定义分组；不会删除其中的资源。" hidden disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+        </div>
         </div>
         <div class="tle-quick-group-editor flex-container flexFlowColumn" data-role="group-editor" hidden>
           <div class="tle-quick-group-create-row flex-container flexWrap alignItemsCenter" hidden>
@@ -153,12 +153,8 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-quick-filter-bar" data-role="groups"></div>
       </section>
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
-        <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
+        <div class="tle-content-heading standoutHeader flex-container alignItemsCenter">
           <strong>资源列表</strong>
-          <div class="tle-quick-background-view-switch" data-role="background-view-switch" aria-label="背景图片查看方式" hidden>
-            <button type="button" class="menu_button" data-action="background-view" data-view="list" aria-pressed="true">列表</button>
-            <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
-          </div>
         </div>
         <div class="tle-organizer-resource-search-row">
           <div class="tle-search-input-wrap flex-container flexnowrap flex1">
@@ -168,8 +164,21 @@ export function createOrganizerResourceView(options = {}) {
           </div>
         </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
-        <div class="tle-quick-toolbar">
+        <div class="tle-quick-toolbar" role="group" aria-label="资源列表工具">
           <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
+          <div class="tle-quick-background-view-switch" data-role="background-view-switch" aria-label="背景图片查看方式" hidden>
+            <button type="button" class="menu_button" data-action="background-view" data-view="list" aria-pressed="true">列表</button>
+            <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
+          </div>
+          <div class="flex-container flexWrap tle-quick-operations">
+          <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="assign" disabled>归入目标分组</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="ungroup" disabled>移回未分组</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
+          <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
+          <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
+        </div>
         </div>
         <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
@@ -184,15 +193,6 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" class="menu_button menu_button_icon" data-action="cancel-delete">取消</button>
             <button type="button" class="menu_button menu_button_icon" data-action="confirm-delete">确认删除</button>
           </div>
-        </div>
-        <div class="flex-container flexWrap tle-quick-operations">
-          <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="assign" disabled>归入目标分组</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="ungroup" disabled>移回未分组</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
-          <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
         </div>
         <div class="tle-quick-list" data-role="list"></div>
         <small class="tle-quick-status" data-role="status" role="status" aria-live="polite"></small>
@@ -267,6 +267,8 @@ export function createOrganizerResourceView(options = {}) {
   let worldInfoScanProgress = '';
   let groups = resourceCatalog.readGroups();
   let resources = [];
+  const categoryCounts = new Map();
+  let loadedResourcesCategory = null;
   let chatFailures = [];
   let selected = new Set();
   let busy = false;
@@ -397,12 +399,20 @@ export function createOrganizerResourceView(options = {}) {
       button.setAttribute('aria-current', category === item.id ? 'page' : 'false');
       button.setAttribute('aria-pressed', String(category === item.id));
       button.classList.toggle('active', category === item.id);
+      const count = categoryCounts.get(item.id);
       const icon = doc.createElement('i');
       icon.className = item.icon;
       icon.setAttribute('aria-hidden', 'true');
       const label = doc.createElement('span');
+      label.className = 'tle-quick-tab-label';
       label.textContent = item.label;
-      button.append(icon, label);
+      const countNode = doc.createElement('small');
+      countNode.className = 'tle-quick-tab-count';
+      countNode.textContent = Number.isInteger(count) ? String(count) : '—';
+      countNode.title = Number.isInteger(count) ? count + ' 项' : '切换分类后读取数量';
+      button.setAttribute('aria-label', item.label + '，' +
+        (Number.isInteger(count) ? count + ' 项' : '数量尚未读取'));
+      button.append(icon, label, countNode);
       categoriesRoot.appendChild(button);
     }
   }
@@ -781,6 +791,7 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function render() {
+    if (loadedResourcesCategory === category) categoryCounts.set(category, resources.length);
     renderCategories();
     renderGroupList();
     renderAssignOptions();
@@ -1054,6 +1065,7 @@ export function createOrganizerResourceView(options = {}) {
       setStatus(chatFailures.length
         ? '已读取 ' + resources.length + ' 个聊天文件；' + chatFailures.length + ' 个角色读取失败。'
         : '');
+      loadedResourcesCategory = requestedCategory;
       render();
       return true;
     } catch (error) {
@@ -1064,6 +1076,8 @@ export function createOrganizerResourceView(options = {}) {
       if (error?.name !== 'AbortError') setStatus('读取失败：' + (error?.message || error));
       resources = [];
       chatFailures = [];
+      loadedResourcesCategory = null;
+      categoryCounts.delete(requestedCategory);
       render();
       return false;
     } finally {
@@ -1576,6 +1590,7 @@ export function createOrganizerResourceView(options = {}) {
       searchInput.value = '';
       selected.clear();
       resources = [];
+      loadedResourcesCategory = null;
       chatFailures = [];
       render();
       void refresh();
@@ -1707,6 +1722,8 @@ export function createOrganizerResourceView(options = {}) {
         style.remove();
         element.remove();
         resources = [];
+        categoryCounts.clear();
+        loadedResourcesCategory = null;
         selected.clear();
         selectedGroupIds.clear();
         chatFailures = [];

@@ -261,17 +261,23 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'Organizer does not duplicate Navigation-owned global-search and focus-marker styles');
     assert.doesNotMatch(organizerStyle, /grouphead grouphead/,
       'mobile Organizer grid matches the Stable 0.3.369 row structure');
-    assert.match(organizerStyle, /tle-quick-group-heading \{\s*display: none;/,
-      'the group heading remains hidden on mobile as in Stable 0.3.369');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: none;/,
-      'category and group pane headings remain hidden as in Stable 0.3.369');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-category-pane > \.tle-organizer-pane-title \{\s*display: none;/,
+      'the mobile category heading is omitted to preserve the compact resource picker');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-group-pane \.tle-organizer-pane-title \{\s*display: block;/,
+      'the mobile group heading remains visible beside its action buttons');
     const desktopOrganizerStyle = organizerStyle.slice(organizerStyle.indexOf('@media screen and (min-width: 1001px)'));
     assert.match(desktopOrganizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: block;/,
       'desktop pane headings remain visible exactly as in Stable 0.3.369');
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-operations\s*\{[^}]*flex:\s*0 0 auto;[\s\S]*?gap:\s*5px;/,
-      'resource operation controls retain the Stable wrapping flex layout');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-toolbar\s*\{[^}]*display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
+      'the resource toolbar wraps naturally when its available width requires it');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-operations\s*\{[^}]*display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
+      'resource operations share a compact wrapping flex group');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/,
+      'the assign-group select is not forced into a standalone grid row');
+    assert.doesNotMatch(organizerStyle, /\.tle-content-heading\s*\{[^}]*display:\s*block/,
+      'the resource title bar has no display:block override');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
       'resource group tags retain the Stable compact right-side label style');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:\s*999px/,
@@ -284,6 +290,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步');
     assert.equal(panel.querySelector('[data-role="background-view-switch"]').hidden, true,
       'the list/grid switch is only shown for the Backgrounds category');
+    assert.equal(panel.querySelector('.tle-content-heading [data-role="background-view-switch"]'), null,
+      'the list/grid switch is not embedded in the resource title bar');
+    assert.equal(panel.querySelector('.tle-quick-toolbar [data-role="background-view-switch"]')?.hidden, true,
+      'the list/grid switch is owned by the compact resource toolbar');
     assert.match(organizerStyle, /\.tle-quick-list\[data-view="grid"\]\s*\{\s*display:\s*grid;/,
       'background grid view uses CSS Grid');
     assert.match(organizerStyle, /grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(min\(100%,\s*190px\),\s*1fr\)\)/,
@@ -303,7 +313,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(operations.classList.contains('flex-container') && operations.classList.contains('flexWrap'),
       'resource operations retain Stable 0.3.369 flex-container/flexWrap utilities');
     assert.ok(panel.querySelector('[data-action="refresh"]')?.closest('.tle-quick-operations'),
-      'refresh remains in the original resource operations row');
+      'refresh remains in the resource operations group');
+    assert.ok(operations.closest('.tle-quick-toolbar'),
+      'operation buttons, assign-group select and background view switch share one toolbar');
     assert.equal(panel.querySelector('[data-role="search"]')?.closest('.tle-organizer-resource-search-row')?.parentElement?.classList.contains('tle-organizer-resource-pane'), true,
       'the resource search input stays in the original resource-list column below its heading');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
@@ -311,6 +323,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(panel.querySelector('.tle-quick-count'), null,
       'Stable 0.3.369 does not add a count badge to the resource heading');
+    assert.equal(panel.querySelector('[data-category="themes"] .tle-quick-tab-count')?.textContent, '2',
+      'the loaded category shows its actual resource count');
+    assert.equal(panel.querySelector('[data-category="backgrounds"] .tle-quick-tab-count')?.textContent, '—',
+      'categories not yet read show an unknown count rather than a false zero');
     assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,
       'resource totals and selection summary stay in the original footer status row');
 
@@ -324,6 +340,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');
     assert.ok(groupTools, 'Organizer must render the group-management toolbar');
+    assert.ok(groupTools.parentElement.classList.contains('tle-quick-group-heading'),
+      'group-management actions share the group-title row');
     assert.ok(groupTools.querySelector('[data-action="add-group"].tle-quick-icon-action'));
     assert.ok(groupTools.querySelector('[data-action="auto-group"].tle-quick-icon-action'));
     assert.ok(groupTools.querySelector('[data-action="manage-groups"].tle-quick-icon-action'));
@@ -360,14 +378,18 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(worldInfoFilterBar.compareDocumentPosition(targetGroupToolbar) & win.Node.DOCUMENT_POSITION_FOLLOWING,
       'World Info filters precede the target-group toolbar as in Stable 0.3.369');
     assert.equal(resourceOperations.querySelector('[data-action="scan-world-info"]')?.parentElement, resourceOperations,
-      'the World Info scan action remains in the original resource-operations row');
+      'the World Info scan action remains inside the resource-operations group');
+    assert.equal(resourceOperations.parentElement, targetGroupToolbar,
+      'the resource-operations group is nested in the compact toolbar');
+    assert.equal(panel.querySelector('[data-role="background-view-switch"]')?.parentElement, targetGroupToolbar,
+      'the background list/grid switch is nested in the compact toolbar');
     assert.equal(worldInfoFilterBar.querySelector('[data-action="scan-world-info"]'), null,
       'the filter bar contains only filter controls, not the scan action');
     const resourcePane = panel.querySelector('.tle-organizer-resource-pane');
     const resourcePaneOrder = [...resourcePane.children].map(node =>
       ['tle-organizer-resource-heading', 'tle-organizer-resource-search-row', 'tle-worldbook-filter-bar',
         'tle-quick-toolbar', 'tle-quick-import-confirm', 'tle-quick-delete-confirm',
-        'tle-quick-operations', 'tle-quick-list', 'tle-quick-status']
+        'tle-quick-list', 'tle-quick-status']
         .find(className => node.classList.contains(className)) || node.classList[0]);
     assert.deepEqual(resourcePaneOrder, [
       'tle-content-heading',
@@ -376,10 +398,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'tle-quick-toolbar',
       'tle-quick-import-confirm',
       'tle-quick-delete-confirm',
-      'tle-quick-operations',
       'tle-quick-list',
       'tle-quick-status',
-    ], 'resource pane children retain the Stable 0.3.369 order');
+    ], 'the compact toolbar precedes confirmations and the resource list');
     const initialResourceRow = panel.querySelector('.tle-quick-item');
     assert.equal(initialResourceRow?.tagName, 'DIV',
       'resource entries retain the original div row instead of inheriting checkbox_label centering');
