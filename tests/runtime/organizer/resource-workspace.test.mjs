@@ -263,7 +263,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'mobile Organizer grid matches the Stable 0.3.369 row structure');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-category-bar\s*\{/,
       'resource categories render in a dedicated top navigation row');
-    assert.match(organizerStyle, /grid-template-columns:\s*minmax\(300px,\s*350px\)\s+minmax\(0,\s*1fr\)/,
+    assert.match(organizerStyle, /grid-template-columns:\s*minmax\(280px,\s*300px\)\s+minmax\(0,\s*1fr\)/,
       'desktop layout uses a group sidebar and a wide resource pane');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-organizer-workspace\s*\{[^}]*flex-direction:\s*column/,
       'mobile layout stacks the group directory above the resource list');

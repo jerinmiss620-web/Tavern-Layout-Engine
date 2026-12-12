@@ -145,7 +145,7 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     assert.ok(workspaceStyle.includes('@media (max-width: 700px)'),
       'Stable Organizer mobile layout rules must be retained');
 
-    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(300px,\s*350px\)\s+minmax\(0,\s*1fr\)/,
+    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(280px,\s*300px\)\s+minmax\(0,\s*1fr\)/,
       'PC Organizer uses a group sidebar and a wide resource pane');
     const mobileResourceLayout = workspaceStyle.slice(
       workspaceStyle.indexOf('@media (max-width: 1000px)'),
