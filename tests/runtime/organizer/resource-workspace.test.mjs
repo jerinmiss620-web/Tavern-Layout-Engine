@@ -318,6 +318,10 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.match(organizerStyle, /@container tle-resource-pane \(min-width: 540px\)\s*\{[\s\S]*?\[data-view="two"\][^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(organizerStyle, /@container tle-resource-pane \(min-width: 580px\)\s*\{[\s\S]*?\[data-view="auto"\][^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(organizerStyle, /@container tle-resource-pane \(min-width: 1020px\)\s*\{[\s\S]*?\[data-view="auto"\][^}]*repeat\(3, minmax\(0, 1fr\)\)/);
+    assert.match(organizerStyle, /@container tle-resource-pane \(max-width: 539px\)[\s\S]*?\[data-view="auto"\][\s\S]*?\[data-view="two"\][\s\S]*?display:\s*none\s*!important;/,
+      'narrow resource panes hide both multi-column modes that would render as a single column');
+    assert.match(organizerStyle, /@container tle-resource-pane \(min-width: 540px\) and \(max-width: 579px\)[\s\S]*?\[data-view="auto"\][^}]*display:\s*none\s*!important;/,
+      'auto mode is hidden until its two-column threshold is reached');
     assert.match(organizerStyle, /\.tle-quick-list\[data-view="grid"\]\s*\{\s*display:\s*grid;/,
       'background grid view uses CSS Grid');
     assert.match(organizerStyle, /grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(min\(100%,\s*190px\),\s*1fr\)\)/,
