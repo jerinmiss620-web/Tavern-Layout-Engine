@@ -971,6 +971,10 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   }
 
   // 写回排序结果（支持单分组内排序、未分组排序、以及全部视图的顶层与跨分组拖拽）
+  function clampIndex(value, min, max) {
+    return Math.min(Math.max(value, min), Math.max(min, max));
+  }
+
   async function commitMove(dragInfo, targetFolderId, targetIndex) {
     if (!apiUpdateScriptTreesWith) {
       showToast('缺少 updateScriptTreesWith 接口，无法保存顺序');
@@ -1014,7 +1018,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
               trees.push(movedItem);
             }
           } else if (dragInfo.kind === 'folder' || !targetFolderId) {
-            const safeIdx = clamp(targetIndex, 0, trees.length);
+            const safeIdx = clampIndex(targetIndex, 0, trees.length);
             trees.splice(safeIdx, 0, movedItem);
           } else {
             const dstFolder = trees.find(
@@ -1022,7 +1026,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
             );
             if (dstFolder) {
               if (!Array.isArray(dstFolder.scripts)) dstFolder.scripts = [];
-              const safeIdx = clamp(targetIndex, 0, dstFolder.scripts.length);
+              const safeIdx = clampIndex(targetIndex, 0, dstFolder.scripts.length);
               dstFolder.scripts.splice(safeIdx, 0, movedItem);
             } else {
               trees.push(movedItem);
