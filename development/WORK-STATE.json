@@ -1,31 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T17:36:00.000Z",
+  "updated_at": "2026-12-12T17:40:12.283Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "organizer-character-directory-three-views",
-  "task": "Organizer character directory: native tags, custom groups and world-book status views",
+  "task_id": "test-release-v0.3.467",
+  "task": "Test Core v0.3.467 release",
   "branch": "rebuild/tle-runtime-20261206",
-  "base_commit": "b897d82fd30c9ff868299390e0fb4ffe6328558d",
-  "recorded_at_commit": "b574a688122e53f1003e0b9c734f42d70c39de36",
-  "phase": "test-release",
-  "status": "in_progress",
-  "pr": "125",
-  "ci": "TLE rebuild incremental checks run 49004520097 passed, including Organizer runtime tests",
+  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+  "recorded_at_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 49005136097",
   "completed": [
-    "Reference layout confirmed: three peer views in the left directory pane",
-    "Root cause confirmed: world-book controls were rendered as a separate trailing row and compressed the mobile directory",
-    "Implemented three independent character directory views: native tags, custom groups and world-book binding status",
-    "Moved desktop directory tabs into the group heading row; mobile uses a separate horizontal tab row under the title/actions",
-    "Removed the trailing world-book filter row that compressed the mobile directory",
-    "Organizer affected-runtime regression suite passed in GitHub Actions run 49004520097"
+    "Core source built",
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Run guarded Test Core release for Core 0.3.467 / Organizer 1.0.55",
-    "Verify the published Test manifest and remote artifact hashes",
-    "ST and TT real-host acceptance for native tags and world-book bound / unbound / unknown views",
-    "Do not close Issue #128 or promote Stable until ST / TT acceptance passes"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Run the guarded Test Core 0.3.467 release and verify the remote package feed; then provide the Test update path. Keep ST/TT acceptance pending.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit d84fe87d1769afbbae08893ba8d7b3301cc5c5e9.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
