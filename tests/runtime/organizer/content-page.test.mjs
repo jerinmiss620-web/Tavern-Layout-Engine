@@ -72,8 +72,13 @@ test('Organizer content page mounts inside its host surface, loads scoped config
     'backup/restore remains pinned outside the sidebar scroll area');
   const findField = page.element.querySelector('.tle-content-find-row .tle-content-field');
   assert.equal(findField?.tagName, 'LABEL');
-  assert.equal(findField?.querySelector('.tle-content-field-label')?.textContent, '查找内容');
-  assert.ok(page.element.querySelector('.tle-content-scope-control .tle-content-scope-select'));
+  assert.equal(findField?.querySelector('.tle-content-field-label'), null);
+  assert.equal(findField?.querySelector('input')?.getAttribute('aria-label'), '查找内容');
+  assert.ok(page.element.querySelector('.tle-content-scope-control .tle-content-scope-select')?.hidden);
+  assert.equal(page.element.querySelectorAll('.tle-content-scope-control button').length, 3);
+  assert.equal(page.element.querySelectorAll('.tle-content-primary-actions button').length, 2);
+  assert.ok(page.element.querySelector('.tle-content-rule-details > summary > .tle-content-chevron'));
+  assert.ok(page.element.querySelector('.tle-content-path-details > summary > .tle-content-chevron'));
   const resultsPanel = page.element.querySelector('.tle-content-results-panel');
   assert.ok(resultsPanel, 'results occupy an independent right-side workbench');
   assert.ok(resultsPanel.contains(page.element.querySelector('.tle-content-confirm')));

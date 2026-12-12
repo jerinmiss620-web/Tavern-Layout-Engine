@@ -151,10 +151,12 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       workspaceStyle.indexOf('@media (max-width: 1000px)'),
       workspaceStyle.indexOf('@media (max-width: 390px)'),
     );
-    assert.match(mobileResourceLayout, /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/,
-      'mobile resource categories use a compact four-column grid');
-    assert.doesNotMatch(mobileResourceLayout, /grid-template-areas:|grid-template-rows:/,
-      'mobile Organizer no longer reserves fixed rows for every toolbar');
+    assert.match(mobileResourceLayout, /\.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
+      'compact resource categories use one horizontally scrollable grid row');
+    assert.match(mobileResourceLayout, /\.tle-quick-filter-bar\s*\{[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
+      'mobile group directory uses one horizontally scrollable grid row');
+    assert.match(mobileResourceLayout, /\.tle-quick-toolbar\s*\{[^}]*grid-template-areas:\s*"actions search view";/,
+      'mobile resource toolbar uses a single grid row while the outer workspace remains flexible');
     assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-workspace\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/,
       'mobile layout stacks the group directory above the resource list');
     assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-group-pane\s*\{[^}]*border-bottom:\s*1px solid var\(--SmartThemeBorderColor\)/,

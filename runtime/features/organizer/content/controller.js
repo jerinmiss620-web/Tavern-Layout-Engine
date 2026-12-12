@@ -69,6 +69,15 @@ export class OrganizerContent {
         if (this.busy || this.disposed) return;
         try { await action(); } catch (error) { this.message(error.message); }
     }
+    disclosureSummary(text = '', meta = '') {
+        const summary = this.node('summary');
+        const icon = this.node('i', 'fa-solid fa-chevron-right tle-content-chevron');
+        icon.setAttribute('aria-hidden', 'true');
+        summary.append(icon);
+        if (text) summary.append(this.node('span', 'tle-content-disclosure-label', text));
+        if (meta) summary.append(this.node('small', '', meta));
+        return summary;
+    }
     mount() {
         const n = this.node;
         this.searchRow = n('div', 'tle-content-search-row');
@@ -79,19 +88,49 @@ export class OrganizerContent {
         this.replaceRow = n('div', 'tle-content-replace-row');
         this.controls = n('div', 'tle-content-controls');
         const actions = n('div', 'tle-content-action-row');
-        this.scopeSelect = n('select', 'text_pole tle-content-scope-select'); this.scopeSelect.setAttribute('aria-label', '内容搜索范围');
-        for (const [value, label] of [['all', '全部支持资源'], ['filtered', '当前筛选范围'], ['selected', '已选资源']]) { const o = n('option', '', label); o.value = value; this.scopeSelect.append(o); }
-        this.scopeSelect.addEventListener('change', () => { this.scope = this.scopeSelect.value; this.invalidate(); }, { signal: this.signal });
-        this.scopeControl = n('label', 'tle-content-scope-control');
-        this.scopeControl.append(n('span', 'tle-content-field-label', '扫描范围'), this.scopeSelect);
+        this.scopeSelect = n('select', 'text_pole tle-content-scope-select');
+        this.scopeSelect.hidden = true;
+        this.scopeSelect.setAttribute('aria-label', '内容搜索范围');
+        this.scopeControl = n('div', 'tle-content-scope-control');
+        this.scopeControl.setAttribute('role', 'group');
+        this.scopeControl.setAttribute('aria-label', '扫描范围');
+        this.scopeButtons = new Map();
+        for (const [value, label] of [['all', '全部资源'], ['filtered', '当前筛选'], ['selected', '已选 (0)']]) {
+            const o = n('option', '', label); o.value = value; this.scopeSelect.append(o);
+            const button = this.button(label, () => {
+                this.scopeSelect.value = value;
+                this.scopeSelect.dispatchEvent(new this.h.window.Event('change'));
+            });
+            button.dataset.scope = value;
+            this.scopeButtons.set(value, button);
+            this.scopeControl.append(button);
+        }
+        this.scopeControl.append(this.scopeSelect);
+        this.scopeSelect.addEventListener('change', () => {
+            this.scope = this.scopeSelect.value; this.syncScope(); this.invalidate();
+        }, { signal: this.signal });
         this.findButton = this.button('立即查找', () => this.scan(), 'fa-magnifying-glass');
         this.previewButton = this.button('预览替换', () => this.preview(), 'fa-eye'); this.previewButton.disabled = true;
-        this.findRow.append(this.h.searchWrap, this.findButton);
+        this.findRow.append(this.h.searchWrap);
         const replaceLabel = n('label', 'tle-content-field flex1');
-        replaceLabel.append(n('span', 'tle-content-field-label', '替换为'), this.replace);
-        this.replaceRow.append(replaceLabel, this.previewButton);
+        replaceLabel.append(this.replace);
+        const swap = this.button('', async () => {
+            const rule = this.rules[0];
+            [rule.find, rule.replace] = [rule.replace, rule.find];
+            this.syncInputs(); this.invalidate(); await this.persist();
+        }, 'fa-arrow-right-arrow-left');
+        swap.classList.add('tle-content-swap');
+        swap.title = '交换查找与替换内容';
+        swap.setAttribute('aria-label', swap.title);
+        this.replaceRow.append(replaceLabel, swap);
         const heading = n('div', 'tle-content-section-heading');
-        heading.append(n('strong', '', '查找与替换'), n('small', '', 'Aa 区分大小写'));
+        const title = n('strong', '', '查找与替换');
+        const titleIcon = n('i', 'fa-solid fa-magnifying-glass');
+        titleIcon.setAttribute('aria-hidden', 'true');
+        title.prepend(titleIcon);
+        heading.append(title, n('small', '', 'Aa 区分大小写'));
+        const primary = n('div', 'tle-content-primary-actions');
+        primary.append(this.findButton, this.previewButton);
         this.searchRow.append(heading, this.findRow, this.replaceRow);
         this.h.search.placeholder = '查找内容（普通文本）…';
         this.h.search.setAttribute('aria-label', '查找内容');
@@ -106,9 +145,12 @@ export class OrganizerContent {
             n('small', 'tle-content-backup-subtext', '执行替换前会创建可恢复快照。'),
         );
         this.backupFooter.append(backupCopy, this.backupButton);
-        actions.append(this.scopeControl, this.cancelButton);
+        actions.append(this.cancelButton);
         this.ruleDetails = n('details', 'tle-content-rule-details');
-        this.ruleDetails.append(n('summary', '', '多规则组合与高级选项'));
+        const ruleSummary = this.disclosureSummary('多规则组合', '批量替换');
+        this.ruleCount = n('small', 'tle-content-rule-count', '0 条');
+        ruleSummary.insertBefore(this.ruleCount, ruleSummary.lastElementChild);
+        this.ruleDetails.append(ruleSummary);
         this.addRuleButton = this.button('添加规则', () => { if (this.rules.length >= 200) throw Error('最多 200 条规则。'); this.rules.push({ find: '', replace: '' }); this.invalidate(); this.renderRules();
             this.ruleRows.lastElementChild?.querySelector('input')?.focus();
         }, 'fa-plus');
@@ -139,8 +181,12 @@ export class OrganizerContent {
         const ruleBody = n('div', 'tle-content-rule-body');
         const ruleHeading = n('div', 'tle-content-section-heading');
         ruleHeading.append(n('strong', '', '附加规则'), this.addRuleButton);
-        ruleBody.append(this.comboCreateRow, this.comboManageRow, ruleHeading, this.ruleRows, this.ruleHelp, this.pathsLabel);
+        ruleBody.append(this.comboCreateRow, this.comboManageRow, ruleHeading, this.ruleRows);
         this.ruleDetails.append(ruleBody);
+        this.pathDetails = n('details', 'tle-content-path-details');
+        const pathBody = n('div', 'tle-content-rule-body');
+        pathBody.append(this.pathsLabel, this.ruleHelp);
+        this.pathDetails.append(this.disclosureSummary('JSON / YAML 路径白名单', '高级'), pathBody);
         this.selectionTools = n('div', 'tle-content-selection-tools flex-container flexWrap');
         this.selectionTools.append(this.button('全选当前结果', () => this.selectAll(true)), this.button('取消全选', () => this.selectAll(false)));
         this.confirm = n('div', 'tle-quick-transfer-confirm tle-content-confirm'); this.confirm.hidden = true;
@@ -150,10 +196,14 @@ export class OrganizerContent {
         this.confirm.append(this.confirmText, confirmActions);
         this.capabilities = n('div', 'tle-content-capabilities');
         this.binding = n('div', 'tle-content-binding'); this.binding.hidden = true;
-        ruleBody.append(this.capabilities);
+        pathBody.append(this.capabilities);
         const scopeCard = n('div', 'tle-content-scope-card');
-        scopeCard.append(actions, n('small', '', '查找只读取资源。确认替换前会重新校验并创建备份。'));
-        this.controls.append(scopeCard, this.ruleDetails, this.binding);
+        const scopeHeading = n('div', 'tle-content-section-heading');
+        scopeHeading.append(n('small', '', '扫描范围'), n('small', '', '仅支持的资源'));
+        scopeCard.append(scopeHeading, this.scopeControl);
+        const safety = n('small', 'tle-content-rule-help', '查找只读取资源；确认替换前重新校验并创建备份。');
+        this.searchRow.append(scopeCard, primary, actions, safety);
+        this.controls.append(this.ruleDetails, this.pathDetails, this.binding);
         this.renderCombinations(); this.syncScope();
     }
     async activate() {
@@ -197,6 +247,7 @@ export class OrganizerContent {
     syncInputs() { this.h.search.value = this.rules[0].find; this.replace.value = this.rules[0].replace; this.renderRules(); }
     renderRules() {
         this.ruleRows.replaceChildren();
+        this.ruleCount.textContent = Math.max(0, this.rules.length - 1) + ' 条';
         this.rules.slice(1).forEach((rule, i) => {
             const row = this.node('div', 'tle-content-rule flex-container flexWrap alignItemsCenter');
             const find = this.node('input', 'text_pole flex1'), replace = this.node('input', 'text_pole flex1');
@@ -220,6 +271,13 @@ export class OrganizerContent {
             this.scope = 'all';
             this.scopeSelect.value = 'all';
             this.invalidate();
+        }
+        for (const [value, button] of this.scopeButtons) {
+            const active = value === this.scope;
+            button.setAttribute('aria-pressed', String(active));
+            button.classList.toggle('active', active);
+            button.disabled = this.busy || (value === 'filtered' && !filtered.length) || (value === 'selected' && !selected.size);
+            if (value === 'selected') button.textContent = '已选 (' + selected.size + ')';
         }
     }
     contextChanged() { this.syncScope(); if (this.scope !== 'all') this.invalidate(); }
@@ -396,7 +454,7 @@ export class OrganizerContent {
         list.replaceChildren();
         for (const section of this.resultSections()) {
             const sectionNode = this.node('details'); sectionNode.dataset.contentSection = section.key; sectionNode.open = !closedSections.has(section.key);
-            const sectionSummary = this.node('summary');
+            const sectionSummary = this.disclosureSummary();
             const sectionCheck = this.node('input'); sectionCheck.type = 'checkbox';
             const sectionSelected = section.rows.filter(r => !this.excluded.has(r.id)).length;
             sectionCheck.checked = sectionSelected === section.rows.length; sectionCheck.indeterminate = sectionSelected > 0 && sectionSelected < section.rows.length;
@@ -441,7 +499,7 @@ export class OrganizerContent {
         }
         if (!this.groups.length) list.append(this.node('p', 'tle-quick-empty', this.snapshot ? '没有命中。' : '输入查找内容后点击「立即查找」。'));
         if (this.snapshot?.skipped?.length) {
-            const skipped = this.node('details'); skipped.append(this.node('summary', '', `跳过 ${this.snapshot.skipped.length} 项（查看原因）`));
+            const skipped = this.node('details'); skipped.append(this.disclosureSummary(`跳过 ${this.snapshot.skipped.length} 项（查看原因）`));
             for (const s of this.snapshot.skipped) skipped.append(this.node('p', '', `${s.path}：${s.error}`)); list.append(skipped);
         }
         for (const warning of this.snapshot?.warnings || []) list.append(this.node('small', '', warning));
@@ -494,7 +552,7 @@ export class OrganizerContent {
         else area.append(this.node('small', '', '原版服务端支持查找、替换、备份导出与整份恢复；ZIP 导入及按文件恢复需配套插件。'));
         const states = { complete: '已完成', restored: '已恢复', aborted: '执行中止', 'partially-restored': '部分恢复', conflict: '冲突', committed: '已修改', unchanged: '未改变', pending: '待提交', 'needs-attention': '需检查', foreign: '其他资料集，仅下载', unreadable: '清单无法读取' };
         for (const backup of backups) {
-            const details = this.node('details'); details.append(this.node('summary', '', `${backup.created || backup.id} · ${states[backup.status] || backup.status}`));
+            const details = this.node('details'); details.append(this.disclosureSummary(`${backup.created || backup.id} · ${states[backup.status] || backup.status}`));
             const chosen = new Set((backup.files || []).map(f => f.path));
             const confirmation = this.node('div'); confirmation.hidden = true;
             for (const f of backup.files || []) {

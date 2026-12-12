@@ -72,9 +72,23 @@ const STYLE = `
   align-items: center;
   gap: 6px;
 }
-#tle-v3-organizer-content-page :is(.tle-content-search-row, .tle-content-scope-card, .tle-content-rule-details) {
+/* These cards have no native Tavern equivalent; only their shell is defined here. */
+#tle-v3-organizer-content-page :is(.tle-content-search-row, .tle-content-rule-details, .tle-content-path-details) {
   border: 1px solid var(--SmartThemeBorderColor);
+  border-radius: 12px;
   padding: 10px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-search-row {
+  padding: 12px;
+}
+#tle-v3-organizer-content-page .tle-content-section-heading > strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#tle-v3-organizer-content-page .tle-content-section-heading > small {
+  white-space: nowrap;
 }
 #tle-v3-organizer-content-page .tle-content-scope-card > small {
   display: block;
@@ -93,13 +107,29 @@ const STYLE = `
   gap: 8px;
   min-width: 0;
 }
-#tle-v3-organizer-content-page .tle-content-find-row,
+#tle-v3-organizer-content-page .tle-content-find-row {
+  display: flex;
+  min-width: 0;
+}
 #tle-v3-organizer-content-page .tle-content-replace-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+  align-items: center;
   gap: 7px;
   min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-primary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#tle-v3-organizer-content-page .tle-content-primary-actions > .menu_button {
+  width: 100%;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-swap {
+  align-self: stretch;
+  min-width: 28px;
 }
 #tle-v3-organizer-content-page .tle-content-field {
   display: flex;
@@ -132,23 +162,37 @@ const STYLE = `
   min-width: 0;
 }
 #tle-v3-organizer-content-page .tle-content-scope-control {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-scope-control > .menu_button {
+  width: 100%;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page .tle-content-scope-card {
   display: flex;
-  flex: 1 1 175px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+#tle-v3-organizer-content-page summary {
+  display: flex;
   align-items: center;
   gap: 7px;
+  list-style: none;
+  cursor: pointer;
   min-width: 0;
 }
-#tle-v3-organizer-content-page .tle-content-scope-select {
-  flex: 1 1 108px;
-  width: auto;
-  min-width: 0;
-  max-width: 100%;
-}
-#tle-v3-organizer-content-page .tle-content-rule-details {
-  min-width: 0;
-}
-#tle-v3-organizer-content-page summary { cursor: pointer; }
+#tle-v3-organizer-content-page summary::marker { content: ""; }
+#tle-v3-organizer-content-page summary::-webkit-details-marker { display: none; }
+#tle-v3-organizer-content-page summary > .tle-content-chevron { flex: 0 0 auto; }
+#tle-v3-organizer-content-page details[open] > summary > .tle-content-chevron { transform: rotate(90deg); }
+#tle-v3-organizer-content-page .tle-content-disclosure-label { flex: 1 1 auto; min-width: 0; }
+#tle-v3-organizer-content-page summary > small { flex: 0 0 auto; opacity: .72; }
+#tle-v3-organizer-content-page .tle-content-path-details > .tle-content-rule-body { margin-top: 8px; }
 #tle-v3-organizer-content-page .tle-content-rule-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -444,7 +488,8 @@ export function createOrganizerContentPage(options = {}) {
   search.type = 'search';
   search.size = 1;
   search.placeholder = '查找内容（普通文本）…';
-  searchWrap.append(createNode(doc, 'span', 'tle-content-field-label', '查找内容'), search);
+  search.setAttribute('aria-label', '查找内容');
+  searchWrap.append(search);
   const resultsPanel = createNode(doc, 'main', 'tle-content-results-panel');
   resultsPanel.setAttribute('aria-label', '查找替换结果工作台');
   const resultsHeader = createNode(doc, 'div', 'tle-content-results-header');
@@ -504,7 +549,9 @@ export function createOrganizerContentPage(options = {}) {
         createNode(doc, 'span', 'tle-v3-resource-name', entry.label || '未命名资源'),
         createNode(doc, 'span', 'tle-v3-resource-detail', selection.detail || ''),
       );
-      row.append(checkbox, copy);
+      const chevron = createNode(doc, 'i', 'fa-solid fa-chevron-right tle-content-chevron');
+      chevron.setAttribute('aria-hidden', 'true');
+      row.append(chevron, checkbox, copy);
       return row;
     },
     saveResume(message) {
