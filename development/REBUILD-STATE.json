@@ -964,21 +964,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-12T02:22:00.000Z",
+  "updated_at": "2026-12-12T02:30:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-12T02:22:00.000Z",
+    "updated_at": "2026-12-12T02:30:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-160-helper-quick-menu-20261212",
     "task": "Issue #160 · Integrate the optional Tavern Helper script quick-operation menu into Session Shortcuts.",
     "branch": "rebuild/issue-160-helper-quick-menu-20261212",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "f070ca2dd97638dcccc362d494220a995c91d616",
-    "phase": "quick-ui-service-binding-and-package-release-contract-validation",
+    "recorded_at_commit": "2310d0b371682e6db118905a6b3883b320168073",
+    "phase": "final-ci-validation",
     "status": "in-progress",
     "pr": null,
-    "ci": "PR run 48918127247: checkpoint resume passed. Loader compatibility exposed that Session Shortcuts must consume the module-scoped Quick UI view (not call its factory). Independent package-release tests exposed a missing rule for target-only permission changes; the target package may now request a new service permission when its version advances, while unrelated packages remain immutable.",
+    "ci": "PR run 48919075762: checkpoint and package builds passed. Loader compatibility confirmed the Core Quick UI module-scoped view is correctly injected; removed an invalid redundant destroy call. Independent release candidate then exposed the feed-arbitration contract still forbade target package permission changes. Updated arbitration to permit permission changes only when that package version advances, with same-version records remaining immutable; tests added.",
     "completed": [
       "Reviewed the supplied Tavern Helper script quick-menu v3 source and identified the existing script-tree read/update APIs.",
       "Confirmed Session Shortcuts already owns the optional custom-entry target list and preserves the existing native Tavern Helper jump route.",
@@ -991,15 +991,18 @@
       "Added automated coverage for lazy optional mounting, menu selection, script state updates, drag ordering, search and native jump.",
       "Corrected Session Shortcuts to consume the Core-provided module-scoped Quick UI service view.",
       "Updated independent Test package release validation to allow a new permission only on the versioned target package.",
-      "Updated release tests to cover target-only permission changes and preserve unrelated package metadata."
+      "Updated release tests to cover target-only permission changes and preserve unrelated package metadata.",
+      "Removed the redundant Quick UI view destroy call; the service view now closes its owned panel through its own AbortSignal lifecycle.",
+      "Updated Test Runtime feed arbitration to allow a permission change only when the same package version advances with a new immutable artifact; same-version package records remain fully immutable.",
+      "Added regression coverage for versioned permission changes and rejection of same-version permission mutations."
     ],
     "pending": [
-      "Rerun clean-clone checkpoint resume, affected-runtime package builds, Session Shortcuts tests and loader compatibility tests.",
-      "Fix any remaining Issue #160-specific test failures without changing unrelated package contracts.",
-      "Keep PR #164 Draft until automated validation is green; then complete ST Windows and TT iPhone real-host acceptance.",
-      "Publish the Test package through the guarded independent package release path after the feature Issues are complete."
+      "Rerun affected-runtime build and all loader/session-shortcuts tests.",
+      "Fix any remaining menu implementation or lifecycle failures.",
+      "Keep PR #164 Draft until CI is green; then perform ST Windows and TT iPhone acceptance.",
+      "Publish the Test package through the guarded independent package release path after all feature Issues are complete."
     ],
-    "next_step": "Rerun PR CI on the corrected Quick UI service binding and target-only package permission release contract.",
+    "next_step": "Run the complete affected-runtime and loader regression suite after the feed-arbitration permission contract fix.",
     "guardrails": [
       "PR #161 remains paused until all feature Issues are complete and the Accelerator diagnostics upgrade is ready.",
       "Do not create a floating ball or draggable free-position menu panel.",

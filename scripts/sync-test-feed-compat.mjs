@@ -150,7 +150,9 @@ export function chooseRuntimePackageManifest(compatibility, main) {
       if (comparison === 0) assert.deepEqual(b, a,
         'An independent Runtime revision cannot change immutable bytes or metadata for ' + a.id);
       else {
-        const contract = ({ version, source_path, sha256, size_bytes, ...rest }) => rest;
+        // A package permission may change only alongside that package's versioned
+        // immutable artifact. Same-version package records remain fully immutable.
+        const contract = ({ version, source_path, sha256, size_bytes, permissions, ...rest }) => rest;
         assert.deepEqual(contract(b), contract(a), 'An independent Runtime revision cannot change the package contract: ' + a.id);
       }
     }

@@ -826,7 +826,7 @@ export function createSessionShortcutsModule(context) {
     saveConfig();return getStatus();
   }
   function destroy(){
-    if(destroyed)return false;destroyed=true;detachFoldManager();cancelNavigation();clearClick();clearSuppression();closeRail();teardownPresentation();quickView.destroy();helperMenuInstance=null;helperMenuPanel=null;bodyObserver?.disconnect();bodyObserver=null;
+    if(destroyed)return false;destroyed=true;detachFoldManager();cancelNavigation();clearClick();clearSuppression();closeRail();teardownPresentation();helperMenuInstance=null;helperMenuPanel=null;bodyObserver?.disconnect();bodyObserver=null;
     WIN.removeEventListener('resize',onResize);WIN.removeEventListener('chat_changed',onChatChanged);DOC.removeEventListener('keydown',onEscape);
     WIN.removeEventListener('pointerdown',handleOutsidePointerDown,true);nativeTargetObserver?.disconnect();nativeTargetObserver=null;settingsRoot?.remove();settingsRoot=null;
     DOC.getElementById('tle-session-shortcuts-style')?.remove();try{DOC.dispatchEvent(new WIN.Event(CONFIG_EVENT));}catch{}
