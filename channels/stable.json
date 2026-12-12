@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.468",
     "source_path": "releases/v0.3.468/TLE.js",
-    "source_commit": "806afa4ceb9646bb720b013721b63f81f0e48b22",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/806afa4ceb9646bb720b013721b63f81f0e48b22/releases/v0.3.468/TLE.js",
+    "source_commit": "70153e006fc4130a1ed5514f4e3335c773223c06",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/70153e006fc4130a1ed5514f4e3335c773223c06/releases/v0.3.468/TLE.js",
     "changelog_path": "releases/v0.3.468/CHANGELOG.md",
-    "sha256": "3820d9776ebca6b704af156ac6ef940242e6a57b62bda7b1ae60d346c1d8a76a",
-    "size_bytes": 853982
+    "sha256": "594ab2868a5729eb738a5fe1c96e645034af63763e8da8af40ed559cbd280229",
+    "size_bytes": 854283
   },
   "notes": "Stable Core 0.3.468 repairs Core v3 Stable Runtime manifest loading with jsDelivr, Fastly and GitHub Raw failover, rejects stale manifest versions, and restores Gallery Home 1.0.4 Core API v3 enable control. Bootstrap 1.0.6 and Stable Loader 0.3.11 remain unchanged. See VALIDATION.md."
 }
