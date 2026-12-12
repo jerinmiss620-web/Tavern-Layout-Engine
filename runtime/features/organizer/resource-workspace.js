@@ -90,8 +90,8 @@ export function createOrganizerResourceView(options = {}) {
   </div>
   <div class="tle-search-heading-tools" role="group" aria-label="整理侠工具">
     <div class="tle-quick-theme-import">
-      <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="import-theme-manager" title="同步 UI 主题分组：自动切换到 UI 主题并读取美化管理脚本的现有分组与归属" aria-label="同步 UI 主题分组">
-        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>同步</span>
+      <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="import-theme-manager" title="同步 UI 主题分组：从主题管理读取现有分组与归属" aria-label="同步 UI 主题分组，仅替换 TLE 当前 UI 主题分类">
+        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>同步主题</span>
       </button>
     </div>
     <div class="tle-quick-backup-row">
@@ -103,13 +103,12 @@ export function createOrganizerResourceView(options = {}) {
 </header>
 <div class="tle-organizer-resources tle-quick-manager" data-role="resource-page">
   <section class="tle-organizer-resource-page" aria-label="资源整理">
+    <nav class="tle-organizer-category-bar" aria-label="资源类型">
+      <div class="tle-quick-category-row">
+        <div class="flex-container flexWrap tle-quick-tabs" data-role="categories"></div>
+      </div>
+    </nav>
     <div class="tle-organizer-workspace">
-      <section class="tle-organizer-pane tle-organizer-category-pane" aria-label="资源类型">
-        <strong class="tle-organizer-pane-title standoutHeader">资源类型</strong>
-        <div class="tle-quick-category-row">
-          <div class="flex-container flexWrap tle-quick-tabs" data-role="categories"></div>
-        </div>
-      </section>
       <section class="tle-organizer-pane tle-organizer-group-pane" aria-label="分组目录">
         <div class="tle-quick-group-heading">
           <strong class="tle-organizer-pane-title standoutHeader" data-role="group-title">分组目录</strong>
@@ -156,29 +155,32 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter">
           <strong>资源列表</strong>
         </div>
-        <div class="tle-organizer-resource-search-row">
-          <div class="tle-search-input-wrap flex-container flexnowrap flex1">
-            <input class="tle-search-field text_pole flex1" data-role="search" type="search" size="1" enterkeyhint="search"
-              autocomplete="off" spellcheck="false" placeholder="筛选当前分类资源名称、备注或标签…"
-              aria-label="筛选当前分类资源名称、备注或标签">
-          </div>
-        </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
         <div class="tle-quick-toolbar" role="group" aria-label="资源列表工具">
-          <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
+          <div class="tle-organizer-resource-search-row">
+            <div class="tle-search-input-wrap flex-container flexnowrap flex1">
+              <input class="tle-search-field text_pole flex1" data-role="search" type="search" size="1" enterkeyhint="search"
+                autocomplete="off" spellcheck="false" placeholder="筛选当前分类资源名称、备注或标签…"
+                aria-label="筛选当前分类资源名称、备注或标签">
+            </div>
+          </div>
           <div class="tle-quick-background-view-switch" data-role="background-view-switch" aria-label="背景图片查看方式" hidden>
             <button type="button" class="menu_button" data-action="background-view" data-view="list" aria-pressed="true">列表</button>
             <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
           </div>
           <div class="flex-container flexWrap tle-quick-operations">
-          <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
+          </div>
+        </div>
+        <div class="tle-quick-batch-bar" data-role="batch-bar" hidden>
+          <span class="tle-quick-batch-count" data-role="selected-count">已选 0 项</span>
+          <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
           <button type="button" class="menu_button menu_button_icon" data-action="assign" disabled>归入目标分组</button>
           <button type="button" class="menu_button menu_button_icon" data-action="ungroup" disabled>移回未分组</button>
           <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
-          <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
-          <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
-        </div>
+          <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
         </div>
         <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
@@ -228,6 +230,8 @@ export function createOrganizerResourceView(options = {}) {
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const searchInput = element.querySelector('[data-role="search"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
+  const batchBar = element.querySelector('[data-role="batch-bar"]');
+  const batchCount = element.querySelector('[data-role="selected-count"]');
   const assignButton = element.querySelector('[data-action="assign"]');
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
   const clearSelectionButton = element.querySelector('[data-action="clear-selection"]');
@@ -588,6 +592,9 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderResources() {
     const filtered = visibleResources();
+    batchBar.hidden = selected.size === 0;
+    batchCount.textContent = '已选 ' + selected.size + ' 项';
+    list.classList.toggle('has-selection', selected.size > 0);
     const isBackgrounds = category === 'backgrounds';
     const isBackgroundGrid = isBackgrounds && backgroundView === 'grid';
     backgroundViewSwitch.hidden = !isBackgrounds;

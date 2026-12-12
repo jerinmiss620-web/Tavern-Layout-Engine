@@ -45,6 +45,27 @@ const STYLE = `
   padding: 0 5px 4px 0;
   overscroll-behavior: contain;
 }
+#tle-v3-organizer-content-page .tle-content-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+#tle-v3-organizer-content-page :is(.tle-content-search-row, .tle-content-scope-card, .tle-content-rule-details) {
+  border: 1px solid var(--SmartThemeBorderColor);
+  border-radius: 12px;
+  padding: 12px;
+}
+#tle-v3-organizer-content-page .tle-content-scope-card > small {
+  display: block;
+  margin-top: 7px;
+  opacity: .72;
+  white-space: normal;
+}
+#tle-v3-organizer-content-page .tle-content-results-header {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--SmartThemeBorderColor);
+}
 #tle-v3-organizer-content-page .tle-content-search-row {
   display: flex;
   flex: 0 0 auto;
@@ -353,7 +374,7 @@ export function createOrganizerContentPage(options = {}) {
   const resultsPanel = createNode(doc, 'main', 'tle-content-results-panel');
   resultsPanel.setAttribute('aria-label', '查找替换结果工作台');
   const resultsHeader = createNode(doc, 'div', 'tle-content-results-header');
-  const resultsTitle = createNode(doc, 'strong', 'tle-content-results-title', '匹配结果');
+  const resultsTitle = createNode(doc, 'strong', 'tle-content-results-title', '检索结果工作台');
   const status = createNode(doc, 'div', 'tle-organizer-content-status');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
