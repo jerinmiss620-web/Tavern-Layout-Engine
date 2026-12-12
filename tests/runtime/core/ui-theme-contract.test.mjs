@@ -111,7 +111,8 @@ test('TLE preserves proprietary control styling and delegates only native contro
 
   // Organizer resource chips retain their compact outlined design.
   assert.ok(organizer.includes('border-radius: 999px'));
-  assert.ok(organizer.includes('background: rgb(127 127 127 / 7%)'));
+  assert.ok(organizer.includes('background: color-mix(in srgb, var(--SmartThemeBlurTintColor) 7%, transparent)'));
+  assert.ok(!organizer.includes('background: rgb(127 127 127 / 7%)'));
   assert.ok(!resourceWorkspace.includes("groupTag.className = 'menu_button"));
   assert.ok(!resourceWorkspace.includes("button.className = 'menu_button tle-worldbook-filter'"));
 
