@@ -124,8 +124,14 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must not apply no-wrap to every button indiscriminately');
     assert.equal(workspaceStyle.includes('#tle-organizer-panel :is(\n  .tle-search-heading-tools'), false,
       'menu-button text wrapping must not override Organizer flex/grid layout');
-    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-heading\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*nowrap;/,
-      'the original Stable Organizer heading layout must remain unchanged');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-heading\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*wrap;/,
+      'Organizer title and action controls can wrap at narrow widths');
+    assert.doesNotMatch(workspaceStyle, /flex-wrap:\s*nowrap/,
+      'Organizer must not force parent flex containers to remain on one row');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-heading\s*\{[\s\S]*?flex-wrap:\s*wrap;/,
+      'group title and group actions may wrap naturally when the available width is limited');
+    assert.doesNotMatch(workspaceStyle, /::-webkit-scrollbar|scrollbar-(?:width|color)/,
+      'Organizer leaves scrollbar appearance to the active Tavern UI theme');
     assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);/,
       'resource categories use a single-column PC grid with no horizontal scrolling');
     assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-tabs\s*\{\s*flex-wrap:\s*wrap;\s*overflow-x:\s*hidden;/,
