@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const plan = JSON.parse(read('release-plan.json'));
+const plan = JSON.parse(read('tests/fixtures/legacy/release-plan-v2.json'));
 const src = read('releases/v' + plan.core + '/TLE.js');
 const manifest = JSON.parse(read('optional-modules/manifest.json'));
 const start = src.indexOf('  const OPTIONAL_DISPLAY = Object.freeze({');

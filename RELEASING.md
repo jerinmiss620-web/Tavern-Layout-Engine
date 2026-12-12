@@ -1,3 +1,11 @@
+# Core API v3 正式发布
+
+发布以已核验的 Test Core 为基础。使用 Node 24 运行 `npm ci` 和 `node scripts/build-core.mjs --check`，确认 Core 与 Test 的 SHA-256、字节数相同。将不可变 Core、禁用的备用导入包和 Loader 分别放入正式版本目录。维护历史回滚文件与 Bootstrap 1.0.6 的原始字节。
+
+先提交产物，再以真实提交固定地址。同步检查 `release-plan.json`、`loader/latest.json`、`latest.json` 和 `runtime/packages/latest.json`。正式功能包使用 stable 通道，逐包固定提交和校验值。使用 `npm test` 和 `node --test tests/runtime/*/*.test.mjs` 验证，所有正式清单随同一次 main 更新生效。发布后核对远程文件，并重放 `node tests/tle-update-chain.test.mjs --remote`。
+
+下文单体 Core 的 stage 流程只保留作为 API v2 历史记录，不能用于 API v3。
+
 # 统一正式发布流程
 
 使用 Node 24 和有仓库写权限的 Git 凭据。保持独立的 main 发布工作副本，开始时 HEAD 必须等于 origin/main。
@@ -54,3 +62,11 @@ Bootstrap 1.0.6 是唯一公开安装入口；已安装用户不需要再次下�
 - 任何 Test Loader 使用分支路径读取 Test Manifest 时，该分支属于运行时依赖，不能仅因其 PR 已合并就删除。必须先迁移 Loader 的 Manifest URL、验证新的远程清单与完整更新链，再清理旧分支。
 - Test Loader 0.3.8 的固定 Core Manifest URL 仍指向 `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`；Core API v3 的 Test package feed 位于同分支 `channels/test-runtime-packages.json`。该兼容分支由 `.github/workflows/sync-test-feed-compat.yml` 自动合并 main，并分别保留版本号较新的两份 Test 清单。不要删除此运行时分支或同步工作流，直到新 Test Loader 与 Core 都不再引用它们。
 - 清理分支使用一次性、显式 allowlist 的工作流；必须保护 `main`、所有开放 PR 的 head 分支、当前 Test feed 依赖分支及明确保留的历史工作分支。每条待删分支都要核对预期 SHA；任一分支已移动时整批中止。工作流成功后自动移除自身。
+
+## Test Loader 单独发布（不升级 Core）
+
+当 Test Core 已经发布，但需要单独更新测试通道 Loader 时，在已提交的 `rebuild/**` 功能分支执行：
+
+`npm run release:test-loader`
+
+该命令只更新 Test Manifest 中的 Loader 推荐版本与不可变源码 / 导入包指针；保持当前 Test Core 版本、Core 源码哈希、Runtime package feed、Stable Core、Stable Loader 和 Bootstrap 1.0.6 不变。最低兼容 Loader 版本与推荐 Loader 版本分开管理：旧 Loader 在满足最低版本时仍可继续读取 Test Core；推荐新 Loader 通过禁用状态 JSON 导入包手动替换。命令会同步固定兼容分支，并验证远程 Manifest、Loader 源码 SHA-256 / UTF-8 字节数及导入 JSON 内容一致后才报告完成。

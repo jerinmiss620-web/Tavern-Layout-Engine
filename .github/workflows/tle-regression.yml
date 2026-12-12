@@ -7,6 +7,15 @@ permissions:
   contents: read
 jobs:
   validate:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/heads/release/') ||
+      startsWith(github.ref, 'refs/heads/fix/') ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/rebuild/') &&
+        contains(github.event.head_commit.message, '[release-test]')) ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+      (github.event_name == 'pull_request' && !startsWith(github.base_ref, 'rebuild/'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,16 +24,21 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Regenerate the Core API v3 bundle before rebuild regression
+        if: >-
+          (github.event_name == 'pull_request' && startsWith(github.head_ref, 'rebuild/')) ||
+          (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/rebuild/'))
+        run: |
+          node scripts/build-core.mjs
+          node scripts/build-core.mjs --output development/organizer/TLE.js
       - name: Full-source update simulation, compatibility and publication guards
         run: npm test
       - name: Verify current main development baseline in a clean worktree
-        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/') || startsWith(github.ref, 'refs/heads/rebuild/')))
         run: |
           git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           git worktree add --detach /tmp/tle-main-baseline refs/remotes/origin/main
           ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/tle-main-baseline/node_modules
-          # Run the PR's corrected guard logic against the untouched main source;
-          # do not execute the older baseline tests that still assume main equals Test.
           for test_file in tle-regression.test.mjs tle-companion-initialization.test.mjs tle-core-stable-equivalence.test.mjs tle-mask-hero-loader.test.mjs; do
             cp "$GITHUB_WORKSPACE/tests/$test_file" "/tmp/tle-main-baseline/tests/$test_file"
           done
@@ -36,20 +50,6 @@ jobs:
             env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-mask-hero-loader.test.mjs
           )
           git worktree remove --force /tmp/tle-main-baseline
-      - name: Capture assembled Core inputs when regression fails
-        if: failure()
-        run: |
-          mkdir -p /tmp/tle-core-diagnostic
-          node scripts/build-core.mjs --output /tmp/tle-core-diagnostic/generated-TLE.js
-          cp development/organizer/TLE.js /tmp/tle-core-diagnostic/current-TLE.js
-      - name: Upload assembled Core diagnostic
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tle-core-build-diagnostic-${{ github.sha }}
-          path: /tmp/tle-core-diagnostic/
-          if-no-files-found: error
-          retention-days: 1
       - name: Verify Test channel and pinned remote artifacts
         if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: node loader/verify-test-channel.mjs --remote

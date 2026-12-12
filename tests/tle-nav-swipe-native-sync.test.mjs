@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const source = process.env.TLE_TEST_SOURCE ? readFileSync(process.env.TLE_TEST_SOURCE, 'utf8') : read('releases/v' + JSON.parse(read('release-plan.json')).core + '/TLE.js');
+const source = process.env.TLE_TEST_SOURCE ? readFileSync(process.env.TLE_TEST_SOURCE, 'utf8') : read('releases/v' + JSON.parse(read('tests/fixtures/legacy/release-plan-v2.json')).core + '/TLE.js');
 for (const setting of ['nav-edge-swipe', 'compat-nav-text', 'compat-nav-text-color', 'compat-nav-text-hex']) assert.ok(source.includes(`data-tle-setting="${setting}"`));
 assert.match(source, /HOST_DOC\.addEventListener\('touchstart'/);
 assert.match(source, /HOST_DOC\.addEventListener\('touchend'/);

@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeUpdateHistory, readUpdateHistory } from '../../../runtime/core/update-history.js';
+import { readFileSync } from 'node:fs';
+
+const actual = JSON.parse(readFileSync(new URL('../../../channels/test-update-history.json', import.meta.url), 'utf8'));
+
+test('published Test history includes independent updates without changing the Core version', () => {
+  const entries = normalizeUpdateHistory(actual, 'test');
+  assert.equal(entries.length, 5);
+  assert.equal(entries[0].id, 'information-station@1.0.26');
+  assert.equal(entries[1].id, 'navigation@1.0.31');
+  assert.equal(entries[3].id, 'core@0.3.438');
+  assert.throws(() => normalizeUpdateHistory(actual, 'stable'), /通道/);
+  const reversed = { ...actual, releases: [...actual.releases].reverse().concat(actual.releases[0]) };
+  assert.deepEqual(normalizeUpdateHistory(reversed, 'test'), entries);
+});
+
+test('history reads only the requested channel and handles missing history', async () => {
+  const urls = [];
+  const fetcher = async url => { urls.push(url); return { ok: true, json: async () => actual }; };
+  assert.equal((await readUpdateHistory('test', fetcher)).length, 5);
+  assert.match(urls[0], /integration\/phase-3\.6\.3-scroll-bottom-20261130\/channels\/test-update-history\.json$/);
+  await assert.rejects(readUpdateHistory('stable', fetcher), /通道/);
+  assert.match(urls[1], /main\/channels\/stable-update-history\.json$/);
+  assert.deepEqual(await readUpdateHistory('stable', async () => ({ status: 404 })), []);
+  await assert.rejects(readUpdateHistory('test', async () => ({ status: 503 })), /无法读取/);
+});

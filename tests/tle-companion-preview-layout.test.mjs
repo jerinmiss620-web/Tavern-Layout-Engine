@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
 const companion = readFileSync(new URL('../modules/src/session-companion.js', import.meta.url), 'utf8');
 
 test('Companion plan preview is structured into labeled fields, not a prose summary', () => {
@@ -30,21 +30,29 @@ test('Companion preview uses a compact responsive grid and gives World Info a fu
 });
 
 test('All engine update actions inherit the native Tavern menu_button class', () => {
-    const start = source.indexOf('<div class="tle-version-meta">');
-    const end = source.indexOf('</div>', start);
-    assert.ok(start >= 0 && end > start, 'engine update button group exists');
+
+    const start = source.indexOf("const updateActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-actions tle-version-meta');");
+    const end = source.indexOf('updateGrid.append(updatePolicy, updateStatus, updateActions', start);
+    assert.ok(start >= 0 && end > start, 'Core v3 engine update button group exists');
     const group = source.slice(start, end);
-    const actions = ['install-update', 'check-update', 'adopt-loader',
-        'check-loader-update', 'install-loader-update'];
+    const actions = ['check-core', 'install-core', 'adopt-current',
+        'rollback', 'check-loader', 'install-loader'];
     for (const action of actions) {
-        const match = group.match(new RegExp('<button[^>]*class="([^"]*)"[^>]*data-tle-action="' + action + '"'));
-        assert.ok(match, 'missing update action: ' + action);
-        assert.ok(match[1].split(/\s+/).includes('menu_button'),
-            action + ' must use the native Tavern button class');
+        assert.ok(group.includes("['" + action + "'"),
+            'missing Core v3 update action: ' + action);
     }
+    assert.ok(group.includes("makeNode(hostDocument, 'button', 'menu_button tle-action', labelText)"),
+        'all generated Core v3 update actions must use Tavern menu_button');
+    assert.ok(group.includes("makeNode(hostDocument, 'button', 'menu_button', '查看更新内容')"),
+        'the release notes button inherits the native menu_button style');
+
 });
 
-test('Update button selectors no longer override native button appearance', () => {
-    assert.doesNotMatch(source, /#\$\{ID\.panel\} \.tle-update-(?:pill|check)(?::disabled)?\s*\{/);
-    assert.match(source, /#\$\{ID\.panel\} \.tle-version-meta > button \{ white-space: nowrap; \}/);
+test('Engine version metadata retains the Stable no-wrap rule without changing parent flex layout', () => {
+    assert.ok(source.includes('[data-tle-quick-panel] .menu_button,'));
+    assert.ok(source.includes('${tleSurfaceSelector} .menu_button,'));
+    assert.ok(source.includes('white-space: nowrap;'));
+    assert.doesNotMatch(source, /#tle-control-panel \.tle-version-meta > button \{ white-space: nowrap; \}/);
+    assert.doesNotMatch(source, /flex-flow:\s*row nowrap\s*!important;/);
+
 });

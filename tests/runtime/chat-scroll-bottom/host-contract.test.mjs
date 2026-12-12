@@ -1,0 +1,170 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createCoreRuntime } from '../../../runtime/core/index.js';
+import { createHostService } from '../../../runtime/core/host-service.js';
+import { createChatContextService } from '../../../runtime/core/chat-context.js';
+import { createSillyTavernAdapter, createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
+import { definition as scrollBottom } from '../../../runtime/features/chat-scroll-bottom/entry.js';
+
+const EVENT_KEYS = [
+  'GENERATION_STARTED', 'GENERATION_ENDED', 'GENERATION_STOPPED',
+  'CHAT_CHANGED', 'CHAT_LOADED', 'MESSAGE_SENT', 'MESSAGE_RECEIVED',
+  'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'MESSAGE_DELETED',
+  'MORE_MESSAGES_LOADED', 'USER_MESSAGE_RENDERED', 'CHARACTER_MESSAGE_RENDERED',
+];
+
+function createEventSource() {
+  const listeners = new Map();
+  return {
+    listeners,
+    on(type, handler) {
+      const entries = listeners.get(type) || new Set();
+      entries.add(handler);
+      listeners.set(type, entries);
+    },
+    removeListener(type, handler) {
+      const entries = listeners.get(type);
+      if (!entries) return;
+      entries.delete(handler);
+      if (!entries.size) listeners.delete(type);
+    },
+    emit(type, ...args) {
+      for (const handler of [...(listeners.get(type) || [])]) handler(...args);
+    },
+    count() {
+      return [...listeners.values()].reduce((sum, entries) => sum + entries.size, 0);
+    },
+  };
+}
+
+async function exerciseHost(kind) {
+  const dom = new JSDOM(
+    '<!doctype html><html><head></head><body>' +
+    '<main id="chat"><div class="mes">message</div></main>' +
+    '<section id="form_sheld"><input type="checkbox" data-tle-setting="scroll-bottom-enabled"></section>' +
+    '</body></html>',
+    { url: 'https://scroll-bottom-' + kind + '.test/', pretendToBeVisual: true },
+  );
+  const win = dom.window;
+  const doc = win.document;
+  win.fetch = async () => ({ ok: true });
+  win.matchMedia = () => ({ matches: false });
+  const frames = new Map();
+  let frameId = 0;
+  win.requestAnimationFrame = callback => {
+    const id = ++frameId;
+    frames.set(id, callback);
+    return id;
+  };
+  win.cancelAnimationFrame = id => frames.delete(id);
+  const flushFrames = () => {
+    let guard = 0;
+    while (frames.size && guard++ < 20) {
+      const callbacks = [...frames.values()];
+      frames.clear();
+      for (const callback of callbacks) callback(0);
+    }
+  };
+
+  let activeObservers = 0;
+  const NativeMutationObserver = win.MutationObserver;
+  win.MutationObserver = class TrackedMutationObserver extends NativeMutationObserver {
+    constructor(callback) { super(callback); this.active = true; activeObservers++; }
+    disconnect() {
+      if (this.active) { this.active = false; activeObservers--; }
+      return super.disconnect();
+    }
+  };
+
+  const chat = doc.getElementById('chat');
+  Object.defineProperties(chat, {
+    scrollHeight: { configurable: true, writable: true, value: 1200 },
+    clientHeight: { configurable: true, writable: true, value: 500 },
+  });
+  chat.scrollTop = 200;
+
+  const eventSource = createEventSource();
+  const eventTypes = Object.freeze(Object.fromEntries(EVENT_KEYS.map(key => [key, key])));
+  const context = {
+    getRequestHeaders: () => ({ 'X-Test': 'scroll-bottom' }),
+    characterId: 0,
+    characters: [{ avatar: 'role.png', name: 'Role' }],
+    groupId: null,
+    chat: [],
+    chatId: 'chat-1',
+    eventSource,
+    eventTypes,
+  };
+  win.SillyTavern = { getContext: () => context };
+
+  let adapter;
+  if (kind === 'tt') {
+    win.__TAURITAVERN__ = { abiVersion: 2, ready: Promise.resolve(true) };
+    win.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+    adapter = await createTauriTavernAdapter(win, doc);
+    assert.equal(adapter.getInfo().hostKind, 'mobile');
+  } else {
+    adapter = createSillyTavernAdapter(win, doc);
+    assert.equal(adapter.getInfo().id, 'st');
+  }
+
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    services: { host, 'chat-context': chatContext },
+    storage: win.localStorage,
+    AbortController: win.AbortController,
+  });
+  core.register(scrollBottom);
+  await core.start('chat.scroll-bottom');
+  flushFrames();
+
+  const button = doc.getElementById('tle-scroll-bottom');
+  assert.ok(button, kind + ': Core API v3 must mount the native composer control');
+  assert.equal(button.dataset.visible, 'true');
+  assert.equal(eventSource.count(), 13,
+    kind + ': the 13 allowlisted native events remain active; CHAT_CHANGED and CHAT_LOADED are shared, not double-registered');
+  assert.ok(activeObservers >= 2,
+    kind + ': both chat-root lifecycle and composer-surface observers must be active');
+
+  eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
+  flushFrames();
+  assert.equal(button.dataset.mode, 'generating', kind + ': generation start must update the indicator');
+  eventSource.emit('GENERATION_ENDED');
+  flushFrames();
+  assert.equal(button.dataset.mode, 'return', kind + ': generation end must restore the return control');
+
+  const setting = doc.querySelector('[data-tle-setting="scroll-bottom-enabled"]');
+  const originalSetItem = win.localStorage.setItem.bind(win.localStorage);
+  win.localStorage.setItem = () => { throw new Error('simulated storage quota failure'); };
+  setting.checked = false;
+  assert.doesNotThrow(() => setting.dispatchEvent(new win.Event('change', { bubbles: true })),
+    kind + ': a blocked legacy preference write must not prevent disabling the module');
+  assert.equal(doc.getElementById('tle-scroll-bottom'), null);
+  assert.equal(eventSource.count(), 0);
+  assert.equal(activeObservers, 0);
+  win.localStorage.setItem = originalSetItem;
+
+  setting.checked = true;
+  setting.dispatchEvent(new win.Event('change', { bubbles: true }));
+  flushFrames();
+  assert.ok(doc.getElementById('tle-scroll-bottom'));
+  assert.equal(eventSource.count(), 13, 'shared Core event subscriptions are deduplicated across modules');
+
+  await core.stop('chat.scroll-bottom');
+  assert.equal(doc.getElementById('tle-scroll-bottom'), null);
+  assert.equal(doc.getElementById('tle-chat-scroll-bottom-style'), null);
+  assert.equal(eventSource.count(), 0);
+  assert.equal(activeObservers, 0);
+  assert.equal(frames.size, 0);
+
+  await core.destroy();
+  chatContext.destroy();
+  dom.window.close();
+}
+
+test('Scroll Bottom uses the real Core Host Adapter event contract on ST and TT mobile', async () => {
+  await exerciseHost('st');
+  await exerciseHost('tt');
+});
