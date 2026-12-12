@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.465",
+  "latest_version": "0.3.466",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.465",
-    "source_path": "test-releases/v0.3.465/TLE.js",
-    "source_commit": "fad100159aff84f89b48023b955f25f7e1ed2996",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fad100159aff84f89b48023b955f25f7e1ed2996/test-releases/v0.3.465/TLE.js",
-    "changelog_path": "test-releases/v0.3.465/CHANGELOG.md",
-    "sha256": "231f461415bf87292f6ac6c27ecd94215aa8209e7e443d7b534d6ab19b3c9718",
-    "size_bytes": 843030
+    "version": "0.3.466",
+    "source_path": "test-releases/v0.3.466/TLE.js",
+    "source_commit": "33a8a44cde32eda765483376687543075415c8dc",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/33a8a44cde32eda765483376687543075415c8dc/test-releases/v0.3.466/TLE.js",
+    "changelog_path": "test-releases/v0.3.466/CHANGELOG.md",
+    "sha256": "db7823c45ac9378b227ab12c412ae321f61ac5e5fe6439620775f3dfc1d0e9bb",
+    "size_bytes": 851067
   },
-  "status": "TEST Core v0.3.465 · # Test Core 0.3.465 - Organizer 1.0.53: 聊天文件简要预览、只读正文预览（开头/结尾/每页10条）、安全重命名。 - Core 资源管理服务仅允许指定聊天读取及重",
+  "status": "TEST Core v0.3.466 · # Test Core 0.3.466 - Organizer 1.0.54: 聊天文件简要预览、只读正文预览（开头/结尾/每页10条）、安全重命名。 - Core 资源管理服务仅允许指定聊天读取及重",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "280206587a6d5a19bdb6978eebc274404a02cefe",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/280206587a6d5a19bdb6978eebc274404a02cefe/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "b0b9d88924d35f17ac453116c9f9c2353eb4a87d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b0b9d88924d35f17ac453116c9f9c2353eb4a87d/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "280206587a6d5a19bdb6978eebc274404a02cefe",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/280206587a6d5a19bdb6978eebc274404a02cefe/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "b0b9d88924d35f17ac453116c9f9c2353eb4a87d",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b0b9d88924d35f17ac453116c9f9c2353eb4a87d/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.465：# Test Core 0.3.465 - Organizer 1.0.53: 聊天文件简要预览、只读正文预览（开头/结尾/每页10条）、安全重命名。 - Core 资源管理服务仅允许指定聊天读取及重命名，校验当前聊天和冲突文件，迁移默认聊天指针与 Gallery 收藏并通知宿主。 - ST/TT 实机验收待完成；不宣称 TT 专属分页接口已经接入。正文仅在打开预览时读取，退出释放；纯文本渲染。 - Bootstrap、Loader、Stable 保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.466：# Test Core 0.3.466 - Organizer 1.0.54: 聊天文件简要预览、只读正文预览（开头/结尾/每页10条）、安全重命名。 - Core 资源管理服务仅允许指定聊天读取及重命名，校验当前聊天和冲突文件，迁移默认聊天指针与 Gallery 收藏并通知宿主。 - ST/TT 实机验收待完成；不宣称 TT 专属分页接口已经接入。正文仅在打开预览时读取，退出释放；纯文本渲染。 - Bootstrap、Loader、Stable 保持不变。 - Issue #128: 角色原生标签/自定义分组双视图、世界书绑定状态组合筛选、原生标签成员批量修改、新建/重命名/删除（删除需确认，宿主能力不足时降级）。 - 原生标签实时同步与 ST/TT 实机验收仍待确认，不能标记 Issue 完成。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
