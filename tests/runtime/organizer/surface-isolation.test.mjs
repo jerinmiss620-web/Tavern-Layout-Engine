@@ -132,8 +132,8 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'group title and group actions may wrap naturally when the available width is limited');
     assert.doesNotMatch(workspaceStyle, /::-webkit-scrollbar|scrollbar-(?:width|color)/,
       'Organizer leaves scrollbar appearance to the active Tavern UI theme');
-    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);/,
-      'resource categories use a single-column PC grid with no horizontal scrolling');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-wrap:\s*wrap;/,
+      'resource categories form a wrapping top navigation row without a forced horizontal scroller');
     assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-tabs\s*\{\s*flex-wrap:\s*wrap;\s*overflow-x:\s*hidden;/,
       'resource category tabs do not force a no-wrap horizontal scroller');
     assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-bar\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*wrap;/,
@@ -145,22 +145,28 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     assert.ok(workspaceStyle.includes('@media (max-width: 700px)'),
       'Stable Organizer mobile layout rules must be retained');
 
-    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(150px,\s*\.82fr\)\s+minmax\(180px,\s*\.98fr\)\s+minmax\(360px,\s*2\.2fr\)/,
-      'PC Organizer retains three balanced resource columns');
+    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(190px,\s*240px\)\s+minmax\(0,\s*1fr\)/,
+      'PC Organizer uses a group sidebar and a wide resource pane');
     const mobileResourceLayout = workspaceStyle.slice(
       workspaceStyle.indexOf('@media (max-width: 1000px)'),
-      workspaceStyle.indexOf('.tle-quick-manager .tle-quick-filter-item {', workspaceStyle.indexOf('@media (max-width: 1000px)')),
+      workspaceStyle.indexOf('@media (max-width: 390px)'),
     );
     assert.match(mobileResourceLayout, /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/,
       'mobile resource categories use a compact four-column grid');
     assert.doesNotMatch(mobileResourceLayout, /grid-template-areas:|grid-template-rows:/,
       'mobile Organizer no longer reserves fixed rows for every toolbar');
-    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-group-pane \.tle-organizer-pane-title\s*\{\s*display:\s*block;/,
-      'mobile group title stays visible beside group actions');
-    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-quick-group-heading\s*\{\s*display:\s*flex;/,
-      'mobile group title and actions share one heading row');
-    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-resource-pane\s*\{\s*display:\s*flex;/,
+    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-workspace\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/,
+      'mobile layout stacks the group directory above the resource list');
+    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-group-pane\s*\{[^}]*border-bottom:\s*1px solid var\(--SmartThemeBorderColor\)/,
+      'mobile group directory is separated from the resource list with the active Tavern theme border');
+    assert.doesNotMatch(mobileResourceLayout, /\.tle-organizer-pane-title\s*\{[^}]*display:\s*none;/,
+      'mobile group title remains visible beside group actions');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-heading\s*\{\s*display:\s*flex;/,
+      'group title and actions share one responsive heading row');
+    assert.match(mobileResourceLayout, /\.tle-quick-manager \.tle-organizer-resource-pane\s*\{[^}]*flex:\s*1 1 auto;[^}]*min-height:\s*0;/,
       'mobile resource pane owns the remaining list height');
+    assert.doesNotMatch(workspaceStyle, /#[0-9a-f]{3,8}\b|\brgba?\(/i,
+      'Organizer does not inject literal colors outside the Tavern theme palette');
 
     navigation.activate('organizer');
     const panel = win.document.getElementById('tle-organizer-panel');
