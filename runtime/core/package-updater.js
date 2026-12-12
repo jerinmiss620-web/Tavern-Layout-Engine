@@ -914,8 +914,9 @@ export function createPackageUpdater(options = {}) {
           signal?.removeEventListener('abort', abort);
         }
       }));
-      assertAlive();
+      // Preserve the caller-visible cancellation contract when destroy() aborts the manifest request.
       assertSignal(signal);
+      assertAlive();
       const valid = candidates.filter(result => result.status === 'fulfilled').map(result => result.value);
       valid.sort((a, b) => b.manifest.revision - a.manifest.revision ||
         Number(b.route === 'raw') - Number(a.route === 'raw'));
