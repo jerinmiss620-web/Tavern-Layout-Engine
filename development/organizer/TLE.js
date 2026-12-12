@@ -16823,7 +16823,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (typeof fetcher !== "function") throw new Error("Package manifest fetch is unavailable.");
       const AbortControllerCtor = hostWindow2?.AbortController || globalThis.AbortController;
       const routes = getPackageManifestRoutes(channel, manifestUrl);
-      const routeNames = channel === "stable" ? ["jsDelivr", "Fastly", "GitHub Raw"] : ["GitHub Raw"];
+      const routeNames = channel === "stable" ? ["jsdelivr", "fastly", "raw"] : ["raw"];
       const task = (async () => {
         const routeErrors = [];
         let selectedManifest = null;
@@ -16839,20 +16839,29 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           let routeAccepted = false;
           if (controller) remoteController = controller;
           const request = (async () => {
-            const response = await fetcher(url, {
-              method: "GET",
-              cache: "no-store",
-              credentials: "omit",
-              redirect: "follow",
-              signal
-            });
+            const metadata = { source: "network", route: routeName };
+            const response = await measureStartup(
+              "package.update.manifest-fetch",
+              () => fetcher(url, {
+                method: "GET",
+                cache: "no-store",
+                credentials: "omit",
+                redirect: "follow",
+                signal
+              }),
+              metadata
+            );
             if (!response?.ok) throw new Error("Package manifest HTTP " + (response?.status ?? "unknown"));
-            const raw = await response.text();
+            const raw = await measureStartup(
+              "package.update.manifest-read",
+              () => response.text(),
+              metadata
+            );
             const byteLength = typeof TextEncoderCtor === "function" ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
             if (byteLength > 1024 * 1024) throw new Error("Package manifest exceeds the 1 MiB safety limit.");
             let manifest;
             try {
-              manifest = JSON.parse(raw);
+              manifest = await measureStartup("package.update.manifest-parse", () => JSON.parse(raw), metadata);
             } catch {
               throw new Error("Package manifest JSON is invalid.");
             }
