@@ -7,7 +7,7 @@ const isV3 = usesRuntimeV3();
 const corePath = isV3 ? 'development/core/TLE-v3.js' : 'development/organizer/TLE.js';
 const core = read(corePath);
 const testManifest = JSON.parse(read('channels/test.json'));
-const stableManifest = JSON.parse(read('latest.json'));
+const stableManifest = JSON.parse(read('channels/stable.json'));
 const stableCore = read(stableManifest.release.source_path);
 
 const developmentVersion = isV3
