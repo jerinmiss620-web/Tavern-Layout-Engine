@@ -35,14 +35,6 @@ function newerPublishedFeed() {
   const remote = structuredClone(current);
   remote.version = '0.3.464';
   remote.revision = (remote.revision ?? 0) + 1;
-  const info = remote.packages.find(item => item.id === 'information-station');
-  info.version = '1.0.27';
-  info.source_path = 'runtime/packages/information-station/v1.0.27/information-station.js';
-  info.source_commit = 'b'.repeat(40);
-  info.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-    info.source_commit + '/' + info.source_path;
-  info.sha256 = 'c'.repeat(64);
-  info.size_bytes = 46044;
   return remote;
 }
 function newerPublishedCore() {
@@ -102,11 +94,11 @@ test('candidate advances only target package and feed revision; no Core version 
 test('Organizer can publish on the newer remote Test baseline without changing Core or Information Station', () => {
   const remote = newerPublishedFeed();
   const packageId = 'organizer';
-  const source = '/* candidate 整理侠 1.0.38 */';
+  const source = '/* candidate 整理侠 1.0.39 */';
   const artifact = {
     id: packageId,
     version: catalog.packages.find(item => item.id === packageId).version,
-    path: 'runtime/packages/organizer/v1.0.38/organizer.js',
+    path: 'runtime/packages/organizer/v1.0.39/organizer.js',
     source,
     sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
     size_bytes: Buffer.byteLength(source, 'utf8'),
@@ -117,7 +109,7 @@ test('Organizer can publish on the newer remote Test baseline without changing C
   assert.equal(next.version, '0.3.464');
   assert.equal(next.revision, remote.revision + 1);
   assert.equal(next.packages.find(item => item.id === 'information-station').version, '1.0.27');
-  assert.equal(next.packages.find(item => item.id === 'organizer').version, '1.0.38');
+  assert.equal(next.packages.find(item => item.id === 'organizer').version, '1.0.39');
   for (const item of remote.packages) {
     if (item.id === packageId) continue;
     assert.deepEqual(next.packages.find(candidate => candidate.id === item.id), item);
