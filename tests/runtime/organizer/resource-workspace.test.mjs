@@ -54,6 +54,14 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
   let worldInfoSaveCalls = 0;
   const worldNames = ['Book A', 'Book B', 'Book C'];
   const worldInfo = { globalSelect: ['Book B'], charLore: [{ name: 'alice', extraBooks: ['Book A'] }] };
+  const nativeCharacterTags = [
+    { id: 'tag-fantasy', name: 'Fantasy' },
+    { id: 'tag-slow', name: 'Slow Burn' },
+  ];
+  const nativeCharacterTagMap = {
+    'alice.png': ['tag-fantasy', 'tag-slow'],
+    'bob.png': ['tag-slow'],
+  };
   const deletedWorldInfo = [];
   const themes = win.document.getElementById('themes');
   let activeTheme = 'Default';
@@ -81,10 +89,16 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       getItem(key) { return accountValues.get(key) ?? null; },
       setItem(key, value) { accountValues.set(key, String(value)); },
     },
-    characters: [{
-      avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: true,
-      tags: ['fantasy', 'slow burn'], data: { extensions: { world: 'Book B' } },
-    }],
+    tags: nativeCharacterTags,
+    tagMap: nativeCharacterTagMap,
+    characters: [
+      { avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: true,
+        tags: ['fantasy', 'slow burn'], data: { extensions: { world: 'Book B' } } },
+      { avatar: 'bob.png', name: 'Bob', chat: 'main', shallow: false,
+        tags: ['slow burn'], data: { extensions: { world: '' } } },
+      { avatar: 'charlie.png', name: 'Charlie', chat: 'main', shallow: true,
+        tags: [], data: { extensions: { world: '' } } },
+    ],
     powerUserSettings: {
       theme: 'Default',
       reasoning: { name: 'Reasoning' },
@@ -107,8 +121,21 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     getBackgroundPath: name => name === 'sky-alt.jpg' ? '' : '/backgrounds/' + name,
     getBackgrounds: async () => { backgroundRefreshes++; },
   };
+  const tagsModule = {
+    tags: nativeCharacterTags,
+    tag_map: nativeCharacterTagMap,
+    addTagsToEntity(tag, avatars) {
+      for (const avatar of avatars) nativeCharacterTagMap[avatar] = [...new Set([...(nativeCharacterTagMap[avatar] || []), tag.id])];
+    },
+    removeTagFromEntity(tag, avatars) {
+      for (const avatar of avatars) nativeCharacterTagMap[avatar] = (nativeCharacterTagMap[avatar] || []).filter(id => id !== tag.id);
+    },
+    applyCharacterTagsToMessageDivs() {},
+  };
   const scriptModule = {
     unshallowCharacter: async () => {},
+    async saveSettingsDebounced() { return true; },
+    printCharactersDebounced() {},
     async deleteCharacter(avatars, options) {
       deletedCharacterCalls.push({ avatars, options });
       context.characters = context.characters.filter(item => !avatars.includes(item.avatar));
@@ -143,6 +170,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     },
     getActiveTheme: () => activeTheme || themes.value,
     async importHostModule(path) {
+      if (path === '/scripts/tags.js') return tagsModule;
       if (path === '/scripts/backgrounds.js') return backgroundsModule;
       if (path === '/script.js') return scriptModule;
       if (path === '/scripts/personas.js') return {
@@ -271,6 +299,12 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'desktop layout uses a group sidebar and a wide resource pane');
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-organizer-workspace\s*\{[^}]*flex-direction:\s*column/,
       'mobile layout stacks the group directory above the resource list');
+    assert.match(organizerStyle, /\\.tle-character-directory-tabs\\s*\\{[^}]*display:\\s*flex;/,
+      'the character directory uses a shared three-mode tab row');
+    assert.match(organizerStyle, /@media \\(max-width: 700px\\)[\\s\\S]*?\\.tle-character-directory-tabs\\s*\\{[^}]*overflow-x:\\s*auto;/,
+      'the three directory modes stay in one horizontal row on mobile');
+    assert.doesNotMatch(organizerStyle, /character-world-filters/,
+      'there is no separate world-book filter row to compress the mobile directory');
     assert.doesNotMatch(organizerStyle, /\.tle-quick-batch-bar|\.tle-quick-batch-count|\.tle-quick-list\.has-selection/,
       'the old floating batch bar and its reserved list padding are removed');
     assert.match(organizerStyle, /\[data-role="selection-actions"\]\s*\{[^}]*flex:\s*0 0 auto;/,
@@ -1198,7 +1232,38 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Alice'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
-    panel.querySelector('[data-action="character-directory"][data-source="custom"]').click();
+    const directoryControls = panel.querySelector('[data-role="character-directory-controls"]');
+    const directoryTabs = [...directoryControls.querySelectorAll('[data-action="character-directory"]')];
+    assert.deepEqual(directoryTabs.map(button => button.dataset.source), ['tags', 'custom', 'world']);
+    assert.deepEqual(directoryTabs.map(button => button.textContent.trim()), ['标签', '分组', '世界书']);
+    assert.equal(directoryTabs[0].getAttribute('aria-pressed'), 'true',
+      'native tags remain the initial character view when the host exposes them');
+    assert.equal(panel.querySelector('[data-role="character-world-filters"]'), null,
+      'world-book filters are not rendered as a separate fixed row beneath the directory');
+    const nativeTagRows = panel.querySelector('[data-role="groups"]');
+    assert.ok(nativeTagRows.querySelector('[data-action="select-native-tag"][data-group-id="tag-fantasy"]'));
+    assert.ok(nativeTagRows.querySelector('[data-action="select-native-tag"][data-group-id="tag-slow"]'));
+
+    directoryControls.querySelector('[data-source="world"]').click();
+    const worldRows = panel.querySelector('[data-role="groups"]');
+    const worldButtons = [...worldRows.querySelectorAll('[data-action="select-character-world-filter"]')];
+    assert.deepEqual(worldButtons.map(button => button.dataset.filter), ['all', 'bound', 'unbound', 'unknown']);
+    assert.deepEqual(worldButtons.map(button => button.querySelector('.tle-quick-filter-label')?.textContent),
+      ['全部角色', '已绑定', '未绑定', '待核对']);
+    const worldCounts = Object.fromEntries(worldButtons
+      .map(button => [button.dataset.filter, button.querySelector('.tle-quick-filter-count')?.textContent]));
+    assert.deepEqual(worldCounts, { all: '3', bound: '1', unbound: '1', unknown: '1' },
+      'world-book view counts use the actual bound, unbound and unknown card states');
+    worldRows.querySelector('[data-filter="unbound"]').click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent), ['Bob'],
+      'unbound view shows only cards whose binding state is verified unbound');
+    worldRows.querySelector('[data-filter="unknown"]').click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent), ['Charlie'],
+      'unknown cards remain separate instead of being misclassified as unbound');
+    worldRows.querySelector('[data-filter="bound"]').click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent), ['Alice']);
+    worldRows.querySelector('[data-filter="all"]').click();
+    directoryControls.querySelector('[data-source="custom"]').click();
     panel.querySelector('[data-action="add-group"]').click();
     panel.querySelector('[data-role="group-name"]').value = '角色收藏';
     panel.querySelector('[data-role="group-keyword"]').value = 'alice';

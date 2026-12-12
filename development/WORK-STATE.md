@@ -1,3 +1,21 @@
+# Active checkpoint · Organizer character directory three-view redesign · 2026-12-12
+
+- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
+- Branch: `rebuild/tle-runtime-20261206`
+- Base HEAD: `b897d82fd30c9ff868299390e0fb4ffe6328558d`
+- Target Test candidate: Core **0.3.467** / Organizer **1.0.55**.
+- Reference: desktop directory layout with three peer views: **标签 / 分组 / 世界书**.
+- Confirmed cause of the mobile defect: world-book status controls were rendered as a separate row after the scrollable directory list, consuming the pane's constrained height and making the directory appear clipped.
+- Planned behavior:
+  - Tags view reads and filters by Tavern native character tags.
+  - Groups view reads TLE custom character groups.
+  - World-book view lists all / bound / unbound / unknown using actual character binding state.
+  - No separate bottom world-book filter strip.
+  - Mobile keeps the three view controls on one horizontal row and lets the directory contents scroll in the remaining pane.
+- CI and Test publication are pending. ST / TT real-host acceptance is pending.
+- Permanent Bootstrap **1.0.6**, Stable Core, Stable Loader and Test Loader remain unchanged.
+- Do not mark Issue #128 complete until ST / TT acceptance passes.
+
 # Latest checkpoint · Combined Organizer Test candidate · Core 0.3.446 / Organizer 1.0.32 · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`

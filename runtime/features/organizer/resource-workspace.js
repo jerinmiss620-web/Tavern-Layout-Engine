@@ -150,9 +150,10 @@ export function createOrganizerResourceView(options = {}) {
           </div>
         </div>
         <div data-role="character-directory-controls" class="flex-container flexFlowColumn" hidden>
-          <div class="flex-container flexWrap" role="group" aria-label="角色分组来源">
-            <button type="button" class="menu_button" data-action="character-directory" data-source="tags">角色标签</button>
-            <button type="button" class="menu_button" data-action="character-directory" data-source="custom">自定义分组</button>
+          <div class="flex-container flexWrap tle-character-directory-tabs" role="group" aria-label="角色目录视图">
+            <button type="button" class="menu_button" data-action="character-directory" data-source="tags">标签</button>
+            <button type="button" class="menu_button" data-action="character-directory" data-source="custom">分组</button>
+            <button type="button" class="menu_button" data-action="character-directory" data-source="world">世界书</button>
           </div>
           <small data-role="character-tag-status" hidden></small>
           <div data-role="native-tag-tools" class="flex-container flexWrap alignItemsCenter" hidden>
@@ -168,13 +169,6 @@ export function createOrganizerResourceView(options = {}) {
           </div>
         </div>
         <div class="tle-quick-filter-bar" data-role="groups"></div>
-        <div data-role="character-world-filters" class="flex-container flexWrap alignItemsCenter" role="group" aria-label="角色世界书绑定状态" hidden>
-          <small>世界书</small>
-          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="all">全部</button>
-          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="bound">已绑定</button>
-          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="unbound">未绑定</button>
-          <button type="button" class="menu_button" data-action="character-world-filter" data-filter="unknown">待核对</button>
-        </div>
       </section>
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter">
@@ -316,8 +310,8 @@ export function createOrganizerResourceView(options = {}) {
   let characterWorldFilter = 'all';
   let characterDirectoryMeta = { tagsAvailable: false, tags: [], canEditMembership: false };
   const characterDirectoryControls = element.querySelector('[data-role="character-directory-controls"]');
-  const characterWorldFilters = element.querySelector('[data-role="character-world-filters"]');
   const nativeTagMode = () => category === 'character' && characterDirectory === 'tags' && characterDirectoryMeta.tagsAvailable;
+  const worldBindingMode = () => category === 'character' && characterDirectory === 'world';
   let nativeTagEdit = null;
   const tagTools = element.querySelector('[data-role="native-tag-tools"]');
   const tagEditor = element.querySelector('[data-role="native-tag-editor"]');
@@ -484,11 +478,11 @@ export function createOrganizerResourceView(options = {}) {
     return resources.filter(item => {
       if (category === 'worldInfo' && !matchesWorldInfoFilter(item)) return false;
       if (category === 'chats' && characterFilter !== 'all' && item.avatar !== characterFilter) return false;
-      if (category === 'character' && characterWorldFilter !== 'all' && (item.worldBinding || 'unknown') !== characterWorldFilter) return false;
+      if (worldBindingMode() && characterWorldFilter !== 'all' && (item.worldBinding || 'unknown') !== characterWorldFilter) return false;
       if (nativeTagMode() && characterTagFilter !== 'all') {
         if (characterTagFilter === 'untagged' ? !item.nativeTagsKnown || item.nativeTagIds?.length : !item.nativeTagIds?.includes(characterTagFilter)) return false;
       }
-      if (!nativeTagMode() && groupModule && groupFilter !== 'all') {
+      if (!nativeTagMode() && !worldBindingMode() && groupModule && groupFilter !== 'all') {
         const assignment = resourceCatalog.assignmentFor(groups, groupModule, item.key);
         if (groupFilter === 'ungrouped' ? Boolean(assignment) : assignment !== groupFilter) return false;
       }
@@ -528,7 +522,6 @@ export function createOrganizerResourceView(options = {}) {
     groupTitle.textContent = category === 'chats' ? '角色' : '分组目录';
     groupsRoot.replaceChildren();
     characterDirectoryControls.hidden = category !== 'character';
-    characterWorldFilters.hidden = category !== 'character';
     for (const button of characterDirectoryControls.querySelectorAll('[data-action="character-directory"]')) {
       const active = button.dataset.source === characterDirectory;
       button.disabled = button.dataset.source === 'tags' && !characterDirectoryMeta.tagsAvailable;
@@ -545,12 +538,6 @@ export function createOrganizerResourceView(options = {}) {
     tagEditor.hidden = tagTools.hidden || !nativeTagEdit;
     tagName.hidden = nativeTagEdit?.action === 'delete';
     tagConfirmText.hidden = nativeTagEdit?.action !== 'delete';
-    for (const button of characterWorldFilters.querySelectorAll('button')) {
-      const active = button.dataset.filter === characterWorldFilter;
-      button.setAttribute('aria-pressed', String(active));
-      button.classList.toggle('active', active);
-    }
-
     const makeRow = (id, label, meta, selectedState, group = null) => {
       const row = doc.createElement('div');
       row.className = 'tle-quick-filter-item';
@@ -558,20 +545,25 @@ export function createOrganizerResourceView(options = {}) {
       const choose = doc.createElement('button');
       choose.type = 'button';
       choose.className = 'menu_button menu_button_icon tle-quick-filter';
-      choose.dataset.action = category === 'chats' ? 'select-character' : nativeTagMode() ? 'select-native-tag' : 'select-group';
+      choose.dataset.action = category === 'chats' ? 'select-character'
+        : nativeTagMode() ? 'select-native-tag'
+          : worldBindingMode() ? 'select-character-world-filter' : 'select-group';
       if (category === 'chats') choose.dataset.characterId = id;
+      else if (worldBindingMode()) choose.dataset.filter = id;
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
       choose.classList.toggle('active', selectedState);
       const accessibleMeta = category === 'chats' ? meta : (meta ? meta + ' 项' : '');
       choose.setAttribute('aria-label', label + (accessibleMeta ? '，' + accessibleMeta : ''));
-      choose.title = group
-        ? (managingGroups
-          ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
-          : '查看「' + group.name + '」；点击「管理分组」可重命名或批量删除。')
-        : id === 'ungrouped'
-          ? '查看尚未归组的项目；系统目录不可重命名或删除。'
-          : '查看全部项目；系统目录不可重命名或删除。';
+      choose.title = worldBindingMode()
+        ? ({ all: '查看全部角色', bound: '查看已绑定世界书的角色', unbound: '查看未绑定世界书的角色', unknown: '查看绑定状态待核对的角色' }[id] || label)
+        : group
+          ? (managingGroups
+            ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
+            : '查看「' + group.name + '」；点击「管理分组」可重命名或批量删除。')
+          : id === 'ungrouped'
+            ? '查看尚未归组的项目；系统目录不可重命名或删除。'
+            : '查看全部项目；系统目录不可重命名或删除。';
       const labelNode = doc.createElement('span');
       labelNode.className = 'tle-quick-filter-label';
       labelNode.textContent = label;
@@ -626,12 +618,25 @@ export function createOrganizerResourceView(options = {}) {
     if (nativeTagMode()) {
       groupTools.hidden = true;
       groupEditor.hidden = true;
-      const matches = resources.filter(item => characterWorldFilter === 'all' || (item.worldBinding || 'unknown') === characterWorldFilter);
-      makeRow('all', '全部角色', String(matches.length), characterTagFilter === 'all');
-      makeRow('untagged', '无标签', String(matches.filter(item => item.nativeTagsKnown && !item.nativeTagIds?.length).length), characterTagFilter === 'untagged');
+      makeRow('all', '全部角色', String(resources.length), characterTagFilter === 'all');
+      makeRow('untagged', '无标签', String(resources.filter(item => item.nativeTagsKnown && !item.nativeTagIds?.length).length), characterTagFilter === 'untagged');
       for (const tag of characterDirectoryMeta.tags) {
-        makeRow(tag.id, tag.name, String(matches.filter(item => item.nativeTagIds?.includes(tag.id)).length), characterTagFilter === tag.id);
+        makeRow(tag.id, tag.name, String(resources.filter(item => item.nativeTagIds?.includes(tag.id)).length), characterTagFilter === tag.id);
       }
+      return;
+    }
+
+    if (worldBindingMode()) {
+      groupTools.hidden = true;
+      groupEditor.hidden = true;
+      managingGroups = false;
+      selectedGroupIds.clear();
+      const count = filter => resources.filter(item =>
+        filter === 'all' || (item.worldBinding || 'unknown') === filter).length;
+      makeRow('all', '全部角色', String(count('all')), characterWorldFilter === 'all');
+      makeRow('bound', '已绑定', String(count('bound')), characterWorldFilter === 'bound');
+      makeRow('unbound', '未绑定', String(count('unbound')), characterWorldFilter === 'unbound');
+      makeRow('unknown', '待核对', String(count('unknown')), characterWorldFilter === 'unknown');
       return;
     }
     if (!module) {
@@ -947,7 +952,7 @@ export function createOrganizerResourceView(options = {}) {
           chip.dataset.action = 'select-native-tag'; chip.dataset.groupId = tag.id;
           chip.textContent = tag.name; row.appendChild(chip);
         }
-      } else if (module) {
+      } else if (module && !worldBindingMode()) {
         const assignment = resourceCatalog.assignmentFor(groups, module, item.key);
         const assignedGroup = resourceCatalog.groupsFor(groups, module).find(group => group.id === assignment);
         const groupLabel = assignedGroup
@@ -2122,11 +2127,12 @@ export function createOrganizerResourceView(options = {}) {
       resetResourceOperation();
       nativeTagEdit = null;
       characterDirectory = button.dataset.source;
-      groupFilter = 'all'; characterTagFilter = 'all'; selected.clear();
+      selected.clear();
       managingGroups = false;
+      selectedGroupIds.clear();
       render();
-    } else if (action === 'character-world-filter' && category === 'character') {
-      resetResourceOperation(); characterWorldFilter = button.dataset.filter; selected.clear(); render();
+    } else if (action === 'select-character-world-filter' && worldBindingMode()) {
+      resetResourceOperation(); characterWorldFilter = button.dataset.filter || 'all'; selected.clear(); render();
     } else if (action === 'select-native-tag' && nativeTagMode()) {
       resetResourceOperation(); nativeTagEdit = null; characterTagFilter = button.dataset.groupId; selected.clear(); render();
     } else if (action === 'select-group') {
