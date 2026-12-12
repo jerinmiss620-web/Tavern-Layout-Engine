@@ -171,7 +171,7 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
     release,
     status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
     notes: 'Test Core v' + version + '：' + summary
-      + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
+      + ' Stable Core ' + stableVersion + '、Stable Loader ' + json('loader/latest.json').latest_version + '、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
   };
 }
 
@@ -215,7 +215,7 @@ export function createTestInstallerInfo(version, notes, stableVersion) {
     info: '**简介：** TLE Test Core v' + version + '。' + summary
       + '\n\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
       + '\n\n**注意事项：** 推荐 Test Loader 0.3.14（最低兼容版本 0.3.11）；Stable Core ' + stableVersion
-      + '、Stable Loader 0.3.9 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
+      + '、Stable Loader ' + json('loader/latest.json').latest_version + ' 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
       + '\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
   };
 }

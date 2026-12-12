@@ -79,6 +79,24 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       return headers;
     },
+    getGlobalVariables() {
+      const runtimeWindow = typeof window === 'object' ? window : null;
+      const owner = [hostWindow, hostWindow.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper]
+        .find(candidate => typeof candidate?.getVariables === 'function');
+      const reader = owner?.getVariables;
+      if (typeof reader !== 'function') {
+        const error = new Error('[TLE Host Adapter ' + id + '] Tavern Helper getVariables 全局变量读取接口不可用。');
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'variables:global-read';
+        throw error;
+      }
+      const result = reader.call(owner, { type: 'global' });
+      if (!result || typeof result !== 'object' || Array.isArray(result) ||
+          (typeof result.then === 'function')) {
+        throw new Error('[TLE Host Adapter ' + id + '] getVariables 未返回同步全局变量对象。');
+      }
+      return result;
+    },
     getChatIdentity() {
       return readChatIdentity(adapter.getContext());
     },
