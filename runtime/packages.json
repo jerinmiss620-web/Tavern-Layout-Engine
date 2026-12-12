@@ -189,7 +189,7 @@
     },
     {
       "id": "gallery.home",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "root": "runtime/features/gallery-home",
       "entry": "runtime/features/gallery-home/entry.js",
       "format": "iife",
