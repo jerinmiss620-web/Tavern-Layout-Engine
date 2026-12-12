@@ -58,6 +58,20 @@ function assertFeedIsMonotonic(localFeed, remoteFeed) {
   }
 }
 
+// A task branch may publish only an explicitly requested, independent feature
+// package. Its source must descend from the currently published target.
+export function assertIndependentReleaseSource(branch, message, packageId) {
+  releaseScope(packageId);
+  if (branch === BRANCH) return false;
+  assert.match(branch, /^rebuild\/issue-[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Independent publication requires the canonical branch or an explicit issue branch');
+  const markers = [...String(message).matchAll(/\[release-package:([a-z][a-z0-9.-]*)\]/g)];
+  assert.equal(markers.length, 1, 'Issue branch requires exactly one package release marker');
+  assert.equal(markers[0][1], packageId, 'Issue branch release marker must match the target package');
+  assert.ok(!String(message).includes('[release-test]'), 'Cannot combine Core and independent package releases');
+  return true;
+}
+
 export function releaseScope(packageId) {
   assert.ok(Object.hasOwn(SCOPES, packageId), 'Unknown independent release package: ' + packageId);
   return SCOPES[packageId];
@@ -163,11 +177,12 @@ async function verifyRemote(core, candidate, packageId, expectedHistory = null) 
 
 async function publish(packageId) {
   const scope = releaseScope(packageId);
-  assert.equal(git('branch', '--show-current').trim(), BRANCH, 'Only the canonical Test rebuild branch may publish');
+  const sourceBranch = git('branch', '--show-current').trim();
+  const issueBranch = assertIndependentReleaseSource(sourceBranch, git('log', '-1', '--format=%B'), packageId);
   assert.equal(git('status', '--porcelain').trim(), '', 'Release requires a clean working tree');
-  git('fetch', '--no-tags', 'origin', BRANCH, COMPAT_BRANCH, 'main');
+  git('fetch', '--no-tags', 'origin', sourceBranch, COMPAT_BRANCH, 'main');
   const originalHead = head();
-  assert.equal(originalHead, git('rev-parse', ref(BRANCH)).trim(), 'Checkout is not the latest remote source');
+  assert.equal(originalHead, git('rev-parse', ref(sourceBranch)).trim(), 'Checkout is not the latest remote source');
   const compatHead = git('rev-parse', ref(COMPAT_BRANCH)).trim();
   const localCore = json('channels/test.json');
   const localFeed = json(RUNTIME_PACKAGE_FEED_PATH);
@@ -183,6 +198,12 @@ async function publish(packageId) {
   const remoteCore = validateTestManifest(JSON.parse(pinned(compatHead, 'channels/test.json')));
   const remoteFeed = validateRuntimePackageManifest(JSON.parse(pinned(compatHead, RUNTIME_PACKAGE_FEED_PATH)));
   assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId, stableCoreVersion, stableFeed });
+  if (issueBranch) {
+    const publishedTarget = remoteFeed.packages.find(item => item.id === packageId);
+    assert.ok(publishedTarget?.source_commit, 'Published target source is missing');
+    assert.doesNotThrow(() => git('merge-base', '--is-ancestor', publishedTarget.source_commit, originalHead),
+      'Issue branch must descend from the published target source; rebase on the current package before release');
+  }
 
   // No Core build, no unrelated feature builds. Verify the release infrastructure
   // and target contract before writing any immutable artifact or public feed.
@@ -235,7 +256,7 @@ async function publish(packageId) {
     assert.deepEqual(JSON.parse(readFileSync(join(worktree, 'channels/test.json'), 'utf8')), remoteCore);
     // Non-forced, atomic multi-ref update: any concurrent source/feed change
     // rejects the entire transaction. Neither public ref is partially advanced.
-    git('push', '--atomic', 'origin', head() + ':refs/heads/' + BRANCH,
+    git('push', '--atomic', 'origin', head() + ':refs/heads/' + sourceBranch,
       compatCommit + ':refs/heads/' + COMPAT_BRANCH);
   } finally {
     try { git('worktree', 'remove', '--force', worktree); } catch {}
