@@ -73,11 +73,14 @@ test('Organizer content page mounts inside its host surface, loads scoped config
   assert.ok(selectionTools, 'result selection actions belong beside the result heading, not in the setup controls');
   assert.equal(selectionTools.closest('.tle-content-controls'), null);
   const contentStyle = dom.window.document.getElementById('tle-v3-organizer-content-style')?.textContent || '';
-  assert.match(contentStyle, /grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\)/,
+  assert.equal(contentStyle.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), true,
     'desktop find/replace fields use a compact two-column layout');
-  assert.match(contentStyle, /@media \\(max-width: 760px\\)/,
+  assert.equal(contentStyle.includes('@media (max-width: 760px)'), true,
     'the find/replace layout has a dedicated narrow-screen adaptation');
-  assert.doesNotMatch(contentStyle, /:is\\(input, select, textarea\\)\\s*\\{[^}]*padding:/,
+  const inputRuleStart = contentStyle.indexOf(':is(input, select, textarea)');
+  const inputRuleEnd = contentStyle.indexOf('}', inputRuleStart);
+  const inputRule = contentStyle.slice(inputRuleStart, inputRuleEnd);
+  assert.equal(inputRule.includes('padding:'), false,
     'native inputs, selects and textareas retain Tavern theme-owned control skins');
   assert.equal(state.accountStorage.getItem('global-batch-replace-browser-key')?.length > 0, true);
   assert.deepEqual(busy, [true, false]);
