@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const manifest = JSON.parse(readFileSync('latest.json', 'utf8'));
+const manifest = JSON.parse(readFileSync('tests/fixtures/legacy/stable-v2.json', 'utf8'));
 const source = readFileSync(manifest.release.source_path, 'utf8');
 
 const fieldCss = source.match(/input\.tle-search-field\[type="search"\]\s*\{([^}]*)\}/)?.[1];

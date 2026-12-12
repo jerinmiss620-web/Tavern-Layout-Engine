@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { createHostCompatibilityService } from '../runtime/core/host-compatibility.js';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const dom = new JSDOM(`<!doctype html><html><head>
 <style>
 #top-settings-holder .drawer-toggle .drawer-icon.closedIcon,

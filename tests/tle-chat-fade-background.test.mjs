@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const stableManifest = JSON.parse(read('latest.json'));
+const stableManifest = JSON.parse(read('tests/fixtures/legacy/stable-v2.json'));
 const source = read(stableManifest.release.source_path);
 
 assert.match(stableManifest.release.version, /^\d+\.\d+\.\d+$/);

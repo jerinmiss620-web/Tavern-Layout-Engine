@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { isNonMainBranch, normalizeCoreSource } from './helpers/core-test-context.mjs';
+import { normalizeCoreSource } from './helpers/core-test-context.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -35,12 +35,12 @@ const developmentVersion = development.match(/\/\/ Tavern Layout Engine · Host 
 // The archived Mask Hero test channel is independent of the new Runtime candidate.
 // On the isolated rebuild branch, the legacy API v2 development source is retained
 // for compatibility tests and must not be compared with the v0.3.383 API v3 candidate.
-if (!isNonMainBranch()) {
+if (!read('development/organizer/TLE.js').includes('channels/test-runtime-packages.json')) {
   assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
   if (developmentVersion === plan.core) {
     if (plan.core === stable.latest_version) {
       // Skip historical-format normalization when the published and development Stable Core are byte-identical.
-      if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && development !== stableCore) {
+      if (!read('development/organizer/TLE.js').includes('channels/test-runtime-packages.json') && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && development !== stableCore) {
         assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
           'Main development Core must preserve the Stable implementation apart from explicit module-build formatting');
       }

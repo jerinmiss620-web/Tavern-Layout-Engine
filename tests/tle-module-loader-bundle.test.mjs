@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildModuleLoaderBundle } from '../scripts/build-module-loader.mjs';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const runtimeLoader = read('runtime/loader/index.js');
   const loaderEntry = read('runtime/loader/entry.js');
   const coreEntry = read('runtime/core/entry.js');

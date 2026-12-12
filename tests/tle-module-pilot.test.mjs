@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const originalEngine = read('development/avatar-engine/avatar-engine.js');
@@ -19,7 +19,7 @@ assert.match(moduleSource, /context\.host\.scriptWindow/);
 assert.match(moduleSource, /context\.host\.window/);
 assert.match(moduleSource, /context\.host\.document/);
 assert.match(moduleSource, /createTLEHDAvatarEngine\(SCRIPT_WIN, WIN, DOC\)/);
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const runtimeCore = read('runtime/core/index.js');
   assert.ok(core.includes('createTLEHDAvatarEngine'),
     'Core API v3 must embed the audited HD Avatar engine as a built-in Core capability.');
@@ -80,7 +80,7 @@ assert.ok(stableSessionParent && stableSessionFloor);
 assert.equal(stableSessionParent.version, '1.0.0');
 assert.equal(stableSessionFloor.version, '1.0.0',
   'Stable legacy Floor pin must remain independent from the newer Test instrumentation version.');
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   assert.ok(core.includes('createTLEHDAvatarEngine'));
   assert.ok(core.includes('channels/test-runtime-packages.json'));
 } else {

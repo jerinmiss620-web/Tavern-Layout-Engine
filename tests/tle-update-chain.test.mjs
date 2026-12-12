@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
@@ -12,6 +12,22 @@ const canonicalUrl = url => String(url).replace(
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/$1/');
 
 const plan = JSON.parse(read('release-plan.json'));
+const feed = JSON.parse(read('runtime/packages/latest.json'));
+assert.equal(feed.version, plan.core);
+assert.equal(feed.channel, 'stable');
+assert.equal(feed.api_version, 3);
+assert.equal(feed.packages.length, 11);
+const pinned = new Map();
+for (const item of feed.packages) {
+  const source = read(item.source_path);
+  assert.equal(Buffer.byteLength(source), item.size_bytes);
+  assert.equal(createHash('sha256').update(source).digest('hex'), item.sha256);
+  assert.match(item.source_commit, /^[0-9a-f]{40}$/);
+  assert.equal(item.source_path, 'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js');
+  assert.equal(item.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + item.source_commit + '/' + item.source_path);
+  pinned.set(item.source_url, source);
+}
+assert.equal(pinned.size, 11);
 const staleStableManifest = JSON.parse(read('tests/fixtures/stale-stable-manifest-v0.3.351.json'));
 let bootstrap = read(`loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.js`);
 let loaderSource = read(`loader/runtime/v${plan.loader}/TLE-Remote-Loader.js`);
@@ -23,6 +39,8 @@ if (process.argv.includes('--remote')) {
   const remoteRef = process.env.GITHUB_HEAD_REF || 'main';
   const base = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + remoteRef + '/';
   const download = async url => { const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) }); assert.ok(r.ok); return r.text(); };
+  assert.deepEqual(JSON.parse(await download(base + 'runtime/packages/latest.json?_tle=' + Date.now())), feed);
+  await Promise.all([...pinned].map(async ([url, source]) => assert.equal(await download(url), source)));
   const bootPackage = JSON.parse(await download(base + `loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.json?_tle=${Date.now()}`));
   assert.equal(bootPackage.content, bootstrap); bootstrap = bootPackage.content;
   for (const kind of ['loader','core']) {
@@ -135,7 +153,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0;
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
-  dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-settings-holder"></div><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
+  dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer"><button class="drawer-toggle"></button><div class="drawer-content" id="user-settings-block"></div></div></div><select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
     { url: 'https://tavern.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   host = dom.window; frame = host.document.querySelector('iframe').contentWindow;
   if (activeCoreVersion) {
@@ -222,6 +240,35 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
     }, 0);
     return script;
   };
+  const context = { getRequestHeaders: () => ({}), powerUserSettings: { theme:'Default' },
+    eventSource: { on() {}, off() {}, emit() {} }, eventTypes: new Proxy({}, { get: (_, key) => String(key) }) };
+  host.SillyTavern = { getContext: () => context };
+  host.TextEncoder = TextEncoder;
+  Object.defineProperty(host, 'crypto', { value: webcrypto });
+  host.Blob = Blob;
+  host.URL.createObjectURL = frame.URL.createObjectURL;
+  host.URL.revokeObjectURL = frame.URL.revokeObjectURL;
+  host.fetch = async input => {
+    if (offline) throw Error('offline');
+    const url = canonicalUrl(input).split('?')[0];
+    if (url === rootURL + 'main/runtime/packages/latest.json') return new Response(JSON.stringify(feed));
+    if (pinned.has(url)) return new Response(pinned.get(url));
+    return frame.fetch(input);
+  };
+  const appendHost = host.document.head.appendChild.bind(host.document.head);
+  host.document.head.appendChild = node => {
+    if (node.tagName !== 'SCRIPT' || !node.src) return appendHost(node);
+    queueMicrotask(async () => {
+      try {
+        const source = blobs.has(node.src) ? await blobs.get(node.src).text() : !offline && pinned.get(canonicalUrl(node.src));
+        assert.ok(source);
+        if (node.integrity) assert.equal(node.integrity, 'sha256-' + createHash('sha256').update(source).digest('base64'));
+        host.eval(source);
+        node.onload?.();
+      } catch (e) { errors.push(String(e)); node.onerror?.(); }
+    });
+    return node;
+  };
   frame.eval(bootstrap);
   if (empty) await waitFor(() => host[B] && !host[B].getInfo().busy, 'offline bootstrap');
   else await settled();
@@ -265,7 +312,71 @@ async function versions(core, loader) {
   await settled(); assertSingle();
 }
 
+async function verifyStableV3() {
+  const previous = JSON.parse(read('tests/fixtures/legacy/stable-v2.json')).release;
+  const oldLoader = JSON.parse(read('tests/fixtures/legacy/loader-v0.3.9.json')).release;
+  const current = JSON.parse(read('latest.json'));
+  loaderManifest = JSON.parse(read('loader/latest.json'));
+  coreManifest = current;
+  sources.set(current.release.source_url, coreSource);
+  sources.set(loaderManifest.release.source_url, loaderSource);
+  const ready = async () => {
+    await waitFor(() => host[C]?.version === plan.core && host[C]?.state.ready === true &&
+      host[L]?.version === plan.loader && host[L]?.getInfo().hasLastKnownGood, 'Stable API v3 ready');
+    await settled();
+    assert.equal(host[C].remoteLoaderManaged, true);
+    for (const item of feed.packages) {
+      const status = host[C].getStatus(item.id);
+      assert.ok(status, item.id);
+      assert.equal(status.version, item.version);
+      assert.equal(status.status, 'active', item.id);
+    }
+    assert.equal((await readLoaderCache('lkg')).sha256, current.release.sha256);
+    assert.ok(host.document.querySelector('#tle-organizer-panel'));
+    storage = new Map(Object.keys(host.localStorage).map(k => [k, host.localStorage.getItem(k)]));
+    await host[C].destroy();
+    host[B].destroy();
+    dom.window.close();
+  };
+  await boot(); await ready();
+  console.log('PASS Stable fresh install with all eleven pinned API v3 packages');
+  offline = true;
+  await boot(); await ready();
+  console.log('PASS Stable offline reload from verified package cache');
+  offline = false;
+  db = new IDBFactory();
+  storage = new Map([['tle.loader.test.autoRestore.v1','true']]);
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', { ...oldLoader, source: read(oldLoader.source_path) });
+  await writeCache('TLE_Remote_Loader_Test_Cache', 'lkg', { ...previous, source: read(previous.source_path) });
+  await boot();
+  await ready();
+  assert.equal((await readLoaderCache('previous')).sha256, previous.sha256);
+  console.log('PASS existing Stable 0.3.369 / Loader 0.3.9 upgrades through original Bootstrap 1.0.6');
+
+  db = new IDBFactory();
+  await writeCache('TLE_Remote_Loader_Test_Cache', 'lkg', { ...previous, source: read(previous.source_path) });
+  const navUrl = feed.packages.find(item => item.id === 'navigation').source_url;
+  const navSource = pinned.get(navUrl);
+  pinned.set(navUrl, navSource + '\n// invalid integrity');
+  await boot();
+  await waitFor(() => host[L]?.getInfo().lastStatus?.message.includes('已自动恢复到'), 'failed package rollback');
+  assert.equal(host[C].version, previous.version);
+  assert.equal(host[C].state.destroyed, false);
+  assert.equal((await readLoaderCache('lkg')).sha256, previous.sha256);
+  pinned.set(navUrl, navSource);
+  close();
+  console.log('PASS damaged navigation package restores the last verified API v2 Core');
+}
 try {
+  await verifyStableV3();
+  // Replay the full legacy fault matrix with the last synchronous protocol pair.
+  Object.assign(plan, JSON.parse(read('tests/fixtures/legacy/release-plan-v2.json')));
+  loaderSource = read('loader/runtime/v' + plan.loader + '/TLE-Remote-Loader.js');
+  coreSource = read('releases/v' + plan.core + '/TLE.js');
+  CV.forEach((_, i) => { CV[i] = increment(plan.core, i); });
+  LV.forEach((_, i) => { LV[i] = increment(plan.loader, i); });
+  db = new IDBFactory();
+  storage = new Map([['tle.diagnosticMode', 'true']]);
   publish('core', CV[0]); publish('loader', LV[0]);
   for (const transient of [
     { type: 'network', resource: 'manifest' }, { type: 'timeout', resource: 'manifest' },

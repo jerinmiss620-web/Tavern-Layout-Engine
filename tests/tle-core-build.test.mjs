@@ -10,18 +10,15 @@ const plan = JSON.parse(read('release-plan.json'));
 const stable = JSON.parse(read('latest.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
 const testVersion = testManifest.release.version;
-const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
-  || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
-const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
-  && candidateRef !== 'refs/heads/main';
+const usesV3 = read('development/organizer/TLE.js').includes('channels/test-runtime-packages.json');
 const plannedStableVersion = plan.core;
 const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd().replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
 const gallerySource = read('development/gallery-home/gallery-home.js');
 const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
 const chatScrollBottomSource = read('development/chat-scroll-bottom/chat-scroll-bottom.js').trimEnd();
 // Core API v3 is built from runtime/core/entry.js into its own artifact path.
-// The legacy Organizer path remains the Stable/API v2 source on main only.
-const developmentCorePath = isNonMainCandidate
+// Detect the runtime from the bundle because both channels now support v3.
+const developmentCorePath = usesV3
   ? 'development/core/TLE-v3.js'
   : 'development/organizer/TLE.js';
 const developmentCore = read(developmentCorePath);
@@ -108,7 +105,7 @@ function checkDevelopmentCore(source, version) {
 }
 
 const developmentVersion = coreVersion(developmentCore, 'Development Core');
-if (!isNonMainCandidate) {
+if (!usesV3) {
 const kernelStart = '  /* TLE_MODULE_KERNEL_START */';
 const kernelEnd = '  /* TLE_MODULE_KERNEL_END */';
 const loaderStart = '  /* TLE_MODULE_LOADER_START */';
@@ -184,7 +181,7 @@ assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
 
 // The rebuild branch's development artifact is Core API v3. Legacy API v2
 // source-of-truth assembly checks above remain active on main only.
-if (!isNonMainCandidate) {
+if (!usesV3) {
   assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
     'Development Core must match either the staged Stable release plan or the active Test candidate.');
   if (developmentVersion === plannedStableVersion) {
@@ -194,10 +191,10 @@ if (!isNonMainCandidate) {
 }
 const testCore = read(testManifest.release.source_path);
 const developmentCoreRoute = assertTestManifestRoute(developmentCore, 'Development Core');
-assert.equal(developmentCoreRoute, isNonMainCandidate ? 'runtime-v3' : 'legacy-v2');
+assert.equal(developmentCoreRoute, usesV3 ? 'runtime-v3' : 'legacy-v2');
 const testCoreRoute = assertTestManifestRoute(testCore, 'Pinned Test Core');
 
-if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
+if (usesV3 && testCoreRoute === 'runtime-v3') {
   const runtimeManifest = JSON.parse(read('runtime/packages.json'));
   const developmentRuntimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
   assert.equal(developmentVersion, developmentRuntimeCoreVersion,
@@ -333,7 +330,7 @@ assert.ok(stableCore.includes('createTLEPerformanceSampler'), 'Promoted Stable C
 assert.ok(stableCore.includes('data-tle-action="start-performance-sample"'), 'Stable Core must expose the explicit sampling control.');
 const activeTestDevelopment = developmentVersion === testVersion
   && process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE !== '1';
-if (!isNonMainCandidate && !activeTestDevelopment) {
+if (!usesV3 && !activeTestDevelopment) {
   assert.equal(testCore, expectedTestCore,
     'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 } else {
@@ -349,7 +346,7 @@ if (developmentVersion === stable.release.version) {
   assert.ok(stableCore.includes(avatar), 'Promoted Stable Core must embed the verified authoritative HD Avatar fallback');
 }
 assert.ok(developmentCore.includes('function createTLEHDAvatarEngine(') && developmentCore.includes("const VERSION = '4.5.14'"), 'Current Core v3 candidate must embed the authoritative HD Avatar Engine');
-if (!isNonMainCandidate) {
+if (!usesV3) {
   if (developmentVersion === stable.release.version) {
     assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
       'Stable Core: Gallery Home differs from its authoritative source');

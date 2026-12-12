@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const catalog = read('runtime/core/resource-catalog.js');
   const management = read('runtime/core/resource-management.js');

@@ -82,9 +82,12 @@ const testBaselineVersion = resolveTestVersionBaseline({
 });
 assert.notEqual(testBaselineVersion, built.version,
   'A staged candidate must be compared against a prior Test baseline, never against itself');
-assertCandidateVersion(
-  built.version, testBaselineVersion, stableManifest.latest_version, built.version,
-);
+if (built.version === stableManifest.latest_version) {
+  assert.equal(read(stableManifest.release.source_path), pinnedTestSource);
+  assert.throws(() => assertCandidateVersion(built.version, testBaselineVersion, stableManifest.latest_version, built.version), /higher than Stable Core/);
+} else {
+  assertCandidateVersion(built.version, testBaselineVersion, stableManifest.latest_version, built.version);
+}
 assert.throws(
   () => assertCandidateVersion(
     testManifest.latest_version, testManifest.latest_version, stableManifest.latest_version, built.version,

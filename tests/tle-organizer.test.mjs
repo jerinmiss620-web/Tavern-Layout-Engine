@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const manifest = JSON.parse(read('runtime/packages.json'));
   const navigationPackage = manifest.packages.find(item => item.id === 'navigation');
@@ -82,7 +82,7 @@ if (isNonMainBranch()) {
   assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'Core API object must expose the Module Kernel');
   assert.match(source.slice(coreApiStart, coreApiEnd), /moduleApiVersion: moduleKernel.apiVersion/);
   const actualVersion = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-  const isFeatureBranch = isNonMainBranch();
+  const isFeatureBranch = usesRuntimeV3();
   // Main remains the development source of truth. When the Test channel carries
   // an unreleased candidate, development Core must match that candidate while
   // the Stable release plan and published Stable artifacts remain unchanged.

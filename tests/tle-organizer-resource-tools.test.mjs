@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const core = readFileSync('development/organizer/TLE.js', 'utf8');
   const management = readFileSync('runtime/core/resource-management.js', 'utf8');
   const catalog = readFileSync('runtime/core/resource-catalog.js', 'utf8');

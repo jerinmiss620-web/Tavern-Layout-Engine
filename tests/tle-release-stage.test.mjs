@@ -15,6 +15,7 @@ const stableCoreBefore = read('releases/v0.3.369/TLE.js');
 const bootstrapJsBefore = read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js');
 const bootstrapJsonBefore = read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json');
 
+const existedBefore = existsSync('releases/v' + developmentCoreVersion);
 let failure;
 try {
   execFileSync(process.execPath, [
@@ -32,7 +33,7 @@ assert.equal(read('development/organizer/TLE.js'), developmentV2ReferenceBefore,
 assert.equal(read('releases/v0.3.369/TLE.js'), stableCoreBefore);
 assert.equal(read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js'), bootstrapJsBefore);
 assert.equal(read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json'), bootstrapJsonBefore);
-assert.equal(existsSync('releases/v' + developmentCoreVersion), false,
+assert.equal(existsSync('releases/v' + developmentCoreVersion), existedBefore,
   'A blocked Stable stage must not create a candidate directory.');
 
 const built = await buildCoreV3({ version: developmentCoreVersion });

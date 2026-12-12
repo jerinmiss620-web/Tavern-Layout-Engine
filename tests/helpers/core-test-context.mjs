@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+export function usesRuntimeV3() {
+  return readFileSync(new URL('../../development/organizer/TLE.js', import.meta.url), 'utf8').includes('channels/test-runtime-packages.json');
+}
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 export function isNonMainBranch() {

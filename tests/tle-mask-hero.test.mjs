@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const source = readFileSync(new URL('../modules/src/session-mask.js', import.meta.url), 'utf8');
 const coreSource = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
@@ -195,7 +195,7 @@ assert.equal(legacyNone.bodyRule.enabled, false, 'legacy disabled whole-body rep
 
 // Integration guards: the module is optional, scoped to the active chat, and reversible.
 assert.match(source, /localStorage\.getItem\(ENABLED_STORAGE_KEY\) === 'true'/);
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const enginePanelSource = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
   const maskEntrySource = readFileSync(new URL('../runtime/features/session-mask/entry.js', import.meta.url), 'utf8');
   assert.match(enginePanelSource, /const maskSetting = makeSetting\('mask-hero-enabled', '启用伪装侠'\)/,

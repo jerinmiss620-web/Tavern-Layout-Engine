@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const workspaceHeader = read('runtime/features/navigation/workspace-header.js');
   const informationStation = read('runtime/features/information-station/index.js');

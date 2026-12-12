@@ -8,18 +8,18 @@ import { BatchService } from '../plugins/global-batch-replace/batch-server.js';
 import { BatchService as OriginalService } from './fixtures/upstream-pc-1.1.0/batch-server.js';
 import { zipSync } from '../development/organizer/batch/vendor/fflate.js';
 import { createHash, randomUUID } from 'node:crypto';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 import { buildRuntimeArtifacts } from '../scripts/build-runtime-feed.mjs';
 
-const contentRuntime = isNonMainBranch()
+const contentRuntime = usesRuntimeV3()
     ? await import('../runtime/features/organizer/content/controller.js')
     : await import('../development/organizer/batch/controller.js');
-const catalogRuntime = isNonMainBranch()
+const catalogRuntime = usesRuntimeV3()
     ? await import('../runtime/features/organizer/content/catalog.js')
     : await import('../development/organizer/batch/catalog.js');
 const { OrganizerContent } = contentRuntime;
 const { resolveScope, describeResource } = catalogRuntime;
-const ttRuntime = isNonMainBranch()
+const ttRuntime = usesRuntimeV3()
     ? await import('../runtime/features/organizer/content/batch-tt.js')
     : await import('../development/organizer/batch/batch-tt.js');
 const { TtBatchService, ttHash } = ttRuntime;
@@ -167,7 +167,7 @@ test('content controller does not recreate the retired inline mode checkbox', t 
     assert.equal(f.c.mode, 'content');
     assert.equal(f.c.target, undefined);
     assert.equal(f.c.modeToggle, undefined);
-    if (isNonMainBranch()) {
+    if (usesRuntimeV3()) {
         assert.ok(f.c.findButton.parentElement.classList.contains('tle-content-primary-actions'));
         assert.equal(f.c.previewButton.parentElement, f.c.findButton.parentElement);
         assert.ok(f.c.searchRow.contains(f.c.findButton));
@@ -181,7 +181,7 @@ test('content controller does not recreate the retired inline mode checkbox', t 
 });
 test('rule combinations use two compact toolbars; only the JSON path editor spans the full row', t => {
     const f = fixture(t), c = f.c;
-    if (isNonMainBranch()) {
+    if (usesRuntimeV3()) {
         assert.ok(c.addRuleButton.parentElement.classList.contains('tle-content-section-heading'));
         assert.ok(c.ruleDetails.contains(c.addRuleButton));
     } else assert.equal(c.addRuleButton.parentElement,c.comboCreateRow);
@@ -190,7 +190,7 @@ test('rule combinations use two compact toolbars; only the JSON path editor span
     assert.equal(c.comboSelect.parentElement,c.comboManageRow);
     assert.equal(c.loadComboButton.parentElement,c.comboManageRow);
     assert.equal(c.deleteComboButton.parentElement,c.comboManageRow);
-    if (isNonMainBranch()) {
+    if (usesRuntimeV3()) {
         const body = c.ruleDetails.querySelector('.tle-content-rule-body');
         assert.equal(c.comboCreateRow.parentElement,body);
         assert.equal(c.ruleRows.parentElement,body);
@@ -216,11 +216,11 @@ test('rule combinations use two compact toolbars; only the JSON path editor span
     assert.ok(ruleRow.classList.contains('flexWrap'));
     assert.ok(ruleRow.children[0].classList.contains('flex1'));
     assert.ok(ruleRow.children[1].classList.contains('flex1'));
-    const runtime = isNonMainBranch()
+    const runtime = usesRuntimeV3()
         ? fs.readFileSync('runtime/features/organizer/resource-styles.js','utf8') + fs.readFileSync('runtime/features/organizer/content/page.js','utf8')
         : fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.match(runtime,/\.tle-content-rule-toolbar > \.text_pole/);
-    if (isNonMainBranch()) {
+    if (usesRuntimeV3()) {
         assert.match(runtime,/\.tle-content-rule-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto auto/);
         assert.match(runtime,/\.tle-content-path-field\s*\{[^}]*flex-direction:\s*column/);
         assert.match(runtime,/#tle-v3-organizer-content-page textarea\s*\{[^}]*width:\s*100%/);
@@ -276,7 +276,7 @@ test('TT specified-resource restore leaves other backup records and business res
 });
 
 test('development build preserves a single Organizer, protected resource deletion and no independent GBR UI',()=>{
-    if (isNonMainBranch()) {
+    if (usesRuntimeV3()) {
         const entry = fs.readFileSync('runtime/features/organizer/entry.js','utf8');
         const moduleSource = fs.readFileSync('runtime/features/organizer/index.js','utf8');
         const workspace = fs.readFileSync('runtime/features/organizer/resource-workspace.js','utf8');
@@ -331,7 +331,7 @@ test('development build preserves a single Organizer, protected resource deletio
 
 test('find/replace controls use a responsive action row and keep the result list as the scrolling region', async t => {
     const f = fixture(t);
-    if (isNonMainBranch()) {
+    if (usesRuntimeV3()) {
         const actions = f.c.searchRow.querySelector('.tle-content-action-row');
         assert.ok(actions);
         assert.equal(f.c.cancelButton.parentElement, actions);

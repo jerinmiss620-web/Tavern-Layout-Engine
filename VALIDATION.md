@@ -1,3 +1,9 @@
+## 2026-12-13 · Stable Core 0.3.467 · Loader 0.3.10
+
+- 使用 Bootstrap 1.0.6 原始文件及实际发布源码，在模拟酒馆 iframe 中验证首次安装、11 个独立功能包激活、离线恢复、0.3.369 与 0.3.9 旧缓存升级。
+- 模拟导航包校验失败，确认恢复旧 Core 和已验证缓存。原 API v2 故障矩阵保留在旧版固定样本上，API v3 另行执行运行时回归。
+- 本次正式组合尚未进行 ST Windows 和 TT iPhone 实机验收。
+
 ## 2026-12-03 · Stable Module · 楼层侠 1.0.11
 
 - Stable API v2 的 `session.floor` 固定引用升级至 1.0.11；来源 Commit、85,007 UTF-8 bytes 与 SHA-256 必须与 Test Manifest 完全一致。

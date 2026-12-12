@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { isNonMainBranch, normalizeCoreSource } from './helpers/core-test-context.mjs';
+import { normalizeCoreSource } from './helpers/core-test-context.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -22,14 +22,14 @@ const installer = JSON.parse(read(`releases/v${manifest.release.version}/TLE-${m
 // the v0.3.383 candidate is assembled from runtime/core/entry.js instead. Keep
 // release-version parity strict on main, but do not compare that retained legacy
 // source header with the new Runtime candidate on an isolated rebuild branch.
-if (!isNonMainBranch()) {
+if (!read('development/organizer/TLE.js').includes('channels/test-runtime-packages.json')) {
   assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
   assert.equal(installer.content, release, 'the disabled stable backup package must contain the exact pinned stable source');
   if (developmentVersion === plan.core) {
     if (plan.core === manifest.latest_version) {
       // The production and staged Stable Core match byte-for-byte; normalization is only for
       // explicitly documented Test-only module wiring while a Stable candidate is not staged.
-      if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && coreSource !== release) {
+      if (!read('development/organizer/TLE.js').includes('channels/test-runtime-packages.json') && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && coreSource !== release) {
         assert.equal(normalizeCoreSource(coreSource, release), normalizeCoreSource(release),
           'Main development Core must preserve the Stable implementation apart from explicit module-build formatting');
       }
@@ -157,7 +157,7 @@ assert.match(source, /未能应用任何项目/);
 assert.match(source, /companionUnavailableReason\(field, target, error\)/);
 assert.match(source, /companionQueueGenerationRetry\(\)/);
 assert.match(source, /companionScheduleState\(data, role\)/);
-if (isNonMainBranch()) {
+if (read('development/organizer/TLE.js').includes('channels/test-runtime-packages.json')) {
   assert.ok(coreSource.includes('var version = "' + developmentVersion + '"'),
     'the generated Core v3 entry must bind the current runtime version');
   assert.ok(coreSource.includes('startTLECore({'),

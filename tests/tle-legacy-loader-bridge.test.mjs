@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createUpdateManagementService } from '../runtime/core/update-management.js';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const test = JSON.parse(read('channels/test.json'));
@@ -19,7 +19,7 @@ assert.match(loader, /checkRemote: \(\) => checkRemote\(\{ promptUpdate: true \}
 assert.match(loader, /loadRemote: \(\) => candidate/);
 assert.match(loader, /diagnostics: diagnosticState/);
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const updateManagement = read('runtime/core/update-management.js');
   const enginePanel = read('runtime/core/engine-panel.js');
   const diagnostics = read('runtime/core/engine-diagnostics.js');

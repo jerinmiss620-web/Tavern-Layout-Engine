@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../runtime/core/index.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const stableManifest = JSON.parse(read('latest.json'));
+const stableManifest = JSON.parse(read('tests/fixtures/legacy/stable-v2.json'));
 const runtimeManifest = JSON.parse(read('runtime/packages.json'));
 const runtimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
 const testManifest = JSON.parse(read('channels/test.json'));

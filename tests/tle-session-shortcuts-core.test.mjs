@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
 
@@ -13,7 +13,7 @@ function functionBlock(name) {
   return lines.slice(start, end).join('\n');
 }
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const entry = readFileSync(new URL('../runtime/features/session-shortcuts/entry.js', import.meta.url), 'utf8');
   const moduleSource = readFileSync(new URL('../runtime/features/session-shortcuts/index.js', import.meta.url), 'utf8');
   const helperMenuSource = readFileSync(new URL('../runtime/features/session-shortcuts/helper-script-menu.js', import.meta.url), 'utf8');

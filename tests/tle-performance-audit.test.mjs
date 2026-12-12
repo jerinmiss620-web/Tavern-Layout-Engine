@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const informationStation = read('runtime/features/information-station/index.js');
   const hostService = read('runtime/core/host-service.js');

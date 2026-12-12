@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
-const source = isNonMainBranch()
+const source = usesRuntimeV3()
     ? (await import('../runtime/features/organizer/resource-styles.js')).ORGANIZER_RESOURCE_STYLE
     : fs.readFileSync('development/organizer/TLE.js', 'utf8');
-const companion = fs.readFileSync(isNonMainBranch()
+const companion = fs.readFileSync(usesRuntimeV3()
     ? 'runtime/features/session-companion/index.js'
     : 'modules/src/session-companion.js', 'utf8');
 
 test('Organizer find/replace does not create a nested scrolling controls viewport', () => {
-    if (isNonMainBranch()) {
+    if (usesRuntimeV3()) {
         const page = fs.readFileSync('runtime/features/organizer/content/page.js','utf8');
         assert.match(page,/\.tle-content-sidebar-scroll\s*\{[^}]*overflow-y:\s*auto/);
         assert.match(page,/\.tle-content-controls\s*\{[^}]*flex:\s*0 0 auto/);

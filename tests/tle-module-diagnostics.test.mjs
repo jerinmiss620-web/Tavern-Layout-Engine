@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const isV3 = isNonMainBranch();
+const isV3 = usesRuntimeV3();
 const corePath = isV3 ? 'development/core/TLE-v3.js' : 'development/organizer/TLE.js';
 const core = read(corePath);
 const testManifest = JSON.parse(read('channels/test.json'));
@@ -49,7 +49,7 @@ if (developmentVersion === stableManifest.release.version) {
   assert.notEqual(stableCore, core,
     'A Test-only candidate must not overwrite the immutable Stable artifact.');
 }
-assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
+assert.ok(stableCore.includes('var version = "' + stableManifest.release.version + '"'));
 
 if (isV3) {
   const enginePanel = read('runtime/core/engine-panel.js');

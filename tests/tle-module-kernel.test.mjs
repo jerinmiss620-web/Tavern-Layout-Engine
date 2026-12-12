@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createModuleKernel } from '../development/core/module-kernel.js';
 import { buildModuleKernelBundle } from '../scripts/build-module-kernel.mjs';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
@@ -368,7 +368,7 @@ test('Core service registry rejects invalid IDs and non-object services', () => 
 
 test('Core uses the correct module runtime for its API generation', () => {
   const coreSource = read('development/organizer/TLE.js');
-  if (isNonMainBranch()) {
+  if (usesRuntimeV3()) {
     const runtimeCore = read('runtime/core/index.js');
     const runtimeEntry = read('runtime/core/entry.js');
     const manifest = JSON.parse(read('runtime/packages.json'));

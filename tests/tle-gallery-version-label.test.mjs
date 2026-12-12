@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { usesRuntimeV3 } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-if (isNonMainBranch()) {
+if (usesRuntimeV3()) {
   const enginePanel = read('runtime/core/engine-panel.js');
   const galleryHomeEntry = read('runtime/features/gallery-home/entry.js');
 
