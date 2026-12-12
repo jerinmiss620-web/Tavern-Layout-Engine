@@ -389,3 +389,84 @@ test('ST batch client uses only the registered local plugin route and propagates
   await assert.rejects(missing.call('inventory'), /请安装 plugins\/global-batch-replace/);
   controller.abort();
 });
+
+test('Find/Replace delegates every button to the host theme, including preview, rules and restore', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://st.test/' });
+  const win = dom.window;
+  const abort = new win.AbortController();
+  const ctx = context();
+  const match = { id: 'hit', start: 0, end: 1, rule: 0 };
+  const responses = {
+    inventory: { resources: [{ id: 'w', adapter: 'world', name: '示例' }], owners: [],
+      supportedScopes: ['world'], capabilities: { selectedRestore: true, zipImport: true } },
+    scan: { id: 'job' },
+    status: { scanned: 1, total: 1, matches: 1, status: 'ready', files: [{ id: 'w', count: 1 }] },
+    preview: { rows: [{ ...match, label: '示例', field: '条目', scope: 'world', context: { text: 'A', matches: [match] } }] },
+    backups: [{ id: 'snapshot', status: 'complete', files: [{ path: 'example.json', state: 'committed' }] }],
+    cancel: {},
+  };
+  const host = {
+    hostWindow: win, hostDocument: win.document, getOrganizerContentContext: () => ctx,
+    getLegacySessionStorageItem: () => null,
+    getOrganizerContentConfigStore: () => ({ get: async () => ({}), set: async () => {} }),
+    getOrganizerContentRuntime: () => ({ kind: 'st', async fetch(path) {
+      const key = path.split('/').at(-1);
+      assert.ok(Object.hasOwn(responses, key), 'must never write data');
+      return { ok: true, json: async () => responses[key] };
+    } }),
+  };
+  const page = createOrganizerContentPage({ host, signal: abort.signal,
+    scopeState: () => ({ module: 'chat', entries: [], filtered: [], selected: new Set() }) });
+  const root = page.element;
+  win.document.body.append(root);
+  root.hidden = false;
+  const get = selector => root.querySelector(selector);
+  function checkSkin() {
+    const buttons = [...root.querySelectorAll('button')];
+    assert.ok(buttons.length >= 12);
+    for (const button of buttons) {
+      assert.ok(button.matches('button[type="button"].menu_button.menu_button_icon'), button.textContent);
+      assert.equal(button.style.background, '');
+      assert.equal(button.style.color, '');
+    }
+    assert.doesNotMatch(win.document.getElementById('tle-v3-organizer-content-style').textContent,
+      /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i);
+  }
+  const click = async label => {
+    const button = [...root.querySelectorAll('button')].find(b => b.textContent === label);
+    assert.ok(button && !button.disabled, label);
+    button.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  };
+  try {
+    assert.equal(await page.activate(), true);
+    checkSkin();
+    get('.tle-content-rule-details').open = true;
+    await click('添加规则');
+    assert.ok(get('.tle-content-rule button'));
+    checkSkin();
+    await click('删除规则');
+    for (const [selector, value] of [['.tle-content-find-row input', 'A'], ['.tle-content-replace-row input', 'B']]) {
+      get(selector).value = value;
+      get(selector).dispatchEvent(new win.Event('input'));
+    }
+    await click('立即查找');
+    await click('预览替换');
+    assert.ok(get('[data-content-key] > summary.tle-v3-resource-row'));
+    assert.equal(get('.tle-content-confirm').hidden, false);
+    checkSkin();
+    const choice = get('.tle-content-match input');
+    assert.equal(choice.disabled, false);
+    assert.equal(get('.tle-content-results').inert, false);
+    choice.click();
+    assert.equal(get('.tle-content-confirm').hidden, true);
+    await click('备份与恢复');
+    await click('恢复所选资源…');
+    assert.ok(get('.tle-content-backups').textContent.includes('确认检查并恢复'));
+    checkSkin();
+  } finally {
+    page.dispose();
+    abort.abort();
+    win.close();
+  }
+});
