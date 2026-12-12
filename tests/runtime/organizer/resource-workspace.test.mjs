@@ -91,14 +91,10 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     },
     tags: nativeCharacterTags,
     tagMap: nativeCharacterTagMap,
-    characters: [
-      { avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: true,
-        tags: ['fantasy', 'slow burn'], data: { extensions: { world: 'Book B' } } },
-      { avatar: 'bob.png', name: 'Bob', chat: 'main', shallow: false,
-        tags: ['slow burn'], data: { extensions: { world: '' } } },
-      { avatar: 'charlie.png', name: 'Charlie', chat: 'main', shallow: true,
-        tags: [], data: { extensions: { world: '' } } },
-    ],
+    characters: [{
+      avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: true,
+      tags: ['fantasy', 'slow burn'], data: { extensions: { world: 'Book B' } },
+    }],
     powerUserSettings: {
       theme: 'Default',
       reasoning: { name: 'Reasoning' },
@@ -1227,6 +1223,15 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal([...panel.querySelectorAll('.tle-quick-item')]
       .some(row => row.textContent.includes('old')), false);
     assert.equal(win.location.href, 'https://tavern.test/');
+
+    // Add additional cards only after chat-file tests: the chat catalog correctly
+    // enumerates files for every character currently present in the host context.
+    context.characters.push(
+      { avatar: 'bob.png', name: 'Bob', chat: 'main', shallow: false,
+        tags: ['slow burn'], data: { extensions: { world: '' } } },
+      { avatar: 'charlie.png', name: 'Charlie', chat: 'main', shallow: true,
+        tags: [], data: { extensions: { world: '' } } },
+    );
 
     // Character-card deletion must use the native API, preserve chats and clear
     // only the confirmed-deleted card's group assignment.
