@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.467",
+  "latest_version": "0.3.468",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.467",
-    "source_path": "releases/v0.3.467/TLE.js",
-    "source_commit": "6c93123ef90ee6d42ec918400fdfadd4a488fb57",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6c93123ef90ee6d42ec918400fdfadd4a488fb57/releases/v0.3.467/TLE.js",
-    "changelog_path": "releases/v0.3.467/CHANGELOG.md",
-    "sha256": "4005013ef50e3272e26a0602718f479dea9c26b6e4204f6b71f5503154d6589e",
-    "size_bytes": 851067
+    "version": "0.3.468",
+    "source_path": "releases/v0.3.468/TLE.js",
+    "source_commit": "806afa4ceb9646bb720b013721b63f81f0e48b22",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/806afa4ceb9646bb720b013721b63f81f0e48b22/releases/v0.3.468/TLE.js",
+    "changelog_path": "releases/v0.3.468/CHANGELOG.md",
+    "sha256": "3820d9776ebca6b704af156ac6ef940242e6a57b62bda7b1ae60d346c1d8a76a",
+    "size_bytes": 853982
   },
-  "notes": "Stable Core v0.3.467 · 11 个独立功能包。Bootstrap 1.0.6 自动获取 Stable Loader 0.3.11。"
+  "notes": "Stable Core 0.3.468 repairs Core v3 Stable Runtime manifest loading with jsDelivr, Fastly and GitHub Raw failover, rejects stale manifest versions, and restores Gallery Home 1.0.4 Core API v3 enable control. Bootstrap 1.0.6 and Stable Loader 0.3.11 remain unchanged. See VALIDATION.md."
 }
