@@ -16,7 +16,7 @@ export function inspectThemeScripts(trees, excludedIds = []) {
       } else if (node?.type === 'script' && text(node.id)) {
         const entry = { id: node.id, name: text(node.name) || node.id,
           folder: path.join(' / '), blocked, enabled: node.enabled === true,
-          valid: typeof node.enabled === 'boolean', excluded: excluded.has(node.id), duplicate: false, node };
+          valid: typeof node.enabled === 'boolean', excluded: excluded.has(node.id) || node.excluded === true, duplicate: false, node };
         if (found.has(node.id)) found.get(node.id).duplicate = true;
         else found.set(node.id, entry);
       }
@@ -103,6 +103,7 @@ export function createThemeScriptCoordinator({ readTrees, updateTrees, load, sav
     const state = await readState();
     // Without an authoritative current theme do not treat an empty host
     // selection as a real theme switch. Explicit disabling can still restore.
+    if (!state.enabled && !state.owned.length && !state.pending.length) return { changes: [] };
     const theme = text(await getTheme());
     if (!theme && state.enabled) return { changes: [], deferred: true };
     const trees = await readTrees({ type: 'global' });
@@ -147,6 +148,7 @@ export function createThemeScriptCoordinator({ readTrees, updateTrees, load, sav
   }
   return Object.freeze({
     reconcile: () => enqueue(reconcileInternal),
+    readState: () => enqueue(readState),
     snapshot: () => enqueue(async () => {
       const state = await readState();
       const entries = inspectThemeScripts(await readTrees({ type: 'global' }), excludedIds);

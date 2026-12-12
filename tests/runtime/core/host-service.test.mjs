@@ -658,3 +658,43 @@ test('Information Station reads a unique native streaming control without geomet
     dom.window.close();
   }
 });
+
+test('Organizer theme script bridge exposes metadata only and only updates global enabled fields', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option>Cloudy</option></select></body></html>', { url: 'https://st.test/' });
+  const win = dom.window, state = makeContext();
+  win.SillyTavern = { getContext: () => state.context };
+  win.fetch = async () => ({ ok: true });
+  const trees = [{ type: 'script', id: 'a', name: 'A', enabled: false, content: 'private', data: { key: 'secret' } },
+    { type: 'script', id: 'c7bfb244-aa82-4460-ab3b-8edda92b4c3d', name: 'Bootstrap', enabled: true },
+    { type: 'folder', id: 'folder', name: 'Folder', enabled: false, scripts: [{ type: 'script', id: 'b', name: 'B', enabled: false }] }];
+  win.getScriptTrees = options => { assert.deepEqual(options, { type: 'global' }); return structuredClone(trees); };
+  win.updateScriptTreesWith = (update, options) => { assert.deepEqual(options, { type: 'global' }); const next = update(structuredClone(trees)); trees.splice(0, trees.length, ...next); };
+  const service = createHostService(createSillyTavernAdapter(win, win.document));
+  const controller = new win.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: controller.signal });
+  const other = service.createModuleView({ id: 'navigation', signal: controller.signal });
+  assert.equal(other.getThemeScriptBridge, undefined);
+  const bridge = organizer.getThemeScriptBridge();
+  const rows = await bridge.readTrees({ type: 'global' });
+  assert.equal(rows[0].content, undefined);
+  assert.equal(rows[0].data, undefined);
+  assert.equal(rows[1].excluded, true);
+  await bridge.updateTrees(next => { next[0].enabled = true; next[0].content = 'overwrite'; next[2].enabled = true; return next; }, { type: 'global' });
+  assert.equal(trees[0].enabled, true);
+  assert.equal(trees[0].content, 'private');
+  assert.equal(trees[2].enabled, false);
+  await assert.rejects(bridge.updateTrees(next => { next[1].enabled = false; return next; }, { type: 'global' }), /不允许/);
+  await assert.rejects(bridge.updateTrees(next => { next[2].scripts[0].enabled = true; return next; }, { type: 'global' }), /不允许/);
+  await assert.rejects(bridge.readTrees({ type: 'preset' }), /仅允许/);
+  bridge.save({ schema: 1 }); assert.deepEqual(bridge.load(), { schema: 1 });
+  let events = 0;
+  bridge.subscribe(() => events++);
+  win.document.querySelector('#themes').dispatchEvent(new win.Event('change', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 5));
+  assert.equal(events, 1);
+  controller.abort();
+  win.document.querySelector('#themes').dispatchEvent(new win.Event('change', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 5));
+  assert.equal(events, 1);
+  dom.window.close();
+});

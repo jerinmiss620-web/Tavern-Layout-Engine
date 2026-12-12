@@ -50,6 +50,7 @@ export function createOrganizerResourceView(options = {}) {
   const resourceManagement = options.resourceManagement;
   const resourceCatalog = options.resourceCatalog;
   const deleteThemes = options.deleteThemes;
+  const themeScripts = options.themeScripts;
   const signal = options.signal;
   const doc = host?.hostDocument;
   const win = doc?.defaultView;
@@ -221,6 +222,24 @@ export function createOrganizerResourceView(options = {}) {
     </div>
   </section>
 </div>
+<section data-role="theme-scripts" class="tle-quick-chat-preview" aria-label="主题配套" hidden>
+  <div class="flex-container alignItemsCenter">
+    <button type="button" class="menu_button menu_button_icon" data-action="close-theme-scripts"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 返回</button>
+    <strong class="flex1" data-role="theme-script-title"></strong>
+  </div>
+  <small data-role="theme-script-wallpapers"></small>
+  <div class="flex-container alignItemsCenter flexWrap">
+    <strong>酒馆助手全局脚本</strong>
+    <button type="button" class="menu_button" data-action="toggle-theme-scripts" aria-pressed="false">自动配套：关闭</button>
+    <button type="button" class="menu_button" data-action="refresh-theme-scripts">刷新</button>
+  </div>
+  <small data-role="theme-script-status" aria-live="polite"></small>
+  <div class="tle-quick-chat-messages" data-role="theme-script-list"></div>
+  <div class="flex-container alignItemsCenter">
+    <button type="button" class="menu_button" data-action="save-theme-scripts">保存绑定</button>
+    <button type="button" class="menu_button" data-action="close-theme-scripts">取消</button>
+  </div>
+</section>
 <section data-role="chat-preview" class="tle-quick-chat-preview" aria-label="只读聊天文件预览" hidden>
   <div class="flex-container alignItemsCenter">
     <button type="button" class="menu_button menu_button_icon" data-action="close-chat-preview" title="返回资源列表"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 返回</button>
@@ -302,6 +321,9 @@ export function createOrganizerResourceView(options = {}) {
   let currentPage = 'resources';
 
   let category = 'themes';
+  let boundScriptThemes = new Map(), boundWallpaperThemes = new Map();
+  let themeEditor = null, themeEditorGeneration = 0;
+  const themePanel = element.querySelector('[data-role="theme-scripts"]');
   let themeWallpaperData = { available: false, themes: [], staleCount: 0, ambiguousCount: 0 };
   let backgroundView = 'list';
   let resourceView = 'list';
@@ -383,6 +405,7 @@ export function createOrganizerResourceView(options = {}) {
   function switchPage(page) {
     if (!['resources', 'content'].includes(page) || contentBusy || signal.aborted) return false;
     closeChatPreview();
+    closeThemeScripts();
     editingChat = null;
     currentPage = page;
     if (page !== 'resources') {
@@ -421,6 +444,7 @@ export function createOrganizerResourceView(options = {}) {
   function resetCategoryState(nextCategory) {
     resetResourceOperation();
     closeChatPreview();
+    closeThemeScripts();
     editingChat = null;
     category = nextCategory;
     editingBackground = null;
@@ -503,7 +527,9 @@ export function createOrganizerResourceView(options = {}) {
       }
       if (themeVirtual && !item.themeBindings?.length) return false;
       if (selectedTheme && !item.themeBindings?.includes(selectedTheme)) return false;
-      if (!themeVirtual && !nativeTagMode() && !worldBindingMode() && groupModule && groupFilter !== 'all') {
+      const themeCompanionFilter = category === 'themes' && ['theme-script-bound', 'theme-wallpaper-bound'].includes(groupFilter);
+      if (themeCompanionFilter && !(groupFilter === 'theme-script-bound' ? boundScriptThemes : boundWallpaperThemes).get(item.value)?.length) return false;
+      if (!themeVirtual && !themeCompanionFilter && !nativeTagMode() && !worldBindingMode() && groupModule && groupFilter !== 'all') {
         const assignment = resourceCatalog.assignmentFor(groups, groupModule, item.key);
         if (groupFilter === 'ungrouped' ? Boolean(assignment) : assignment !== groupFilter) return false;
       }
@@ -682,6 +708,8 @@ export function createOrganizerResourceView(options = {}) {
     selectedGroupName.textContent = activeGroup?.name ||
       (groupFilter === 'all' ? '全部项目' :
         groupFilter === 'ungrouped' ? '未分组' :
+          groupFilter === 'theme-script-bound' ? '已绑定脚本' :
+          groupFilter === 'theme-wallpaper-bound' ? '已绑定壁纸' :
           groupFilter === 'theme-bound' ? '已绑定主题' :
             selectedTheme || '虚拟分组');
     const activeGroupResourceCount = activeGroup
@@ -713,6 +741,10 @@ export function createOrganizerResourceView(options = {}) {
       !resourceCatalog.assignmentFor(groups, module, item.key)).length;
     makeRow('all', '全部项目', String(resources.length), groupFilter === 'all');
     makeRow('ungrouped', '未分组', String(ungroupedCount), groupFilter === 'ungrouped');
+    if (category === 'themes') {
+      makeRow('theme-wallpaper-bound', '已绑定壁纸', String(resources.filter(item => boundWallpaperThemes.get(item.value)?.length).length), groupFilter === 'theme-wallpaper-bound');
+      if (themeScripts) makeRow('theme-script-bound', '已绑定脚本', String(resources.filter(item => boundScriptThemes.get(item.value)?.length).length), groupFilter === 'theme-script-bound');
+    }
     if (category === 'backgrounds' && themeWallpaperData.available && themeWallpaperData.themes.length) {
       const themeBoundCount = resources.filter(item => item.themeBindings?.length).length;
       makeRow('theme-bound', '已绑定主题', String(themeBoundCount), groupFilter === 'theme-bound');
@@ -1037,6 +1069,12 @@ export function createOrganizerResourceView(options = {}) {
         if (!disabled && !editingChat && typeof resourceManagement.renameCharacterChat === 'function') actions.append(chatAction('rename-chat', '重命名聊天文件', 'fa-pen-to-square', item.key));
         row.appendChild(actions);
       }
+      if (category === 'themes') {
+        const count = boundScriptThemes.get(item.value)?.length || 0;
+        const button = chatAction('edit-theme-scripts', '主题配套' + (count ? ' · ' + count + ' 个脚本' : ''), 'fa-link', item.key);
+        button.disabled = busy;
+        row.appendChild(button);
+      }
       if (backgroundActions?.childElementCount) row.appendChild(backgroundActions);
       fragment.appendChild(row);
     }
@@ -1316,6 +1354,100 @@ export function createOrganizerResourceView(options = {}) {
     return button;
   }
 
+  function closeThemeScripts() {
+    themeEditorGeneration++;
+    themeEditor = null;
+    if (!themePanel.hidden) {
+      themePanel.hidden = true;
+      resourcePage.hidden = currentPage !== 'resources';
+      themePanel.querySelector('[data-role="theme-script-list"]').replaceChildren();
+    }
+  }
+
+  async function openThemeScripts(key) {
+    const item = resources.find(resource => resource.key === key);
+    if (!item || category !== 'themes') return;
+    const generation = ++themeEditorGeneration;
+    themeEditor = { item, state: null, selected: new Set(), loading: true };
+    resourcePage.hidden = true;
+    themePanel.hidden = false;
+    themePanel.querySelector('[data-role="theme-script-title"]').textContent = item.label || item.value;
+    themePanel.querySelector('[data-role="theme-script-wallpapers"]').textContent =
+      '绑定壁纸（只读）：' + ((boundWallpaperThemes.get(item.value) || []).join('、') || '无或不可读取');
+    const listNode = themePanel.querySelector('[data-role="theme-script-list"]');
+    const statusNode = themePanel.querySelector('[data-role="theme-script-status"]');
+    const toggle = themePanel.querySelector('[data-action="toggle-theme-scripts"]');
+    const save = themePanel.querySelector('[data-action="save-theme-scripts"]');
+    toggle.disabled = save.disabled = true;
+    listNode.replaceChildren();
+    statusNode.textContent = '正在读取全局脚本…';
+    if (!themeScripts) {
+      statusNode.textContent = '当前 Core 不支持主题脚本配套；壁纸仍可查看。';
+      return;
+    }
+    try {
+      const state = await themeScripts.readState();
+      let scripts = [], readError = '';
+      try { scripts = (await themeScripts.snapshot()).scripts; }
+      catch (error) { readError = String(error?.message || error); }
+      if (generation !== themeEditorGeneration || signal.aborted) return;
+      themeEditor = { item, state, selected: new Set(state.bindings.find(row => row.theme === item.value)?.scripts || []), loading: false };
+      toggle.textContent = '自动配套：' + (state.enabled ? '开启' : '关闭');
+      toggle.setAttribute('aria-pressed', String(state.enabled));
+      toggle.disabled = Boolean(readError) && !state.enabled;
+      save.disabled = false;
+      const existing = new Set(scripts.map(script => script.id));
+      const rows = [...scripts, ...[...themeEditor.selected].filter(id => !existing.has(id)).map(id => ({ id, name: id, missing: true }))];
+      for (const script of rows) {
+        const row = doc.createElement('label');
+        row.className = 'flex-container alignItemsCenter tle-theme-script-row';
+        const check = doc.createElement('input');
+        check.type = 'checkbox';
+        check.dataset.themeScriptId = script.id;
+        check.checked = themeEditor.selected.has(script.id);
+        check.disabled = !check.checked && (script.excluded || script.duplicate || !script.valid || script.missing);
+        const copy = doc.createElement('div');
+        copy.className = 'flex1 tle-theme-script-copy';
+        const name = doc.createElement('strong');
+        name.textContent = script.name;
+        const detail = doc.createElement('small');
+        const stateLabel = script.missing ? '未找到 / 无法读取' : script.excluded ? '受保护脚本' : script.duplicate ? 'ID 重复' : !script.valid ? '状态不可读取' : script.blocked ? '父文件夹未启用' : script.enabled ? '已启用' : '未启用';
+        detail.textContent = [script.folder || '全局', stateLabel].join(' · ');
+        copy.append(name, detail);
+        row.append(check, copy); listNode.appendChild(row);
+      }
+      statusNode.textContent = readError ? '脚本目录不可用：' + readError + '；可解除已有绑定。' : '启用自动配套时会执行已授权脚本的 JavaScript；TLE 不审查第三方脚本。';
+    } catch (error) {
+      if (generation === themeEditorGeneration) statusNode.textContent = String(error?.message || error);
+    }
+  }
+
+  async function commitThemeScripts(toggleMode = false) {
+    const editor = themeEditor;
+    if (!editor?.state || editor.loading || !themeScripts) return;
+    const statusNode = themePanel.querySelector('[data-role="theme-script-status"]');
+    const previous = editor.state.bindings.find(row => row.theme === editor.item.value)?.scripts || [];
+    const selectedScripts = [...themePanel.querySelectorAll('input[data-theme-script-id]:checked')].map(input => input.dataset.themeScriptId);
+    const enabling = toggleMode && !editor.state.enabled;
+    const additions = !toggleMode && selectedScripts.some(id => !previous.includes(id));
+    if ((enabling || additions) && !host.confirm('自动启用酒馆助手脚本会执行其 JavaScript。只绑定你信任的脚本。是否授权？')) return;
+    editor.loading = true;
+    try {
+      if (toggleMode) await themeScripts.setEnabled(!editor.state.enabled, { authorized: enabling });
+      else await themeScripts.setBinding(editor.item.value, selectedScripts, { authorized: additions });
+      const state = await themeScripts.readState();
+      boundScriptThemes = new Map(state.bindings.map(row => [row.theme, row.scripts]));
+      if (themeEditor !== editor || signal.aborted) return;
+      if (toggleMode) await openThemeScripts(editor.item.key);
+      else { closeThemeScripts(); render(); setStatus('主题脚本绑定已保存。'); }
+    } catch (error) {
+      if (themeEditor === editor) {
+        editor.loading = false;
+        statusNode.textContent = '操作未完全完成：' + String(error?.message || error) + '；请刷新核对已保存的绑定和脚本实际状态。';
+      }
+    }
+  }
+
   function closeChatPreview() {
     previewAbort?.abort();
     previewAbort = null;
@@ -1459,8 +1591,14 @@ export function createOrganizerResourceView(options = {}) {
     try {
       groups = resourceCatalog.readGroups();
       if (requestedCategory === 'themes') {
-        const result = await host.listThemes();
+        const [result, scriptState, wallpapers] = await Promise.all([
+          host.listThemes(),
+          themeScripts ? themeScripts.readState().catch(() => null) : null,
+          Promise.resolve().then(() => resourceCatalog.readThemeWallpaperBindings?.()).catch(() => null),
+        ]);
         if (signal.aborted) return false;
+        boundScriptThemes = new Map((scriptState?.bindings || []).map(row => [row.theme, row.scripts]));
+        boundWallpaperThemes = new Map((wallpapers?.themes || []).map(row => [row.name, row.filenames || []]));
         if (category !== requestedCategory) { refreshQueued = true; return false; }
         const active = host.getActiveTheme();
         resources = result.map(item => ({
@@ -2037,6 +2175,10 @@ export function createOrganizerResourceView(options = {}) {
       }
       const groupModule = moduleId();
       const successfulKeys = Array.isArray(deletionResult?.successfulKeys) ? deletionResult.successfulKeys : [];
+      if (category === 'themes' && successfulKeys.length && themeScripts) {
+        try { await themeScripts.removeThemes(chosen.filter(item => successfulKeys.includes(item.key)).map(item => item.value)); }
+        catch (error) { summary += ' 主题脚本绑定清理未完全完成：' + String(error?.message || error); }
+      }
       if (groupModule && successfulKeys.length) {
         const next = cloneGroups(groups);
         const assignments = next.assignments[groupModule] || {};
@@ -2115,7 +2257,12 @@ export function createOrganizerResourceView(options = {}) {
     }
     if (busy) return;
     const action = button.dataset.action;
-    if (action === 'close-chat-preview') closeChatPreview();
+    if (action === 'edit-theme-scripts') void openThemeScripts(button.dataset.resourceKey);
+    else if (action === 'close-theme-scripts') closeThemeScripts();
+    else if (action === 'refresh-theme-scripts' && themeEditor && !themeEditor.loading) void openThemeScripts(themeEditor.item.key);
+    else if (action === 'toggle-theme-scripts') void commitThemeScripts(true);
+    else if (action === 'save-theme-scripts') void commitThemeScripts(false);
+    else if (action === 'close-chat-preview') closeChatPreview();
     else if (action === 'preview-chat') void openChatPreview(button.dataset.resourceKey);
     else if (action === 'chat-preview-range' && previewState) {
       previewState.range = button.dataset.range;
@@ -2303,12 +2450,14 @@ export function createOrganizerResourceView(options = {}) {
     element,
     refresh,
     closeChatPreview,
+    closeThemeScripts,
     setCloseHandler(handler) { closeHandler = typeof handler === 'function' ? handler : () => {}; },
     dispose() {
       if (disposed) return false;
       disposed = true;
       try {
         closeChatPreview();
+        closeThemeScripts();
         contentPage?.dispose();
       } finally {
         // The module owns this style node. Always remove it even if a child

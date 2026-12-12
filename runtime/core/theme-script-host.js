@@ -1,0 +1,115 @@
+// Restricted global-script capability: never expose code, script data or other scopes.
+const KEY = 'tle.organizer.themeScripts.v1';
+const BOOTSTRAP = 'c7bfb244-aa82-4460-ab3b-8edda92b4c3d';
+export function createThemeScriptHostBridge({ win, adapter, signal, assertActive }) {
+  function api() {
+    assertActive();
+    const candidates = [win, win.TavernHelper];
+    try { candidates.push(win.parent, win.parent?.TavernHelper); } catch {}
+    for (const owner of candidates) {
+      if (typeof owner?.getScriptTrees === 'function' && typeof owner?.updateScriptTreesWith === 'function') {
+        return { read: owner.getScriptTrees.bind(owner), write: owner.updateScriptTreesWith.bind(owner) };
+      }
+    }
+    throw new Error('当前宿主未提供酒馆助手全局脚本树读写接口。');
+  }
+  const excluded = new Set([BOOTSTRAP]);
+  try { if (typeof win.getScriptId === 'function') excluded.add(win.getScriptId()); } catch {}
+  function protectedScript(node) {
+    return excluded.has(node.id) || /^(?:TLE(?:\s|[-·])|Tavern Layout Engine(?:\s|[-·]|$))/i.test(String(node.name || ''));
+  }
+  function project(trees) {
+    if (!Array.isArray(trees)) throw new Error('全局脚本目录无效。');
+    return trees.map(node => {
+      const common = { type: node.type, id: node.id, name: node.name, enabled: node.enabled };
+      if (node.type === 'folder') return { ...common, scripts: project(node.scripts) };
+      if (node.type === 'script') return { ...common, excluded: protectedScript(node) };
+      return { type: 'unsupported' };
+    });
+  }
+  function collect(trees, map = new Map(), blocked = false) {
+    for (const node of trees) {
+      if (node?.type === 'folder' && Array.isArray(node.scripts)) collect(node.scripts, map, blocked || node.enabled !== true);
+      else if (node?.type === 'script') {
+        if (map.has(node.id)) map.set(node.id, null);
+        else map.set(node.id, { node, blocked });
+      }
+    }
+    return map;
+  }
+  return Object.freeze({
+    load() {
+      assertActive();
+      if (!win.localStorage) throw new Error('主题脚本绑定存储不可用。');
+      return JSON.parse(win.localStorage.getItem(KEY) || 'null');
+    },
+    save(value) {
+      assertActive();
+      if (!win.localStorage) throw new Error('主题脚本绑定存储不可用。');
+      win.localStorage.setItem(KEY, JSON.stringify(value));
+    },
+    getTheme() { assertActive(); return adapter.getActiveTheme(); },
+    async readTrees(options) {
+      if (options?.type !== 'global') throw new Error('仅允许全局脚本。');
+      const result = await api().read({ type: 'global' });
+      assertActive();
+      return project(result);
+    },
+    async updateTrees(updater, options) {
+      if (options?.type !== 'global' || typeof updater !== 'function') throw new Error('仅允许全局脚本状态更新。');
+      await api().write(trees => {
+        assertActive();
+        const before = project(trees);
+        const after = updater(structuredClone(before));
+        const original = collect(trees);
+        const previous = collect(before);
+        const requested = collect(after);
+        if (requested.size !== previous.size) throw new Error('不允许增删脚本。');
+        const changes = [];
+        for (const [id, entry] of previous) {
+          const next = requested.get(id);
+          if (!entry || !next) {
+            if (entry !== next) throw new Error('脚本身份冲突。');
+            continue;
+          }
+          if (entry.node.enabled === next.node.enabled) continue;
+          const target = original.get(id);
+          if (!target || protectedScript(target.node) || typeof next.node.enabled !== 'boolean' ||
+              typeof target.node.enabled !== 'boolean' || (next.node.enabled && target.blocked)) {
+            throw new Error('脚本不允许自动启停。');
+          }
+          changes.push([target.node, next.node.enabled]);
+        }
+        for (const [node, enabled] of changes) node.enabled = enabled;
+        return trees;
+      }, { type: 'global' });
+      assertActive();
+    },
+    subscribe(listener) {
+      assertActive();
+      let active = true, timer = null;
+      const dispatch = () => {
+        if (!active || signal.aborted || timer !== null) return;
+        timer = win.setTimeout(() => {
+          timer = null;
+          if (active && !signal.aborted) listener();
+        }, 0);
+      };
+      const onChange = event => { if (event.target?.id === 'themes') dispatch(); };
+      win.document.addEventListener('change', onChange, true);
+      win.addEventListener('focus', dispatch);
+      let unsubscribe = null;
+      try { if (adapter.supportsEvent('SETTINGS_UPDATED')) unsubscribe = adapter.subscribe('SETTINGS_UPDATED', dispatch); } catch {}
+      const dispose = () => {
+        if (!active) return;
+        active = false;
+        if (timer !== null) win.clearTimeout(timer);
+        win.document.removeEventListener('change', onChange, true);
+        win.removeEventListener('focus', dispatch);
+        unsubscribe?.();
+      };
+      signal.addEventListener('abort', dispose, { once: true });
+      return dispose;
+    },
+  });
+}
