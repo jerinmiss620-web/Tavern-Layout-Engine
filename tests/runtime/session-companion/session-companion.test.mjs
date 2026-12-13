@@ -40,6 +40,7 @@ function makeHost(dom) {
       GENERATION_ENDED: 'generation-ended',
       GENERATION_STOPPED: 'generation-stopped',
       SETTINGS_UPDATED: 'settings-updated',
+      PRESET_RENAMED: 'preset-renamed',
     },
     executeSlashCommandsWithOptions: async command => command,
   };
@@ -210,13 +211,19 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   });
   const existingData = {
     schema: 1,
-    plans: [{ id: 'plan-1', name: 'Existing plan', roles: ['role.png'], fields: {} }],
+    plans: [{
+      id: 'plan-1', name: 'Existing plan', roles: ['role.png'],
+      fields: {
+        preset: { selectId: 'settings_preset_openai', value: '0', label: 'Preset A', identity: 'Preset A' },
+        promptEntries: { byRole: { 'role.png': { presetName: 'Preset A', states: { entryA: true } } } },
+      },
+    }],
     defaults: {},
     schedules: {},
     manualHolds: {},
     scheduleTokens: {},
     promptBaselines: { 'Preset A': { entryA: true } },
-    promptActive: {},
+    promptActive: { 'role.png': { planId: 'plan-1', presetName: 'Preset A' } },
   };
   const serialized = JSON.stringify(existingData);
   dom.window.localStorage.setItem('tle.companion.v1', serialized);
@@ -250,6 +257,13 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.equal(core.getStatus('session.companion').status, 'active');
   assert.equal(sessionCompanion.version, '1.0.6');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
+  eventSource.emit('preset-renamed', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A2' });
+  const migratedPresetPlan = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  assert.equal(migratedPresetPlan.plans[0].fields.preset.identity, 'Preset A2');
+  assert.equal(migratedPresetPlan.plans[0].fields.promptEntries.byRole['role.png'].presetName, 'Preset A2');
+  assert.equal(migratedPresetPlan.promptBaselines['Preset A'], undefined);
+  assert.deepEqual(migratedPresetPlan.promptBaselines['Preset A2'], { entryA: true });
+  assert.equal(migratedPresetPlan.promptActive['role.png'].presetName, 'Preset A2');
 
   pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
     getActivePage: () => activePage,
@@ -329,7 +343,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
 
   const storedBeforeStop = dom.window.localStorage.getItem('tle.companion.v1');
   assert.equal(JSON.parse(storedBeforeStop).plans[0].id, 'plan-1');
-  assert.equal(JSON.parse(storedBeforeStop).promptBaselines['Preset A'].entryA, true);
+  assert.equal(JSON.parse(storedBeforeStop).promptBaselines['Preset A2'].entryA, true);
 
   await core.stop('session.companion');
   assert.equal(pageRegistry.core.get('session.companion'), null);
@@ -340,6 +354,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.equal(eventSource.count('generation-ended'), 0);
   assert.equal(eventSource.count('generation-stopped'), 0);
   assert.equal(eventSource.count('settings-updated'), 0);
+  assert.equal(eventSource.count('preset-renamed'), 0);
   assert.equal(dom.window.localStorage.getItem('tle.companion.v1'), storedBeforeStop,
     'Stopping the module must preserve the existing schema and user data.');
 
