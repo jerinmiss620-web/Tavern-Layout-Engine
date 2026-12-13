@@ -425,17 +425,15 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const resourceSearchRow = panel.querySelector('[data-role="search"]')?.closest('.tle-organizer-resource-search-row');
     assert.ok(resourceSearchRow?.parentElement?.classList.contains('tle-quick-toolbar'),
       'resource search is integrated into the compact resource toolbar');
+    const batchBar = panel.querySelector('[data-role="batch-bar"]');
     const batchCount = panel.querySelector('[data-role="selected-count"]');
     assert.ok(batchBar && batchCount);
     assert.equal(batchBar.hidden, true, 'the floating batch bar starts hidden until resources are selected');
-    const batchBar = panel.querySelector('[data-role="batch-bar"]');
     assert.equal(panel.querySelector('[data-role="assign-group"]'), null, 'the old always-visible dropdown is removed');
     assert.ok(panel.querySelector('[data-role="move-targets"] > select[data-role="move-destination"]'));
     assert.equal(panel.querySelector('[data-action="assign"], [data-action="ungroup"]'), null, 'there are no duplicate assignment or removal actions');
     assert.ok(panel.querySelector('[data-action="toggle-move-targets"]')?.closest('[data-role="selection-actions"]'));
     assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, true);
-    assert.equal(batchBar.hidden, true,
-      'the floating batch bar is shown only when resources are selected');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
       'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
@@ -456,8 +454,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'mobile groups use a single horizontal CSS Grid row with horizontal scrolling');
     assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/,
       'resource toolbar uses one compact grid row at every width');
-    assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*flex:\s*1 1 220px;[^}]*min-width:\s*160px;/);
-      'mobile input occupies the remaining grid column after the controls');
+    assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*flex:\s*1 1 220px;[^}]*min-width:\s*160px;/,
+      'the search input flexes into available toolbar space');
     assert.match(organizerStyle, /\.tle-search-heading-tools \.tle-quick-icon-action\s*\{[^}]*height:\s*28px;/,
       'all three header actions share the same height');
     assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,
@@ -562,7 +560,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'tle-quick-import-confirm',
       'tle-quick-list',
       'tle-quick-status',
-'the category bar is outside the workspace and the floating batch bar follows the responsive toolbar'
+    ], 'the floating batch bar follows the responsive toolbar and precedes move controls');
+
     const initialResourceRow = panel.querySelector('.tle-quick-item');
     assert.equal(initialResourceRow?.tagName, 'DIV',
       'resource entries retain the original div row instead of inheriting checkbox_label centering');
@@ -580,7 +579,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const selectionActions = panel.querySelector('[data-role="selection-actions"]');
     panel.querySelector('[data-action="select-visible"]').click();
     assert.equal(batchBar.hidden, false);
-    assert.match(batchCount.textContent, /^已选 [1-9]\\d* 项$/);
+    assert.match(batchCount.textContent, /^已选 [1-9]\d* 项$/);
     assert.match(panel.querySelector('[data-role="status"]').textContent, /已选 [1-9]/);
     assert.equal(panel.querySelector('.tle-quick-list').classList.contains('has-selection'), true);
     assert.equal(selectionActions.parentElement, batchBar);
