@@ -5,21 +5,28 @@ import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const read = path => readFileSync(path, 'utf8');
-const base = process.argv.includes('--free') ? 'work/free-v2/'
+const published = process.argv.includes('--published') && JSON.parse(read('loader/latest.json'));
+const base = published ? '' : process.argv.includes('--free') ? 'work/free-v2/'
   : process.argv.includes('--committed') ? 'loader/candidates/v2.0.0/' : 'work/candidate-v2/';
 const pinned = base !== 'work/candidate-v2/';
-const src = read(base + 'TLE-Remote-Loader.js');
+const src = read(published ? published.release.source_path : base + 'TLE-Remote-Loader.js');
 const raw = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
-const { loader: info } = JSON.parse(read(base + 'checksums.json'));
+const info = published ? published.release : JSON.parse(read(base + 'checksums.json')).loader;
 assert.equal(info.sha256, createHash('sha256').update(src).digest('hex'));
 const path = 'loader/runtime/v' + info.version + '/TLE-Remote-Loader.js';
 const sha = 'b'.repeat(40);
-const manifest = {
+const manifest = published || {
   schema_version: 1, project: 'Tavern Layout Engine', channel: 'stable-loader',
   latest_version: info.version, minimum_bootstrap_version: '1.0.6',
   release: { version: info.version, source_path: path, source_commit: sha, source_url: raw + sha + '/' + path,
     size_bytes: Buffer.byteLength(src), sha256: createHash('sha256').update(src).digest('hex') },
 };
+if (published) {
+  assert.match(info.version, /^2\./);
+  assert.equal(info.source_path, path);
+  assert.equal(published.latest_version, info.version);
+  assert.equal(info.source_url, raw + info.source_commit + '/' + path);
+}
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
 try {
   for (const tt of [false, true]) {
@@ -40,6 +47,7 @@ try {
         if (url.endsWith('/latest.json') || !url.startsWith('https://fastly.jsdelivr.net/') ||
             !/@[0-9a-f]{40}\//.test(url)) return route.abort();
       }
+      if (published && url.endsWith(path)) assert.ok(url.includes('@' + info.source_commit + '/'));
       const body = url.endsWith('/loader/latest.json') ? JSON.stringify(manifest)
         : url.endsWith(path) ? src
         : url.includes('/distribution/stable/') ? read((base.startsWith('loader/') ? '' : base) + 'distribution/stable/' + url.split('/').pop()) : null;
@@ -63,10 +71,10 @@ try {
         !window.__TLE_REMOTE_LOADER_STABLE_V1__.getInfo().busy && window.__TAVERN_LAYOUT_ENGINE_V02__?.state.ready,
         null, { timeout: 20000 });
       const status = await page.evaluate(() => [
-        !!crypto.subtle, window.__TAVERN_LAYOUT_ENGINE_V02__.getStatus().filter(m => m.status === 'active').length,
+        window.__TLE_REMOTE_LOADER_STABLE_V1__.version, !!crypto.subtle, window.__TAVERN_LAYOUT_ENGINE_V02__.getStatus().filter(m => m.status === 'active').length,
         document.querySelectorAll('#tle-control-panel').length, document.querySelectorAll('[data-tle-offline-import]').length,
       ]);
-      assert.deepEqual(status, [false, 11, 1, 1]);
+      assert.deepEqual(status, [info.version, false, 11, 1, 1]);
       assert.deepEqual(errors, []);
       console.log('PASS Chromium HTTP', tt ? 'TT ABI 2 fixture' : 'ST fixture', offline ? 'offline' : 'Raw blocked');
     }
