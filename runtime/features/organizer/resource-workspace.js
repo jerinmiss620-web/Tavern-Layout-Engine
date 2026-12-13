@@ -230,7 +230,7 @@ export function createOrganizerResourceView(options = {}) {
   <small data-role="theme-script-wallpapers"></small>
   <div class="flex-container alignItemsCenter flexWrap">
     <strong>酒馆助手全局脚本</strong>
-    <button type="button" class="menu_button" data-action="toggle-theme-scripts" aria-pressed="false">自动配套：关闭</button>
+    <button type="button" class="menu_button" data-action="toggle-theme-scripts" aria-pressed="false">全局自动配套：关闭</button>
     <button type="button" class="menu_button" data-action="refresh-theme-scripts">刷新</button>
   </div>
   <small data-role="theme-script-status" aria-live="polite"></small>
@@ -322,6 +322,7 @@ export function createOrganizerResourceView(options = {}) {
 
   let category = 'themes';
   let boundScriptThemes = new Map(), boundWallpaperThemes = new Map();
+  let themeScriptsEnabled = false;
   let themeEditor = null, themeEditorGeneration = 0;
   const themePanel = element.querySelector('[data-role="theme-scripts"]');
   let themeWallpaperData = { available: false, themes: [], staleCount: 0, ambiguousCount: 0 };
@@ -888,21 +889,38 @@ export function createOrganizerResourceView(options = {}) {
       } else {
         detail.textContent = item.detail || item.search || '';
       }
+      const themeScriptCount = category === 'themes' ? (boundScriptThemes.get(item.value)?.length || 0) : 0;
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
-      if (statusLabel) {
+      if (statusLabel || themeScriptCount) {
         const titleRow = doc.createElement('div');
         titleRow.className = 'tle-quick-item-title-row';
         titleRow.appendChild(name);
-        const badge = doc.createElement('span');
-        badge.className = 'tle-quick-item-status is-' + (item.statusTone || 'neutral');
-        badge.textContent = statusLabel;
-        titleRow.appendChild(badge);
+        if (statusLabel) {
+          const badge = doc.createElement('span');
+          badge.className = 'tle-quick-item-status is-' + (item.statusTone || 'neutral');
+          badge.textContent = statusLabel;
+          titleRow.appendChild(badge);
+        }
         if (item.binding?.global) {
           const globalBadge = doc.createElement('span');
           globalBadge.className = 'tle-quick-item-status is-global';
           globalBadge.textContent = '全局启用';
           globalBadge.title = '已加入全局启用列表；此状态与角色卡绑定相互独立。';
           titleRow.appendChild(globalBadge);
+        }
+        if (themeScriptCount) {
+          const boundBadge = doc.createElement('span');
+          boundBadge.className = 'tle-quick-item-status is-warning';
+          boundBadge.textContent = '已绑定 ' + themeScriptCount + ' 个脚本';
+          boundBadge.title = '此主题已绑定 ' + themeScriptCount + ' 个 Tavern Helper 全局脚本。';
+          titleRow.appendChild(boundBadge);
+          const automationBadge = doc.createElement('span');
+          automationBadge.className = 'tle-quick-item-status ' + (themeScriptsEnabled ? 'is-global' : 'is-pending');
+          automationBadge.textContent = themeScriptsEnabled ? '自动配套开启' : '自动配套关闭';
+          automationBadge.title = themeScriptsEnabled
+            ? '切换到该主题时会自动协调已授权的全局脚本。'
+            : '当前仅保存绑定；自动启停尚未开启。';
+          titleRow.appendChild(automationBadge);
         }
         copy.appendChild(titleRow);
       } else {
@@ -1071,7 +1089,11 @@ export function createOrganizerResourceView(options = {}) {
       }
       if (category === 'themes') {
         const count = boundScriptThemes.get(item.value)?.length || 0;
-        const button = chatAction('edit-theme-scripts', '主题配套' + (count ? ' · ' + count + ' 个脚本' : ''), 'fa-link', item.key);
+        const button = chatAction('edit-theme-scripts',
+          count ? '编辑主题配套（已绑定 ' + count + ' 个脚本）' : '绑定主题脚本', 'fa-link', item.key);
+        const label = doc.createElement('span');
+        label.textContent = count ? '编辑配套' : '绑定脚本';
+        button.appendChild(label);
         button.disabled = busy;
         row.appendChild(button);
       }
@@ -1387,12 +1409,13 @@ export function createOrganizerResourceView(options = {}) {
     }
     try {
       const state = await themeScripts.readState();
+      themeScriptsEnabled = state.enabled === true;
       let scripts = [], readError = '';
       try { scripts = (await themeScripts.snapshot()).scripts; }
       catch (error) { readError = String(error?.message || error); }
       if (generation !== themeEditorGeneration || signal.aborted) return;
       themeEditor = { item, state, selected: new Set(state.bindings.find(row => row.theme === item.value)?.scripts || []), loading: false };
-      toggle.textContent = '自动配套：' + (state.enabled ? '开启' : '关闭');
+      toggle.textContent = '全局自动配套：' + (state.enabled ? '开启' : '关闭');
       toggle.setAttribute('aria-pressed', String(state.enabled));
       toggle.disabled = Boolean(readError) && !state.enabled;
       save.disabled = false;
@@ -1430,12 +1453,19 @@ export function createOrganizerResourceView(options = {}) {
     const selectedScripts = [...themePanel.querySelectorAll('input[data-theme-script-id]:checked')].map(input => input.dataset.themeScriptId);
     const enabling = toggleMode && !editor.state.enabled;
     const additions = !toggleMode && selectedScripts.some(id => !previous.includes(id));
-    if ((enabling || additions) && !host.confirm('自动启用酒馆助手脚本会执行其 JavaScript。只绑定你信任的脚本。是否授权？')) return;
+    if ((enabling || additions) && !host.confirm('开启主题自动配套会在切换主题时启用对应的酒馆助手脚本，并执行其 JavaScript。只绑定你信任的脚本。是否授权？')) return;
     editor.loading = true;
     try {
-      if (toggleMode) await themeScripts.setEnabled(!editor.state.enabled, { authorized: enabling });
-      else await themeScripts.setBinding(editor.item.value, selectedScripts, { authorized: additions });
+      if (toggleMode) {
+        await themeScripts.setEnabled(!editor.state.enabled, { authorized: enabling });
+      } else {
+        await themeScripts.setBinding(editor.item.value, selectedScripts, { authorized: additions });
+        if (additions && !(await themeScripts.readState()).enabled) {
+          await themeScripts.setEnabled(true, { authorized: true });
+        }
+      }
       const state = await themeScripts.readState();
+      themeScriptsEnabled = state.enabled === true;
       boundScriptThemes = new Map(state.bindings.map(row => [row.theme, row.scripts]));
       if (themeEditor !== editor || signal.aborted) return;
       if (toggleMode) await openThemeScripts(editor.item.key);
@@ -1598,6 +1628,7 @@ export function createOrganizerResourceView(options = {}) {
         ]);
         if (signal.aborted) return false;
         boundScriptThemes = new Map((scriptState?.bindings || []).map(row => [row.theme, row.scripts]));
+        themeScriptsEnabled = scriptState?.enabled === true;
         boundWallpaperThemes = new Map((wallpapers?.themes || []).map(row => [row.name, row.filenames || []]));
         if (category !== requestedCategory) { refreshQueued = true; return false; }
         const active = host.getActiveTheme();
@@ -2258,7 +2289,7 @@ export function createOrganizerResourceView(options = {}) {
     if (busy) return;
     const action = button.dataset.action;
     if (action === 'edit-theme-scripts') void openThemeScripts(button.dataset.resourceKey);
-    else if (action === 'close-theme-scripts') closeThemeScripts();
+    else if (action === 'close-theme-scripts') { closeThemeScripts(); render(); }
     else if (action === 'refresh-theme-scripts' && themeEditor && !themeEditor.loading) void openThemeScripts(themeEditor.item.key);
     else if (action === 'toggle-theme-scripts') void commitThemeScripts(true);
     else if (action === 'save-theme-scripts') void commitThemeScripts(false);
