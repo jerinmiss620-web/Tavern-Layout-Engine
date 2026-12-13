@@ -183,6 +183,7 @@ export function createSessionCompanionModule(context) {
     startupRestorePending: false, startupRetryTimer: 0,
     promptOverlay: null, promptManager: null, promptBridge: null, promptResetPending: false, promptSuppressSettingsEvent: false,
     promptModule: null, promptModulePromise: null, promptManagerRequest: null,
+    reasoningToken: null,
   };
   function companionIsFreshHostStartup(previousInstance, pageAlreadyInitialized) {
     return !previousInstance && !pageAlreadyInitialized;
@@ -743,7 +744,7 @@ export function createSessionCompanionModule(context) {
       return { changed: 0, issue: error?.message || String(error) };
     }
   }
-  async function companionEnsurePromptPreset(plan, role, saved) {
+  async function companionEnsurePromptPreset(plan, role, saved, reasoningToken = null) {
     const targetPreset = String(saved?.presetName || '').trim();
     if (!targetPreset) throw new Error('角色专属条目没有记录所属预设，无法安全应用。');
     const explicitPreset = plan?.fields?.preset;
@@ -761,10 +762,18 @@ export function createSessionCompanionModule(context) {
     if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止加载方案预设。');
     const choice = (Array.isArray(catalog) ? catalog : []).find(item =>
       item.selectId === 'settings_preset_openai' && !item.disabled
-      && [item.label, item.value].some(value => String(value ?? '').trim() === targetPreset));
+      && [item.identity, item.label, item.value].some(value => String(value ?? '').trim() === targetPreset));
     if (!choice) throw new Error('当前酒馆的对话补全预设列表中找不到「' + targetPreset + '」。请确认该预设仍存在。');
-    await resourceCatalog.apply('preset', choice, signal);
-    if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止加载方案预设。');
+    await resourceCatalog.apply('preset', choice, reasoningToken == null ? signal : {
+      transitionToken: reasoningToken,
+      transitionSignal: resourceCatalog.getRoleTransitionSignal(reasoningToken),
+    });
+    if (signal.aborted || companionCurrentRole()?.key !== role.key
+      || (reasoningToken != null && !resourceCatalog.isRoleTransitionCurrent(reasoningToken))) {
+      const error = new Error('角色方案事务已取消，停止加载方案预设。');
+      error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+      throw error;
+    }
     const module = await companionPromptLoadModule();
     try { await module?.getPresetApplicationPromise?.(); }
     catch (error) { throw new Error('预设「' + targetPreset + '」切换尚未完成：' + (error?.message || error)); }
@@ -1034,7 +1043,10 @@ export function createSessionCompanionModule(context) {
         continue;
       }
       const item = (catalogs[field.type] || []).find(e => e.selected && companionEntryId(field, e));
-      if (item) fields[field.id] = { selectId: item.selectId, value: item.value, label: item.label };
+      if (item) fields[field.id] = {
+        selectId: item.selectId, value: item.value, label: item.label,
+        ...(field.id === 'preset' && item.identity ? { identity: item.identity } : {}),
+      };
     }
     return fields;
   }
@@ -1070,6 +1082,57 @@ export function createSessionCompanionModule(context) {
     const button = quickUI.button(label, action, 'menu_button');
     button.classList.remove('menu_button_icon');
     return button;
+  }
+
+  function companionChooseReasoningConflict({ roleTarget, presetTarget, preset, signal }) {
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener?.('abort', onAbort);
+        try { quickUI.closePanel(false); } catch {}
+        resolve(value);
+      };
+      const onAbort = () => finish(null);
+      if (signal?.aborted || !quickUI?.makePanel) { resolve(null); return; }
+      const shell = quickUI.makePanel(PAGE_ID, '推理格式绑定冲突', null, 'preset-reasoning-conflict');
+      const description = quickUI.node('p', 'tle-muted',
+        '当前角色方案与预设「' + String(preset?.label || preset?.identity || '当前预设') + '」绑定的推理格式不一致。请选择本次应用使用的格式。');
+      const options = quickUI.node('div', 'tle-companion-reasoning-options');
+      const roleLabel = quickUI.node('label', 'tle-companion-reasoning-option');
+      const roleRadio = quickUI.node('input');
+      roleRadio.type = 'radio'; roleRadio.name = 'tle-companion-reasoning-choice'; roleRadio.value = 'role'; roleRadio.checked = true;
+      roleLabel.append(roleRadio, quickUI.node('span', '', '使用角色方案 · ' + String(roleTarget?.label || roleTarget?.value || '原有格式')));
+      const presetLabel = quickUI.node('label', 'tle-companion-reasoning-option');
+      const presetRadio = quickUI.node('input');
+      presetRadio.type = 'radio'; presetRadio.name = 'tle-companion-reasoning-choice'; presetRadio.value = 'preset';
+      presetLabel.append(presetRadio, quickUI.node('span', '', '使用预设绑定 · ' + String(presetTarget?.label || presetTarget?.value || '预设格式')));
+      options.append(roleLabel, presetLabel);
+      const note = quickUI.node('small', 'tle-muted', '选择预设绑定会同步保存到当前角色配套方案；不会修改预设自身的绑定关系。');
+      const actions = quickUI.node('div', 'tle-companion-actions');
+      actions.append(
+        companionTextButton('确定并保存', () => finish(roleRadio.checked ? 'role' : 'preset')),
+        companionTextButton('取消', () => finish(null)),
+      );
+      shell.body.append(description, options, note, actions);
+      signal?.addEventListener?.('abort', onAbort, { once: true });
+    });
+  }
+
+  function companionSaveRoleReasoning(planId, roleKey, target, meta) {
+    if (signal.aborted || companionCurrentRole()?.key !== roleKey
+      || !resourceCatalog.isRoleTransitionCurrent(meta?.token)) return false;
+    const data = companionRead();
+    const plan = data.plans.find(item => item.id === planId && item.roles.includes(roleKey));
+    if (!plan) return false;
+    const current = plan.fields?.reasoning;
+    if (current?.selectId === 'reasoning_select' && current.value === target.value) return true;
+    plan.fields = {
+      ...plan.fields,
+      reasoning: { selectId: 'reasoning_select', value: target.value, label: target.label || target.value },
+    };
+    return companionSave(data);
   }
 
   function companionClockTime(value) {
@@ -1492,7 +1555,14 @@ export function createSessionCompanionModule(context) {
         option.value = signature;
         select.append(option);
       }
-      const savedSignature = saved && JSON.stringify([saved.selectId, saved.value]);
+      const savedPresetChoice = field.id === 'preset' && saved?.identity
+        ? choices.find(item => item.identity === saved.identity)
+        : field.id === 'preset' && saved?.label
+          ? choices.find(item => item.label === saved.label)
+          : null;
+      const savedSignature = savedPresetChoice
+        ? JSON.stringify([savedPresetChoice.selectId, savedPresetChoice.value])
+        : saved && JSON.stringify([saved.selectId, saved.value]);
       if (savedSignature && !known.has(savedSignature)) {
         const old = quickUI.node('option', '', '原配置（当前未读取）：' + (saved.label || saved.value));
         old.value = savedSignature;
@@ -1542,6 +1612,7 @@ export function createSessionCompanionModule(context) {
     if (!quickUI.isCurrentPanel(shell) || signal.aborted) return;
     pending.remove();
     const fields = source && !replaceCurrent ? source.fields : companionSnapshot(catalogs, role);
+    if (!source) delete fields.reasoning;
     const form = quickUI.node('div', 'tle-companion-editor');
     const nameLabel = quickUI.node('label', '', '方案名称');
     const nameInput = quickUI.node('input', 'text_pole');
@@ -1606,6 +1677,7 @@ export function createSessionCompanionModule(context) {
         nextFields[row.field.id] = {
           selectId: signature[0], value: signature[1],
           label: selected?.label || (row.saved?.label || String(signature[1])),
+          ...(row.field.id === 'preset' && selected?.identity ? { identity: selected.identity } : {}),
         };
       }
       if (!Object.keys(nextFields).length) { companionNotice('warning', '没有可保存的配置项。'); return; }
@@ -1870,6 +1942,7 @@ export function createSessionCompanionModule(context) {
     companionRuntime.applying = true;
     if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList();
     let finished = 0;
+    let reasoningToken = null;
     try {
       const skipped = [];
       const resetResult = await companionPromptResetOverlay();
@@ -1878,17 +1951,32 @@ export function createSessionCompanionModule(context) {
       }
       if (resetResult.changed) finished++;
       let presetFieldApplied = false;
+      const savedPromptState = plan.fields?.promptEntries?.byRole?.[role.key];
+      const presetIntent = Boolean(plan.fields?.preset || savedPromptState?.presetName);
+      let presetReady = !presetIntent;
+      reasoningToken = resourceCatalog.beginRoleTransition(plan.fields, {
+        chooseConflict: companionChooseReasoningConflict,
+        saveRoleReasoning: (target, meta) => companionSaveRoleReasoning(id, role.key, target, meta),
+      });
+      companionRuntime.reasoningToken = reasoningToken;
       for (const field of COMPANION_FIELDS) {
         const target = plan.fields[field.id];
         if (!target) continue;
-        if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止应用旧方案。');
+        if (field.id === 'reasoning') continue;
+        if (signal.aborted || companionCurrentRole()?.key !== role.key
+          || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
+          const error = new Error('角色方案事务已取消，停止应用旧方案。');
+          error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+          throw error;
+        }
         try {
           if (field.id === 'promptEntries') {
             const savedPromptState = target?.byRole?.[role.key];
             if (!savedPromptState) continue;
-            const presetReady = await companionEnsurePromptPreset(plan, role, savedPromptState);
-            if (presetReady.changed && !presetFieldApplied) finished++;
-            const promptPreflight = await companionPromptPreflight(plan, role, presetReady.prepared);
+            const promptPresetResult = await companionEnsurePromptPreset(plan, role, savedPromptState, reasoningToken);
+            presetReady = true;
+            if (promptPresetResult.changed && !presetFieldApplied) finished++;
+            const promptPreflight = await companionPromptPreflight(plan, role, promptPresetResult.prepared);
             if (promptPreflight?.skippedReason) {
               skipped.push({ name: field.name, target: '角色专属条目', reason: promptPreflight.skippedReason });
               continue;
@@ -1924,8 +2012,16 @@ export function createSessionCompanionModule(context) {
             .find(item => item.selectId === target.selectId && item.value === target.value && companionEntryId(field, item));
           if (!fresh) throw new Error('');
           if (fresh.disabled) throw new Error('该选项当前被宿主控件禁用');
-          await resourceCatalog.apply(field.type, fresh, signal);
-          if (field.id === 'preset') presetFieldApplied = true;
+          if (field.id === 'preset') {
+            await resourceCatalog.apply('preset', fresh, {
+              transitionToken: reasoningToken,
+              transitionSignal: resourceCatalog.getRoleTransitionSignal(reasoningToken),
+            });
+            presetFieldApplied = true;
+            presetReady = true;
+          } else {
+            await resourceCatalog.apply(field.type, fresh, signal);
+          }
           finished++;
         } catch (error) {
           // Role changes and teardown are cancellation, not a missing plan item.
@@ -1939,7 +2035,24 @@ export function createSessionCompanionModule(context) {
           console.warn('[配套侠] 跳过不可用项目：' + field.name, error);
         }
       }
-      if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止应用旧方案。');
+      if (signal.aborted || companionCurrentRole()?.key !== role.key
+        || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
+        const error = new Error('角色方案事务已取消，停止应用旧方案。');
+        error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+        throw error;
+      }
+      const reasoningResult = await resourceCatalog.finishRoleTransition(reasoningToken, { comparePreset: presetReady });
+      if (reasoningResult.status === 'superseded') {
+        const error = new Error('推理格式选择已被新的操作取代，停止应用旧方案。');
+        error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+        throw error;
+      }
+      if (reasoningResult.status === 'applied') finished++;
+      else if (reasoningResult.status === 'cancelled') skipped.push({ name: '推理格式', target: '绑定冲突', reason: '已取消选择，保留原有格式。' });
+      else if (reasoningResult.status === 'unavailable') skipped.push({ name: '推理格式', target: '绑定资源', reason: '绑定格式不存在或不可用，未覆盖当前配置。' });
+      else if (reasoningResult.status === 'preset-timeout') skipped.push({ name: '推理格式', target: '预设加载', reason: '宿主未确认预设切换完成，未执行推理格式切换。' });
+      else if (reasoningResult.status === 'failed') skipped.push({ name: '推理格式', target: '应用失败', reason: reasoningResult.error?.message || '推理格式应用失败。' });
+      else if (reasoningResult.status === 'conflict') skipped.push({ name: '推理格式', target: '绑定冲突', reason: '冲突仲裁界面不可用，未自动覆盖任一配置。' });
       if (finished > 0) companionRuntime.lastApplied.set(role.key, id);
       if (!automatic && finished > 0) {
         const fresh = companionRead();
@@ -1959,7 +2072,8 @@ export function createSessionCompanionModule(context) {
         companionNotice('warning', '该方案没有可应用的配置项。');
       }
     } catch (error) {
-      const superseded = automatic && companionCurrentRole()?.key !== role.key;
+      const superseded = (automatic && companionCurrentRole()?.key !== role.key)
+        || error?.code === 'TLE_COMPANION_TRANSITION_SUPERSEDED';
       if (superseded) {
         // Switching away is expected; don't alarm the user when a newer role supersedes this request.
         console.info('[配套侠] 已取消前一角色的待完成方案。');
@@ -1968,6 +2082,10 @@ export function createSessionCompanionModule(context) {
         console.warn('[配套侠] 应用中断', error);
       }
     } finally {
+      if (reasoningToken !== null) {
+        try { resourceCatalog.cancelRoleTransition(reasoningToken); } catch {}
+        if (companionRuntime.reasoningToken === reasoningToken) companionRuntime.reasoningToken = null;
+      }
       companionRuntime.applying = false;
       if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList();
       const next = companionRuntime.pending;
@@ -1990,6 +2108,10 @@ export function createSessionCompanionModule(context) {
       const role = companionCurrentRole();
       const key = role?.key || '';
       const changed = key !== companionRuntime.lastRole;
+      if (changed && companionRuntime.reasoningToken !== null) {
+        try { resourceCatalog.cancelRoleTransition(companionRuntime.reasoningToken); } catch {}
+        companionRuntime.reasoningToken = null;
+      }
       companionRuntime.lastRole = key;
       const data = companionRead();
       if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList(data, role);
@@ -2141,6 +2263,10 @@ export function createSessionCompanionModule(context) {
     companionRuntime.startupRetryTimer = 0;
     companionRuntime.startupRestorePending = false;
     companionRuntime.pending = null;
+    if (companionRuntime.reasoningToken !== null) {
+      try { resourceCatalog.cancelRoleTransition(companionRuntime.reasoningToken); } catch {}
+      companionRuntime.reasoningToken = null;
+    }
     const bridge = companionRuntime.promptBridge;
     if (bridge?.manager) {
       try {
