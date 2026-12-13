@@ -59,6 +59,7 @@ const AUTO = 'tle.loader.stable.autoUpdate.v1';
 const rootURL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 const sources = new Map();
 let compatManifest, blockCore = false;
+let activePackageFeedOverride = null;
 let loaderManifest, coreManifest, offline = false, corrupt = false;
 const stableModuleManifest = {
   schema_version: 1,
@@ -201,6 +202,9 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null,
     }
     if (offline) throw Error('simulated offline');
     const urlText = String(url);
+    if (urlText.includes('/main/runtime/packages/latest.json')) {
+      return { ok: true, text: async () => JSON.stringify(activePackageFeedOverride || feed) };
+    }
     if (urlText.includes('/main/modules/stable-v2.json')) {
       return { ok: true, text: async () => JSON.stringify(stableModuleManifest) };
     }
@@ -245,7 +249,9 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null,
   host.fetch = async input => {
     if (offline) throw Error('offline');
     const url = canonicalUrl(input).split('?')[0];
-    if (url === rootURL + 'main/runtime/packages/latest.json') return new Response(JSON.stringify(feed));
+    if (url === rootURL + 'main/runtime/packages/latest.json') {
+      return new Response(JSON.stringify(activePackageFeedOverride || feed));
+    }
     if (pinned.has(url)) return new Response(pinned.get(url));
     return frame.fetch(input);
   };
@@ -279,8 +285,10 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null,
     host.__tleTestInitialCore = legacyCore;
   }
   if (activeCoreSource) {
-    // Run the actual historical Core in the Tavern Helper iframe before Bootstrap
-    // starts, so this migration test exercises real DOM, host references and teardown.
+    // Run the actual historical Core against its own immutable package manifest,
+    // not the newer 0.3.473 manifest, before Bootstrap starts the migration.
+    activePackageFeedOverride = JSON.parse(read('tests/fixtures/stable-packages-v0.3.468.json'));
+    assert.equal(activePackageFeedOverride.version, '0.3.468');
     frame.eval(activeCoreSource);
     const activeCore = host[C];
     assert.ok(activeCore && typeof activeCore.ready?.then === 'function',
@@ -288,6 +296,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null,
     await activeCore.ready;
     assert.equal(host[C], activeCore);
     assert.equal(activeCore.state.ready, true);
+    activePackageFeedOverride = null;
   }
   frame.eval(bootstrap);
   if (empty) await waitFor(() => host[B] && !host[B].getInfo().busy, 'offline bootstrap');
