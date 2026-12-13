@@ -174,12 +174,6 @@ export function createOrganizerResourceView(options = {}) {
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter">
           <strong>资源列表</strong>
-          <div class="tle-quick-resource-view-switch" data-role="resource-view-switch" role="group" aria-label="资源列表查看方式">
-            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="auto" aria-pressed="false" title="自适应多列" aria-label="自适应多列"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></button>
-            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="two" aria-pressed="false" title="锁定双列" aria-label="锁定双列"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></button>
-            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="list" aria-pressed="true" title="单列视图" aria-label="单列视图"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
-            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="grid" aria-pressed="false" title="卡片网格" aria-label="卡片网格"><i class="fa-solid fa-th" aria-hidden="true"></i></button>
-          </div>
         </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
         <div class="tle-quick-toolbar" role="group" aria-label="资源列表工具">
@@ -195,7 +189,16 @@ export function createOrganizerResourceView(options = {}) {
                 aria-label="筛选当前分类资源名称、备注或标签">
             </div>
           </div>
-          <div class="flex-container alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作" hidden>
+          <div class="tle-quick-resource-view-switch" data-role="resource-view-switch" role="group" aria-label="资源列表查看方式">
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="auto" aria-pressed="false" title="自适应多列" aria-label="自适应多列"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="two" aria-pressed="false" title="锁定双列" aria-label="锁定双列"><i class="fa-solid fa-table-columns" aria-hidden="true"></i></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="list" aria-pressed="true" title="单列视图" aria-label="单列视图"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="resource-view" data-view="grid" aria-pressed="false" title="卡片网格" aria-label="卡片网格"><i class="fa-solid fa-th" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="tle-quick-batch-bar" data-role="batch-bar" hidden>
+          <span class="tle-quick-batch-count" data-role="selected-count">已选 0 项</span>
+          <div class="flex-container alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作">
             <button type="button" class="menu_button menu_button_icon" data-action="toggle-move-targets" title="移动到分组" aria-label="移动到分组" aria-controls="tle-organizer-move-targets" aria-expanded="false" disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>移动</span></button>
             <button type="button" class="menu_button menu_button_icon" data-action="delete" title="删除选中资源" aria-label="删除选中资源" aria-expanded="false" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>删除</span></button>
           </div>
@@ -287,6 +290,8 @@ export function createOrganizerResourceView(options = {}) {
   const deleteSelectedGroupsButton = element.querySelector('[data-action="delete-selected-groups"]');
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const searchInput = element.querySelector('[data-role="search"]');
+  const batchBar = element.querySelector('[data-role="batch-bar"]');
+  const batchCount = element.querySelector('[data-role="selected-count"]');
   const selectionActions = element.querySelector('[data-role="selection-actions"]');
   const moveButton = element.querySelector('[data-action="toggle-move-targets"]');
   const moveTargets = element.querySelector('[data-role="move-targets"]');
@@ -832,7 +837,9 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderResources() {
     const filtered = visibleResources();
-    selectionActions.hidden = selected.size === 0;
+    batchBar.hidden = selected.size === 0;
+    batchCount.textContent = '已选 ' + selected.size + ' 项';
+    list.classList.toggle('has-selection', selected.size > 0);
     renderMoveTargets();
     const isBackgrounds = category === 'backgrounds';
     const isBackgroundGrid = isBackgrounds && backgroundView === 'grid';
