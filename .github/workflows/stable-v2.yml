@@ -67,6 +67,20 @@ jobs:
       - run: npm run test:stable-v2
       - run: npm run build:stable-v2
       - run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
+      - name: Rehearse free signed promotion and post-promotion release guards
+        run: |
+          node scripts/build-stable-v2.mjs --free
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
+          node scripts/promote-stable-v2-free.mjs stage-release
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add distribution/stable loader/runtime loader/stable-v2/free-history.json
+          git commit -m "test(stable): rehearse signed Loader promotion"
+          artifact_commit="$(git rev-parse HEAD)"
+          node scripts/promote-stable-v2-free.mjs write-manifest "$artifact_commit"
+          git add loader/latest.json release-plan.json
+          git commit -m "test(stable): rehearse Bootstrap Loader manifest switch"
+          npm test
       - name: Replay checked-in proof over immutable Fastly only
         if: github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --committed
