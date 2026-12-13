@@ -47,8 +47,18 @@ export async function buildStable({ key, origins, revision, initialOrigins, free
   assert.equal(previous.version, '0.3.369');
   const rescue = check(read(previous.source_path), previous);
   const base = await buildCoreV3();
-  assert.equal(base.version, stable.version);
-  check(base.source, stable);
+  const compareCoreVersion = (left, right) => {
+    const a = String(left).split('.').map(Number);
+    const b = String(right).split('.').map(Number);
+    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  };
+  if (base.version === stable.version) {
+    check(base.source, stable);
+  } else {
+    assert.ok(compareCoreVersion(base.version, stable.version) > 0,
+      'Candidate Core must be newer than the immutable Stable baseline');
+    assert.ok(!key, 'A newer unpromoted Core candidate cannot be production-signed before device acceptance');
+  }
   const feed = validateManifest(json('runtime/packages/latest.json'));
   assert.equal(feed.version, base.version);
   assert.equal(feed.channel, 'stable');
@@ -128,10 +138,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     assert.ok(compareLoaderVersion(history.loader, currentManifest.latest_version) >= 0,
       '签名历史 Loader 版本不得落后于正式清单');
     const publishedFeed = json('runtime/packages/latest.json');
-    assert.equal(history.version, publishedFeed.version,
-      '签名历史 Core 版本必须与独立功能包清单一致');
-    assert.ok(history.revision >= publishedFeed.revision,
-      '签名历史整包修订号不得落后于独立功能包清单');
+    const compareCoreVersion = (left, right) => {
+      const a = String(left).split('.').map(Number);
+      const b = String(right).split('.').map(Number);
+      return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    };
+    const historyVsFeed = compareCoreVersion(history.version, publishedFeed.version);
+    assert.ok(historyVsFeed <= 0,
+      '签名历史 Core 版本不得领先当前独立功能包清单');
+    if (historyVsFeed === 0) {
+      assert.ok(history.revision >= publishedFeed.revision,
+        '同一 Core 版本下签名历史整包修订号不得落后于独立功能包清单');
+    }
   }
   if (free) {
     const ref = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
