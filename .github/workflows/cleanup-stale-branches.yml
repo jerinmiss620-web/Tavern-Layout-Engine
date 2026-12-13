@@ -1,6 +1,6 @@
 name: Guarded stale branch cleanup
 
-on:
+"on":
   push:
     branches:
       - main
@@ -11,13 +11,18 @@ permissions:
 
 jobs:
   cleanup:
-    if: startsWith(github.event.head_commit.message, 'chore(maintenance): prune verified stale branches')
     runs-on: ubuntu-latest
     steps:
       - name: Delete only verified merged or fully superseded branches
         uses: actions/github-script@v7
         with:
           script: |
+            const expectedTriggerPrefix = 'chore(maintenance): prune verified stale branches';
+            const commitMessage = context.payload.head_commit?.message || '';
+            if (!commitMessage.startsWith(expectedTriggerPrefix)) {
+              core.info('Not the designated maintenance commit; no branch cleanup performed.');
+              return;
+            }
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const targets = [
