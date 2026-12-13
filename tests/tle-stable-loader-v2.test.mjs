@@ -8,13 +8,6 @@ import { buildStable } from '../scripts/build-stable-v2.mjs';
 const read = path => readFileSync(path, 'utf8');
 const hash = text => createHash('sha256').update(text).digest('hex');
 const bootstrap = read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js');
-const stableVersion = JSON.parse(read('channels/stable.json')).latest_version;
-const workingCoreVersion = JSON.parse(read('runtime/packages.json')).packages.find(item => item.id === 'core')?.version;
-if (workingCoreVersion !== stableVersion) {
-  console.log('SKIP Stable Loader v2 distribution simulation: working Core ' + workingCoreVersion +
-    ' differs from pinned Stable Core ' + stableVersion + '; this candidate branch must not rebuild or relabel the immutable Stable Core.');
-  process.exit(0);
-}
 const old = JSON.parse(read('latest.json')).release;
 const key = generateKeyPairSync('ed25519').privateKey.export({ format: 'pem', type: 'pkcs8' });
 const origins = ['https://mirror.test/tle/', 'https://fallback.test/tle/'];
