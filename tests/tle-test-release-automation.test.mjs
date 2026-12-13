@@ -162,8 +162,9 @@ assert.equal(findRecoverableArtifactCommit([previousArtifact], {
 assert.equal(resolveTestVersionBaseline({
   candidateVersion: currentTestVersion,
   currentFeedVersion: currentTestVersion,
+  artifactVersions: listTestArtifactVersions().filter(version => compareVersions(version, currentTestVersion) < 0),
 }), previousTestVersion,
-'A candidate already pinned in the working manifest must compare against the previous immutable Test release.');
+'A candidate already pinned in the working manifest must compare against the previous immutable Test release, ignoring a newer unpinned artifact.');
 assert.equal(resolveTestVersionBaseline({
   candidateVersion: nextTestVersion,
   currentFeedVersion: currentTestVersion,
