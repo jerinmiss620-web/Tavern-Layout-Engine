@@ -579,6 +579,34 @@ try {
   assert.deepEqual(errors, [], 'legacy baseline adoption and update must not throw');
   console.log('PASS unbacked official Core v0.3.304 seeds a pinned, read-back-verified LKG before updating to current Stable Core');
   close();
+  // A recently published official Stable Core must also be adoptable when an older
+  // installation has no Loader-managed LKG. Use the exact immutable 0.3.468 artifact.
+  offline = false;
+  db = new IDBFactory();
+  storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true']]);
+  const legacy468Source = read('releases/v0.3.468/TLE.js');
+  const legacy468Commit = 'a6efe5c952d686a0854214e2883cfb40b733b081';
+  const legacy468Sha = '63889d8e5d6d10777259ab2ef2992119627efaff8e977e9b82c8c6f9867f7987';
+  const legacy468Size = 854283;
+  assert.equal(Buffer.byteLength(legacy468Source), legacy468Size);
+  assert.equal(createHash('sha256').update(legacy468Source).digest('hex'), legacy468Sha);
+  const legacy468Url = rootURL + legacy468Commit + '/releases/v0.3.468/TLE.js';
+  sources.set(legacy468Url, legacy468Source);
+  publish('core', CV[0]); publish('loader', LV[0]);
+  await boot({ activeCoreVersion: '0.3.468' });
+  const legacy468Instance = host.__tleTestInitialCore;
+  await versions(CV[0], LV[0]);
+  assert.equal(legacy468Instance.state.destroyed, true, 'the 0.3.468 instance is retired only after the replacement starts');
+  const previous468 = await readLoaderCache('previous');
+  const currentLkg468 = await readLoaderCache('lkg');
+  assert.equal(previous468?.version, '0.3.468');
+  assert.equal(previous468?.sha256, legacy468Sha);
+  assert.equal(previous468?.size_bytes, legacy468Size);
+  assert.equal(currentLkg468?.version, CV[0]);
+  assert.equal(host[L].getInfo().hasLastKnownGood, true);
+  assert.deepEqual(errors, [], 'official 0.3.468 baseline adoption and update must not throw');
+  console.log('PASS unbacked official Stable Core v0.3.468 seeds a pinned, read-back-verified LKG before updating to current Stable Core');
+  close();
 
   // Existing pre-Bootstrap installations retain their old DB, settings and source.
   db = new IDBFactory(); storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true'], ['user.unrelated', 'keep']]);

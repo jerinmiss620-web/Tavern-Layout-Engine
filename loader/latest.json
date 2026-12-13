@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable-loader",
-  "latest_version": "0.3.11",
+  "latest_version": "0.3.12",
   "minimum_bootstrap_version": "1.0.0",
   "release": {
-    "version": "0.3.11",
-    "source_path": "loader/runtime/v0.3.11/TLE-Remote-Loader.js",
-    "source_commit": "85d7a8ca3e630668876a327272c41301e2856bfa",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/85d7a8ca3e630668876a327272c41301e2856bfa/loader/runtime/v0.3.11/TLE-Remote-Loader.js",
-    "changelog_path": "loader/runtime/v0.3.11/CHANGELOG.md",
-    "sha256": "bae6f4543ea9858b7fae6c942a60b50d24751759d82935d1461c5982ba99b2f2",
-    "size_bytes": 366808
+    "version": "0.3.12",
+    "source_path": "loader/runtime/v0.3.12/TLE-Remote-Loader.js",
+    "source_commit": "af86d48a6c6b25d1fac367603f8cf7c3f0b6feb9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/af86d48a6c6b25d1fac367603f8cf7c3f0b6feb9/loader/runtime/v0.3.12/TLE-Remote-Loader.js",
+    "changelog_path": "loader/runtime/v0.3.12/CHANGELOG.md",
+    "sha256": "2a027a79c2c92516fb11151790c5339cb404d231a244c3653f48365fed33421b",
+    "size_bytes": 367205
   },
   "notes": "Verified full-source runtime simulation; real ST/TT device validation remains outstanding. See VALIDATION.md."
 }
