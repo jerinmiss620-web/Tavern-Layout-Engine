@@ -20,6 +20,20 @@ concurrency:
   group: stable-v2-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  delivery:
+    if: github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/check-stable-v2-delivery.mjs
+        env:
+          TLE_DELIVERY_REF: ${{ github.event.pull_request.head.sha }}
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
