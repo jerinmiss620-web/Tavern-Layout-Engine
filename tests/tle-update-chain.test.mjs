@@ -478,6 +478,21 @@ async function verifyStableV3() {
   pinned.set(navUrl, navSource);
   close();
   console.log('PASS damaged navigation package restores the last verified API v2 Core');
+
+  // Exercise the new Stable Loader transport in the current Stable v3 plan,
+  // before the remainder of this file switches to the legacy v2 compatibility matrix.
+  db = new IDBFactory();
+  storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true']]);
+  await boot(); await versions(CV[0], LV[0]);
+  forceApiFallback = true;
+  const apiFallbackBefore = apiFallbackRequests;
+  publish('core', CV[1]); await tick(); await versions(CV[1], LV[0]);
+  assert.ok(apiFallbackRequests - apiFallbackBefore >= 2,
+    'Raw abort must fall back to GitHub Contents API for both the mutable Stable manifest and pinned Core source');
+  forceApiFallback = false;
+  publish('loader', LV[1]); await tick(); await versions(CV[1], LV[1]);
+  console.log('PASS TT-style GitHub Raw abort recovers through GitHub Contents API; Core and Loader upgrades remain unattended');
+  close();
 }
 try {
   await verifyStableV3();
@@ -529,14 +544,9 @@ try {
   frame.fetch = healthyFetch;
   console.log('PASS three HTTP 503 responses preserve actual healthy Loader/Core and all durable Bootstrap cache slots');
 
-  forceApiFallback = true;
-  const apiFallbackBefore = apiFallbackRequests;
   publish('core', CV[1]); await tick(); await versions(CV[1], LV[0]);
-  assert.ok(apiFallbackRequests - apiFallbackBefore >= 2,
-    'Raw abort must fall back to GitHub Contents API for both the mutable Stable manifest and pinned Core source');
-  forceApiFallback = false;
   publish('loader', LV[1]); await tick(); await versions(CV[1], LV[1]);
-  console.log('PASS TT-style GitHub Raw abort recovers through GitHub Contents API; periodic Core and Loader upgrades remain unattended');
+  console.log('PASS periodic unattended Core and Loader upgrade, without reimport or API installation calls');
 
   host[L].setAutoUpdateEnabled(false);
   publish('core', CV[2]); publish('loader', LV[2]);
