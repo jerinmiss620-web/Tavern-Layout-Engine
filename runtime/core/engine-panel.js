@@ -1457,13 +1457,15 @@ export function createEnginePanelUI(options = {}) {
     return false;
   }
 
+  function collectDiagnosticsSnapshot() {
+    const report = options.diagnostics?.collectReport?.();
+    if (!report) throw new Error('引擎诊断服务尚未就绪。');
+    return report;
+  }
+
   async function copyDiagnosticsReport() {
     try {
-      const report = options.diagnostics?.collectReport?.();
-      if (!report) {
-        diagnosticsStatus.textContent = '引擎诊断服务尚未就绪。';
-        return false;
-      }
+      const report = collectDiagnosticsSnapshot();
       const reportText = JSON.stringify(report, null, 2);
       const copied = await copyDiagnosticsText(reportText, '诊断报告');
       if (copied) {
@@ -1477,7 +1479,12 @@ export function createEnginePanelUI(options = {}) {
     }
   }
 
-  const mobileDebugger = createMobileDebugger({ hostWindow, hostDocument, onReport: copyDiagnosticsReport });
+  const mobileDebugger = createMobileDebugger({
+    hostWindow,
+    hostDocument,
+    onCapture: collectDiagnosticsSnapshot,
+    onReport: copyDiagnosticsReport,
+  });
 
   async function performCoreSafetyAction(action) {
     if (destroyed) return false;
