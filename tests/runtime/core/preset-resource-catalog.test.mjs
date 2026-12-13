@@ -3,6 +3,8 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createResourceCatalogService } from '../../../runtime/core/resource-catalog.js';
 
+const PRESET = 'settings_preset_openai';
+
 function makeHost() {
   const html = '<!doctype html><body>' +
     '<select id="settings_preset_openai"><option value="0" selected>Preset A</option><option value="1">Preset B</option></select>' +
