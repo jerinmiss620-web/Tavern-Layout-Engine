@@ -9,7 +9,7 @@ import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '..
 
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
-const publishedIds = new Set(current.packages.map(item => item.id));
+const publishedIds = new Set(['core', ...current.packages.map(item => item.id)]);
 const catalog = read('runtime/packages.json');
 // Independent-release fixtures model only packages already present in the published feed.
 // Newly introduced local packages are reserved for the next full Core/catalog release.
