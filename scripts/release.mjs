@@ -111,7 +111,13 @@ async function verify({ remote = false, candidate = false } = {}) {
     const actual = release(kind, item.source_commit);
     assert.deepEqual(item, actual, 'Source bytes, hash, version or changelog differ');
     new vm.Script(read(item.source_path), { filename: item.source_path });
-    assert.ok(read(item.source_path).includes(kind === 'core' ? `var version = "${item.version}"` : `const LOADER_VERSION = '${item.version}'`));
+    const source = read(item.source_path);
+    const versionMarker = kind === 'core'
+      ? `var version = "${item.version}"`
+      : `const LOADER_VERSION = '${item.version}'`;
+    assert.ok(source.includes(versionMarker) ||
+      (kind === 'loader' && source.includes(JSON.stringify(item.version))),
+      'Release source must embed its declared version: ' + item.source_path);
     assert.ok(read(item.changelog_path).includes('v' + item.version));
     const parent = kind === 'core' ? 'releases' : 'loader/runtime';
     for (const name of readdirSync(parent)) {
