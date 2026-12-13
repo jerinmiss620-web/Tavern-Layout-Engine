@@ -1,4 +1,5 @@
 import { createDistribution, compareRelease } from './distribution.js';
+import { inspectCoreHealth, sameInstance } from './identity.js';
 (() => {
   'use strict';
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
@@ -152,16 +153,36 @@ import { createDistribution, compareRelease } from './distribution.js';
     catch { return null; }
   }
 
+  const HEALTH_LABELS = Object.freeze({
+    instance: '实例不存在',
+    version: '版本不匹配',
+    ready: '就绪接口无效',
+    destroy: '缺少销毁接口',
+    state: '状态对象缺失',
+    alive: '实例已销毁',
+    stateReady: 'Core 尚未就绪',
+    hostWindow: '宿主窗口不匹配',
+    hostDocument: '宿主文档不匹配',
+  });
+
+  function inspectHealth(api, expectedVersion) {
+    const report = inspectCoreHealth(api, expectedVersion, HOST_WIN, HOST_DOC);
+    diagnosticState.healthCheck = {
+      version: expectedVersion,
+      checkedAt: new Date().toISOString(),
+      checks: report.checks,
+      failed: report.failed,
+    };
+    return report;
+  }
+
+  function healthError(report, prefix = 'Core 健康检查未通过') {
+    const reasons = report.failed.map(key => HEALTH_LABELS[key] || key);
+    return new Error(prefix + (reasons.length ? '：' + reasons.join('、') : ''));
+  }
+
   function isHealthy(api, expectedVersion) {
-    return Boolean(
-      api &&
-      api.version === expectedVersion && api.ready !== false &&
-      typeof api.destroy === 'function' &&
-      api.state &&
-      api.state.destroyed === false && api.state.ready !== false &&
-      api.hostWindow === HOST_WIN &&
-      api.hostDocument === HOST_DOC
-    );
+    return inspectHealth(api, expectedVersion).healthy;
   }
 
   function encodeUtf8(value) {
@@ -729,7 +750,7 @@ import { createDistribution, compareRelease } from './distribution.js';
     const record = { ...baseline, source };
     await verifySource(record);
 
-    if (closed || getActiveInstance() !== active || !isHealthy(active, active.version)) {
+    if (closed || !sameInstance(getActiveInstance(), active) || !isHealthy(active, active.version)) {
       throw new Error('建立回滚基线期间当前 TLE 实例发生变化；未写入缓存。');
     }
 
@@ -738,7 +759,7 @@ import { createDistribution, compareRelease } from './distribution.js';
     if (!saved || saved.version !== active.version || saved.sha256 !== baseline.sha256) {
       throw new Error('官方源码已校验，但回滚缓存写入后的读回校验失败；当前 TLE 未被替换。');
     }
-    if (closed || getActiveInstance() !== active) {
+    if (closed || !sameInstance(getActiveInstance(), active)) {
       throw new Error('回滚基线建立期间当前 TLE 实例发生变化；未继续更新。');
     }
 
@@ -840,7 +861,7 @@ import { createDistribution, compareRelease } from './distribution.js';
     const before = getActiveInstance();
     if (record.proof) await injectBundle(record);
     else await injectScriptRecord(record);
-    if (getActiveInstance() === before) throw new Error('Core 没有创建新实例');
+    if (sameInstance(getActiveInstance(), before)) throw new Error('Core 没有创建新实例');
     const pending = getActiveInstance();
     if (pending?.version === record.version && typeof pending.ready?.then === 'function') {
       let timer;
@@ -859,7 +880,9 @@ import { createDistribution, compareRelease } from './distribution.js';
       }
     }
     const active = getActiveInstance();
-    if (closed || !isHealthy(active, record.version)) throw new Error('Core 健康检查未通过');
+    if (closed) throw new Error('Loader 已关闭');
+    const health = inspectHealth(active, record.version);
+    if (!health.healthy) throw healthError(health);
     runningHash = record.sha256;
     diagnosticState.revision = record.revision ?? null;
     if (active.remoteLoaderManaged !== true) active.remoteLoaderManaged = true;
@@ -942,7 +965,7 @@ import { createDistribution, compareRelease } from './distribution.js';
         setStatus('该发行包上次更新失败，已暂停自动重试。可手动检查。');
         return null;
       }
-      if (active !== getActiveInstance()) throw new Error('检查期间运行实例已变更');
+      if (!sameInstance(active, getActiveInstance())) throw new Error('检查期间运行实例已变更');
       candidate = next;
       if (matches(active, next)) {
         rememberStartupCheck(next.version);
@@ -1050,12 +1073,13 @@ import { createDistribution, compareRelease } from './distribution.js';
         throw error;
       }
 
-      if (getActiveInstance() !== previous) throw new Error('运行实例已变更');
+      if (!sameInstance(getActiveInstance(), previous)) throw new Error('运行实例已变更');
       if (closed || (options.firstInstall && getActiveInstance()) || (options.automatic && !isAutoUpdateEnabled())) return false;
       setStatus('回滚备份' + (lkg ? '已验证' : '无需更换') + '，正在通过经典 script 引入 TLE v' + record.version + '……');
       try {
         await loadScriptRecord(staged);
-        if (!isHealthy(getActiveInstance(), record.version)) throw new Error('script 已加载，但 TLE 实例、宿主引用或卸载接口健康检查未通过');
+        const health = inspectHealth(getActiveInstance(), record.version);
+        if (!health.healthy) throw healthError(health, 'script 已加载，但 Core 健康检查未通过');
         await promote(staged, lkg, observed);
         distribution.accept(staged);
         if (!isAutoRestoreEnabled()) {
@@ -1067,11 +1091,11 @@ import { createDistribution, compareRelease } from './distribution.js';
         candidate = null;
         console.error('[TLE Remote Loader STABLE] 远程脚本启动或健康检查失败。', error);
         const current = getActiveInstance();
-        if (current && current !== previous) {
+        if (current && !sameInstance(current, previous)) {
           try { await current.destroy?.(); }
           catch (destroyError) { console.error('[TLE Remote Loader STABLE] 清理失败实例时发生错误。', destroyError); }
         }
-        const previousStillRunning = previous && HOST_WIN[INSTANCE_KEY] === previous && previous.state?.destroyed === false;
+        const previousStillRunning = previous && sameInstance(HOST_WIN[INSTANCE_KEY], previous) && previous.state?.destroyed === false;
         if (previousStillRunning) {
           setStatus('远程加载失败：' + (error?.message || error) + '。原有 TLE 仍在运行，没有执行回滚。', 'error');
         } else {
@@ -1227,7 +1251,7 @@ import { createDistribution, compareRelease } from './distribution.js';
       return false;
     }
     // Reconfirm the option after asynchronous storage access.
-    if (closed || !isAutoUpdateEnabled() || getActiveInstance() !== active) return false;
+    if (closed || !isAutoUpdateEnabled() || !sameInstance(getActiveInstance(), active)) return false;
     setStatus('正式版 v' + candidate.version + ' 校验通过，自动更新已开启；准备安全安装并保留上一版本。');
     try {
       const installed = await loadRecord(candidate, '自动更新', { confirmed: true, automatic: true });
