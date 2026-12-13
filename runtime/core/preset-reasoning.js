@@ -219,25 +219,33 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
       }
       return enqueue(key, null, invalidate(), true);
     },
+    async waitForPresetChange(token, timeoutValue = 5000) {
+      if (stopped || !role || token !== role.token || token !== epoch) return { status: 'superseded' };
+      const current = role;
+      if (!current.expectPresetEvent || current.presetLoaded) {
+        return { status: 'unchanged', preset: current.presetItem };
+      }
+      let timer = null;
+      const timeoutMs = Math.max(250, Math.min(15000, Number(timeoutValue) || 5000));
+      const result = await Promise.race([
+        current.presetEventPromise,
+        new Promise(resolve => { timer = setTimeout(() => resolve({ status: 'timeout' }), timeoutMs); }),
+      ]);
+      if (timer !== null) clearTimeout(timer);
+      if (result?.status !== 'loaded') {
+        if (role === current) invalidate();
+        return result?.status === 'superseded' ? { status: 'superseded' } : { status: 'preset-timeout' };
+      }
+      return { status: 'loaded', preset: result.preset };
+    },
     async finishRoleTransition(token, preset, options = {}) {
       if (stopped || !role || token !== role.token || token !== epoch) return { status: 'superseded' };
       const current = role;
-      if (current.expectPresetEvent && !current.presetLoaded) {
-        let timer = null;
-        const timeoutMs = Math.max(250, Math.min(15000, Number(options.timeoutMs) || 5000));
-        const result = await Promise.race([
-          current.presetEventPromise,
-          new Promise(resolve => { timer = setTimeout(() => resolve({ status: 'timeout' }), timeoutMs); }),
-        ]);
-        if (timer !== null) clearTimeout(timer);
-        if (result?.status !== 'loaded') {
-          if (role === current) invalidate();
-          return result?.status === 'superseded' ? { status: 'superseded' } : { status: 'preset-timeout' };
-        }
-      }
+      const wait = await this.waitForPresetChange(token, options.timeoutMs);
+      if (wait.status === 'superseded' || wait.status === 'preset-timeout') return wait;
       if (stopped || !role || role !== current || token !== epoch) return { status: 'superseded' };
       role = null;
-      const activePreset = preset || current.presetItem;
+      const activePreset = preset || wait.preset || current.presetItem;
       const key = resourceIdentity(activePreset, PRESET);
       if (!key) return { status: 'ignored' };
       return enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
