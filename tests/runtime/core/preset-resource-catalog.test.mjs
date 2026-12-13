@@ -20,8 +20,10 @@ function makeHost() {
     getPresetManager() {
       return { getSelectedPresetName: () => currentPresetName };
     },
+    eventTypes: { PRESET_RENAMED: 'preset-renamed', PRESET_DELETED: 'preset-deleted' },
   };
   const listeners = new Map();
+  const subscriptions = [];
   let eventQueue = Promise.resolve();
   const hostAdapter = {
     id: 'st',
@@ -30,6 +32,7 @@ function makeHost() {
     getContext: () => context,
     getPowerUserSettings: () => context.powerUserSettings,
     subscribe(type, handler) {
+      subscriptions.push(type);
       const set = listeners.get(type) || new Set();
       set.add(handler);
       listeners.set(type, set);
@@ -57,7 +60,7 @@ function makeHost() {
     nativeNavigation: null,
   });
   return {
-    dom, window, document, context, hostAdapter, service, emit,
+    dom, window, document, context, hostAdapter, service, emit, subscriptions,
     presetSelect, reasoningSelect,
     get eventQueue() { return eventQueue; },
     setPresetName(name) { currentPresetName = name; context.chatCompletionSettings.preset_settings_openai = name; },
@@ -71,6 +74,7 @@ test('resource catalog shares one preset coordinator across manual switches and 
   const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
   const roleView = host.service.createModuleView({ id: 'session.companion', signal: roleController.signal });
   const deactivate = presetView.activatePresetBindings();
+  assert.deepEqual(host.subscriptions, ['PRESET_RENAMED', 'PRESET_DELETED']);
 
   const presets = await presetView.list('preset', { mount: true });
   const formats = await presetView.list('reasoning', { mount: true });
@@ -93,10 +97,12 @@ test('resource catalog shares one preset coordinator across manual switches and 
   host.presetSelect.value = '1';
   host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
   await host.eventQueue;
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(host.reasoningSelect.value, 'format-y');
   assert.equal(reasoningChanges, 1);
 
-  await host.emit('PRESET_CHANGED', { apiId: 'openai', name: 'Preset B' });
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(reasoningChanges, 1);
 
   host.presetSelect.value = '0';
@@ -127,7 +133,8 @@ test('resource catalog shares one preset coordinator across manual switches and 
   assert.equal(reasoningChanges, beforeRoleChanges + 1);
   assert.equal(saves, 0);
 
-  await host.emit('PRESET_CHANGED', { apiId: 'openai', name: 'Preset B' });
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(host.reasoningSelect.value, 'format-x');
   assert.equal(reasoningChanges, beforeRoleChanges + 1);
 
