@@ -25,9 +25,11 @@ async function stage() {
   const plan = json('release-plan.json');
   assert.ok(compareVersion(coreVersion, stable.latest_version) >= 0,
     'Staged Core cannot be older than the current Stable Core');
-  const developmentPath = 'development/core/TLE-v3.js';
-  const developmentChanged = read(developmentPath) !== built.source;
-  if (developmentChanged) writeFileSync(developmentPath, built.source);
+  const developmentPaths = ['development/core/TLE-v3.js', 'development/organizer/TLE.js'];
+  const developmentChanged = developmentPaths.some(path => read(path) !== built.source);
+  for (const path of developmentPaths) {
+    if (read(path) !== built.source) writeFileSync(path, built.source);
+  }
   if (coreVersion === stable.latest_version) {
     const existing = read(stable.release.source_path);
     assert.equal(existing, built.source, 'Published Stable Core is immutable; source differs from the build');
