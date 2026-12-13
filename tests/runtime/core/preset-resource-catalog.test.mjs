@@ -105,10 +105,11 @@ test('resource catalog shares one preset coordinator across manual switches and 
   host.reasoningSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
   const beforeRoleChanges = reasoningChanges;
   let saves = 0;
+  let rolePrompts = 0;
   const token = roleView.beginRoleTransition(
     { preset: presetB, reasoning: formatX },
     {
-      chooseConflict: async () => 'role',
+      chooseConflict: async () => { rolePrompts++; return 'role'; },
       saveRoleReasoning: async () => { saves++; return true; },
     },
   );
@@ -119,6 +120,7 @@ test('resource catalog shares one preset coordinator across manual switches and 
   const result = await roleView.finishRoleTransition(token, { comparePreset: true });
   assert.equal(result.status, 'applied');
   assert.equal(result.source, 'role');
+  assert.equal(rolePrompts, 1, 'A direct role transaction with both preset and reasoning must arbitrate a differing binding.');
   assert.equal(host.reasoningSelect.value, 'format-x');
   assert.equal(reasoningChanges, beforeRoleChanges + 1);
   assert.equal(saves, 0);
