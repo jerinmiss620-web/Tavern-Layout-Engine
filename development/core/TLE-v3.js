@@ -3743,7 +3743,11 @@
     }
     function currentPresetDescriptor(eventData = null) {
       const hostContext = context();
-      let selectedName = eventData?.apiId === "openai" ? String(eventData?.name || "").trim() : "";
+      const select = quickSelect(PRESET_SELECT_ID);
+      const options2 = select ? [...select.options] : [];
+      const eventName = eventData?.apiId === "openai" ? String(eventData?.name || "").trim() : "";
+      const eventOption = eventData?.target?.selectedOptions?.[0] || null;
+      let selectedName = eventName || String(eventOption?.textContent || select?.selectedOptions?.[0]?.textContent || "").trim();
       if (!selectedName) {
         try {
           selectedName = String(hostContext.getPresetManager?.("openai")?.getSelectedPresetName?.() || "").trim();
@@ -3751,11 +3755,8 @@
         }
       }
       if (!selectedName) selectedName = String(hostContext.chatCompletionSettings?.preset_settings_openai || "").trim();
-      const select = quickSelect(PRESET_SELECT_ID);
-      const options2 = select ? [...select.options] : [];
-      const option = options2.find((item) => item.textContent.trim() === selectedName || item.value === selectedName) || select?.selectedOptions?.[0] || null;
+      const option = eventOption || options2.find((item) => item.textContent.trim() === selectedName || item.value === selectedName) || select?.selectedOptions?.[0] || null;
       if (!selectedName && option && !String(option.value || "").trim()) return null;
-      const eventName = eventData?.apiId === "openai" ? String(eventData?.name || "").trim() : "";
       const label = eventName || String(option?.textContent || selectedName || "").trim();
       const identity = label && label !== "\uFF08\u672A\u9009\u62E9\uFF09" ? label : selectedName;
       if (!identity) return null;
@@ -3831,37 +3832,48 @@
       requireHost();
       const coordinator = ensurePresetReasoningCoordinator();
       const cleanups = [];
-      const subscribeEvent = (key, handler, required = false) => {
-        if (!required && typeof hostAdapter.supportsEvent === "function" && !hostAdapter.supportsEvent(key)) return;
+      const hostContext = context();
+      const eventTypes = hostContext.eventTypes || hostContext.event_types || {};
+      const subscribeEvent = (key, handler) => {
+        if (typeof eventTypes[key] !== "string" || !eventTypes[key]) return false;
         try {
           cleanups.push(hostAdapter.subscribe(key, handler));
+          return true;
         } catch (error) {
-          if (required) throw error;
           try {
             options.onError?.(error, { type: "preset-reasoning-optional-event", event: key });
           } catch {
           }
+          return false;
         }
       };
-      try {
-        subscribeEvent("PRESET_CHANGED", (eventData) => {
-          if (eventData?.apiId && eventData.apiId !== "openai") return;
-          if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
-            releasePresetEventListener();
-            return;
+      const handlePresetChanged = (eventData) => {
+        if (eventData?.apiId && eventData.apiId !== "openai") return;
+        if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
+          releasePresetEventListener();
+          return;
+        }
+        const preset = currentPresetDescriptor(eventData);
+        if (!preset) return;
+        return Promise.resolve(coordinator.presetLoaded(preset)).then((result) => {
+          if (result.status !== "deferred" && !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
+          return result;
+        }).catch((error) => {
+          try {
+            options.onError?.(error, { type: "preset-reasoning-event" });
+          } catch {
           }
-          const preset = currentPresetDescriptor(eventData);
-          if (!preset) return;
-          return Promise.resolve(coordinator.presetLoaded(preset)).then((result) => {
-            if (result.status !== "deferred" && !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
-            return result;
-          }).catch((error) => {
-            try {
-              options.onError?.(error, { type: "preset-reasoning-event" });
-            } catch {
-            }
-          }).finally(releasePresetEventListener);
-        }, true);
+        }).finally(releasePresetEventListener);
+      };
+      try {
+        const hasPresetEvent = subscribeEvent("PRESET_CHANGED", handlePresetChanged);
+        if (!hasPresetEvent) {
+          const select = quickSelect(PRESET_SELECT_ID);
+          if (select) {
+            select.addEventListener("change", handlePresetChanged);
+            cleanups.push(() => select.removeEventListener("change", handlePresetChanged));
+          }
+        }
         subscribeEvent("PRESET_RENAMED", (eventData) => {
           if (eventData?.apiId && eventData.apiId !== "openai") return;
           const oldName = String(eventData?.oldName || "").trim();
