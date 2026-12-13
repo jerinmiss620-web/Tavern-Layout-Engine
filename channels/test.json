@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.467",
+  "latest_version": "0.3.474",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.467",
-    "source_path": "test-releases/v0.3.467/TLE.js",
-    "source_commit": "d84fe87d1769afbbae08893ba8d7b3301cc5c5e9",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d84fe87d1769afbbae08893ba8d7b3301cc5c5e9/test-releases/v0.3.467/TLE.js",
-    "changelog_path": "test-releases/v0.3.467/CHANGELOG.md",
-    "sha256": "4005013ef50e3272e26a0602718f479dea9c26b6e4204f6b71f5503154d6589e",
-    "size_bytes": 851067
+    "version": "0.3.474",
+    "source_path": "test-releases/v0.3.474/TLE.js",
+    "source_commit": "14c0ef99126647ffa924321671559f107833cc1a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/14c0ef99126647ffa924321671559f107833cc1a/test-releases/v0.3.474/TLE.js",
+    "changelog_path": "test-releases/v0.3.474/CHANGELOG.md",
+    "sha256": "3d782bbb747f84b4a4842a90bf2edb28e7a53c76ad1cc4eb58c132c015045456",
+    "size_bytes": 880808
   },
-  "status": "TEST Core v0.3.467 · # Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为",
+  "status": "TEST Core v0.3.474 · # Core v0.3.474 — iPhone WebCrypto compatibility ## Fixes - Retain SHA-256 integrity verification wh",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "f0fbdd8337ddeafbd268698adb160721a5abc035",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f0fbdd8337ddeafbd268698adb160721a5abc035/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "ef5b3d56fc4656bb77765ec69bf62702c41544da",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ef5b3d56fc4656bb77765ec69bf62702c41544da/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "f0fbdd8337ddeafbd268698adb160721a5abc035",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f0fbdd8337ddeafbd268698adb160721a5abc035/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.467：# Test Core 0.3.467 - Organizer 1.0.55: 角色卡目录改为三个独立视图：酒馆原生标签、自定义分组、世界书绑定状态。 - 世界书视图将全部、已绑定、未绑定、待核对作为左侧目录列表；按真实绑定状态分类，未知状态不归入未绑定。 - 移除独立的底部世界书筛选行；移动端三个视图入口保持同一横向行，目录列表不再被固定筛选条挤压。 - 三种视图分别保留自己的筛选状态；切换视图只清空当前资源选择，不改变角色标签或自定义分组数据。 - ST / TT 实机验收待完成；不晋升 Stable。 - Bootstrap 1.0.6、Stable Core、Stable Loader 和 Test Loader 保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.369"
+  "notes": "Test Core v0.3.474：# Core v0.3.474 — iPhone WebCrypto compatibility ## Fixes - Retain SHA-256 integrity verification when WebCrypto SubtleCrypto is unavailable or its digest operation fails. - Add the same deterministic pure-JavaScript SHA-256 fallback already used by the permanent Stable Loader. - Preserve exact byte-length and SHA-256 checks against immutable package manifest pins; no integrity bypass. - Include per-package cache-res Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.473"
 }
