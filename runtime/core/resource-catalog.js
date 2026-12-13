@@ -93,6 +93,7 @@ export function createResourceCatalogService(options = {}) {
   let presetBindingsEnabled = 0;
   let presetEventCleanup = null;
   let presetReasoningCoordinator = null;
+  let presetBindingQueue = Promise.resolve();
   let reasoningChangeSelect = null;
   let reasoningChangeHandler = null;
   let programmaticReasoningChangeDepth = 0;
@@ -178,6 +179,15 @@ export function createResourceCatalogService(options = {}) {
     return true;
   }
 
+  function enqueuePresetBindingWrite(work) {
+    const task = presetBindingQueue.then(() => {
+      assertAlive();
+      return work();
+    });
+    presetBindingQueue = task.catch(() => {});
+    return task;
+  }
+
   function persistPresetBindings(next) {
     const before = readPresetBindings();
     if (JSON.stringify(before) === JSON.stringify(next)) return false;
@@ -213,30 +223,33 @@ export function createResourceCatalogService(options = {}) {
           .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
           .finally(releasePresetEventListener);
       }, true);
-      subscribeEvent('PRESET_RENAMED', async eventData => {
+      subscribeEvent('PRESET_RENAMED', eventData => {
         if (eventData?.apiId && eventData.apiId !== 'openai') return;
         const oldName = String(eventData?.oldName || '').trim();
         const newName = String(eventData?.newName || '').trim();
         if (!oldName || !newName || oldName === newName) return;
-        try {
+        return enqueuePresetBindingWrite(() => {
           const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
           const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
           const next = renamePresetBinding(readPresetBindings(), before, after, [after]);
           persistPresetBindings(next);
-        } catch (error) {
+        }).catch(error => {
           try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
-        }
+        });
       });
       subscribeEvent('PRESET_DELETED', eventData => {
         if (eventData?.apiId && eventData.apiId !== 'openai') return;
         const name = String(eventData?.name || '').trim();
         if (!name) return;
-        const next = readPresetBindings();
-        const key = JSON.stringify([PRESET_SELECT_ID, name]);
-        if (!Object.hasOwn(next.bindings, key)) return;
-        delete next.bindings[key];
-        try { persistPresetBindings(next); }
-        catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
+        return enqueuePresetBindingWrite(() => {
+          const next = readPresetBindings();
+          const key = JSON.stringify([PRESET_SELECT_ID, name]);
+          if (!Object.hasOwn(next.bindings, key)) return false;
+          delete next.bindings[key];
+          return persistPresetBindings(next);
+        }).catch(error => {
+          try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {}
+        });
       });
     } catch (error) {
       for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch {} }
@@ -249,17 +262,19 @@ export function createResourceCatalogService(options = {}) {
     };
   }
 
-  async function savePresetBinding(preset, reasoning, signal) {
-    assertSignal(signal);
-    const presets = await quickCatalog('preset', { mount: true, signal });
-    const formats = reasoning === null ? [] : await quickCatalog('reasoning', { mount: true, signal });
-    assertSignal(signal);
-    const before = readPresetBindings();
-    const after = setBinding(before, preset, reasoning, presets, formats);
-    if (JSON.stringify(before) === JSON.stringify(after)) return { changed: false, bindings: after };
-    try { hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(after)); }
-    catch (error) { throw fail('预设推理格式绑定保存失败：' + (error?.message || error)); }
-    return { changed: true, bindings: after };
+  function savePresetBinding(preset, reasoning, signal) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const formats = reasoning === null ? [] : await quickCatalog('reasoning', { mount: true, signal });
+      assertSignal(signal);
+      const before = readPresetBindings();
+      const after = setBinding(before, preset, reasoning, presets, formats);
+      if (JSON.stringify(before) === JSON.stringify(after)) return { changed: false, bindings: after };
+      try { hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(after)); }
+      catch (error) { throw fail('预设推理格式绑定保存失败：' + (error?.message || error)); }
+      return { changed: true, bindings: after };
+    });
   }
 
   function readPresetBinding(preset) {
