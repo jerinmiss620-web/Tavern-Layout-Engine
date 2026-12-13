@@ -964,34 +964,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T00:55:00Z",
+  "updated_at": "2026-12-13T01:05:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T00:55:00Z",
+    "updated_at": "2026-12-13T01:05:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-138-theme-script-companion-20261213",
     "task": "Issue #138 theme script companion",
     "branch": "rebuild/issue-138-theme-script-companion-20261213",
     "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-    "recorded_at_commit": "3b56cd53e4e8f8acb848970d99f8d7fe68d5922f",
-    "phase": "test-core-0.3.470-regression",
+    "recorded_at_commit": "96d9ef5adf9c7d676b548a417872ded9478d84ac",
+    "phase": "test-core-0.3.470-ready-to-publish",
     "status": "in-progress",
     "pr": "180",
-    "ci": "Full release regression 49047885222 SUCCESS. Incremental 49048020225 passed checkpoint schema but exposed stale REBUILD-STATE mirror; synchronize mirror and rerun before feature tests.",
+    "ci": "Full release regression 49047885222 SUCCESS; TT/Core bridge tests passed in 49048287575; final affected-runtime regression 49048630689 SUCCESS after stabilizing the Organizer workspace test wait.",
     "completed": [
       "Theme script ownership coordinator and five test cases",
       "Restricted Organizer host bridge and theme companion UI",
       "Integrated #129 wallpaper and published #175 directory fixes on latest Stable source baseline",
       "Published Organizer 1.0.63 with #175 fixes; Test feed revision 5 verified",
-      "Added TT ABI v2 theme-script bridge regression and tightened API owner resolution"
+      "Added TT ABI v2 theme-script bridge regression and tightened API owner resolution",
+      "TT ABI v2 Host Bridge regression: 16/16 PASS",
+      "Organizer resource-workspace asynchronous control test stabilized; final affected-runtime CI 49048630689 PASS"
     ],
     "pending": [
-      "Run affected-runtime and Core regression on current main-descended PR branch",
-      "Verify Test Core 0.3.470 and Organizer 1.0.64 artifacts and feed",
-      "ST / TT real-host theme switch, script enable/disable and unload acceptance"
+      "Guarded Test-only release of Core 0.3.470 / Organizer 1.0.64",
+      "Verify Test Core, all Runtime package SHA-256/byte lengths and Test feed revision",
+      "ST / TT real-host theme switching, authorization, script enable/disable and unload acceptance"
     ],
-    "next_step": "Run push incremental regression; resolve any functional failures before Test-only Core 0.3.470 release.",
+    "next_step": "Publish Test Core 0.3.470 with Organizer 1.0.64; verify all remote artifacts and leave PR #180 Draft for ST/TT acceptance.",
     "guardrails": [
       "Stable Core 0.3.469 unchanged",
       "Stable Loader 0.3.11 unchanged",

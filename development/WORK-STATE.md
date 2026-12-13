@@ -1,11 +1,10 @@
 # Active checkpoint · Issue #138 theme-script companion · Test Core 0.3.470 / Organizer 1.0.64
 
 - PR #180 remains Draft on `rebuild/issue-138-theme-script-companion-20261213`, based on main `04ba2443810d79e8eb4da19c628a1110cdf9f106`.
-- Organizer 1.0.63 is published and remotely verified on Test feed 0.3.468 revision 5; #175 truncation/count and 3px filter-padding fixes are included.
-- Candidate Core 0.3.470 / Organizer 1.0.64; not published yet. ST/TT host acceptance remains pending.
-- Added TT ABI v2 bridge regression, including receiver preservation, protected metadata, disabled-folder safety, empty-folder projection, and prevention of mixed API-owner pairing.
-- Full release regression run 49047885222: PASS. Incremental run 49048020225 passed WORK-STATE schema validation but stopped because the REBUILD-STATE latest_checkpoint mirror was stale; mirror is now synchronized for the next run.
-- Stable Core 0.3.469, Stable Loader and permanent Bootstrap 1.0.6 remain unchanged. Do not merge or promote Stable; keep PR #180 Draft until ST/TT acceptance.
+- Organizer 1.0.63 is published and remotely verified on Test feed 0.3.468 revision 5; it includes #175 directory truncation, compact counts and 3px world-book filter padding.
+- Candidate Core 0.3.470 / Organizer 1.0.64. Full release regression 49047885222 PASS; final affected-runtime CI 49048630689 PASS. TT bridge regression 16/16 PASS; Organizer workspace test passes after waiting for initial inventory completion.
+- Next: guarded Test-only release, remote artifact/feed verification, then ST / TT real-host acceptance. No Stable merge or promotion.
+- Stable Core 0.3.469, Stable Loader and permanent Bootstrap 1.0.6 remain unchanged.
 
 ---
 
