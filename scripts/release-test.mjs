@@ -446,7 +446,7 @@ function recoverUncheckpointedArtifactCommit() {
   assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact commit message found but its changelog is missing.');
   const runtimeManifest = json('runtime/packages.json');
   const featurePackages = runtimeManifest.packages.filter(item => item.api_version === 3 && item.globalName);
-  assert.equal(featurePackages.length, 11, 'Expected all eleven independent Runtime feature packages in the artifact commit.');
+  assert.equal(featurePackages.length, 12, 'Expected all twelve independent Runtime feature packages in the artifact commit.');
   for (const item of featurePackages) {
     const artifactPath = 'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js';
     assert.ok(existsSync(join(ROOT, artifactPath)), 'Artifact commit is missing Runtime package ' + item.id);
@@ -454,7 +454,7 @@ function recoverUncheckpointedArtifactCommit() {
   const manifestSourceCommit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to source commit ' + manifestSourceCommit +
       ', which contains immutable artifact commit ' + artifactEntry.sha + '.');
@@ -627,7 +627,7 @@ async function publish(version, notesPath) {
   const { source, notes, runtimeArtifacts } = await stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
   const manifest = await commitCandidateManifest(baseline, version, source, artifactCommit, notes, runtimeArtifacts);
