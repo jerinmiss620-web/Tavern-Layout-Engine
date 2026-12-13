@@ -197,6 +197,18 @@ try {
   assert.equal(git(temporaryRoot, '--git-dir=' + barePath, 'rev-parse', 'refs/heads/feature/checkpoint-test'),
     git(repositoryPath, 'rev-parse', 'HEAD'));
 
+  // A stacked feature branch remains resumable when main advances independently.
+  git(repositoryPath, 'checkout', 'main');
+  writeFileSync(join(repositoryPath, 'newer-main.txt'), 'main advanced after the feature branch was created\n');
+  git(repositoryPath, 'add', 'newer-main.txt');
+  git(repositoryPath, 'commit', '-m', 'test: advance main after feature checkpoint');
+  git(repositoryPath, 'push', 'origin', 'main');
+  git(repositoryPath, 'update-ref', 'refs/remotes/origin/main', git(repositoryPath, 'rev-parse', 'HEAD'));
+  git(repositoryPath, 'checkout', 'feature/checkpoint-test');
+  const stackedResume = invoke('resume');
+  assert.equal(stackedResume.status, 0, stackedResume.stderr);
+  assert.equal(JSON.parse(stackedResume.stdout).branch, 'feature/checkpoint-test');
+
   git(repositoryPath, 'checkout', '-b', 'other/branch');
   const wrongBranch = invoke('resume');
   assert.notEqual(wrongBranch.status, 0);
