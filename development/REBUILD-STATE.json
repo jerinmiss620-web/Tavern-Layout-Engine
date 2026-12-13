@@ -6,7 +6,7 @@
   "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
   "base_branch": "rebuild/issue-138-theme-script-companion-20261213",
   "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
-  "phase": "fix-implemented-awaiting-ci",
+  "phase": "test-core-0.3.471-release-running",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -17,9 +17,9 @@
     "immutable": true
   },
   "current_references": {
-    "stable_core": "0.3.369",
+    "stable_core": "0.3.469",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.463 · published and remotely verified; ST/TT real-host acceptance pending",
+    "test_core_candidate": "0.3.471",
     "organizer_pr": 152,
     "test_release_workflow_run": 48874448699,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
@@ -306,7 +306,7 @@
       "pr_state": "open",
       "pr_draft": true
     },
-    "test_loader": "0.3.12 · published and remotely verified",
+    "test_loader": "0.3.14",
     "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified",
     "real_host_acceptance": "0.3.459 detailed substage reports pending on ST Windows and TT iPhone",
     "latest_blob_diagnostics_commit": "4adfdc2171f0dd280dde980dc2a33ddc41ded758",
@@ -347,9 +347,10 @@
     "source_fix_commit": "b5bb09fb4c5e349f5def042a541bfa39ccd70ca7",
     "generated_bundle_commit": "277bf68ce12e857c1aff22995028db3f9172e394",
     "initial_push_incremental_run": 49055041336,
-    "pr_incremental_run": 49055093251,
+    "pr_incremental_run": 49055240133,
     "stable_core_unchanged": true,
-    "stable_loader_unchanged": true
+    "stable_loader_unchanged": true,
+    "test_core_base": "0.3.470"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -974,21 +975,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T02:14:00Z",
+  "updated_at": "2026-12-13T02:17:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T02:14:00Z",
+    "updated_at": "2026-12-13T02:17:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-182-chat-companion-buttons-20261213",
     "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
     "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
     "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
-    "recorded_at_commit": "277bf68ce12e857c1aff22995028db3f9172e394",
-    "phase": "fix-implemented-awaiting-ci",
+    "recorded_at_commit": "6a0b05c5692db9f01b88c20d3728bfa047b20d2f",
+    "phase": "test-core-0.3.471-release-running",
     "status": "in-progress",
     "pr": "183",
-    "ci": "Initial push incremental run 49055041336 reached checkpoint validation and failed only because inherited WORK-STATE / REBUILD-STATE still named the parent #138 branch; source/runtime tests were not reached. PR incremental run 49055093251 is in progress after generated Core bundle sync.",
+    "ci": "PR incremental run 49055240133 SUCCESS: affected Chat Tools tests 4/4, 34-file Core scope, full npm regression, Core bundle generation, classic-script artifact, Loader compatibility and clean-clone checkpoint validation all passed.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
@@ -1001,19 +1002,20 @@
       "Identified shared visibility gate: Navigation hamburger CSS and Chat Tools session button both depend on body[data-tle-external-surface].",
       "Found body-level MutationObserver did not observe body class/style/hidden/inert/aria-hidden changes, allowing a stale external-surface marker if an external companion changes its state on body while its root remains mounted.",
       "Expanded the existing body-level observer attribute filter; no new Observer, timer, polling, subtree scan or button CSS change.",
-      "Added regression for external companion minimize/close signaled by a body class change; generated Core bundle sync succeeded."
+      "Added regression for external companion minimize/close signaled by a body class change; generated Core bundle sync succeeded.",
+      "PR #183 incremental CI 49055240133 PASS; full Core regression PASS; Chat Tools test file 4/4 PASS including body-class minimize/close regression.",
+      "Updated Core development package version to 0.3.471 for the guarded Test-only release; Stable manifest remains 0.3.469."
     ],
     "pending": [
-      "Pass affected Chat Tools Core test and full npm regression on PR #183.",
-      "Complete guarded Test Core 0.3.471 release and remote artifact verification only after CI passes.",
-      "ST Windows and TT iPhone real-host reproduction: external companion visible → minimize → close → reopen; verify hamburger and Session Tools button remain/recover, plus chat changes."
+      "Guarded Test Core 0.3.471 publication and remote SHA-256 / byte-length / Runtime feed verification.",
+      "ST Windows and TT iPhone real-host reproduction: external companion visible → minimize → close → reopen; verify hamburger and Session Tools button recovery, plus chat changes."
     ],
-    "next_step": "Fix the inherited checkpoint mirror, pass PR incremental and full regression, then publish guarded Test Core 0.3.471 for ST / TT acceptance.",
+    "next_step": "Publish Test Core 0.3.471 from this branch, verify all remote artifacts and Test feed, then request ST / TT real-host acceptance.",
     "guardrails": [
       "Do not claim the external companion's exact body-class behavior is confirmed until host reproduction.",
       "Do not add polling, recurring timers, global subtree observers or full DOM scans.",
       "Do not change button positions, styles, click behavior, or full-screen avoidance thresholds.",
-      "Stable Core and Stable Loader remain unchanged; Permanent Bootstrap 1.0.6 remains immutable.",
+      "Stable Core 0.3.469 and Stable Loader 0.3.9 remain unchanged; Permanent Bootstrap 1.0.6 remains immutable.",
       "Do not merge to Stable before ST / TT acceptance."
     ]
   },
