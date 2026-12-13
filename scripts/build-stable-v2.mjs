@@ -19,6 +19,20 @@ function check(source, record) {
   new vm.Script(source, { filename: record.source_path });
   return source;
 }
+// Full-distribution revisions are monotonic even when only Loader or the
+// bundled entry changes. The independent package feed need not be republished.
+export function nextFreeRevision(feed, history) {
+  assert.ok(Number.isSafeInteger(feed.revision) && feed.revision >= 0);
+  if (!history) return feed.revision;
+  assert.ok(Number.isSafeInteger(history.revision) && history.revision >= 0);
+  if (feed.version !== history.version) {
+    assert.ok(compareRelease(feed, history) > 0, '禁止降级正式整包 Core');
+    return feed.revision;
+  }
+  const next = Math.max(feed.revision, history.revision + 1);
+  assert.ok(Number.isSafeInteger(next), '整包修订号溢出');
+  return next;
+}
 const browser = { bundle: true, platform: 'browser', write: false, target: 'es2022', format: 'iife', legalComments: 'none' };
 export async function buildStable({ key, origins, revision, initialOrigins, free } = {}) {
   const config = json('loader/stable-v2/config.json');
@@ -46,7 +60,7 @@ export async function buildStable({ key, origins, revision, initialOrigins, free
   })).outputFiles[0].text;
   new vm.Script(core);
   const release = { core: { version, sha256: digest(core), size_bytes: Buffer.byteLength(core), source: core },
-    feed: { ...feed, revision: revision ?? feed.revision }, sources };
+    feed: { ...feed, revision: revision ?? (free ? nextFreeRevision(feed, free.history) : feed.revision) }, sources };
   const source = JSON.stringify(release);
   assert.ok(Buffer.byteLength(source) <= 8 * 1024 * 1024);
   const header = { format: 'tle-stable-v2', version, revision: release.feed.revision,
@@ -101,20 +115,23 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     throw new Error('正式构建必须配置独立发布源');
   }
   let history;
+  // The unsigned staging build and signed build must produce exactly the
+  // same bundle bytes. Both derive the revision from the published history.
+  if (!production && json('loader/latest.json').latest_version.startsWith('2.')) {
+    history = json('loader/stable-v2/free-history.json');
+    assert.equal(history.loader, json('loader/latest.json').latest_version);
+  }
   if (free) {
     const ref = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     assert.match(ref, /^[0-9a-f]{40}$/);
     const aliases = process.argv.includes('--candidate-mirrors')
       ? defaults.map(url => url.replace('main/distribution/', 'stable-loader-v2-candidate/distribution/')) : defaults;
     routes = [...defaults.map(url => url.replace('main/distribution/', ref + '/distribution/')), ...aliases];
-    if (json('loader/latest.json').latest_version.startsWith('2.')) {
-      history = json('loader/stable-v2/free-history.json');
-      assert.equal(history.loader, json('loader/latest.json').latest_version);
-    }
   }
   const initialOrigins = production && process.env.TLE_INITIAL_ORIGINS
     ? JSON.parse(process.env.TLE_INITIAL_ORIGINS) : routes;
-  const result = await buildStable({ key, origins: routes, initialOrigins, free: free ? { history } : null });
+  const revision = production ? undefined : nextFreeRevision(json('runtime/packages/latest.json'), history);
+  const result = await buildStable({ key, origins: routes, initialOrigins, revision, free: free ? { history } : null });
   const { loader, config, header, proof, source } = result;
   if (free) {
     const committed = execFileSync('git', ['show', 'HEAD:distribution/stable/' + header.sha256 + '.json'], { maxBuffer: 9 * 1024 * 1024 });
