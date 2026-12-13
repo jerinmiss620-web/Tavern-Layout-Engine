@@ -110,7 +110,7 @@ jobs:
           name: stable-v2-candidate
           path: work/candidate-v2
   free-release:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.action == 'free'
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.action == 'free') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-stable-v2-free]')))
     needs: verify
     permissions:
       contents: write
