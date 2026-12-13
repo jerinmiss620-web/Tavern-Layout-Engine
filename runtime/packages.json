@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.474",
+      "version": "0.3.475",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -105,6 +105,12 @@
         "service:resource-catalog"
       ],
       "order": 30
+    },
+    {
+      "id": "preset.companion",
+      "version": "1.0.0",
+      "entry": "runtime/features/preset-companion/entry.js",
+      "order": 34
     },
     {
       "id": "session.companion",
@@ -242,5 +248,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.474"
+  "version": "0.3.475"
 }
