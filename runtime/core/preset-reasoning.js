@@ -99,6 +99,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
   if (typeof getState !== 'function' || typeof apply !== 'function') throw new TypeError('Missing host operations');
   let epoch = 0, role = null, stopped = false, controller = null;
   let tail = Promise.resolve();
+  let suppressedPresetEvent = null;
 
   function invalidate() {
     epoch++;
@@ -108,6 +109,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
     role = null;
     previous?.roleController?.abort();
     previous?.resolvePresetEvent?.({ status: 'superseded' });
+    suppressedPresetEvent = null;
     return epoch;
   }
 
@@ -163,7 +165,10 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
           if (saved === false) throw new Error('已切换推理格式，但未能保存角色方案；请检查配套方案存储。');
           if (stopped || stamp !== epoch || abort.signal.aborted) return { status: 'superseded' };
         }
-        return { status: changed ? 'applied' : 'unchanged', source };
+        return {
+          status: changed ? 'applied' : 'unchanged', source,
+          presetKey: expected, reasoningKey: resourceIdentity(target, REASONING),
+        };
       } catch (error) {
         if (stopped || stamp !== epoch || abort.signal.aborted) return { status: 'superseded' };
         onError(error);
@@ -202,20 +207,30 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
       role.presetEventPromise = new Promise(resolve => { role.resolvePresetEvent = resolve; });
       return true;
     },
-    presetLoaded(preset) {
-      if (stopped) return Promise.resolve({ status: 'ignored' });
+    async presetLoaded(preset) {
+      if (stopped) return { status: 'ignored' };
       const key = resourceIdentity(preset, PRESET);
-      if (!key) return Promise.resolve({ status: 'ignored' });
+      if (!key) return { status: 'ignored' };
       if (role) {
         if (role.expectPresetEvent && role.expectedPreset === key) {
           role.preset = key;
           role.presetItem = preset;
           role.presetLoaded = true;
           role.resolvePresetEvent?.({ status: 'loaded', preset });
-          return Promise.resolve({ status: 'deferred' });
+          return { status: 'deferred' };
         }
-        const stamp = invalidate();
-        return enqueue(key, null, stamp, true);
+        return enqueue(key, null, invalidate(), true);
+      }
+      if (suppressedPresetEvent?.presetKey === key) {
+        if (suppressedPresetEvent.pending) return { status: 'duplicate-suppressed' };
+        try {
+          const state = await getState(undefined, null);
+          if (resourceIdentity(state.currentReasoning, REASONING) === suppressedPresetEvent.reasoningKey) {
+            return { status: 'duplicate-suppressed' };
+          }
+        } catch (error) {
+          onError(error);
+        }
       }
       return enqueue(key, null, invalidate(), true);
     },
@@ -248,7 +263,16 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
       const activePreset = preset || wait.preset || current.presetItem;
       const key = resourceIdentity(activePreset, PRESET);
       if (!key) return { status: 'ignored' };
-      return enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
+      // A duplicate native PRESET_CHANGED event after the role transaction must
+      // not re-run the preset binding and overwrite a role choice.
+      suppressedPresetEvent = { presetKey: key, reasoningKey: null, pending: true };
+      const result = await enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
+      if (result.status === 'applied' || result.status === 'unchanged') {
+        suppressedPresetEvent = { presetKey: key, reasoningKey: result.reasoningKey, pending: false };
+      } else if (suppressedPresetEvent?.presetKey === key) {
+        suppressedPresetEvent = null;
+      }
+      return result;
     },
     cancelRoleTransition(token) {
       if (stopped || token !== epoch) return false;
