@@ -1836,6 +1836,156 @@
     });
   }
 
+  // runtime/core/theme-script-host.js
+  var KEY = "tle.organizer.themeScripts.v1";
+  var BOOTSTRAP = "c7bfb244-aa82-4460-ab3b-8edda92b4c3d";
+  function createThemeScriptHostBridge({ win, adapter, signal, assertActive }) {
+    function api() {
+      assertActive();
+      try {
+        if (typeof getScriptTrees === "function" && typeof updateScriptTreesWith === "function") {
+          return { read: getScriptTrees.bind(win), write: updateScriptTreesWith.bind(win) };
+        }
+      } catch {
+      }
+      let runtimeWindow = win;
+      try {
+        if (win.parent && win.parent !== win) runtimeWindow = win.parent;
+      } catch {
+      }
+      const candidates = [win];
+      try {
+        if (win.TavernHelper) candidates.push(win.TavernHelper);
+        if (runtimeWindow !== win) candidates.push(runtimeWindow);
+        if (runtimeWindow?.TavernHelper) candidates.push(runtimeWindow.TavernHelper);
+      } catch {
+      }
+      for (const candidate of candidates) {
+        const read = candidate?.getScriptTrees;
+        const write = candidate?.updateScriptTreesWith;
+        if (typeof read === "function" && typeof write === "function") {
+          return { read: read.bind(candidate), write: write.bind(candidate) };
+        }
+      }
+      throw new Error("\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u9152\u9986\u52A9\u624B\u5168\u5C40\u811A\u672C\u6811\u8BFB\u5199\u63A5\u53E3\u3002");
+    }
+    const excluded = /* @__PURE__ */ new Set([BOOTSTRAP]);
+    try {
+      if (typeof getScriptId === "function") excluded.add(getScriptId());
+    } catch {
+    }
+    try {
+      if (typeof win.getScriptId === "function") excluded.add(win.getScriptId());
+    } catch {
+    }
+    function protectedScript(node) {
+      return excluded.has(node.id) || /^(?:TLE(?:\s|[-·])|Tavern Layout Engine(?:\s|[-·]|$))/i.test(String(node.name || ""));
+    }
+    function project(trees) {
+      if (!Array.isArray(trees)) throw new Error("\u5168\u5C40\u811A\u672C\u76EE\u5F55\u65E0\u6548\u3002");
+      return trees.map((node) => {
+        const common = { type: node.type, id: node.id, name: node.name, enabled: node.enabled };
+        if (node.type === "folder") return { ...common, scripts: project(Array.isArray(node.scripts) ? node.scripts : []) };
+        if (node.type === "script") return { ...common, excluded: protectedScript(node) };
+        return { type: "unsupported" };
+      });
+    }
+    function collect(trees, map = /* @__PURE__ */ new Map(), blocked = false) {
+      for (const node of trees) {
+        if (node?.type === "folder" && Array.isArray(node.scripts)) collect(node.scripts, map, blocked || node.enabled !== true);
+        else if (node?.type === "script") {
+          if (map.has(node.id)) map.set(node.id, null);
+          else map.set(node.id, { node, blocked });
+        }
+      }
+      return map;
+    }
+    return Object.freeze({
+      load() {
+        assertActive();
+        if (!win.localStorage) throw new Error("\u4E3B\u9898\u811A\u672C\u7ED1\u5B9A\u5B58\u50A8\u4E0D\u53EF\u7528\u3002");
+        return JSON.parse(win.localStorage.getItem(KEY) || "null");
+      },
+      save(value) {
+        assertActive();
+        if (!win.localStorage) throw new Error("\u4E3B\u9898\u811A\u672C\u7ED1\u5B9A\u5B58\u50A8\u4E0D\u53EF\u7528\u3002");
+        win.localStorage.setItem(KEY, JSON.stringify(value));
+      },
+      getTheme() {
+        assertActive();
+        return adapter.getActiveTheme();
+      },
+      async readTrees(options) {
+        if (options?.type !== "global") throw new Error("\u4EC5\u5141\u8BB8\u5168\u5C40\u811A\u672C\u3002");
+        const result = await api().read({ type: "global" });
+        assertActive();
+        return project(result);
+      },
+      async updateTrees(updater, options) {
+        if (options?.type !== "global" || typeof updater !== "function") throw new Error("\u4EC5\u5141\u8BB8\u5168\u5C40\u811A\u672C\u72B6\u6001\u66F4\u65B0\u3002");
+        await api().write((trees) => {
+          assertActive();
+          const before = project(trees);
+          const after = updater(structuredClone(before));
+          const original = collect(trees);
+          const previous = collect(before);
+          const requested = collect(after);
+          if (requested.size !== previous.size) throw new Error("\u4E0D\u5141\u8BB8\u589E\u5220\u811A\u672C\u3002");
+          const changes = [];
+          for (const [id, entry] of previous) {
+            const next = requested.get(id);
+            if (!entry || !next) {
+              if (entry !== next) throw new Error("\u811A\u672C\u8EAB\u4EFD\u51B2\u7A81\u3002");
+              continue;
+            }
+            if (entry.node.enabled === next.node.enabled) continue;
+            const target = original.get(id);
+            if (!target || protectedScript(target.node) || typeof next.node.enabled !== "boolean" || typeof target.node.enabled !== "boolean" || next.node.enabled && target.blocked) {
+              throw new Error("\u811A\u672C\u4E0D\u5141\u8BB8\u81EA\u52A8\u542F\u505C\u3002");
+            }
+            changes.push([target.node, next.node.enabled]);
+          }
+          for (const [node, enabled] of changes) node.enabled = enabled;
+          return trees;
+        }, { type: "global" });
+        assertActive();
+      },
+      subscribe(listener) {
+        assertActive();
+        let active = true, timer = null;
+        const dispatch = () => {
+          if (!active || signal.aborted || timer !== null) return;
+          timer = win.setTimeout(() => {
+            timer = null;
+            if (active && !signal.aborted) listener();
+          }, 0);
+        };
+        const onChange = (event) => {
+          if (event.target?.id !== "themes") return;
+          adapter.getActiveTheme(event.target);
+          dispatch();
+        };
+        win.document.addEventListener("change", onChange, true);
+        win.addEventListener("focus", dispatch);
+        let unsubscribe = null;
+        try {
+          if (adapter.supportsEvent("SETTINGS_UPDATED")) unsubscribe = adapter.subscribe("SETTINGS_UPDATED", dispatch);
+        } catch {
+        }
+        const dispose = () => {
+          if (!active) return;
+          active = false;
+          if (timer !== null) win.clearTimeout(timer);
+          win.document.removeEventListener("change", onChange, true);
+          win.removeEventListener("focus", dispatch);
+          unsubscribe?.();
+        };
+        signal.addEventListener("abort", dispose, { once: true });
+        return dispose;
+      }
+    });
+  }
+
   // runtime/core/host-service.js
   function fail2(message) {
     return new Error("[TLE Host Service] " + message);
@@ -2894,6 +3044,10 @@
           }
         };
         if (ownerId === "organizer") {
+          view.getThemeScriptBridge = () => {
+            assertActive();
+            return createThemeScriptHostBridge({ win: rawWindow, adapter: hostAdapter, signal, assertActive });
+          };
           Object.defineProperty(view, "showNativeInputPopup", {
             enumerable: true,
             configurable: false,
@@ -3616,6 +3770,49 @@
       }
       throw fail4("\u6CA1\u6709\u627E\u5230 Theme Manager Lite \u672C\u673A\u5206\u7EC4\u6570\u636E\u3002\u8BF7\u5148\u8FD0\u884C\u8BE5\u811A\u672C\uFF0C\u6216\u5148\u5728\u5B83\u7684\u5206\u7EC4\u7BA1\u7406\u4E2D\u5EFA\u7ACB\u5206\u7EC4\u3002");
     }
+    function normalizeThemeWallpaperFilename(value) {
+      let source = String(value || "").trim();
+      if (!source) return "";
+      try {
+        if (/^https?:\/\//i.test(source) || source.includes("?")) {
+          const url = new URL(source, hostWindow2.location.href);
+          source = url.searchParams.get("file") || decodeURIComponent(url.pathname);
+        } else source = decodeURIComponent(source);
+      } catch {
+      }
+      source = source.replace(/\\/g, "/").replace(/^\/?(?:backgrounds\/)?/i, "").trim();
+      if (!source || source.split("/").some((part) => !part || part === "." || part === "..") || /[\u0000-\u001f\u007f]/u.test(source)) return "";
+      return source;
+    }
+    function readThemeWallpaperBindings() {
+      requireHost();
+      if (typeof hostAdapter.getGlobalVariables !== "function") {
+        return Object.freeze({ available: false, reason: "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u5168\u5C40\u53D8\u91CF\u8BFB\u53D6\u63A5\u53E3\u3002", themes: Object.freeze([]) });
+      }
+      let variables;
+      try {
+        variables = hostAdapter.getGlobalVariables();
+      } catch (error) {
+        return Object.freeze({
+          available: false,
+          reason: String(error?.message || error || "\u65E0\u6CD5\u8BFB\u53D6\u5168\u5C40\u53D8\u91CF\u3002"),
+          themes: Object.freeze([])
+        });
+      }
+      const raw = variables?.squirrel_theme_bg_bindings;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        return Object.freeze({ available: true, reason: "", themes: Object.freeze([]) });
+      }
+      const themes = [];
+      for (const [rawName, rawFiles] of Object.entries(raw)) {
+        const name = String(rawName || "").trim();
+        if (!name || typeof rawFiles !== "string") continue;
+        const filenames = [...new Set(rawFiles.split("|").map(normalizeThemeWallpaperFilename).filter(Boolean))];
+        if (!filenames.length) continue;
+        themes.push(Object.freeze({ name, filenames: Object.freeze(filenames) }));
+      }
+      return Object.freeze({ available: true, reason: "", themes: Object.freeze(themes) });
+    }
     function readGroups() {
       requireHost();
       try {
@@ -4188,6 +4385,11 @@
             assertActive();
             if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6 Theme Manager Lite \u5206\u7EC4\u6765\u6E90\u3002");
             return readThemeManagerSource();
+          },
+          readThemeWallpaperBindings() {
+            assertActive();
+            if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002");
+            return readThemeWallpaperBindings();
           },
           scanWorldInfo(options2 = {}) {
             assertActive();
@@ -6413,6 +6615,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let pageUI = null;
     let overlayObserver = null;
     let surfaceObserver = null;
+    let activeExternalSurfaceMutationTargets = /* @__PURE__ */ new WeakSet();
     let ownsExternalSurfaceAttribute = false;
     let ownsBlockingSurfaceAttribute = false;
     let lastVisibilityState = Object.freeze({
@@ -6823,6 +7026,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       "#tle-mobile-hamburger",
       "#tle-navigation-dock-toggle",
       "#tle-diagnostic-float",
+      "#tle-debugger-restore",
       "#tle-scroll-bottom",
       "#tle-global-search-panel",
       "#tle-mobile-debugger",
@@ -6859,27 +7063,51 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const verticalTolerance = Math.max(8, viewportHeight * 0.08);
       return rect.width >= viewportWidth * 0.84 && rect.height >= viewportHeight * 0.84 && rect.left <= horizontalTolerance && rect.top <= verticalTolerance && rect.right >= viewportWidth - horizontalTolerance && rect.bottom >= viewportHeight - verticalTolerance && isActuallyVisible(element, style2, rect);
     }
-    function isExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
+    function findExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
       let node = element;
       while (node && node !== hostDocument2.body && node !== hostDocument2.documentElement) {
-        if (isViewportCoveringFixedSurface(node, viewportWidth, viewportHeight)) return true;
+        if (isViewportCoveringFixedSurface(node, viewportWidth, viewportHeight)) return node;
         node = node.parentElement;
       }
-      return false;
+      return null;
     }
-    function hasExternalFullscreenSurfaceInShadowTree(shadowRoot, viewportWidth, viewportHeight) {
-      if (!shadowRoot?.querySelectorAll) return false;
+    function isExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
+      return Boolean(findExternalFullscreenSurface(element, viewportWidth, viewportHeight));
+    }
+    function findExternalFullscreenSurfaceInShadowTree(shadowRoot, viewportWidth, viewportHeight) {
+      if (!shadowRoot?.querySelectorAll) return null;
       const pendingRoots = [shadowRoot];
       while (pendingRoots.length) {
         const root = pendingRoots.pop();
         for (const candidate of root.querySelectorAll("*")) {
           if (candidate.shadowRoot) pendingRoots.push(candidate.shadowRoot);
-          if (isViewportCoveringFixedSurface(candidate, viewportWidth, viewportHeight)) return true;
+          if (isViewportCoveringFixedSurface(candidate, viewportWidth, viewportHeight)) return candidate;
         }
       }
-      return false;
+      return null;
+    }
+    function rememberExternalSurfaceMutationPath(element) {
+      let node = element;
+      const visited = /* @__PURE__ */ new Set();
+      while (node && node !== hostDocument2.body && node !== hostDocument2.documentElement) {
+        if (visited.has(node)) break;
+        visited.add(node);
+        activeExternalSurfaceMutationTargets.add(node);
+        if (node.parentElement) {
+          node = node.parentElement;
+          continue;
+        }
+        const root = node.getRootNode?.();
+        if (root?.host) {
+          activeExternalSurfaceMutationTargets.add(root);
+          node = root.host;
+          continue;
+        }
+        break;
+      }
     }
     function hasExternalFullscreenSurfaceAtChatToolsButton() {
+      activeExternalSurfaceMutationTargets = /* @__PURE__ */ new WeakSet();
       if (!button?.isConnected) return false;
       const viewportWidth = hostDocument2.documentElement.clientWidth || hostWindow2.innerWidth;
       const viewportHeight = hostDocument2.documentElement.clientHeight || hostWindow2.innerHeight;
@@ -6901,7 +7129,13 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         panel,
         hostDocument2.getElementById("tle-chat-shortcut")
       ].filter((element) => element?.isConnected);
-      const inspectHit = (hit) => Boolean(hit && (isExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight)));
+      const inspectHit = (hit) => {
+        if (!hit) return false;
+        const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
+        if (!surface) return false;
+        rememberExternalSurfaceMutationPath(surface);
+        return true;
+      };
       if (typeof hostDocument2.elementsFromPoint === "function") {
         try {
           const hits = hostDocument2.elementsFromPoint(x, y);
@@ -7348,22 +7582,48 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ["class", "style", "hidden", "open", "aria-hidden"]
+          attributeFilter: ["class", "style", "hidden", "inert", "open", "aria-hidden"]
         });
       }
     }
+    function isWithinExternalRoot(target) {
+      if (!target) return false;
+      for (const root of externalRoots) {
+        if (root === target || root.contains?.(target)) return true;
+      }
+      return false;
+    }
     function observeExternalMutations(records) {
-      const relevant = records.some((record) => {
-        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+      let relevant = false;
+      let needsSurfaceHitTest = false;
+      for (const record of records) {
+        const target = record.target?.nodeType === 1 ? record.target : record.target?.host || record.target?.parentElement;
+        if (!target) continue;
         if (record.type === "attributes") {
-          return externalRoots.has(target) || Boolean(target?.matches?.(MODAL_SELECTOR) || target?.closest?.(MODAL_SELECTOR));
+          if (externalRoots.has(target) || activeExternalSurfaceMutationTargets.has(target) || target.matches?.(MODAL_SELECTOR) || target.closest?.(MODAL_SELECTOR)) {
+            relevant = true;
+            break;
+          }
+          if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
+          continue;
+        }
+        if (activeExternalSurfaceMutationTargets.has(target)) {
+          relevant = true;
+          break;
         }
         for (const node of [...record.addedNodes || [], ...record.removedNodes || []]) {
           if (node?.nodeType !== 1) continue;
-          if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) return true;
+          if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) {
+            relevant = true;
+            break;
+          }
         }
-        return false;
-      });
+        if (relevant) break;
+        if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
+      }
+      if (!relevant && needsSurfaceHitTest) {
+        relevant = hasExternalFullscreenSurfaceAtChatToolsButton();
+      }
       if (relevant) scheduleRefresh();
     }
     if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
@@ -7371,7 +7631,18 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       overlayObserver.observe(hostDocument2.body, {
         childList: true,
         attributes: true,
-        attributeFilter: ["data-tle-v3-overlay", "data-tle-overlay", "data-tle-external-surface"]
+        // External companions may signal minimize/close by toggling body-level
+        // state while keeping their fullscreen root mounted.
+        attributeFilter: [
+          "class",
+          "style",
+          "hidden",
+          "inert",
+          "aria-hidden",
+          "data-tle-v3-overlay",
+          "data-tle-overlay",
+          "data-tle-external-surface"
+        ]
       });
       externalObserver = new hostWindow2.MutationObserver(observeExternalMutations);
       observeExternalRoots();
@@ -7516,6 +7787,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
 
   // runtime/core/mobile-debugger.js
   var DEBUGGER_ID = "tle-mobile-debugger";
+  var RESTORE_BUTTON_ID = "tle-debugger-restore";
   function closeDialog(dialog) {
     if (!dialog) return;
     if (typeof dialog.close === "function") {
@@ -7545,23 +7817,207 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       throw new Error("[TLE Mobile Debugger] \u7F3A\u5C11\u5BBF\u4E3B window/document\u3002");
     }
     let panel = null;
+    let restoreButton = null;
     let destroyed = false;
+    let minimized = false;
     let executionActive = false;
+    let fullscreenListenersAttached = false;
+    function getFullscreenElement() {
+      return hostDocument2.fullscreenElement || hostDocument2.webkitFullscreenElement || null;
+    }
+    function getPanelMount() {
+      const fullscreenElement = getFullscreenElement();
+      if (fullscreenElement && fullscreenElement !== hostDocument2.body && fullscreenElement !== hostDocument2.documentElement && typeof fullscreenElement.appendChild === "function") {
+        return { root: fullscreenElement, mode: "fullscreen-element" };
+      }
+      if (fullscreenElement) {
+        return { root: hostDocument2.body || hostDocument2.documentElement, mode: "fullscreen-document-root" };
+      }
+      const nativeDrawerHost = hostDocument2.querySelector(
+        "#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer"
+      );
+      if (nativeDrawerHost) return { root: nativeDrawerHost, mode: "advanced-formatting" };
+      return { root: hostDocument2.body || hostDocument2.documentElement, mode: "body-fallback" };
+    }
+    function getRestoreMount() {
+      const fullscreenElement = getFullscreenElement();
+      if (fullscreenElement && fullscreenElement !== hostDocument2.body && fullscreenElement !== hostDocument2.documentElement && typeof fullscreenElement.appendChild === "function") {
+        return { root: fullscreenElement, mode: "fullscreen-element" };
+      }
+      return {
+        root: hostDocument2.body || hostDocument2.documentElement,
+        mode: fullscreenElement ? "fullscreen-document-root" : "body-fallback"
+      };
+    }
+    function presentPanel() {
+      if (!panel || destroyed) return null;
+      const mount = getPanelMount();
+      if (mount.root && panel.parentElement !== mount.root) mount.root.appendChild(panel);
+      panel.dataset.tleMount = mount.mode;
+      panel.dataset.tleMinimized = "false";
+      if (typeof panel.showModal === "function" && !panel.open) {
+        try {
+          panel.showModal();
+          panel.dataset.tleTopLayer = "native-dialog";
+        } catch {
+          panel.setAttribute("open", "");
+          panel.dataset.tleTopLayer = "open-attribute-fallback";
+        }
+      } else if (!panel.open) {
+        panel.setAttribute("open", "");
+        panel.dataset.tleTopLayer = "open-attribute-fallback";
+      }
+      return panel;
+    }
+    function detachFullscreenListeners() {
+      if (!fullscreenListenersAttached) return;
+      hostDocument2.removeEventListener("fullscreenchange", syncRestoreButtonMount);
+      hostDocument2.removeEventListener("webkitfullscreenchange", syncRestoreButtonMount);
+      fullscreenListenersAttached = false;
+    }
+    function removeRestoreButton() {
+      detachFullscreenListeners();
+      const current = restoreButton || hostDocument2.getElementById(RESTORE_BUTTON_ID);
+      try {
+        current?.hidePopover?.();
+      } catch {
+      }
+      try {
+        current?.remove();
+      } catch {
+      }
+      restoreButton = null;
+      return Boolean(current);
+    }
+    function syncRestoreButtonMount() {
+      if (!minimized || !restoreButton) return false;
+      const mount = getRestoreMount();
+      if (restoreButton.parentElement === mount.root) {
+        restoreButton.dataset.tleMount = mount.mode;
+        return true;
+      }
+      const usesPopover = restoreButton.dataset.tlePositioning === "top-layer-popover";
+      if (usesPopover) {
+        try {
+          restoreButton.hidePopover();
+        } catch {
+        }
+      }
+      mount.root.appendChild(restoreButton);
+      restoreButton.dataset.tleMount = mount.mode;
+      if (usesPopover) {
+        try {
+          restoreButton.showPopover();
+          if (!restoreButton.matches(":popover-open")) {
+            throw new Error("showPopover() returned without entering the Top Layer");
+          }
+        } catch (error) {
+          try {
+            restoreButton.hidePopover?.();
+          } catch {
+          }
+          restoreButton.removeAttribute("popover");
+          restoreButton.dataset.tlePositioning = "fixed-document-root-fallback";
+          restoreButton.dataset.tlePositioningError = String(error?.message || error);
+        }
+      }
+      return true;
+    }
+    function attachFullscreenListeners() {
+      if (fullscreenListenersAttached) return;
+      hostDocument2.addEventListener("fullscreenchange", syncRestoreButtonMount);
+      hostDocument2.addEventListener("webkitfullscreenchange", syncRestoreButtonMount);
+      fullscreenListenersAttached = true;
+    }
+    function restore() {
+      if (destroyed || !panel) return null;
+      minimized = false;
+      removeRestoreButton();
+      return presentPanel();
+    }
+    function close() {
+      if (destroyed) return false;
+      minimized = false;
+      if (panel) panel.dataset.tleMinimized = "false";
+      removeRestoreButton();
+      closeDialog(panel);
+      return true;
+    }
+    function createRestoreButton() {
+      if (restoreButton?.isConnected) {
+        syncRestoreButtonMount();
+        return restoreButton;
+      }
+      const stale = hostDocument2.getElementById(RESTORE_BUTTON_ID);
+      if (stale && stale !== restoreButton) {
+        try {
+          stale.hidePopover?.();
+        } catch {
+        }
+        stale.remove();
+      }
+      const button = hostDocument2.createElement("button");
+      button.id = RESTORE_BUTTON_ID;
+      button.className = "menu_button interactable tle-debug-restore";
+      button.type = "button";
+      button.setAttribute("aria-label", "\u5C55\u5F00 TLE \u8C03\u8BD5\u53F0");
+      button.title = "\u5C55\u5F00 TLE \u8C03\u8BD5\u53F0";
+      button.innerHTML = '<i class="fa-solid fa-code" aria-hidden="true"></i>';
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        restore();
+      });
+      const mount = getRestoreMount();
+      mount.root.appendChild(button);
+      button.dataset.tleMount = mount.mode;
+      let popoverError = null;
+      if (typeof button.showPopover === "function") {
+        button.setAttribute("popover", "manual");
+        try {
+          button.showPopover();
+          if (!button.matches(":popover-open")) {
+            throw new Error("showPopover() returned without entering the Top Layer");
+          }
+          button.dataset.tlePositioning = "top-layer-popover";
+        } catch (error) {
+          popoverError = error;
+          try {
+            button.hidePopover?.();
+          } catch {
+          }
+          button.removeAttribute("popover");
+        }
+      } else {
+        popoverError = new Error("Popover API unavailable");
+      }
+      if (!button.dataset.tlePositioning) {
+        button.removeAttribute("popover");
+        button.dataset.tlePositioning = "fixed-document-root-fallback";
+        button.dataset.tlePositioningError = String(popoverError?.message || popoverError);
+      }
+      restoreButton = button;
+      attachFullscreenListeners();
+      return button;
+    }
+    function minimize() {
+      if (destroyed || !panel) return false;
+      if (!minimized) {
+        minimized = true;
+        panel.dataset.tleMinimized = "true";
+        closeDialog(panel);
+      }
+      createRestoreButton();
+      return true;
+    }
     function open() {
       if (destroyed) return null;
+      if (minimized && panel) return restore();
       const existing = hostDocument2.getElementById(DEBUGGER_ID);
       if (existing) {
         panel = existing;
-        if (typeof panel.showModal === "function" && !panel.open) {
-          try {
-            panel.showModal();
-          } catch {
-            panel.setAttribute("open", "");
-          }
-        } else if (!panel.open) {
-          panel.setAttribute("open", "");
-        }
-        return panel;
+        if (minimized || restoreButton) return restore();
+        return presentPanel();
       }
       panel = hostDocument2.createElement("dialog");
       panel.id = DEBUGGER_ID;
@@ -7573,7 +8029,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         '<header class="tle-debug-head">',
         "<strong>TLE Debugger</strong>",
         "<span>\u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0</span>",
-        '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="\u5173\u95ED"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>',
+        '<div class="tle-debug-window-actions">',
+        '<button class="menu_button interactable" type="button" data-debug-action="minimize" aria-label="\u6700\u5C0F\u5316" title="\u6700\u5C0F\u5316"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="\u5173\u95ED" title="\u5173\u95ED"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>',
+        "</div>",
         "</header>",
         '<div class="tle-debug-body">',
         '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u53EF\u4F7F\u7528 window\u3001document\uFF0C\u4EE5\u53CA TLE \u8F85\u52A9\u67E5\u8BE2\u5BF9\u8C61\u3002</p>',
@@ -7593,15 +8052,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         "</div>",
         "</div>"
       ].join("");
-      const nativeDrawerHost = hostDocument2.querySelector(
-        "#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer"
-      );
-      const mount = nativeDrawerHost || hostDocument2.body || hostDocument2.documentElement;
-      mount.appendChild(panel);
-      panel.dataset.tleMount = nativeDrawerHost ? "advanced-formatting" : "body-fallback";
+      presentPanel();
       panel.addEventListener("cancel", (event) => {
         event.preventDefault();
-        closeDialog(panel);
+        close();
       });
       panel.addEventListener("click", async (event) => {
         const button = event.target?.closest?.("[data-debug-action]");
@@ -7609,8 +8063,12 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         const action = button.dataset.debugAction;
         const output = panel.querySelector("[data-debug-output]");
         const code = panel.querySelector("[data-debug-code]");
+        if (action === "minimize") {
+          minimize();
+          return;
+        }
         if (action === "close") {
-          closeDialog(panel);
+          close();
           return;
         }
         if (action === "clear") {
@@ -7763,22 +8221,12 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
           }
         }
       });
-      try {
-        if (typeof panel.showModal === "function") {
-          panel.showModal();
-          panel.dataset.tleTopLayer = "native-dialog";
-        } else {
-          panel.setAttribute("open", "");
-          panel.dataset.tleTopLayer = "open-attribute-fallback";
-        }
-      } catch (error) {
-        panel.setAttribute("open", "");
-        panel.dataset.tleTopLayer = "open-attribute-fallback";
-      }
+      presentPanel();
       return panel;
     }
     function destroy() {
       if (destroyed) return false;
+      close();
       destroyed = true;
       const current = panel || hostDocument2.getElementById(DEBUGGER_ID);
       closeDialog(current);
@@ -7787,13 +8235,20 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       } catch {
       }
       panel = null;
+      minimized = false;
       return true;
     }
     return Object.freeze({
       open,
+      minimize,
+      restore,
+      close,
       destroy,
       get panel() {
         return panel;
+      },
+      get isMinimized() {
+        return minimized;
       }
     });
   }
@@ -8164,7 +8619,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;
       }
       #tle-mobile-debugger .tle-debug-head span { opacity: .7; }
-      #tle-mobile-debugger .tle-debug-head > .menu_button { display: inline-grid !important; flex: 0 0 30px !important; width: 30px !important; min-width: 30px !important; height: 30px !important; min-height: 30px !important; aspect-ratio: 1 / 1 !important; box-sizing: border-box !important; margin: 0 0 0 auto !important; padding: 0 !important; place-items: center !important; text-align: center !important; font-size: 17px !important; line-height: 1 !important; }
+      #tle-mobile-debugger .tle-debug-window-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; margin-left: auto; }
+#tle-mobile-debugger .tle-debug-window-actions > .menu_button { display: inline-grid !important; flex: 0 0 30px !important; width: 30px !important; min-width: 30px !important; height: 30px !important; min-height: 30px !important; aspect-ratio: 1 / 1 !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; place-items: center !important; text-align: center !important; font-size: 17px !important; line-height: 1 !important; }
+#tle-debugger-restore { position: fixed !important; top: calc(env(safe-area-inset-top, 0px) + 104px) !important; right: calc(env(safe-area-inset-right, 0px) + 12px) !important; bottom: auto !important; left: auto !important; z-index: 2147483647 !important; display: none !important; place-items: center; width: 42px !important; min-width: 42px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box !important; touch-action: manipulation !important; pointer-events: auto !important; }
+#tle-debugger-restore:popover-open { display: grid !important; }
+#tle-debugger-restore[data-tle-positioning='fixed-document-root-fallback'] { display: grid !important; }
       #tle-mobile-debugger .tle-debug-body {
         display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;
         gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;
@@ -12682,6 +13141,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     "#tle-chat-tools-panel",
     "#tle-scroll-bottom",
     "#tle-diagnostic-float",
+    "#tle-debugger-restore",
     "#tle-global-search-panel",
     "#tle-organizer-panel",
     "#tle-quick-picker",
@@ -13165,6 +13625,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const moduleById = (id) => modules.find((item) => item.id === id) || null;
     const diagnosticsButton = hostDocument2.getElementById("tle-diagnostic-float");
     const debuggerPanel = hostDocument2.getElementById("tle-mobile-debugger");
+    const debuggerRestoreButton = hostDocument2.getElementById("tle-debugger-restore");
     const navRoot = hostDocument2.getElementById("top-settings-holder");
     const informationStation = hostDocument2.querySelector(".tle-sidebar-info");
     const chatRoot = hostDocument2.getElementById("chat");
@@ -13299,7 +13760,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           nativeDialog: Boolean(debuggerPanel && typeof debuggerPanel.showModal === "function"),
           open: Boolean(debuggerPanel?.open),
           topLayerMode: debuggerPanel?.dataset?.tleTopLayer || null,
-          mount: debuggerPanel?.dataset?.tleMount || null
+          mount: debuggerPanel?.dataset?.tleMount || null,
+          minimized: debuggerPanel?.dataset?.tleMinimized === "true",
+          restoreHandle: {
+            present: Boolean(debuggerRestoreButton?.isConnected),
+            mount: debuggerRestoreButton?.dataset?.tleMount || null,
+            positioning: debuggerRestoreButton?.dataset?.tlePositioning || null
+          }
         }
       },
       observers: { status: "not-exposed-through-public-Core-v3-diagnostics-api" },
@@ -15453,6 +15920,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     });
   }
   function createAdapter(id, hostWindow2, hostDocument2, extra = {}) {
+    const readyThemeControls = /* @__PURE__ */ new WeakSet();
     const adapter = {
       id,
       version: "1.0.0",
@@ -15471,6 +15939,22 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           throw new Error("[TLE Host Adapter " + id + "] \u539F\u751F\u8BF7\u6C42\u51ED\u8BC1\u683C\u5F0F\u65E0\u6548\u3002");
         }
         return headers;
+      },
+      getGlobalVariables() {
+        const runtimeWindow = typeof window === "object" ? window : null;
+        const owner = [hostWindow2, hostWindow2.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper].find((candidate) => typeof candidate?.getVariables === "function");
+        const reader = owner?.getVariables;
+        if (typeof reader !== "function") {
+          const error = new Error("[TLE Host Adapter " + id + "] Tavern Helper getVariables \u5168\u5C40\u53D8\u91CF\u8BFB\u53D6\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
+          error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
+          error.capability = "variables:global-read";
+          throw error;
+        }
+        const result = reader.call(owner, { type: "global" });
+        if (!result || typeof result !== "object" || Array.isArray(result) || typeof result.then === "function") {
+          throw new Error("[TLE Host Adapter " + id + "] getVariables \u672A\u8FD4\u56DE\u540C\u6B65\u5168\u5C40\u53D8\u91CF\u5BF9\u8C61\u3002");
+        }
+        return result;
       },
       getChatIdentity() {
         return readChatIdentity(adapter.getContext());
@@ -15686,7 +16170,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }));
         });
       },
-      getActiveTheme() {
+      getActiveTheme(changedControl = null) {
         const context = adapter.getContext();
         const candidates = [
           hostWindow2.power_user?.theme,
@@ -15694,7 +16178,16 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           context.powerUserSettings?.theme
         ];
         const active = candidates.find((value) => typeof value === "string" && value.trim());
-        if (active) return active.trim();
+        const saved = active?.trim() || "";
+        const control = hostDocument2.getElementById("themes");
+        if (control?.tagName === "SELECT") {
+          const selected = control.value.trim();
+          if (selected && (control === changedControl || selected === saved || control.selectedIndex > 0 || control.selectedOptions[0]?.defaultSelected)) {
+            readyThemeControls.add(control);
+          }
+          if (selected && (!saved || readyThemeControls.has(control))) return selected;
+        }
+        if (saved || control) return saved;
         return adapter.withThemeControl((select) => String(select?.value || "").trim());
       },
       getPowerUserSettings() {
@@ -16286,7 +16779,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (destroyed) throw new Error("[TLE Package Updater] Updater \u5DF2\u9500\u6BC1\u3002");
     }
     function assertSignal4(signal) {
-      if (signal?.aborted) {
+      if (signal?.aborted || destroyed) {
         const error = new Error("Package update \u5DF2\u53D6\u6D88\u3002");
         error.name = "AbortError";
         throw error;
@@ -16896,8 +17389,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             signal?.removeEventListener("abort", abort);
           }
         }));
-        assertAlive();
         assertSignal4(signal);
+        assertAlive();
         const valid = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
         valid.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
         if (!valid.length) {
@@ -17439,7 +17932,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.469";
+  var version = "0.3.473";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

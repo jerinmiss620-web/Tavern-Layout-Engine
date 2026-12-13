@@ -1,4 +1,5 @@
 import { createOrganizerResourceView } from './resource-workspace.js';
+import { createThemeScriptCoordinator } from './theme-script-coordinator.js';
 
 function assertNotAborted(signal) {
   if (signal?.aborted) {
@@ -274,13 +275,18 @@ export function createOrganizerModule(context) {
   const surfaceCoordinator = context.services.get('ui-surface');
   const router = context.services.get('ui-router');
   const navigationRegistry = context.services.get('ui-navigation');
+  let themeScripts = null, themeBridge = null;
+  try {
+    themeBridge = host.getThemeScriptBridge?.();
+    if (themeBridge) themeScripts = createThemeScriptCoordinator(themeBridge);
+  } catch {}
   const view = createOrganizerResourceView({
-    host, resourceManagement, resourceCatalog, deleteThemes, signal: context.signal,
+    host, resourceManagement, resourceCatalog, deleteThemes, signal: context.signal, themeScripts,
   });
   let workspace;
   try {
     workspace = createOrganizerWorkspace({
-      hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element, onClose: view.closeChatPreview,
+      hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element, onClose: () => { view.closeChatPreview(); view.closeThemeScripts(); },
     });
   } catch (error) {
     view.dispose();
@@ -288,9 +294,32 @@ export function createOrganizerModule(context) {
   }
   view.setCloseHandler(workspace.close);
   let disposed = false;
+  let running = false, queued = false, lastError = '';
+  const reconcile = async () => {
+    if (disposed || context.signal.aborted || !themeScripts) return;
+    if (running) { queued = true; return; }
+    running = true;
+    try {
+      do {
+        queued = false;
+        try { await themeScripts.reconcile(); lastError = ''; }
+        catch (error) {
+          const message = String(error?.message || error);
+          if (message !== lastError && !context.signal.aborted) host.notify?.('warning', '主题脚本配套：' + message);
+          lastError = message;
+        }
+      } while (queued && !disposed && !context.signal.aborted);
+    } finally { running = false; }
+  };
+  let stopThemeEvents = null;
+  if (themeBridge) {
+    try { stopThemeEvents = themeBridge.subscribe(() => { void reconcile(); }); } catch {}
+    void reconcile();
+  }
   const dispose = () => {
     if (disposed) return false;
     disposed = true;
+    stopThemeEvents?.();
     try {
       view.dispose();
     } finally {

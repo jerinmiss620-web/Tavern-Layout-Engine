@@ -100,11 +100,99 @@ test('mobile debugger executes in the host window, captures console and exposes 
   dom.window.close();
 });
 
+test('mobile debugger can be minimized and restored without losing the investigation session', () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/',
+    pretendToBeVisual: true,
+    runScripts: 'outside-only',
+  });
+  const { window } = dom;
+  const service = createMobileDebugger({ hostWindow: window, hostDocument: window.document });
+  const dialog = service.open();
+  const code = dialog.querySelector('[data-debug-code]');
+  const output = dialog.querySelector('[data-debug-output]');
+  code.value = "return { scene: 'preserved' };";
+  output.textContent = 'fullscreen-investigation-result';
+
+  const minimizeButton = dialog.querySelector('[data-debug-action="minimize"]');
+  assert.ok(minimizeButton, 'the debugger header exposes a dedicated minimize control');
+  minimizeButton.click();
+
+  assert.equal(dialog.hasAttribute('open'), false, 'minimize closes the modal surface');
+  assert.equal(dialog.isConnected, true, 'minimize keeps the original debugger DOM mounted');
+  assert.equal(service.isMinimized, true);
+  assert.equal(dialog.dataset.tleMinimized, 'true');
+  assert.equal(code.value, "return { scene: 'preserved' };");
+  assert.equal(output.textContent, 'fullscreen-investigation-result');
+
+  const restoreButton = window.document.getElementById('tle-debugger-restore');
+  assert.ok(restoreButton, 'a compact restore handle remains available');
+  assert.equal(restoreButton.parentElement, window.document.body);
+  assert.equal(restoreButton.dataset.tlePositioning, 'fixed-document-root-fallback');
+  assert.equal(restoreButton.getAttribute('aria-label'), '展开 TLE 调试台');
+
+  restoreButton.click();
+  assert.equal(dialog.hasAttribute('open'), true, 'the restore handle reopens the same dialog');
+  assert.equal(service.isMinimized, false);
+  assert.equal(window.document.getElementById('tle-debugger-restore'), null);
+  assert.equal(code.value, "return { scene: 'preserved' };");
+  assert.equal(output.textContent, 'fullscreen-investigation-result');
+
+  minimizeButton.click();
+  assert.equal(service.open(), dialog, 'calling open() while minimized restores the existing debugger');
+  assert.equal(dialog.hasAttribute('open'), true);
+  assert.equal(window.document.getElementById('tle-debugger-restore'), null);
+
+  dialog.querySelector('[data-debug-action="close"]').click();
+  assert.equal(dialog.hasAttribute('open'), false, 'close remains distinct from minimize');
+  assert.equal(service.isMinimized, false);
+  assert.equal(window.document.getElementById('tle-debugger-restore'), null);
+  assert.equal(service.destroy(), true);
+  dom.window.close();
+});
+
+test('minimized debugger restore handle follows native fullscreen changes', () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/',
+    pretendToBeVisual: true,
+    runScripts: 'outside-only',
+  });
+  const { window } = dom;
+  const doc = window.document;
+  const fullscreenRoot = doc.createElement('section');
+  fullscreenRoot.id = 'external-fullscreen-root';
+  doc.body.appendChild(fullscreenRoot);
+  const service = createMobileDebugger({ hostWindow: window, hostDocument: doc });
+  const dialog = service.open();
+  dialog.querySelector('[data-debug-action="minimize"]').click();
+  const restoreButton = doc.getElementById('tle-debugger-restore');
+  assert.equal(restoreButton.parentElement, doc.body);
+
+  Object.defineProperty(doc, 'fullscreenElement', { configurable: true, value: fullscreenRoot });
+  doc.dispatchEvent(new window.Event('fullscreenchange'));
+  assert.equal(restoreButton.parentElement, fullscreenRoot,
+    'the restore handle moves into the active native fullscreen element');
+  assert.equal(restoreButton.dataset.tleMount, 'fullscreen-element');
+
+  fullscreenRoot.remove();
+  assert.equal(restoreButton.isConnected, false);
+  Object.defineProperty(doc, 'fullscreenElement', { configurable: true, value: null });
+  doc.dispatchEvent(new window.Event('fullscreenchange'));
+  assert.equal(restoreButton.parentElement, doc.body,
+    'the restore handle returns to the host body when fullscreen exits');
+  assert.equal(restoreButton.dataset.tleMount, 'body-fallback');
+
+  assert.equal(service.destroy(), true);
+  assert.equal(doc.getElementById('tle-debugger-restore'), null);
+  dom.window.close();
+});
+
 test('mobile debugger close control matches the workspace hamburger size and icon scale', () => {
   const source = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
   const outputRule = source.split('#tle-mobile-debugger pre {')[1]?.split('}')[0] || '';
   const debuggerMarkup = readFileSync(new URL('../runtime/core/mobile-debugger.js', import.meta.url), 'utf8');
   const navigationSource = readFileSync(new URL('../runtime/features/navigation/index.js', import.meta.url), 'utf8');
+  const chatToolsSource = readFileSync(new URL('../runtime/core/chat-tools.js', import.meta.url), 'utf8');
   const hamburgerStart = navigationSource.indexOf('#tle-workspace-header #tle-mobile-hamburger {');
   const hamburgerRule = navigationSource.slice(hamburgerStart, navigationSource.indexOf('}', hamburgerStart));
   // Match the 30px workspace-header control, not the separate 36px floating hamburger hit area.
@@ -120,7 +208,7 @@ test('mobile debugger close control matches the workspace hamburger size and ico
 
   const alignmentStart = source.indexOf('#tle-mobile-debugger .tle-debug-head,');
   const alignmentEnd = source.indexOf('#tle-mobile-debugger .tle-debug-hint {', alignmentStart);
-  const closeStart = source.indexOf('#tle-mobile-debugger .tle-debug-head > .menu_button {');
+  const closeStart = source.indexOf('#tle-mobile-debugger .tle-debug-window-actions > .menu_button {');
   const alignmentRules = source.slice(alignmentStart, alignmentEnd);
   assert.match(alignmentRules, /#tle-mobile-debugger \.tle-debug-body/);
   assert.match(alignmentRules, /text-align: left !important/);
@@ -134,6 +222,15 @@ test('mobile debugger close control matches the workspace hamburger size and ico
   assert.match(closeRule, /min-height: 30px !important/);
   assert.match(closeRule, /font-size: 17px !important/);
   assert.match(closeRule, /aspect-ratio: 1 \/ 1 !important/);
+  const restoreRule = source.split('#tle-debugger-restore {')[1]?.split('}')[0] || '';
+  assert.match(restoreRule, /position: fixed !important/);
+  assert.match(restoreRule, /z-index: 2147483647 !important/);
+  assert.match(restoreRule, /width: 42px !important/);
+  assert.match(restoreRule, /\+ 104px/);
+  assert.match(chatToolsSource, /'#tle-debugger-restore'/,
+    'Chat Tools excludes the minimized debugger handle from third-party overlay roots');
+  assert.equal(/background:|color:|border:/.test(restoreRule), false,
+    'the restore handle inherits the Tavern theme instead of introducing a new skin');
   assert.match(closeRule, /box-sizing: border-box !important/);
   assert.match(closeRule, /place-items: center !important/);
   assert.equal(source.includes("style.textContent += '\\n#tle-mobile-debugger"), false,
@@ -197,6 +294,10 @@ test('mobile debugger close control matches the workspace hamburger size and ico
     const closeIcon = closeButton.querySelector('i.fa-solid.fa-xmark');
     assert.ok(closeIcon, 'debugger close button renders the visible xmark icon');
     assert.equal(closeButton.getAttribute('aria-label'), '关闭');
+    const minimizeButton = dialog.querySelector('[data-debug-action="minimize"]');
+    assert.ok(minimizeButton?.querySelector('i.fa-solid.fa-minus'),
+      'the debugger exposes a distinct minimize icon');
+    assert.equal(minimizeButton.getAttribute('aria-label'), '最小化');
     assert.equal(closeStyle.width, '30px');
     assert.equal(closeStyle.minWidth, '30px');
     assert.equal(closeStyle.height, '30px');

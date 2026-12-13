@@ -2,7 +2,7 @@ const KEY_SELECTORS = [
   'body', '#chat', '#sheld', '#form_sheld', '#send_form', '#send_textarea', '#send_but',
   '#top-bar', '#top-settings-holder', '#left-nav-panel', '.fillRight', '#right-nav-panel', '.drawer-content',
   '#tle-control-panel', '#tle-nav-entry', '#tle-mobile-hamburger', '#tle-chat-shortcut',
-  '#tle-chat-tools-toggle', '#tle-chat-tools-panel', '#tle-scroll-bottom', '#tle-diagnostic-float',
+  '#tle-chat-tools-toggle', '#tle-chat-tools-panel', '#tle-scroll-bottom', '#tle-diagnostic-float', '#tle-debugger-restore',
   '#tle-global-search-panel', '#tle-organizer-panel', '#tle-quick-picker',
   '#WorldInfo', '#completion_prompt_manager_popup', '#character_popup', '#user-settings-block',
   '#rm_api_block', '#advanced_formatting', '#AdvancedFormatting', '#reasoning_select', '#themes',
@@ -411,6 +411,7 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
   const moduleById = id => modules.find(item => item.id === id) || null;
   const diagnosticsButton = hostDocument.getElementById('tle-diagnostic-float');
   const debuggerPanel = hostDocument.getElementById('tle-mobile-debugger');
+  const debuggerRestoreButton = hostDocument.getElementById('tle-debugger-restore');
   const navRoot = hostDocument.getElementById('top-settings-holder');
   const informationStation = hostDocument.querySelector('.tle-sidebar-info');
   const chatRoot = hostDocument.getElementById('chat');
@@ -544,6 +545,12 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
         open: Boolean(debuggerPanel?.open),
         topLayerMode: debuggerPanel?.dataset?.tleTopLayer || null,
         mount: debuggerPanel?.dataset?.tleMount || null,
+        minimized: debuggerPanel?.dataset?.tleMinimized === 'true',
+        restoreHandle: {
+          present: Boolean(debuggerRestoreButton?.isConnected),
+          mount: debuggerRestoreButton?.dataset?.tleMount || null,
+          positioning: debuggerRestoreButton?.dataset?.tlePositioning || null,
+        },
       },
     },
     observers: { status: 'not-exposed-through-public-Core-v3-diagnostics-api' },
