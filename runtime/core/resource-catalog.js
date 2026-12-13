@@ -1332,7 +1332,9 @@ export function createResourceCatalogService(options = {}) {
         beginRoleTransition(fields, handlers = {}) {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以开始角色推理事务。');
-          ensureReasoningChangeListener();
+          const needsReasoningTracking = fields?.reasoning != null || fields?.__tlePresetIntent === true
+            || (fields?.__tlePresetIntent !== false && Boolean(fields?.preset || fields?.promptEntries?.byRole));
+          if (needsReasoningTracking) ensureReasoningChangeListener();
           roleTransitionToken = ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
           return roleTransitionToken;
         },
