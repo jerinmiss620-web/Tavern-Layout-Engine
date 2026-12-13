@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
+import { definition } from '../../../runtime/features/preset-companion/entry.js';
 
 test('preset companion registers an independent page and persists explicit binding changes', async () => {
   const dom = new JSDOM('<!doctype html><body><div id="root"></div></body>');
@@ -56,6 +57,8 @@ test('preset companion registers an independent page and persists explicit bindi
     ['session-pages', registry],
     ['quick-ui', quickUI],
   ]);
+  assert.equal(definition.id, 'preset.companion');
+  assert.equal(definition.version, '1.0.0');
   const destroy = createPresetCompanionModule({
     signal: controller.signal,
     services: { get(name) { return services.get(name); } },
