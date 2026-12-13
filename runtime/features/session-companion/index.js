@@ -226,6 +226,42 @@ export function createSessionCompanionModule(context) {
       return false;
     }
   }
+
+  function companionOnPresetRenamed(event) {
+    if (event?.apiId && event.apiId !== 'openai') return;
+    const oldName = String(event?.oldName || '').trim();
+    const newName = String(event?.newName || '').trim();
+    if (!oldName || !newName || oldName === newName) return;
+    if (companionRuntime.reasoningToken !== null) {
+      try { resourceCatalog.cancelRoleTransition(companionRuntime.reasoningToken); } catch {}
+      companionRuntime.reasoningToken = null;
+    }
+    const data = companionRead();
+    let changed = false;
+    for (const plan of data.plans) {
+      const savedPreset = plan.fields?.preset;
+      if (savedPreset && (
+        savedPreset.identity === oldName
+        || (!savedPreset.identity && savedPreset.label === oldName)
+        || (!savedPreset.identity && String(savedPreset.value ?? '') === oldName)
+      )) {
+        plan.fields.preset = { ...savedPreset, identity: newName, label: newName };
+        changed = true;
+      }
+      const byRole = plan.fields?.promptEntries?.byRole;
+      if (byRole && typeof byRole === 'object') {
+        for (const roleState of Object.values(byRole)) {
+          if (roleState && roleState.presetName === oldName) {
+            roleState.presetName = newName;
+            changed = true;
+          }
+        }
+      }
+    }
+    if (changed && !companionSave(data)) {
+      companionNotice('warning', '预设已重命名，但配套侠方案引用未能同步保存；请重新打开方案管理检查。');
+    }
+  }
   function companionNotice(type, message) {
     try { host.notify(type, String(message || ''), '配套侠'); }
     catch (error) { console.info('[配套侠]', message, error); }
@@ -2238,6 +2274,7 @@ export function createSessionCompanionModule(context) {
         if (companionRuntime.pending || companionRuntime.promptResetPending) companionOnChatChanged(true);
       }],
       ['SETTINGS_UPDATED', () => companionPromptOnSettingsUpdated()],
+      ['PRESET_RENAMED', event => companionOnPresetRenamed(event)],
     ];
     for (const [eventKey, handler] of optionalEvents) {
       try {
