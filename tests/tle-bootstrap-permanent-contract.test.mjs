@@ -12,7 +12,7 @@ assert.equal(gitBlob(js), '29dc8fe6205153ff808fc18757427c1cf538fd92', 'published
 assert.equal(gitBlob(json), '4312934ca1bf3c09d281cd50a35162388816d39d', 'published Bootstrap JSON must be immutable');
 assert.equal(JSON.parse(json).content, js.toString('utf8'));
 const bootstrapEntries = readdirSync(new URL(dir, root)).filter(n => n.startsWith('TLE-Permanent-Bootstrap-')).sort();
-const previewEntries = bootstrapEntries.filter(n => /^TLE-Permanent-Bootstrap-Preview-\\d+\\.\\d+\\.\\d+\\.js$/.test(n));
+const previewEntries = bootstrapEntries.filter(n => /^TLE-Permanent-Bootstrap-Preview-\d+\.\d+\.\d+\.js$/.test(n));
 assert.deepEqual(bootstrapEntries, [name + '.js', name + '.json', ...previewEntries].sort(),
   'only the immutable permanent Bootstrap and versioned temporary preview scripts may exist');
 assert.equal(JSON.parse(read('release-plan.json')).bootstrap, '1.0.6');
