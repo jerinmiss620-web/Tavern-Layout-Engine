@@ -84,12 +84,18 @@ test('resource catalog shares one preset coordinator across manual switches and 
   const formatY = formats.find(item => item.value === 'format-y');
   assert.ok(presetA && presetB && formatX && formatY);
   assert.equal(presetA.legacyKey, JSON.stringify([PRESET, '0']));
+  assert.equal(presetB.legacyKey, JSON.stringify([PRESET, '1']));
   const legacyGroups = {
     groupsByModule: { preset: [{ id: 'desserts', name: '甜点' }] },
-    assignments: { preset: { [presetA.legacyKey]: 'desserts' } },
+    assignments: { preset: {
+      [presetA.legacyKey]: 'desserts',
+      [presetB.legacyKey]: 'desserts',
+    } },
   };
   assert.equal(presetView.assignmentFor(legacyGroups, 'preset', presetA.key, presetA.legacyKey), 'desserts',
     'stable preset identities must continue resolving legacy value-key resource groups');
+  assert.equal(presetView.assignmentFor(legacyGroups, 'preset', presetB.key, presetB.legacyKey), 'desserts',
+    'legacy group assignment fallback must work for every preset, not only the active one');
 
   await Promise.all([
     presetView.setPresetBinding(presetA, formatX),
