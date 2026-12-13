@@ -25,11 +25,16 @@ async function stage() {
   const plan = json('release-plan.json');
   assert.ok(compareVersion(coreVersion, stable.latest_version) >= 0,
     'Staged Core cannot be older than the current Stable Core');
+  const developmentPath = 'development/core/TLE-v3.js';
+  const developmentChanged = read(developmentPath) !== built.source;
+  if (developmentChanged) writeFileSync(developmentPath, built.source);
   if (coreVersion === stable.latest_version) {
     const existing = read(stable.release.source_path);
     assert.equal(existing, built.source, 'Published Stable Core is immutable; source differs from the build');
     assert.equal(plan.core, coreVersion);
-    process.stdout.write(JSON.stringify({ action: 'stage-core', version: coreVersion, changed: false }) + '\n');
+    process.stdout.write(JSON.stringify({
+      action: 'stage-core', version: coreVersion, developmentChanged, changed: developmentChanged,
+    }) + '\n');
     return;
   }
 
@@ -58,7 +63,7 @@ async function stage() {
   execFileSync(process.execPath, ['scripts/release.mjs', 'prepare'], { stdio: 'inherit' });
   process.stdout.write(JSON.stringify({
     action: 'stage-core', version: coreVersion, sizeBytes: built.sizeBytes,
-    sha256: createHash('sha256').update(built.source).digest('hex'), changed: true,
+    sha256: createHash('sha256').update(built.source).digest('hex'), developmentChanged, changed: true,
   }) + '\n');
 }
 
