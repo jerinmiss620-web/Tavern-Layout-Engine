@@ -37,7 +37,7 @@ try {
   broken = true;
   seen.length = 0;
   await assert.rejects(import('../scripts/check-stable-v2-delivery.mjs?permanent'),
-    /bootstrap-request\/fastly.*loader-artifact\/jsdelivr.*stable-bundle\/fastly/);
+    /bootstrap-request\/raw-or-jsdelivr.*loader-artifact\/jsdelivr.*stable-bundle\/fastly/);
   assert.ok(seen.some(row => row.section === 'stable-bundle' && row.pass));
   assert.equal(Math.max(...seen.map(row => row.attempt)), 4);
 } finally {
