@@ -59,6 +59,7 @@ async function waitFor(predicate, timeoutMs = 5000) {
 }
 
 function makeResourceCatalog() {
+  let epoch = 0;
   return Object.freeze({
     async list(type) {
       return type === 'worldInfo'
@@ -67,6 +68,12 @@ function makeResourceCatalog() {
         : [];
     },
     async apply() { return Object.freeze({ applied: true }); },
+    beginRoleTransition() { epoch++; return epoch; },
+    getRoleTransitionSignal() { return null; },
+    async waitForRolePreset() { return { status: 'loaded' }; },
+    async finishRoleTransition() { return { status: 'unbound' }; },
+    cancelRoleTransition(token) { if (token !== epoch) return false; epoch++; return true; },
+    isRoleTransitionCurrent(token) { return token === epoch; },
   });
 }
 
