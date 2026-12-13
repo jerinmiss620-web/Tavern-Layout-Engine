@@ -794,7 +794,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(themeBoundButton.querySelector('.tle-quick-filter-count')?.textContent, '2');
     const themeButtons = [...panel.querySelectorAll('[data-action="select-group"]')];
     const cloudyThemeButton = themeButtons.find(button =>
-      button.querySelector('.tle-quick-filter-label')?.textContent === 'Cloudy Sky');
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Cloudy');
     let dreamyThemeButton = themeButtons.find(button =>
       button.querySelector('.tle-quick-filter-label')?.textContent === 'Dreamy Sweets');
     const missingThemeButton = themeButtons.find(button =>
