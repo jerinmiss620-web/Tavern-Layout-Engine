@@ -386,7 +386,9 @@ async function verifyPublishedBundle() {
   assert.equal(publishedManifest.latest_version, publishedPlan.loader);
   assert.equal(publishedManifest.minimum_bootstrap_version, '1.0.6');
   assert.equal(header.version, publishedPlan.core);
-  assert.equal(header.revision, feed.revision);
+  assert.ok(Number.isSafeInteger(header.revision) && Number.isSafeInteger(feed.revision) &&
+    header.revision >= feed.revision,
+  'The signed full-bundle revision must not be older than the independent package-feed revision');
   assert.equal(Buffer.byteLength(bundleSource), header.size_bytes);
   assert.equal(createHash('sha256').update(bundleSource).digest('hex'), header.sha256);
   const offlinePack = JSON.parse(read('distribution/stable/offline/TLE-offline-' + header.version + '-r' + header.revision + '.json'));
@@ -395,6 +397,8 @@ async function verifyPublishedBundle() {
   const history = JSON.parse(read('loader/stable-v2/free-history.json'));
   const signer = history.trust[createHash('sha256').update(proof.payload).digest('hex')];
   assert.equal(history.loader, publishedPlan.loader);
+  assert.equal(history.revision, header.revision,
+    'Free-release history must record the exact signed full-bundle revision');
   assert.match(signer, /^[a-f0-9]{64}$/);
   assert.ok(publishedLoaderSource.includes(signer) && publishedLoaderSource.includes(proof.signature),
     'The checked-in Loader must pin this exact release');
