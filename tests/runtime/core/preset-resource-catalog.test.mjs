@@ -108,6 +108,7 @@ test('resource catalog shares one preset coordinator across manual switches and 
   host.presetSelect.value = '0';
   host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
   await host.eventQueue;
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(host.reasoningSelect.value, 'format-x');
   host.reasoningSelect.value = 'format-y';
   host.reasoningSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
