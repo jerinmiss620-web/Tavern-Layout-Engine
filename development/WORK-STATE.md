@@ -1,26 +1,13 @@
-# Active checkpoint · Issue #138 theme-script companion · Test candidate Core 0.3.470 / Organizer 1.0.64
+# Active checkpoint · Issue #138 theme-script companion · Test Core 0.3.470 / Organizer 1.0.64
 
-- PR #180 remains Draft; branch `rebuild/issue-138-theme-script-companion-20261213`, based on current main `04ba2443810d79e8eb4da19c628a1110cdf9f106`.
-- Organizer 1.0.63 is now published and remotely verified on Test feed 0.3.468 revision 5; it includes Issue #175 directory truncation / compact counts and `.tle-worldbook-filter-bar { padding: 3px; }`.
-- Issue #138 candidate keeps Core 0.3.470 and advances Organizer to 1.0.64; Test release is not yet published.
-- Added TT ABI v2 global-script bridge regression coverage and tightened TavernHelper method-owner selection; folder metadata projection now tolerates missing child arrays.
-- Push CI run 49040416326 and 49046402748 failed only the durable checkpoint ancestry check on older pre-main-merge heads; the current PR branch descends from main. Run a fresh incremental regression before any Test Core release.
-- Stable Core 0.3.469, Stable Loader, permanent Bootstrap 1.0.6 and Stable pointers remain unchanged. Do not merge/promote Stable; keep PR #180 Draft until ST/TT acceptance.
+- PR #180 remains Draft on `rebuild/issue-138-theme-script-companion-20261213`, based on main `04ba2443810d79e8eb4da19c628a1110cdf9f106`.
+- Organizer 1.0.63 is published and remotely verified on Test feed 0.3.468 revision 5; #175 truncation/count and 3px filter-padding fixes are included.
+- Candidate Core 0.3.470 / Organizer 1.0.64; not published yet. ST/TT host acceptance remains pending.
+- Added TT ABI v2 bridge regression, including receiver preservation, protected metadata, disabled-folder safety, empty-folder projection, and prevention of mixed API-owner pairing.
+- Full release regression run 49047885222: PASS. Incremental run 49048020225 passed WORK-STATE schema validation but stopped because the REBUILD-STATE latest_checkpoint mirror was stale; mirror is now synchronized for the next run.
+- Stable Core 0.3.469, Stable Loader and permanent Bootstrap 1.0.6 remain unchanged. Do not merge or promote Stable; keep PR #180 Draft until ST/TT acceptance.
 
 ---
-
-# Active checkpoint · Organizer character directory three-view redesign · Test candidate 0.3.467 · 2026-12-12
-
-- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/tle-runtime-20261206`; integration PR **#125**.
-- Source commit: `b574a688122e53f1003e0b9c734f42d70c39de36`; target Test Core **0.3.467** / Organizer **1.0.55**.
-- UI now follows the supplied desktop reference: **标签 / 分组 / 世界书** share the directory heading row with group actions; on mobile the title/actions remain on the first row and the three view controls move to their own horizontal row.
-- World-book status is a third independent directory mode with **全部 / 已绑定 / 未绑定 / 待核对**. It uses the existing host-derived binding state; unknown is never treated as unbound.
-- The separate trailing world-book filter strip has been removed.
-- GitHub Actions run **49004520097** passed the affected runtime checks, including the Organizer workspace regression test.
-- Guarded Test Core release and remote artifact verification are next. ST / TT real-host acceptance remains pending.
-- Permanent Bootstrap **1.0.6**, Stable Core, Stable Loader and Test Loader remain unchanged.
-- Do not close Issue #128 or promote Stable until ST / TT acceptance passes.
 
 # Historical checkpoint · Test Core 0.3.427 published and remotely verified; Issue #141 visual acceptance pending · 2026-12-10
 

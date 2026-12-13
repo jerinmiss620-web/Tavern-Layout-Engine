@@ -743,6 +743,8 @@ test('Organizer theme script bridge works through TT ABI v2 and preserves the Ta
     },
   };
   win.TavernHelper = helper;
+  // A partial window-level reader must not be paired with the TavernHelper writer.
+  win.getScriptTrees = () => { throw new Error('partial window API must not be mixed'); };
   const adapter = await createTauriTavernAdapter(win, win.document);
   const service = createHostService(adapter);
   const controller = new win.AbortController();
