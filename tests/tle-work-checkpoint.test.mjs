@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  assertApprovedCheckpointBase,
   assertResumeCompatible,
   buildWorkCheckpoint,
   parseCheckpointList,
@@ -39,6 +40,48 @@ assert.deepEqual(checkpoint.completed, [
 assert.deepEqual(checkpoint.pending, ['resource group persistence', 'parent Organizer module']);
 assert.deepEqual(parseCheckpointList('one||two|  |three'), ['one', 'two', 'three']);
 assert.deepEqual(parseCheckpointList(['one', '', 'two']), ['one', 'two']);
+
+const approvedIssueBranch = 'rebuild/issue-131-preset-reasoning-20261214';
+const approvedBaseCommit = '5afa879fdbbac8a61a5b3bcd33a72e8628549d27';
+const rebuildState = {
+  repository: 'jerinmiss620-web/Tavern-Layout-Engine',
+  branch: approvedIssueBranch,
+  base_branch: 'rebuild/tle-runtime-20261206',
+  base_commit: approvedBaseCommit,
+};
+const workState = {
+  repository: 'jerinmiss620-web/Tavern-Layout-Engine',
+  branch: approvedIssueBranch,
+  base_commit: approvedBaseCommit,
+};
+assert.equal(assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: rebuildState,
+  workCheckpoint: workState,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), approvedBaseCommit);
+assert.throws(() => assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: rebuildState,
+  workCheckpoint: workState,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 11,
+}), /more than 10 commits behind/);
+assert.throws(() => assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: { ...rebuildState, base_branch: 'feature/unapproved' },
+  workCheckpoint: workState,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), /approved TLE rebuild\/Test integration base/);
+assert.throws(() => assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: rebuildState,
+  workCheckpoint: { ...workState, base_commit: 'b'.repeat(40) },
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), /disagree on the approved base commit/);
 assert.equal(validateWorkCheckpoint(checkpoint), checkpoint);
 
 assert.equal(assertResumeCompatible(
