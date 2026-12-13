@@ -974,21 +974,22 @@
     "task": "Issue #131 independent preset reasoning binding",
     "branch": "rebuild/issue-131-preset-reasoning-20261214",
     "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-    "recorded_at_commit": "a9a5811f939444074a2c01648c18fd9b4ea980e9",
-    "phase": "binding-policy-implementation",
+    "recorded_at_commit": "55fbee17b98748938224a006eaa2ef280c74cb94",
+    "phase": "conflict-policy-user-choice",
     "status": "in-progress",
     "pr": null,
     "ci": null,
     "completed": [
       "Issue #132 design reused; native resource catalog identities and existing role field semantics inspected.",
-      "Independent binding model and transition coordinator implemented; legacy explicit reasoning retained."
+      "Independent binding model and transition coordinator implemented; legacy explicit reasoning retained.",
+      "User revised arbitration: differing explicit role and preset formats require confirmation, matching values skip; explicit choice saves role only."
     ],
     "pending": [
       "Run binding policy tests.",
       "Verify ST/TT preset post-load event and native identity stability.",
       "Wire separate UI/storage, host event and role transaction bridge; register package and release."
     ],
-    "next_step": "Validate host post-load completion and wire the tested policy without activating guessed host events.",
+    "next_step": "Integrate native ST/TT completion event, cancellation-aware conflict dialog and exact role-plan guarded persistence; test and register package.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 frozen.",
       "No Loader or Stable release changes.",

@@ -20,7 +20,9 @@ test('one-to-one binding uses native identity, not display name; unlink preserve
 test('legacy role choice stays fixed; missing explicit override never falls back', () => {
   assert.equal(roleReasoningMode({}).mode, 'followPreset');
   assert.equal(roleReasoningMode({ reasoning: y }).mode, 'fixed');
-  assert.equal(resolveReasoning({ ...state(), roleFields: { reasoning: y } }).target.value, 'y');
+  assert.equal(resolveReasoning({ ...state(), roleFields: { reasoning: y } }).status, 'conflict');
+  assert.equal(resolveReasoning({ ...state(), roleFields: { reasoning: y }, comparePreset: false }).target.value, 'y');
+  assert.equal(resolveReasoning({ ...state(), roleFields: { reasoning: x } }).target.value, 'x');
   assert.deepEqual(resolveReasoning({ ...state(), roleFields: { reasoning: f('missing') } }), { status: 'unavailable', source: 'role' });
   assert.equal(resolveReasoning(state(a, { formats: [f('x', { disabled: true })] })).status, 'unavailable');
 });
@@ -32,9 +34,9 @@ test('rename only with explicit native identity and unique destination', () => {
   assert.throws(() => renamePresetBinding(setBinding(raw, b, y, presets, formats), a, b, [b]));
   assert.deepEqual(Object.keys(normalizeBindings({ schemaVersion: 1, bindings: { bad: 'bad' } }).bindings), []);
 });
-test('role transaction defers preset binding, fixed role wins, manual overrides cancel stale async work', async () => {
+test('role transaction defers preset binding; explicit choice and manual overrides cancel stale async work', async () => {
   let current = a, writes = [];
-  const c = createTransitionCoordinator({ getState: async () => state(current), apply: async (target, opts) => {
+  const c = createTransitionCoordinator({ getState: async () => state(current), chooseConflict: async () => 'role', saveRoleReasoning: async () => assert.fail('keeping role must not write'), apply: async (target, opts) => {
     assert.equal(opts.signal.aborted, false); writes.push(target.value);
   } });
   const role = c.beginRoleTransition({ reasoning: y });
@@ -55,4 +57,42 @@ test('role transaction defers preset binding, fixed role wins, manual overrides 
   assert.deepEqual(writes, ['y', 'x']);
   c.destroy();
   assert.equal((await c.presetLoaded(a)).status, 'ignored');
+});
+
+test('different role and preset values prompt once; preset selection saves only role, equal skips prompt and writes', async () => {
+  let prompts = 0, writes = [], saves = [];
+  let activeFormats = formats;
+  const c = createTransitionCoordinator({
+    getState: async () => state(a, { formats: activeFormats }),
+    chooseConflict: async ({roleTarget, presetTarget}) => {
+      prompts++; assert.equal(roleTarget.value, 'y'); assert.equal(presetTarget.value, 'x'); return 'preset';
+    },
+    apply: async target => { writes.push(target.value); activeFormats = [f(target.value, {selected: true}), y]; },
+    saveRoleReasoning: async (target, opts) => {
+      assert.equal(opts.expectedRoleReasoning.value, 'y'); saves.push(target.value);
+    },
+  });
+  const role = c.beginRoleTransition({preset: a, reasoning: y});
+  assert.equal((await c.finishRoleTransition(role, a)).source, 'preset');
+  assert.deepEqual(writes, ['x']); assert.deepEqual(saves, ['x']); assert.equal(prompts, 1);
+  const same = c.beginRoleTransition({preset: a, reasoning: x});
+  assert.equal((await c.finishRoleTransition(same, a)).status, 'unchanged');
+  assert.equal(prompts, 1); assert.equal(writes.length, 1); assert.equal(saves.length, 1);
+  await c.presetLoaded(a);
+  assert.equal(prompts, 1); assert.equal(saves.length, 1);
+  c.destroy();
+});
+test('cancelled or superseded conflict never applies or saves', async () => {
+  let c, choice = 'cancel';
+  c = createTransitionCoordinator({
+    getState: async () => state(),
+    chooseConflict: async () => { if (choice === 'supersede') c.manualOverride(); return choice === 'supersede' ? 'preset' : choice; },
+    apply: async () => assert.fail('cancelled write'),
+    saveRoleReasoning: async () => assert.fail('cancelled save'),
+  });
+  let role = c.beginRoleTransition({preset: a, reasoning: y});
+  assert.equal((await c.finishRoleTransition(role, a)).status, 'cancelled');
+  choice = 'supersede'; role = c.beginRoleTransition({preset: a, reasoning: y});
+  assert.equal((await c.finishRoleTransition(role, a)).status, 'superseded');
+  c.destroy();
 });

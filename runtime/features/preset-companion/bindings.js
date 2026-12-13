@@ -69,29 +69,41 @@ export function roleReasoningMode(fields) {
     : { mode: 'fixed', fixed: fields.reasoning };
 }
 
-export function resolveReasoning({ raw, preset, presets, formats, roleFields = null }) {
+export function resolveReasoning({ raw, preset, presets, formats, roleFields = null, comparePreset = true }) {
   const role = roleReasoningMode(roleFields);
   const key = resourceIdentity(preset, PRESET);
+  const validPreset = Boolean(available(presets, key, PRESET));
+  const bound = validPreset && comparePreset ? normalizeBindings(raw).bindings[key] : null;
+  const presetTarget = available(formats, bound, REASONING);
   if (role.mode === 'fixed') {
-    const target = available(formats, resourceIdentity(role.fixed, REASONING), REASONING);
-    // A missing explicit override must not silently fall back to the preset default.
-    return target ? { status: 'apply', source: 'role', target } : { status: 'unavailable', source: 'role' };
+    const roleKey = resourceIdentity(role.fixed, REASONING);
+    const target = available(formats, roleKey, REASONING);
+    // An unavailable saved resource is not consent to replace that choice.
+    if (!target || (bound && !presetTarget)) return { status: 'unavailable', source: !target ? 'role' : 'preset' };
+    if (presetTarget && roleKey !== bound) {
+      return { status: 'conflict', roleTarget: target, presetTarget };
+    }
+    return { status: 'apply', source: 'role', target };
   }
-  if (!available(presets, key, PRESET)) return { status: 'unavailable', source: 'preset' };
-  const bound = normalizeBindings(raw).bindings[key];
+  if (!validPreset) return { status: 'unavailable', source: 'preset' };
   if (!bound) return { status: 'unbound', source: 'preset' };
-  const target = available(formats, bound, REASONING);
-  return target ? { status: 'apply', source: 'preset', target } : { status: 'unavailable', source: 'preset' };
+  return presetTarget ? { status: 'apply', source: 'preset', target: presetTarget } : { status: 'unavailable', source: 'preset' };
+}
+
+function decisionKey(decision) {
+  return decision.status === 'conflict'
+    ? JSON.stringify(['conflict', resourceIdentity(decision.roleTarget, REASONING), resourceIdentity(decision.presetTarget, REASONING)])
+    : JSON.stringify([decision.status, decision.source, resourceIdentity(decision.target, REASONING)]);
 }
 
 // One coordinator arbitrates completed host transitions. Host integration must
 // supply a verified post-load event and a cancellation-aware native writer.
-export function createTransitionCoordinator({ getState, apply, onError = () => {} }) {
+export function createTransitionCoordinator({ getState, apply, chooseConflict, saveRoleReasoning, onError = () => {} }) {
   if (typeof getState !== 'function' || typeof apply !== 'function') throw new TypeError('Missing host operations');
   let epoch = 0, role = null, stopped = false, controller = null;
   let tail = Promise.resolve();
   function invalidate() { epoch++; controller?.abort(); controller = null; return epoch; }
-  function enqueue(expected, fields, stamp) {
+  function enqueue(expected, fields, stamp, comparePreset = true) {
     if (!expected || stopped) return Promise.resolve({ status: 'ignored' });
     const task = tail.then(async () => {
       if (stopped || stamp !== epoch) return { status: 'superseded' };
@@ -101,20 +113,37 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
         const state = await getState(abort.signal);
         if (stopped || stamp !== epoch || abort.signal.aborted ||
             resourceIdentity(state.preset, PRESET) !== expected) return { status: 'superseded' };
-        const decision = resolveReasoning({ ...state, roleFields: fields });
-        if (decision.status !== 'apply') return decision;
+        const resolve = state => resolveReasoning({ ...state, roleFields: fields, comparePreset });
+        const decision = resolve(state);
+        if (!['apply', 'conflict'].includes(decision.status)) return decision;
+        let choice = null;
+        if (decision.status === 'conflict') {
+          // No UI/role store bridge means no automatic overwrite.
+          if (typeof chooseConflict !== 'function' || typeof saveRoleReasoning !== 'function') return decision;
+          choice = await chooseConflict({ ...decision, preset: state.preset, roleFields: fields,
+            signal: abort.signal, token: stamp });
+          if (stopped || stamp !== epoch || abort.signal.aborted) return { status: 'superseded' };
+          if (!['role', 'preset'].includes(choice)) return { status: 'cancelled' };
+        }
         const fresh = await getState(abort.signal);
         if (stopped || stamp !== epoch || abort.signal.aborted ||
             resourceIdentity(fresh.preset, PRESET) !== expected) return { status: 'superseded' };
-        const currentDecision = resolveReasoning({ ...fresh, roleFields: fields });
-        if (currentDecision.status !== 'apply' ||
-            resourceIdentity(currentDecision.target, REASONING) !== resourceIdentity(decision.target, REASONING)) {
-          return { status: 'superseded' };
+        const currentDecision = resolve(fresh);
+        if (decisionKey(currentDecision) !== decisionKey(decision)) return { status: 'superseded' };
+        const target = choice === 'role' ? currentDecision.roleTarget
+          : choice === 'preset' ? currentDecision.presetTarget : currentDecision.target;
+        const source = choice || currentDecision.source;
+        const changed = target.selected !== true;
+        if (changed) await apply(target, { signal: abort.signal, expectedPreset: expected, source });
+        if (stopped || stamp !== epoch || abort.signal.aborted) return { status: 'superseded' };
+        // Only an explicitly selected, different preset value updates the role
+        // plan. Keeping its existing format needs no redundant settings write.
+        if (choice === 'preset') {
+          await saveRoleReasoning(target, { signal: abort.signal, token: stamp, expectedPreset: expected,
+            expectedRoleReasoning: currentDecision.roleTarget, roleFields: fields });
+          if (stopped || stamp !== epoch || abort.signal.aborted) return { status: 'superseded' };
         }
-        if (currentDecision.target.selected === true) return { status: 'unchanged', source: currentDecision.source };
-        await apply(currentDecision.target, { signal: abort.signal, expectedPreset: expected, source: currentDecision.source });
-        return stamp === epoch && !stopped && !abort.signal.aborted
-          ? { status: 'applied', source: currentDecision.source } : { status: 'superseded' };
+        return { status: changed ? 'applied' : 'unchanged', source };
       } catch (error) {
         if (stopped || stamp !== epoch || abort.signal.aborted) return { status: 'superseded' };
         onError(error);
@@ -153,7 +182,8 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
       if (!key || (current.preset !== key && roleReasoningMode(current.fields).mode !== 'fixed')) {
         return Promise.resolve({ status: 'ignored' });
       }
-      return enqueue(key, current.fields, token);
+      const comparePreset = current.preset === key || resourceIdentity(current.fields?.preset, PRESET) === key;
+      return enqueue(key, current.fields, token, comparePreset);
     },
     cancelRoleTransition(token) { if (role?.token === token) { role = null; invalidate(); } },
     manualOverride() { role = null; invalidate(); },
