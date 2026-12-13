@@ -35,12 +35,13 @@ export function createDistribution({ config, win, storage, hash, encode, signal,
   }
   async function authenticate(proof) {
     if (typeof proof?.payload !== 'string' || proof.payload.length > 16384) throw new Error('清单格式错误');
-    if (config.publicKey) {
+    const signer = config.publicKey || config.trust?.[await hash(proof.payload)];
+    if (signer) {
       if (!/^[a-f0-9]{128}$/.test(proof.signature) ||
-          !nacl.sign.detached.verify(new Uint8Array(encode(proof.payload)), bytes(proof.signature), bytes(config.publicKey))) {
+          !nacl.sign.detached.verify(new Uint8Array(encode(proof.payload)), bytes(proof.signature), bytes(signer))) {
         throw new Error('Ed25519 清单签名错误');
       }
-    } else if (await hash(proof.payload) !== config.candidatePin) {
+    } else if (config.trust || await hash(proof.payload) !== config.candidatePin) {
       throw new Error('候选版只接受构建时固定的整包');
     }
     const header = JSON.parse(proof.payload);
@@ -121,7 +122,8 @@ export function createDistribution({ config, win, storage, hash, encode, signal,
     try { last = await authenticate(read('lastProof')); } catch {}
     const origins = [...new Set([...(last?.origins || []), ...config.origins])];
     const parse = async proof => ({ ...await authenticate(proof), proof: { payload: proof.payload, signature: proof.signature } });
-    const attempts = offline ? [{ status: 'fulfilled', value: await parse(offline.proof) }] :
+    const pinned = offline?.proof || config.embedded;
+    const attempts = pinned ? [{ status: 'fulfilled', value: await parse(pinned) }] :
       await Promise.allSettled(origins.map(origin => request(origin + 'latest.json?_tle=' + Date.now(),
         'manifest', 32768, 5000, raw => parse(JSON.parse(raw)))));
     const releases = attempts.filter(x => x.status === 'fulfilled').map(x => x.value).sort((a,b) => compareRelease(b,a));

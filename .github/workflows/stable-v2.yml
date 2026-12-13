@@ -11,7 +11,7 @@ on:
     inputs:
       action:
         type: choice
-        options: [candidate, sign, publish]
+        options: [candidate, free, sign, publish]
         default: candidate
         required: true
 permissions:
@@ -32,8 +32,6 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/check-stable-v2-delivery.mjs
-        env:
-          TLE_DELIVERY_REF: ${{ github.event.pull_request.head.sha }}
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -49,12 +47,25 @@ jobs:
       - run: npm run test:stable-v2
       - run: npm run build:stable-v2
       - run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
+      - name: Replay checked-in proof over immutable Fastly only
+        if: github.head_ref == 'stable-loader-v2-candidate'
+        run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --committed
+      - name: Generate free Bootstrap-pinned release
+        if: inputs.action == 'free'
+        run: |
+          node scripts/build-stable-v2.mjs --free
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
+      - uses: actions/upload-artifact@v4
+        if: inputs.action == 'free'
+        with:
+          name: stable-v2-free
+          path: work/free-v2
       - uses: actions/upload-artifact@v4
         with:
           name: stable-v2-candidate
           path: work/candidate-v2
   release:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.action != 'candidate'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.action == 'sign' || inputs.action == 'publish')
     needs: verify
     environment: stable-distribution
     runs-on: ubuntu-latest

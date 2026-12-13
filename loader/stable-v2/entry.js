@@ -33,7 +33,7 @@ import { createDistribution, compareRelease } from './distribution.js';
   const PREVIOUS_KEY = 'tle.loader.test.previousKnownGood.v1';
   const AUTO_RESTORE_KEY = 'tle.loader.test.autoRestore.v1';
   const AUTO_UPDATE_KEY = 'tle.loader.stable.autoUpdate.v1';
-  const STARTUP_CHECK_KEY = 'tle.loader.stable.startupCheck.v2';
+  const STARTUP_CHECK_KEY = 'tle.loader.stable.startupCheck.v2' + (__CONFIG__.embedded ? '.' + LOADER_VERSION : '');
   const STARTUP_CHECK_INTERVAL = 120000;
   const AUTO_RESTORE_DELAY = 900;
   const MAX_SOURCE_BYTES = 8 * 1024 * 1024;

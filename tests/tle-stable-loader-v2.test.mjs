@@ -285,3 +285,24 @@ assert.equal(ctx.host[L].getInfo().revision, header.revision);
 assert.equal(ctx.host[C].getStatus('chat.fade').enabled, false);
 await ctx.close();
 console.log('PASS opt-out, disabled package preference, manual update and rollback');
+
+// Each free build embeds an authenticated release in the automatically
+// delivered Loader. Its old verification pins survive the next update.
+const { createDistribution } = await import('../loader/stable-v2/distribution.js');
+const first = await buildStable({ free: {}, origins });
+const second = await buildStable({ free: { history: {
+  loader: first.config.version, version: first.header.version, revision: first.header.revision, trust: first.config.trust,
+} }, revision: first.header.revision + 1, origins });
+assert.equal(second.config.version, '2.0.1');
+const client = createDistribution({
+  config: second.config, diagnostics: {}, hash, encode: text => new TextEncoder().encode(text),
+  win: { AbortController, setTimeout, clearTimeout, fetch: async url => {
+    assert.ok(url.endsWith(second.header.sha256 + '.json'));
+    return new Response(second.source);
+  } }, signal: new AbortController().signal,
+});
+const original = { ...first.header, proof: first.proof, source: first.source };
+await client.unpack(original);
+assert.equal((await client.latest(original, true)).sha256, second.header.sha256);
+await assert.rejects(client.verify({ ...original, proof: { ...first.proof, signature: second.proof.signature } }), /签名/);
+console.log('PASS automatic free release rotation, previous offline trust and signature isolation');

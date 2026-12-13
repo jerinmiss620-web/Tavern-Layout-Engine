@@ -5,15 +5,19 @@ import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const read = path => readFileSync(path, 'utf8');
-const base = 'work/candidate-v2/';
+const base = process.argv.includes('--free') ? 'work/free-v2/'
+  : process.argv.includes('--committed') ? 'loader/candidates/v2.0.0/' : 'work/candidate-v2/';
+const pinned = base !== 'work/candidate-v2/';
 const src = read(base + 'TLE-Remote-Loader.js');
 const raw = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
-const path = 'loader/runtime/v2.0.0/TLE-Remote-Loader.js';
+const { loader: info } = JSON.parse(read(base + 'checksums.json'));
+assert.equal(info.sha256, createHash('sha256').update(src).digest('hex'));
+const path = 'loader/runtime/v' + info.version + '/TLE-Remote-Loader.js';
 const sha = 'b'.repeat(40);
 const manifest = {
   schema_version: 1, project: 'Tavern Layout Engine', channel: 'stable-loader',
-  latest_version: '2.0.0', minimum_bootstrap_version: '1.0.6',
-  release: { version: '2.0.0', source_path: path, source_commit: sha, source_url: raw + sha + '/' + path,
+  latest_version: info.version, minimum_bootstrap_version: '1.0.6',
+  release: { version: info.version, source_path: path, source_commit: sha, source_url: raw + sha + '/' + path,
     size_bytes: Buffer.byteLength(src), sha256: createHash('sha256').update(src).digest('hex') },
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
@@ -32,9 +36,13 @@ try {
         '<select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div>' +
         '<form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>' });
       if (offline || url.startsWith(raw)) return route.abort();
+      if (pinned && url.includes('/distribution/stable/')) {
+        if (url.endsWith('/latest.json') || !url.startsWith('https://fastly.jsdelivr.net/') ||
+            !/@[0-9a-f]{40}\//.test(url)) return route.abort();
+      }
       const body = url.endsWith('/loader/latest.json') ? JSON.stringify(manifest)
         : url.endsWith(path) ? src
-        : url.includes('/distribution/stable/') ? read(base + 'distribution/stable/' + url.split('/').pop()) : null;
+        : url.includes('/distribution/stable/') ? read((base.startsWith('loader/') ? '' : base) + 'distribution/stable/' + url.split('/').pop()) : null;
       if (!body) return route.abort();
       return route.fulfill({ body, headers: { 'access-control-allow-origin': '*' },
         contentType: url.endsWith('.js') ? 'application/javascript' : 'application/json' });
