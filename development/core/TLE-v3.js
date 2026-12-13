@@ -3769,9 +3769,10 @@
         async getState(signal, roleFields) {
           assertSignal4(signal);
           const preset = currentPresetDescriptor();
-          const raw = presetBindingsEnabled ? readPresetBindings() : normalizeBindings(null);
+          const comparePreset = roleFields == null || roleFields.__tlePresetIntent === true || roleFields.__tlePresetIntent !== false && Boolean(roleFields.preset || roleFields.promptEntries?.byRole);
+          const raw = presetBindingsEnabled && comparePreset ? readPresetBindings() : normalizeBindings(null);
           const presetKey = resourceIdentity(preset, PRESET_SELECT_ID);
-          const needsFormats = Boolean(presetKey && raw.bindings[presetKey] || roleFields?.reasoning != null);
+          const needsFormats = Boolean(comparePreset && presetKey && raw.bindings[presetKey] || roleFields?.reasoning != null);
           const formats = needsFormats ? await quickCatalog("reasoning", { mount: true, signal }) : [];
           assertSignal4(signal);
           return {
