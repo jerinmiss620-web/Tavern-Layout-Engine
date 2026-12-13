@@ -195,6 +195,44 @@ test('Gallery Home Core API v3 package preserves the Record Preview grid, Record
   dom.window.close();
 });
 
+test('Gallery Home exposes the Core API v3 enable control when the legacy preference is disabled', async () => {
+  const fixture = createHostDom();
+  const { dom } = fixture;
+  dom.window.localStorage.setItem('tle.home.recordPreview.enabled', 'false');
+  const moduleApis = new Map();
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.467',
+    AbortController: dom.window.AbortController,
+    services: { host, 'chat-context': chatContext },
+    onModuleAPIChange(id, api) {
+      if (api) moduleApis.set(id, api);
+      else moduleApis.delete(id);
+    },
+  });
+
+  core.register(definition);
+  assert.equal(await core.start('gallery.home'), true);
+  const panel = dom.window.document.querySelector('.welcomePanel');
+  assert.equal(panel.classList.contains('freesia-gallery-active'), false,
+    'A persisted disabled preference keeps the native homepage until re-enabled.');
+
+  const api = moduleApis.get('gallery.home');
+  assert.equal(typeof api?.setEnabled, 'function',
+    'Core API v3 must receive Gallery Home setEnabled instead of only a disposer.');
+  assert.equal(api.setEnabled(true), true);
+  assert.ok(await waitFor(() => panel.classList.contains('freesia-gallery-active')
+    && panel.querySelector('.freesia-gallery-card'), dom.window));
+  assert.equal(api.setEnabled(false), false);
+  assert.equal(panel.classList.contains('freesia-gallery-active'), false);
+
+  await core.stop('gallery.home');
+  assert.equal(moduleApis.has('gallery.home'), false, 'Core clears the package API during stop.');
+  await core.destroy();
+  dom.window.close();
+});
 test('Gallery Home host capabilities are owner-scoped, route-allowlisted and preserve only its own account preferences', async () => {
   const fixture = createHostDom();
   const { dom, context, account, requests } = fixture;
@@ -236,4 +274,79 @@ test('Gallery Home host capabilities are owner-scoped, route-allowlisted and pre
   assert.equal(gallery.getLegacyStorageItem('tle.home.recordPreview.enabled'), null);
   controller.abort();
   dom.window.close();
+});
+
+test('Gallery Home remounts after native chat navigation, delayed home children, reused shell and replaced chat root', async () => {
+  const { dom, context, requests } = createHostDom();
+  const win = dom.window;
+  const doc = win.document;
+  const adapter = createSillyTavernAdapter(win, doc);
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.468',
+    AbortController: win.AbortController,
+    services: { host, 'chat-context': chatContext },
+  });
+  const original = doc.querySelector('.welcomePanel').cloneNode(true);
+  const ready = panel => panel.classList.contains('freesia-gallery-active') &&
+    Boolean(panel.querySelector('.freesia-gallery-card'));
+  const assertMounted = async panel => {
+    assert.ok(await waitFor(() => ready(panel), win), 'record preview must recover without toggling Engine Hub');
+    assert.equal(panel.querySelectorAll('.freesia-gallery-grid').length, 1);
+    assert.equal(panel.querySelectorAll('.freesia-gallery-title').length, 1);
+    assert.equal(panel.querySelector('.freesia-gallery-title').textContent, '记录预览');
+  };
+  try {
+    core.register(definition);
+    assert.equal(await core.start('gallery.home'), true);
+    let root = doc.getElementById('chat');
+    let panel = root.querySelector('.welcomePanel');
+    await assertMounted(panel);
+    // Open an existing chat through the real Gallery detail action, then simulate the host leaving home.
+    panel.querySelector('.freesia-gallery-card-identity').click();
+    assert.ok(await waitFor(() => panel.querySelector('.freesia-gallery-detail-hero'), win));
+    root.replaceChildren(doc.createElement('div'));
+    context.eventSource.emit('CHAT_CHANGED');
+    await waitFor(() => !panel.classList.contains('freesia-gallery-active'), win);
+    // An event can precede the home DOM; the shell and its native list arrive separately.
+    context.eventSource.emit('CHAT_CHANGED');
+    panel = original.cloneNode(false);
+    const wrapper = doc.createElement('div');
+    root.replaceChildren(wrapper);
+    wrapper.append(panel);
+    await new Promise(resolve => win.setTimeout(resolve, 20));
+    panel.append(...Array.from(original.cloneNode(true).children));
+    await assertMounted(panel);
+    // Native host reuses the same welcomePanel but replaces its descendants.
+    panel.replaceChildren(...Array.from(original.cloneNode(true).children));
+    await assertMounted(panel);
+    // Native host replaces the entire #chat root, without a chat event.
+    const replacement = doc.createElement('main');
+    replacement.id = 'chat';
+    root.replaceWith(replacement);
+    root = replacement;
+    panel = original.cloneNode(true);
+    root.append(panel);
+    await assertMounted(panel);
+    // Reuse the same shell after a chat transition within one DOM mutation batch.
+    panel.querySelector('.freesia-gallery-card-identity').click();
+    assert.ok(await waitFor(() => panel.querySelector('.freesia-gallery-detail-hero'), win));
+    panel.remove();
+    root.append(panel);
+    await assertMounted(panel);
+    assert.ok(panel.classList.contains('freesia-gallery-page-gallery'));
+    // Rendering owned cards must not trigger an unbounded refresh loop.
+    await new Promise(resolve => win.setTimeout(resolve, 260));
+    const before = requests.filter(item => item.path === '/api/chats/recent').length;
+    await new Promise(resolve => win.setTimeout(resolve, 260));
+    assert.equal(requests.filter(item => item.path === '/api/chats/recent').length, before);
+    await core.stop('gallery.home');
+    root.replaceChildren(original.cloneNode(true));
+    await new Promise(resolve => win.setTimeout(resolve, 30));
+    assert.equal(root.querySelector('.freesia-gallery-grid'), null);
+  } finally {
+    await core.destroy();
+    win.close();
+  }
 });
