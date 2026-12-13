@@ -726,6 +726,7 @@ test('Organizer theme script bridge works through TT ABI v2 and preserves the Ta
     { type: 'script', id: 'tt-theme-script', name: 'TT theme script', enabled: false, content: 'private', data: { secret: true } },
     { type: 'folder', id: 'tt-disabled-folder', name: 'Disabled folder', enabled: false,
       scripts: [{ type: 'script', id: 'tt-blocked-script', name: 'Blocked', enabled: false, content: 'private too' }] },
+    { type: 'folder', id: 'tt-empty-folder', name: 'Empty folder', enabled: true },
     { type: 'script', id: 'c7bfb244-aa82-4460-ab3b-8edda92b4c3d', name: 'TLE Bootstrap', enabled: true },
   ];
   const helper = {
