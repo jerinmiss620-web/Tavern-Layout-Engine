@@ -258,6 +258,17 @@ export function createSessionCompanionModule(context) {
         }
       }
     }
+    if (Object.hasOwn(data.promptBaselines, oldName) && !Object.hasOwn(data.promptBaselines, newName)) {
+      data.promptBaselines[newName] = data.promptBaselines[oldName];
+      delete data.promptBaselines[oldName];
+      changed = true;
+    }
+    for (const active of Object.values(data.promptActive)) {
+      if (active && active.presetName === oldName) {
+        active.presetName = newName;
+        changed = true;
+      }
+    }
     if (changed && !companionSave(data)) {
       companionNotice('warning', '预设已重命名，但配套侠方案引用未能同步保存；请重新打开方案管理检查。');
     }
