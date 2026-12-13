@@ -5,8 +5,8 @@
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
   "base_branch": "rebuild/issue-138-theme-script-companion-20261213",
-  "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-  "phase": "test-core-0.3.471-release-running",
+  "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
+  "phase": "test-core-0.3.471-published-awaiting-st-tt-acceptance",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -306,7 +306,7 @@
       "pr_state": "open",
       "pr_draft": true
     },
-    "test_loader": "0.3.14",
+    "test_loader": "0.3.14 · published and remotely verified",
     "test_runtime_package_feed": "0.3.454 · 11 immutable packages remotely verified",
     "real_host_acceptance": "0.3.459 detailed substage reports pending on ST Windows and TT iPhone",
     "latest_blob_diagnostics_commit": "4adfdc2171f0dd280dde980dc2a33ddc41ded758",
@@ -325,7 +325,7 @@
     "latest_startup_TT_blob_wait_ms": 63,
     "latest_startup_TT_append_total_ms": 2,
     "startup_0_3_459_regression_vs_0_3_458": "no material regression; both new host samples within/near prior five-run baseline",
-    "test_core_sha256": "770f193c12912ff921c793eb23ec4ef321153de6c016ad491bbd3068c03561b4",
+    "test_core_sha256": "cad9fe01beed59b0e5ea318348cf07053b30e406a4d783200683908eb1edbeb9",
     "test_core_source_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
     "test_runtime_package_count": 11,
     "latest_post_release_push_incremental_run": 48875381744,
@@ -350,7 +350,13 @@
     "pr_incremental_run": 49055240133,
     "stable_core_unchanged": true,
     "stable_loader_unchanged": true,
-    "test_core_base": "0.3.470"
+    "test_core_base": "0.3.470",
+    "test_core": "0.3.471 · published and remotely verified",
+    "test_core_size_bytes": 865442,
+    "test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+    "test_runtime_feed": "0.3.471 · 11 packages · remote verified",
+    "test_release_run": 49056218488,
+    "final_regression_run": 49056218472
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -975,35 +981,42 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T02:26:15.893Z",
+  "updated_at": "2026-12-13T02:29:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T02:26:15.893Z",
+    "updated_at": "2026-12-13T02:29:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.471",
-    "task": "Test Core v0.3.471 release",
+    "task_id": "issue-182-chat-companion-buttons-20261213",
+    "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
     "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
-    "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-    "recorded_at_commit": "752c1cfaed10bebdcc010efdaa1c34e04e548830",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 49056218488",
+    "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
+    "recorded_at_commit": "32d230054100ec97896e1ee3396491f91947253f",
+    "phase": "test-core-0.3.471-published-awaiting-st-tt-acceptance",
+    "status": "in-progress",
+    "pr": "183",
+    "ci": "PR incremental 49055240133 PASS; Test Core guarded release 49056218488 SUCCESS; final release regression 49056218472 PASS; remote Test Core 0.3.471, Test Loader 0.3.14 and 11-package Runtime Feed verification passed.",
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
       "Local Test channel verification passed",
       "Compatibility feed pushed",
       "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Remote Loader verification passed",
+      "Test Core 0.3.471 published and remote-verified; Test Loader 0.3.14 unchanged; Test Runtime Feed 0.3.471 with 11 immutable packages.",
+      "PR #183 updated with CI and release evidence; Issue #182 updated with real-host acceptance still pending."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "ST Windows and TT iPhone real-host reproduction: external companion visible → minimize → close → reopen; verify hamburger and Session Tools button remain/recover, plus chat changes.",
+      "Continue the next non-performance open Issue while #182 awaits host acceptance; return to close #182 only after both hosts pass."
+    ],
+    "next_step": "Continue the next non-performance open Issue while #182 awaits ST/TT real-host acceptance; do not merge PR #183 or promote Stable before both hosts pass.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Do not claim the external companion's exact body-class behavior is confirmed until host reproduction.",
+      "Do not add polling, recurring timers, global subtree observers or full DOM scans.",
+      "Do not change button positions, styles, click behavior, or full-screen avoidance thresholds.",
+      "Stable Core 0.3.469 and Stable Loader 0.3.9 remain unchanged; Permanent Bootstrap 1.0.6 remains immutable.",
+      "Do not merge PR #183 or promote Stable before ST / TT acceptance."
     ]
   },
   "self_audit": {

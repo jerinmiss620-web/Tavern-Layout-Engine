@@ -1,11 +1,12 @@
-# Active checkpoint · Issue #182 · Test Core 0.3.471 candidate
+# Active checkpoint · Issue #182 · Test Core 0.3.471 published; ST / TT acceptance pending
 
 - Branch: `rebuild/issue-182-chat-companion-buttons-20261213`; PR #183 remains Draft and targets `rebuild/issue-138-theme-script-companion-20261213`.
-- Fix: body-level external-surface state changes now trigger the existing rAF-coalesced Chat Tools refresh; no new observer, timer, polling or subtree scan.
-- PR incremental CI `49055240133` PASS: Chat Tools 4/4, 34-file Core scope, full npm regression, Core API v3 bundle and classic-script artifact, Loader compatibility and clean-clone checkpoint validation.
-- Test candidate: **0.3.471** (Test 0.3.470 → 0.3.471); Stable Core **0.3.469**, Stable Loader **0.3.9**, permanent Bootstrap **1.0.6** remain unchanged.
-- Guarded Test release is being triggered; verify remote artifact SHA-256 / byte length and 11-package Runtime feed before declaring published.
-- Actual third-party companion behavior remains unconfirmed until ST Windows / TT iPhone real-host acceptance. Keep PR Draft and do not promote Stable before both hosts pass.
+- TLE internal fix: body-level external-surface state changes now trigger the existing rAF-coalesced Chat Tools refresh; no new observer, timer, polling or subtree scan.
+- PR incremental `49055240133` PASS; guarded Test Core release `49056218488` SUCCESS; final release regression `49056218472` PASS.
+- **Test Core 0.3.471** published and remotely verified (865,442 bytes; SHA-256 `cad9fe01beed59b0e5ea318348cf07053b30e406a4d783200683908eb1edbeb9`). Test Loader 0.3.14 unchanged (54,161 bytes; SHA-256 `5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4`). Test Runtime Feed 0.3.471, 11 immutable packages.
+- Pending: ST Windows and TT iPhone real-host verification of companion visible → minimize → close → reopen, plus chat switching. Exact third-party state signal remains unconfirmed until that test.
+- Stable Core 0.3.469, Stable Loader 0.3.9 and permanent Bootstrap 1.0.6 unchanged. Keep PR #183 Draft; no Stable promotion before both hosts pass.
+- Continue the next non-performance open Issue while #182 awaits host acceptance.
 
 ---
 

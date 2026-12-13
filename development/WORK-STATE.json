@@ -1,29 +1,36 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T02:26:15.893Z",
+  "updated_at": "2026-12-13T02:29:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.471",
-  "task": "Test Core v0.3.471 release",
+  "task_id": "issue-182-chat-companion-buttons-20261213",
+  "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
   "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
-  "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-  "recorded_at_commit": "752c1cfaed10bebdcc010efdaa1c34e04e548830",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 49056218488",
+  "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
+  "recorded_at_commit": "32d230054100ec97896e1ee3396491f91947253f",
+  "phase": "test-core-0.3.471-published-awaiting-st-tt-acceptance",
+  "status": "in-progress",
+  "pr": "183",
+  "ci": "PR incremental 49055240133 PASS; Test Core guarded release 49056218488 SUCCESS; final release regression 49056218472 PASS; remote Test Core 0.3.471, Test Loader 0.3.14 and 11-package Runtime Feed verification passed.",
   "completed": [
     "Candidate source and immutable artifact commit verified",
     "Full npm test passed",
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Test Core 0.3.471 published and remote-verified; Test Loader 0.3.14 unchanged; Test Runtime Feed 0.3.471 with 11 immutable packages.",
+    "PR #183 updated with CI and release evidence; Issue #182 updated with real-host acceptance still pending."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "ST Windows and TT iPhone real-host reproduction: external companion visible → minimize → close → reopen; verify hamburger and Session Tools button remain/recover, plus chat changes.",
+    "Continue the next non-performance open Issue while #182 awaits host acceptance; return to close #182 only after both hosts pass."
+  ],
+  "next_step": "Continue the next non-performance open Issue while #182 awaits ST/TT real-host acceptance; do not merge PR #183 or promote Stable before both hosts pass.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Do not claim the external companion's exact body-class behavior is confirmed until host reproduction.",
+    "Do not add polling, recurring timers, global subtree observers or full DOM scans.",
+    "Do not change button positions, styles, click behavior, or full-screen avoidance thresholds.",
+    "Stable Core 0.3.469 and Stable Loader 0.3.9 remain unchanged; Permanent Bootstrap 1.0.6 remains immutable.",
+    "Do not merge PR #183 or promote Stable before ST / TT acceptance."
   ]
 }
