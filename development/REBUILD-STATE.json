@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "issue-182-chat-companion-buttons-20261213",
-  "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
+  "task_id": "issue-157-organizer-layout-v2-20261213",
+  "task": "Issue #157 · Organizer workspace v2 responsive layout",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
-  "base_branch": "rebuild/issue-138-theme-script-companion-20261213",
-  "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
-  "phase": "test-core-0.3.471-published-awaiting-st-tt-acceptance",
+  "branch": "rebuild/issue-157-organizer-layout-v2-20261213",
+  "base_branch": "rebuild/issue-182-chat-companion-buttons-20261213",
+  "base_commit": "41fe4f26379af76f10c71643648b81fa05933ec7",
+  "phase": "layout-v2-ported-to-current-test-base-awaiting-ci",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -340,8 +340,8 @@
     "latest_test_loader_size_bytes": 54161,
     "latest_startup_loader_bottleneck_ms": 900,
     "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained",
-    "issue": 182,
-    "pr": 183,
+    "issue": 157,
+    "pr": 184,
     "parent_test_candidate_branch": "rebuild/issue-138-theme-script-companion-20261213",
     "parent_test_candidate_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
     "source_fix_commit": "b5bb09fb4c5e349f5def042a541bfa39ccd70ca7",
@@ -356,7 +356,11 @@
     "test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "test_runtime_feed": "0.3.471 · 11 packages · remote verified",
     "test_release_run": 49056218488,
-    "final_regression_run": 49056218472
+    "final_regression_run": 49056218472,
+    "parent_candidate_branch": "rebuild/issue-182-chat-companion-buttons-20261213",
+    "parent_test_core": "0.3.471",
+    "next_test_core": "0.3.472",
+    "next_organizer": "1.0.65"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -981,21 +985,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T02:29:00Z",
+  "updated_at": "2026-12-13T03:00:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T02:29:00Z",
+    "updated_at": "2026-12-13T03:00:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "issue-182-chat-companion-buttons-20261213",
-    "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
-    "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
-    "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
-    "recorded_at_commit": "32d230054100ec97896e1ee3396491f91947253f",
-    "phase": "test-core-0.3.471-published-awaiting-st-tt-acceptance",
+    "task_id": "issue-157-organizer-layout-v2-20261213",
+    "task": "Issue #157 · Organizer workspace v2 responsive layout",
+    "branch": "rebuild/issue-157-organizer-layout-v2-20261213",
+    "base_commit": "41fe4f26379af76f10c71643648b81fa05933ec7",
+    "recorded_at_commit": "b290dbb58dee8ed407323b086ab799ab4e3b55ed",
+    "phase": "layout-v2-ported-to-current-test-base-awaiting-ci",
     "status": "in-progress",
-    "pr": "183",
-    "ci": "PR incremental 49055240133 PASS; Test Core guarded release 49056218488 SUCCESS; final release regression 49056218472 PASS; remote Test Core 0.3.471, Test Loader 0.3.14 and 11-package Runtime Feed verification passed.",
+    "pr": "184",
+    "ci": "Source changes and test assertions ported to the current Test 0.3.471 branch. Pending PR #184 incremental CI. Prior v2 PR #167 was based on stale runtime branch and conflicted when retargeted; this branch preserves current #128/#138/#175/#182 work and ports only remaining layout delta.",
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
@@ -1004,19 +1008,24 @@
       "Remote SHA-256 and byte length verified",
       "Remote Loader verification passed",
       "Test Core 0.3.471 published and remote-verified; Test Loader 0.3.14 unchanged; Test Runtime Feed 0.3.471 with 11 immutable packages.",
-      "PR #183 updated with CI and release evidence; Issue #182 updated with real-host acceptance still pending."
+      "PR #183 updated with CI and release evidence; Issue #182 updated with real-host acceptance still pending.",
+      "Preserved current top category navigation, two-pane workspace, global Theme Manager sync, native tag / world-book filters, directory truncation and compact chat counts.",
+      "Moved resource view controls from the title row into the responsive toolbar; toolbar now wraps with flexible search sizing.",
+      "Reduced desktop group sidebar to 190–240px; moved selected-resource actions into a floating Tavern-theme batch bar with selected count and reserved list padding.",
+      "Updated Organizer workspace and surface-isolation regression assertions for the v2 layout."
     ],
     "pending": [
-      "ST Windows and TT iPhone real-host reproduction: external companion visible → minimize → close → reopen; verify hamburger and Session Tools button remain/recover, plus chat changes.",
-      "Continue the next non-performance open Issue while #182 awaits host acceptance; return to close #182 only after both hosts pass."
+      "Run PR #184 incremental and full npm regression; fix any source/test regressions.",
+      "Publish Test Core 0.3.472 and Organizer 1.0.65 after CI passes; verify Core/Loader/Runtime Feed artifacts.",
+      "ST Windows and TT iPhone acceptance of workspace layout, mobile stacking, toolbar wrapping, floating batch bar, global theme sync and existing tag/world-book flows."
     ],
-    "next_step": "Continue the next non-performance open Issue while #182 awaits ST/TT real-host acceptance; do not merge PR #183 or promote Stable before both hosts pass.",
+    "next_step": "Open PR #184 against the current Test candidate branch; pass CI, then publish Test Core 0.3.472 / Organizer 1.0.65 and request ST/TT acceptance.",
     "guardrails": [
-      "Do not claim the external companion's exact body-class behavior is confirmed until host reproduction.",
-      "Do not add polling, recurring timers, global subtree observers or full DOM scans.",
-      "Do not change button positions, styles, click behavior, or full-screen avoidance thresholds.",
-      "Stable Core 0.3.469 and Stable Loader 0.3.9 remain unchanged; Permanent Bootstrap 1.0.6 remains immutable.",
-      "Do not merge PR #183 or promote Stable before ST / TT acceptance."
+      "Keep current #128 native tags, world-book states, #138 theme-script bridge, #175 directory truncation/counts and #182 external-surface fix intact.",
+      "Do not replace the current Organizer source with the stale #167 branch; port only its remaining approved v2 layout delta.",
+      "Use Tavern theme variables and native controls; no hard-coded colors or custom scrollbar.",
+      "Stable Core 0.3.469, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+      "Do not merge or promote Stable before ST / TT acceptance."
     ]
   },
   "self_audit": {

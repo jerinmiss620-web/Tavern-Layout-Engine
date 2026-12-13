@@ -1,12 +1,11 @@
-# Active checkpoint · Issue #182 · Test Core 0.3.471 published; ST / TT acceptance pending
+# Active checkpoint · Issue #157 · Organizer workspace v2 on Test Core 0.3.471 base
 
-- Branch: `rebuild/issue-182-chat-companion-buttons-20261213`; PR #183 remains Draft and targets `rebuild/issue-138-theme-script-companion-20261213`.
-- TLE internal fix: body-level external-surface state changes now trigger the existing rAF-coalesced Chat Tools refresh; no new observer, timer, polling or subtree scan.
-- PR incremental `49055240133` PASS; guarded Test Core release `49056218488` SUCCESS; final release regression `49056218472` PASS.
-- **Test Core 0.3.471** published and remotely verified (865,442 bytes; SHA-256 `cad9fe01beed59b0e5ea318348cf07053b30e406a4d783200683908eb1edbeb9`). Test Loader 0.3.14 unchanged (54,161 bytes; SHA-256 `5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4`). Test Runtime Feed 0.3.471, 11 immutable packages.
-- Pending: ST Windows and TT iPhone real-host verification of companion visible → minimize → close → reopen, plus chat switching. Exact third-party state signal remains unconfirmed until that test.
-- Stable Core 0.3.469, Stable Loader 0.3.9 and permanent Bootstrap 1.0.6 unchanged. Keep PR #183 Draft; no Stable promotion before both hosts pass.
-- Continue the next non-performance open Issue while #182 awaits host acceptance.
+- Branch: `rebuild/issue-157-organizer-layout-v2-20261213`; planned PR #184 targets `rebuild/issue-182-chat-companion-buttons-20261213` (Test Core 0.3.471).
+- Old PR #167 was based on a stale runtime branch and became non-mergeable when retargeted. Current branch preserves the newer source and ports only the remaining approved v2 delta.
+- Implemented: responsive flex toolbar; resource-view switch moved out of title row; 190–240px desktop group sidebar; floating selection batch bar with selected count and reserved list bottom padding.
+- Preserved: top category navigation, two-pane layout, native tags, world-book state filters, custom groups, global Theme Manager sync, theme-script companion, #175 truncation/count changes, #182 external-surface fix.
+- Candidate versions: Test Core 0.3.472 / Organizer 1.0.65. Stable Core 0.3.469, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.
+- Pending PR #184 CI, guarded Test release, remote artifact verification, and ST Windows / TT iPhone real-host acceptance.
 
 ---
 
