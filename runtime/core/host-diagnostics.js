@@ -47,7 +47,7 @@ function collectChatCornerIncidentSnapshot(hostWindow, hostDocument) {
     hamburger: { selector: '#tle-mobile-hamburger', fallback: { x: 20, y: 22 } },
     workspaceHeader: { selector: '#tle-workspace-header' },
     sessionButton: { selector: '#tle-chat-tools-toggle', fallback: { x: viewportWidth - 26, y: 22 } },
-    sessionReturnButton: { selector: '#tle-chat-tools-return', fallback: { x: viewportWidth - 26, y: 64 } },
+    sessionReturnButton: { selector: '#tle-chat-shortcut', fallback: { x: viewportWidth - 26, y: 64 } },
     sessionPanel: { selector: '#tle-chat-tools-panel' },
     debuggerRestoreHandle: { selector: '#tle-debugger-restore' },
     debuggerPanel: { selector: '#tle-mobile-debugger' },
