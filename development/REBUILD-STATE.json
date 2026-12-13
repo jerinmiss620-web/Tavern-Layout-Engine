@@ -964,41 +964,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T01:05:00Z",
+  "updated_at": "2026-12-13T01:01:41.316Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T01:05:00Z",
+    "updated_at": "2026-12-13T01:01:41.316Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "issue-138-theme-script-companion-20261213",
-    "task": "Issue #138 theme script companion",
+    "task_id": "test-release-v0.3.470",
+    "task": "Test Core v0.3.470 release",
     "branch": "rebuild/issue-138-theme-script-companion-20261213",
     "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-    "recorded_at_commit": "96d9ef5adf9c7d676b548a417872ded9478d84ac",
-    "phase": "test-core-0.3.470-ready-to-publish",
+    "recorded_at_commit": "25648b41975b12bbf39d59e65ff285f526a9bd38",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "180",
-    "ci": "Full release regression 49047885222 SUCCESS; TT/Core bridge tests passed in 49048287575; final affected-runtime regression 49048630689 SUCCESS after stabilizing the Organizer workspace test wait.",
+    "pr": null,
+    "ci": "GitHub Actions run 49048814672",
     "completed": [
-      "Theme script ownership coordinator and five test cases",
-      "Restricted Organizer host bridge and theme companion UI",
-      "Integrated #129 wallpaper and published #175 directory fixes on latest Stable source baseline",
-      "Published Organizer 1.0.63 with #175 fixes; Test feed revision 5 verified",
-      "Added TT ABI v2 theme-script bridge regression and tightened API owner resolution",
-      "TT ABI v2 Host Bridge regression: 16/16 PASS",
-      "Organizer resource-workspace asynchronous control test stabilized; final affected-runtime CI 49048630689 PASS"
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Guarded Test-only release of Core 0.3.470 / Organizer 1.0.64",
-      "Verify Test Core, all Runtime package SHA-256/byte lengths and Test feed revision",
-      "ST / TT real-host theme switching, authorization, script enable/disable and unload acceptance"
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Publish Test Core 0.3.470 with Organizer 1.0.64; verify all remote artifacts and leave PR #180 Draft for ST/TT acceptance.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 25648b41975b12bbf39d59e65ff285f526a9bd38.",
     "guardrails": [
-      "Stable Core 0.3.469 unchanged",
-      "Stable Loader 0.3.11 unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "Do not execute unapproved scripts"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
