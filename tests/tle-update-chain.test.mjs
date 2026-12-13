@@ -150,8 +150,8 @@ function assertSingle() {
   assert.ok(nativeToggle.querySelector('[data-tle-update-alert]'), 'green update state remains in the header');
   assert.ok(host.document.querySelector('#tle-diagnostic-float'), 'diagnostic button retained');
 }
-async function boot({ empty = false, transient = null, activeCoreVersion = null } = {}) {
-  errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0; forceApiFallback = false; apiFallbackRequests = 0;
+async function boot({ apiOnly = false, empty = false, transient = null, activeCoreVersion = null } = {}) {
+  errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0; forceApiFallback = apiOnly; apiFallbackRequests = 0;
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
   dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer"><button class="drawer-toggle"></button><div class="drawer-content" id="user-settings-block"></div></div></div><select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
@@ -164,7 +164,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   host.document.elementsFromPoint = () => [];
   host.console = frame.console = { debug() {}, log() {}, info() {}, warn() {}, error(...args) { errors.push(args.map(String).join(' ')); } };
   frame.confirm = () => { throw Error('Unexpected confirmation during automatic update'); };
-  frame.TextEncoder = TextEncoder; frame.Blob = Blob; frame.DecompressionStream = DecompressionStream; frame.Response = Response;
+  frame.TextDecoder = TextDecoder; frame.TextEncoder = TextEncoder; frame.Blob = Blob; frame.DecompressionStream = DecompressionStream; frame.Response = Response;
   const blobs = new Map(); let blobID = 0;
   frame.URL.createObjectURL = blob => { const key = 'blob:tle-' + ++blobID; blobs.set(key, blob); return key; };
   frame.URL.revokeObjectURL = url => blobs.delete(url);
@@ -179,6 +179,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   let failedOnce = false;
   let targetedRequests = 0;
   frame.fetch = async (url, options) => {
+    if (offline) throw Error('simulated offline');
     const requestedUrl = String(url);
     const apiPrefix = 'https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/';
     if (requestedUrl.startsWith(apiPrefix)) {
@@ -228,7 +229,6 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
         throw new TypeError('Failed to fetch');
       }
     }
-    if (offline) throw Error('simulated offline');
     const urlText = String(url);
     if (urlText.includes('/main/modules/stable-v2.json')) {
       return { ok: true, text: async () => JSON.stringify(stableModuleManifest) };
@@ -252,7 +252,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
       if (!script.onload) return; // abort removed this pending injection
       try {
         const isBlob = blobs.has(script.src);
-        if (!isBlob && offline) throw Error('offline external script');
+        if (!isBlob && (offline || (forceApiFallback && script.src.includes('/releases/v')))) throw Error('offline external script');
         const source = isBlob ? await blobs.get(script.src).text() : sources.get(canonicalUrl(script.src));
         assert.ok(source, 'published script exists');
         if (script.integrity) assert.equal(script.integrity, 'sha256-' + createHash('sha256').update(source).digest('base64'));
@@ -479,32 +479,83 @@ async function verifyStableV3() {
   close();
   console.log('PASS damaged navigation package restores the last verified API v2 Core');
 
-  // Exercise the new Stable Loader transport in the current Stable v3 plan,
-  // before the remainder of this file switches to the legacy v2 compatibility matrix.
-  const stableVersions = async (coreVersion, loaderVersion) => {
-    await waitFor(() => host[C]?.version === coreVersion && host[C]?.state?.ready === true &&
-      host[L]?.version === loaderVersion && host[L]?.getInfo().hasLastKnownGood,
-      'Stable v3 running ' + coreVersion + '/' + loaderVersion);
-    await settled();
-    assert.equal(host[C].state.destroyed, false);
-    assert.equal(host[L].diagnostics.destroyed, false);
-    assert.equal(host.document.querySelectorAll('#tle-control-panel').length, 1);
-  };
+  // Start at the real recovery Core. Exercise the panel with auto-update off,
+  // including when the external CDN script also fails after a verified download.
   db = new IDBFactory();
-  storage = new Map([['tle.diagnosticMode', 'true']]);
-  await boot(); await stableVersions(CV[0], LV[0]);
-  forceApiFallback = true;
-  const apiFallbackBefore = apiFallbackRequests;
-  publish('core', CV[1]);
-  const apiCandidate = await host[L].checkRemote();
-  assert.equal(apiCandidate?.version, CV[1], 'GitHub API fallback must return the current Stable manifest and verified Core candidate');
-  assert.ok(apiFallbackRequests - apiFallbackBefore >= 2,
-    'Raw abort must fall back to GitHub Contents API for both the mutable Stable manifest and pinned Core source');
-  await host[L].loadRemote();
-  await stableVersions(CV[1], LV[0]);
-  forceApiFallback = false;
-  console.log('PASS TT-style GitHub Raw abort recovers through GitHub Contents API for the Stable manifest and pinned Core source');
-  close();
+  storage = new Map([[AUTO, 'false'], ['tle.loader.test.autoRestore.v1','true']]);
+  await writeCache('TLE_Remote_Loader_Test_Cache', 'lkg', { ...previous, source: read(previous.source_path) });
+  await boot({ apiOnly: true });
+  await host[L].ready;
+  await settled();
+  assert.equal(host[C].version, previous.version);
+  assert.ok(host[L].getInfo().updateAvailable);
+  assert.ok(apiFallbackRequests >= 2, 'both Stable manifest and pinned Core must use GitHub API');
+  const confirmations = [];
+  frame.confirm = message => { confirmations.push(message); return true; };
+  clickUpdate('install-update');
+  await waitFor(() => host[C]?.version === plan.core && host[C]?.state.ready, 'TT manual Core update');
+  await settled();
+  assert.equal(confirmations.length, 1);
+  assert.equal(host[L].getInfo().updateAvailable, false);
+  assert.equal(host[B].getInfo().updateAvailable, false);
+  assert.equal((await readLoaderCache('previous')).sha256, previous.sha256);
+  assert.equal(host[L].diagnostics.lastLoadMethod, 'verified-blob-script-fallback');
+  await ready();
+  console.log('PASS TT Raw/CDN abort: GitHub API + verified Blob + 11 active packages, no pending update');
+
+  // A recently published official Stable Core must also be adoptable when an older
+  // installation has no Loader-managed LKG. Use the exact immutable 0.3.468 artifact.
+  offline = false;
+  db = new IDBFactory();
+  storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true']]);
+  const legacy468Source = read('releases/v0.3.468/TLE.js');
+  const legacy468Commit = 'a6efe5c952d686a0854214e2883cfb40b733b081';
+  const legacy468Sha = '63889d8e5d6d10777259ab2ef2992119627efaff8e977e9b82c8c6f9867f7987';
+  const legacy468Size = 854283;
+  assert.equal(Buffer.byteLength(legacy468Source), legacy468Size);
+  assert.equal(createHash('sha256').update(legacy468Source).digest('hex'), legacy468Sha);
+  const legacy468Url = rootURL + legacy468Commit + '/releases/v0.3.468/TLE.js';
+  sources.set(legacy468Url, legacy468Source);
+
+  // Start from the actually installed Stable Loader 0.3.11, as in the user's
+  // migration path. This lets Bootstrap upgrade the Loader before Core 0.3.468
+  // is evaluated by the new baseline-adoption logic.
+  const cachedLoader311Source = read('loader/runtime/v0.3.11/TLE-Remote-Loader.js');
+  const cachedLoader311Commit = '85d7a8ca3e630668876a327272c41301e2856bfa';
+  const cachedLoader311Sha = 'bae6f4543ea9858b7fae6c942a60b50d24751759d82935d1461c5982ba99b2f2';
+  const cachedLoader311Size = 366808;
+  assert.equal(Buffer.byteLength(cachedLoader311Source), cachedLoader311Size);
+  assert.equal(createHash('sha256').update(cachedLoader311Source).digest('hex'), cachedLoader311Sha);
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', {
+    version: '0.3.11',
+    source: cachedLoader311Source,
+    size_bytes: cachedLoader311Size,
+    sha256: cachedLoader311Sha,
+    source_commit: cachedLoader311Commit,
+    source_url: rootURL + cachedLoader311Commit + '/loader/runtime/v0.3.11/TLE-Remote-Loader.js'
+  });
+
+  assert.equal(loaderManifest.latest_version, plan.loader);
+  await boot({ activeCoreVersion: '0.3.468' });
+  const legacy468Instance = host.__tleTestInitialCore;
+  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
+    host[L]?.version === LV[0],
+    'Stable Loader v0.3.13 adopts Core v0.3.468 and activates Core v0.3.473');
+  await host[L].ready;
+  await settled();
+  assert.equal(host[C].state.destroyed, false);
+  assert.equal(host[L].diagnostics.destroyed, false);
+  assert.equal(legacy468Instance.state.destroyed, true, 'the original 0.3.468 instance is retired only after the replacement starts');
+  const previous468 = await readLoaderCache('previous');
+  const currentLkg468 = await readLoaderCache('lkg');
+  assert.equal(previous468?.version, '0.3.468');
+  assert.equal(previous468?.sha256, legacy468Sha);
+  assert.equal(previous468?.size_bytes, legacy468Size);
+  assert.equal(currentLkg468?.version, CV[0]);
+  assert.equal(host[L].getInfo().hasLastKnownGood, true);
+  assert.deepEqual(errors, [], 'official 0.3.468 baseline adoption and update must not throw');
+  console.log('PASS unbacked official Stable Core v0.3.468 seeds a pinned, read-back-verified LKG before updating to current Stable Core');
+  await ready();
 }
 try {
   await verifyStableV3();
@@ -635,72 +686,6 @@ try {
   assert.deepEqual(errors, [], 'legacy baseline adoption and update must not throw');
   console.log('PASS unbacked official Core v0.3.304 seeds a pinned, read-back-verified LKG before updating to current Stable Core');
   close();
-  // Return to the current Stable API v3 artifacts after the legacy v2 fault matrix.
-  Object.assign(plan, JSON.parse(read('release-plan.json')));
-  loaderSource = read('loader/runtime/v' + plan.loader + '/TLE-Remote-Loader.js');
-  coreSource = read('releases/v' + plan.core + '/TLE.js');
-  CV.forEach((_, i) => { CV[i] = increment(plan.core, i); });
-  LV.forEach((_, i) => { LV[i] = increment(plan.loader, i); });
-
-  // A recently published official Stable Core must also be adoptable when an older
-  // installation has no Loader-managed LKG. Use the exact immutable 0.3.468 artifact.
-  offline = false;
-  db = new IDBFactory();
-  storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true']]);
-  const legacy468Source = read('releases/v0.3.468/TLE.js');
-  const legacy468Commit = 'a6efe5c952d686a0854214e2883cfb40b733b081';
-  const legacy468Sha = '63889d8e5d6d10777259ab2ef2992119627efaff8e977e9b82c8c6f9867f7987';
-  const legacy468Size = 854283;
-  assert.equal(Buffer.byteLength(legacy468Source), legacy468Size);
-  assert.equal(createHash('sha256').update(legacy468Source).digest('hex'), legacy468Sha);
-  const legacy468Url = rootURL + legacy468Commit + '/releases/v0.3.468/TLE.js';
-  sources.set(legacy468Url, legacy468Source);
-
-  // Start from the actually installed Stable Loader 0.3.11, as in the user's
-  // migration path. This lets Bootstrap upgrade the Loader before Core 0.3.468
-  // is evaluated by the new baseline-adoption logic.
-  const cachedLoader311Source = read('loader/runtime/v0.3.11/TLE-Remote-Loader.js');
-  const cachedLoader311Commit = '85d7a8ca3e630668876a327272c41301e2856bfa';
-  const cachedLoader311Sha = 'bae6f4543ea9858b7fae6c942a60b50d24751759d82935d1461c5982ba99b2f2';
-  const cachedLoader311Size = 366808;
-  assert.equal(Buffer.byteLength(cachedLoader311Source), cachedLoader311Size);
-  assert.equal(createHash('sha256').update(cachedLoader311Source).digest('hex'), cachedLoader311Sha);
-  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', {
-    version: '0.3.11',
-    source: cachedLoader311Source,
-    size_bytes: cachedLoader311Size,
-    sha256: cachedLoader311Sha,
-    source_commit: cachedLoader311Commit,
-    source_url: rootURL + cachedLoader311Commit + '/loader/runtime/v0.3.11/TLE-Remote-Loader.js'
-  });
-
-  publish('core', CV[0]);
-  // The Bootstrap must see the real immutable 0.3.13 publication pointer,
-  // not the legacy 0.3.9 manifest left by the preceding v2 compatibility matrix.
-  loaderManifest = JSON.parse(read('loader/latest.json'));
-  assert.equal(loaderManifest.latest_version, '0.3.13');
-  assert.equal(loaderManifest.release.version, plan.loader);
-  sources.set(loaderManifest.release.source_url, loaderSource);
-  await boot({ activeCoreVersion: '0.3.468' });
-  const legacy468Instance = host.__tleTestInitialCore;
-  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
-    host[L]?.version === LV[0],
-    'Stable Loader v0.3.13 adopts Core v0.3.468 and activates Core v0.3.473');
-  await settled();
-  assert.equal(host[C].state.destroyed, false);
-  assert.equal(host[L].diagnostics.destroyed, false);
-  assert.equal(legacy468Instance.state.destroyed, true, 'the original 0.3.468 instance is retired only after the replacement starts');
-  const previous468 = await readLoaderCache('previous');
-  const currentLkg468 = await readLoaderCache('lkg');
-  assert.equal(previous468?.version, '0.3.468');
-  assert.equal(previous468?.sha256, legacy468Sha);
-  assert.equal(previous468?.size_bytes, legacy468Size);
-  assert.equal(currentLkg468?.version, CV[0]);
-  assert.equal(host[L].getInfo().hasLastKnownGood, true);
-  assert.deepEqual(errors, [], 'official 0.3.468 baseline adoption and update must not throw');
-  console.log('PASS unbacked official Stable Core v0.3.468 seeds a pinned, read-back-verified LKG before updating to current Stable Core');
-  close();
-
   // Existing pre-Bootstrap installations retain their old DB, settings and source.
   db = new IDBFactory(); storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true'], ['user.unrelated', 'keep']]);
   const oldCore = read('tests/fixtures/legacy/core-v0.3.203.js');
