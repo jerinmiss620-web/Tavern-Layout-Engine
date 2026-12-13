@@ -122,7 +122,7 @@ async function stageRelease() {
   mkdirSync('distribution/stable', { recursive: true });
   writeFileSync('distribution/stable/latest.json', JSON.stringify(proof));
   sameFile(runtimeDir + '/TLE-Remote-Loader.js', loader);
-  sameFile(runtimeDir + '/' + offlineName, JSON.stringify(offline));
+  sameFile('distribution/stable/offline/' + offlineName, JSON.stringify(offline));
   sameFile(runtimeDir + '/CHANGELOG.md', [
     '# Stable Loader ' + version,
     '',
