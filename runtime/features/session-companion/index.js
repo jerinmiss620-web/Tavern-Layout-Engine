@@ -6,6 +6,9 @@ const STYLE_TEXT = String.raw`[data-chat-tools-page="session.companion"] { flex:
 [data-chat-tools-page="session.companion"] .tle-companion-description { display:block; margin-top:8px; font-size:.82em; line-height:1.45; opacity:.78; }
 [data-chat-tools-page="session.companion"] .tle-companion-toolbar,
 .tle-companion-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tle-companion-reasoning-options { display: grid; gap: 8px; min-width: 0; }
+.tle-companion-reasoning-option { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.tle-companion-reasoning-option input { flex: 0 0 auto; margin-top: .2em; }
 [data-chat-tools-page="session.companion"] .tle-companion-toolbar > strong { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .tle-companion-plan { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; padding: 5px 0; }
 .tle-companion-copy { display: flex; flex: 1 1 170px; flex-direction: column; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
@@ -1112,10 +1115,10 @@ export function createSessionCompanionModule(context) {
       presetRadio.type = 'radio'; presetRadio.name = 'tle-companion-reasoning-choice'; presetRadio.value = 'preset';
       presetLabel.append(presetRadio, quickUI.node('span', '', '使用预设绑定 · ' + String(presetTarget?.label || presetTarget?.value || '预设格式')));
       options.append(roleLabel, presetLabel);
-      const note = quickUI.node('small', 'tle-muted', '选择预设绑定会同步保存到当前角色配套方案；不会修改预设自身的绑定关系。');
+      const note = quickUI.node('small', 'tle-muted', '选择预设绑定会同步保存到当前角色配套方案；选择角色方案则保留原配置。两种选择都不会修改预设自身的绑定关系。');
       const actions = quickUI.node('div', 'tle-companion-actions');
       actions.append(
-        companionTextButton('确定并保存', () => finish(roleRadio.checked ? 'role' : 'preset')),
+        companionTextButton('确定', () => finish(roleRadio.checked ? 'role' : 'preset')),
         companionTextButton('取消', () => finish(null)),
       );
       shell.body.append(description, options, note, actions);
