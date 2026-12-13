@@ -96,3 +96,12 @@ test('cancelled or superseded conflict never applies or saves', async () => {
   assert.equal((await c.finishRoleTransition(role, a)).status, 'superseded');
   c.destroy();
 });
+
+test('role following an explicitly selected already-active preset still applies its binding', async () => {
+  let writes = [];
+  const c = createTransitionCoordinator({ getState: async () => state(), apply: async target => writes.push(target.value) });
+  const role = c.beginRoleTransition({preset: a});
+  assert.equal((await c.finishRoleTransition(role, a)).source, 'preset');
+  assert.deepEqual(writes, ['x']);
+  c.destroy();
+});

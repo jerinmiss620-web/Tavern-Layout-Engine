@@ -177,12 +177,13 @@ export function createTransitionCoordinator({ getState, apply, chooseConflict, s
       if (stopped || !role || token !== role.token || token !== epoch) return Promise.resolve({ status: 'superseded' });
       const current = role;
       role = null;
-      // No real preset-load event means no preset-level auto-application.
+      // A role plan can explicitly select an already-active preset without
+      // generating another native change event. Unrelated role changes cannot.
       const key = resourceIdentity(preset, PRESET);
-      if (!key || (current.preset !== key && roleReasoningMode(current.fields).mode !== 'fixed')) {
+      const comparePreset = current.preset === key || resourceIdentity(current.fields?.preset, PRESET) === key;
+      if (!key || (!comparePreset && roleReasoningMode(current.fields).mode !== 'fixed')) {
         return Promise.resolve({ status: 'ignored' });
       }
-      const comparePreset = current.preset === key || resourceIdentity(current.fields?.preset, PRESET) === key;
       return enqueue(key, current.fields, token, comparePreset);
     },
     cancelRoleTransition(token) { if (role?.token === token) { role = null; invalidate(); } },
