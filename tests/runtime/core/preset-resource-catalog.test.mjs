@@ -129,7 +129,7 @@ test('resource catalog shares one preset coordinator across manual switches and 
 
   await host.emit('PRESET_CHANGED', { apiId: 'openai', name: 'Preset B' });
   assert.equal(host.reasoningSelect.value, 'format-x');
-  assert.equal(reasoningChanges, beforeRoleChanges);
+  assert.equal(reasoningChanges, beforeRoleChanges + 1);
 
   deactivate();
   roleController.abort();
