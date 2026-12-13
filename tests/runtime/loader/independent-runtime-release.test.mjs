@@ -220,6 +220,10 @@ test('compatibility selection rejects revision collisions, downgrades and mutati
 test('only session.shortcuts 1.0.4 → 1.0.5 can add the helper menu Quick UI service', () => {
   const packageId = 'session.shortcuts';
   const catalog = read('runtime/packages.json');
+  // Keep this historical independent-release fixture pinned to the packages
+  // that already exist in the published feed; new local packages are tested
+  // separately and must not change the expected permission-migration failure.
+  catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
   const { remoteCore, remoteFeed: current } = newerBaseline(localCore, read('channels/test-runtime-packages.json'));
   pinOtherPackages(catalog, current, packageId);
   const old = current.packages.find(item => item.id === packageId);
