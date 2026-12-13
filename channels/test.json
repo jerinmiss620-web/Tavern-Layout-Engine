@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.472",
+  "latest_version": "0.3.474",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.472",
-    "source_path": "test-releases/v0.3.472/TLE.js",
-    "source_commit": "f53e1bd96f8f1ecbec74999ff5d3d3ca220ea9eb",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f53e1bd96f8f1ecbec74999ff5d3d3ca220ea9eb/test-releases/v0.3.472/TLE.js",
-    "changelog_path": "test-releases/v0.3.472/CHANGELOG.md",
-    "sha256": "fce20cc86c9a8bb06472218e8c9ae447f815e1d41892d13abfacabb1efbb9abc",
-    "size_bytes": 865096
+    "version": "0.3.474",
+    "source_path": "test-releases/v0.3.474/TLE.js",
+    "source_commit": "14c0ef99126647ffa924321671559f107833cc1a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/14c0ef99126647ffa924321671559f107833cc1a/test-releases/v0.3.474/TLE.js",
+    "changelog_path": "test-releases/v0.3.474/CHANGELOG.md",
+    "sha256": "3d782bbb747f84b4a4842a90bf2edb28e7a53c76ad1cc4eb58c132c015045456",
+    "size_bytes": 880808
   },
-  "status": "TEST Core v0.3.472 · # Test Core 0.3.472 ## 用户可见更新 - 修复 · 首次新增主题脚本绑定并明确授权后，自动开启全局主题配套；当前主题已绑定的脚本会立即协调启用，后续切换主题时按绑定自动启停。 -",
+  "status": "TEST Core v0.3.474 · # Core v0.3.474 — iPhone WebCrypto compatibility ## Fixes - Retain SHA-256 integrity verification wh",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "85d32f4ae2f94571c944c7f59a8b1fe8546a3876",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/85d32f4ae2f94571c944c7f59a8b1fe8546a3876/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "f0fbdd8337ddeafbd268698adb160721a5abc035",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f0fbdd8337ddeafbd268698adb160721a5abc035/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "85d32f4ae2f94571c944c7f59a8b1fe8546a3876",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/85d32f4ae2f94571c944c7f59a8b1fe8546a3876/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "f0fbdd8337ddeafbd268698adb160721a5abc035",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f0fbdd8337ddeafbd268698adb160721a5abc035/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.472：# Test Core 0.3.472 ## 用户可见更新 - 修复 · 首次新增主题脚本绑定并明确授权后，自动开启全局主题配套；当前主题已绑定的脚本会立即协调启用，后续切换主题时按绑定自动启停。 - 修复 · 主题切换期间优先读取原生主题选择器的当前值，避免异步应用过程中使用滞后的设置快照。 - 优化 · UI 主题条目显示已绑定脚本数量及全局自动配套状态。 - 优化 · 主题操作入口根据状态显示「绑定脚本」或「编辑配套」，不再只有相同的链条图标。 - 验证 · 增加主题选择器 change 事件到脚本协调器的集成回归，覆盖离开主题恢复脚本、进入主题启用脚本，以及设置快照滞后场景。 Stable Core 0.3.469、Stable Loader、永久 Bootstrap 1.0.6 不变。Test 发布后仍需 ST Windows 与 TT iPhone 实机验收。 Stable Core 0.3.469、Stable Loader 0.3.11、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.469"
+  "notes": "Test Core v0.3.474：# Core v0.3.474 — iPhone WebCrypto compatibility ## Fixes - Retain SHA-256 integrity verification when WebCrypto SubtleCrypto is unavailable or its digest operation fails. - Add the same deterministic pure-JavaScript SHA-256 fallback already used by the permanent Stable Loader. - Preserve exact byte-length and SHA-256 checks against immutable package manifest pins; no integrity bypass. - Include per-package cache-res Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.473"
 }
