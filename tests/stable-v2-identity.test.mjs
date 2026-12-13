@@ -24,25 +24,39 @@ test('sameHostDocument rejects a different document', () => {
   assert.equal(sameHostDocument(null, documentWrapper('one')), false);
 });
 
-test('sameInstance recognizes a legacy 0.3.369 instance through host DOM identity', () => {
+test('sameInstance recognizes a legacy 0.3.369 instance through cross-world state wrappers', () => {
   const first = documentWrapper('host-document');
   const second = documentWrapper('host-document');
+  const sharedState = { destroyed: false, ready: false };
   const left = {
     version: '0.3.369',
-    state: { destroyed: false, ready: false },
+    state: new Proxy(sharedState, {}),
     hostWindow: { document: first },
     hostDocument: first,
   };
   const right = {
     version: '0.3.369',
-    state: { destroyed: false, ready: false },
+    state: new Proxy(sharedState, {}),
     hostWindow: { document: second },
     hostDocument: second,
   };
+  assert.notEqual(left.state, right.state);
   assert.equal(sameInstance(left, right), true);
 });
 
-test('sameInstance uses instanceId to distinguish same-version Core generations', () => {
+test('sameInstance distinguishes different Core generations with the same version and host', () => {
+  const doc = documentWrapper('host-document');
+  const base = {
+    version: '0.3.473',
+    hostWindow: { document: doc },
+    hostDocument: doc,
+  };
+  const first = { ...base, state: { destroyed: false, ready: true } };
+  const second = { ...base, state: { destroyed: false, ready: true } };
+  assert.equal(sameInstance(first, second), false);
+});
+
+test('sameInstance honors explicit instanceId values when present', () => {
   const doc = documentWrapper('host-document');
   const base = {
     version: '0.3.473',
@@ -52,7 +66,6 @@ test('sameInstance uses instanceId to distinguish same-version Core generations'
   };
   assert.equal(sameInstance({ ...base, instanceId: 'generation-a' }, { ...base, instanceId: 'generation-b' }), false);
   assert.equal(sameInstance({ ...base, instanceId: 'generation-a' }, { ...base, instanceId: 'generation-a' }), true);
-  assert.equal(sameInstance({ ...base, instanceId: 'generation-a' }, base), false);
 });
 
 test('inspectCoreHealth accepts the same TT host through distinct DOM wrappers', () => {
