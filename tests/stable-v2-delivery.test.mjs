@@ -20,7 +20,7 @@ try {
   syncBuiltinESMExports();
   mock.method(console, 'log', entry => seen.push(JSON.parse(entry)));
   mock.method(globalThis, 'fetch', async url => {
-    if (url.includes('raw.githubusercontent.com')) throw Error('Raw offline');
+    if (url.includes('raw.githubusercontent.com') && !url.includes('/distribution/stable/')) throw Error('Raw offline');
     if (url.includes('loader/latest.json')) {
       if (broken && url.includes('?_tle=')) return new Response('stale', { headers });
       return new Response(manifest, { headers });
