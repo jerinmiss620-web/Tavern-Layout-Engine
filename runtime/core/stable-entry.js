@@ -1,0 +1,85 @@
+// Built only for the complete Stable distribution. The enclosing host script
+// supplies an isolated TLEPackages namespace and the original helper iframe.
+import { createTLECoreRuntime } from './index.js';
+import { resolveHostAdapter } from './host-adapter.js';
+import { createPackageCache, createPackageUpdater, validateManifest } from './package-updater.js';
+import { startTLECore } from './startup.js';
+
+const hostWindow = window;
+const version = __TLE_CORE_VERSION__;
+const ids = __TLE_REQUIRED_PACKAGE_IDS__;
+const manifest = validateManifest(tleReleaseFeed);
+if (manifest.version !== version || manifest.channel !== 'stable' ||
+    JSON.stringify(manifest.packages.map(item => item.id)) !== JSON.stringify(ids)) {
+  throw new Error('正式整包与 Core 必需功能包列表不一致');
+}
+
+// Preflight every export BEFORE startTLECore retires the previous runtime.
+const definitions = manifest.packages.map(item => {
+  const mod = item.global_name.split('.').slice(1).reduce((obj, key) => obj?.[key], TLEPackages);
+  const def = mod?.definition;
+  if (!def || typeof def.init !== 'function' || def.id !== item.id || def.version !== item.version ||
+      def.name !== item.name || def.apiVersion !== 3 || def.settingsSchemaVersion !== item.settings_schema_version ||
+      def.enabledByDefault !== item.enabled_by_default || !Array.isArray(def.permissions) ||
+      JSON.stringify([...def.permissions].sort()) !== JSON.stringify([...item.permissions].sort()) ||
+      'dependencies' in def || 'parentId' in def) throw new Error('功能包注册校验失败 · ' + item.id);
+  return def;
+});
+
+function createBundledUpdater(options) {
+  // The LKG slot owns the complete set. Never expose candidate package pointers
+  // to the previous Core. Only explicit user preferences cross bundle versions.
+  const cache = createPackageCache(hostWindow.indexedDB);
+  const preferenceChannel = 'stable-bundle';
+  const preferences = {
+    async getState(_, id) {
+      const saved = await cache.getState(preferenceChannel, id) || await cache.getState('stable', id);
+      return typeof saved?.enabled === 'boolean' ? { enabled: saved.enabled } : null;
+    },
+    putState(state) {
+      return cache.putState({ ...state, channel: preferenceChannel, key: 'v3:' + preferenceChannel + ':' + state.id + ':state' });
+    },
+    close: cache.close,
+  };
+  const controls = createPackageUpdater({ ...options, cache: preferences });
+  let installed = false;
+  async function updateFromRemote(core) {
+    if (installed) {
+      // A package-only change uses a new signed revision of the same Core.
+      const loader = hostWindow.__TLE_REMOTE_LOADER_STABLE_V1__;
+      const next = await loader.checkRemote();
+      if (!next) throw new Error(loader.getInfo().lastStatus?.message || '无法检查完整发行包');
+      if (loader.getInfo().updateAvailable && !await loader.loadRemote()) throw new Error('未切换发行包');
+      return { failed: [] };
+    }
+    for (const def of definitions) {
+      const enabled = (await preferences.getState('stable', def.id))?.enabled ?? def.enabledByDefault;
+      try {
+        core.register(def);
+        if (enabled) await core.start(def.id);
+        core.setEnabledState(def.id, enabled);
+        if (enabled && core.getStatus(def.id)?.status !== 'active') throw new Error('未进入 active 状态');
+      } catch (error) {
+        throw new Error(def.id + ' v' + def.version + ' · ' + error.message);
+      }
+    }
+    installed = true;
+    return { failed: [] };
+  }
+  return {
+    // Skip the mutable module cache. Startup's required-package path calls
+    // updateFromRemote once and awaits the entire verified set before activation.
+    restore: async () => {},
+    updateFromRemote,
+    update: async () => { throw new Error('请通过正式整包更新功能包'); },
+    setEnabled: controls.setEnabled,
+    destroy: controls.destroy,
+  };
+}
+
+startTLECore({
+  hostWindow, hostDocument: hostWindow.document, scriptWindow: tleScriptWindow, version,
+  requiredPackageIds: ids, resolveHostAdapter, createCore: createTLECoreRuntime,
+  createPackageUpdater: createBundledUpdater, resolvePackageFeed: () => ({ channel: 'stable' }),
+  onError: error => hostWindow.console?.error?.('[TLE Stable]', error),
+});

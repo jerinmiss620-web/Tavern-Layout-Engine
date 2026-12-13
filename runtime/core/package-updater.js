@@ -1028,3 +1028,6 @@ export function createPackageUpdater(options = {}) {
 
   return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy });
 }
+
+// The complete Stable distribution reuses the same schema and preferences.
+export { validateManifest, createPackageCache };

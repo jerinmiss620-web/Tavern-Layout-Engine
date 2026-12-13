@@ -1,0 +1,23 @@
+{
+  "loader": {
+    "version": "2.0.0",
+    "sha256": "c271b5ca96e2040ac1dc5fad6d1ae929654896ca974e8e5b9451dfb58135b746",
+    "size_bytes": 390076
+  },
+  "publicKey": "310228932b35247948932efdffa2d7290c17a65dc8bb667d49177f5bbf567832",
+  "header": {
+    "format": "tle-stable-v2",
+    "version": "0.3.473",
+    "revision": 11,
+    "sha256": "095ac44777ed1caf07a53083f5fa8a0f1b4d1ea75d2109201482d90d198cb7d5",
+    "size_bytes": 2220259,
+    "origins": [
+      "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@18eddae9802926bbfd31fae9a21074932f736de3/distribution/stable/",
+      "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@18eddae9802926bbfd31fae9a21074932f736de3/distribution/stable/",
+      "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/18eddae9802926bbfd31fae9a21074932f736de3/distribution/stable/",
+      "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@stable-loader-v2-candidate/distribution/stable/",
+      "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@stable-loader-v2-candidate/distribution/stable/",
+      "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/stable-loader-v2-candidate/distribution/stable/"
+    ]
+  }
+}

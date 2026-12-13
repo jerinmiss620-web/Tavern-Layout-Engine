@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "origins": [
+    "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@main/distribution/stable/",
+    "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@main/distribution/stable/",
+    "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/distribution/stable/"
+  ],
+  "floor": {
+    "version": "0.3.473",
+    "revision": 11
+  },
+  "legacy": {
+    "version": "0.3.473",
+    "source_path": "releases/v0.3.473/TLE.js",
+    "source_commit": "eab7f4e5880852274cc99ba1c4ab1305d424621a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/eab7f4e5880852274cc99ba1c4ab1305d424621a/releases/v0.3.473/TLE.js",
+    "changelog_path": "releases/v0.3.473/CHANGELOG.md",
+    "sha256": "62b57f1cf5fa859279bd135ecdc88c93499cc7f78361d0d703fa9f36465c8712",
+    "size_bytes": 876250
+  }
+}

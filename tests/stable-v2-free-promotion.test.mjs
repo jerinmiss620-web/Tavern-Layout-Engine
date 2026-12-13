@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
+
+const hash = value => createHash('sha256').update(value).digest('hex');
+const keyPair = generateKeyPairSync('ed25519');
+const publicKey = Buffer.from(keyPair.publicKey.export({ format: 'jwk' }).x, 'base64url').toString('hex');
+const coreSource = 'globalThis.__testCore = true;';
+const packageSource = 'globalThis.__testPackage = true;';
+const core = {
+  version: '0.3.473',
+  source: coreSource,
+  size_bytes: Buffer.byteLength(coreSource),
+  sha256: hash(coreSource),
+};
+const item = {
+  id: 'sample',
+  size_bytes: Buffer.byteLength(packageSource),
+  sha256: hash(packageSource),
+};
+const source = JSON.stringify({
+  core,
+  feed: {
+    channel: 'stable',
+    version: '0.3.473',
+    revision: 11,
+    api_version: 3,
+    packages: [item],
+  },
+  sources: [packageSource],
+});
+const header = {
+  format: 'tle-stable-v2',
+  version: '0.3.473',
+  revision: 11,
+  sha256: hash(source),
+  size_bytes: Buffer.byteLength(source),
+  origins: ['https://cdn.jsdelivr.net/gh/owner/repo@0123456789012345678901234567890123456789/distribution/stable/'],
+};
+const payload = JSON.stringify(header);
+const proof = {
+  payload,
+  signature: sign(null, Buffer.from(payload), keyPair.privateKey).toString('hex'),
+};
+const loader = '(() => { /* stable loader */ })();';
+const checksums = {
+  header,
+  publicKey,
+  loader: {
+    version: '2.0.0',
+    sha256: hash(loader),
+    size_bytes: Buffer.byteLength(loader),
+  },
+};
+const history = {
+  loader: '2.0.0',
+  version: header.version,
+  revision: header.revision,
+  trust: { [hash(payload)]: publicKey },
+};
+const currentManifest = { latest_version: '0.3.13' };
+const input = () => ({
+  checksums,
+  proof,
+  source,
+  loader,
+  history,
+  currentManifest,
+});
+
+test('valid free release verifies signature, package bytes and history', async () => {
+  const verified = await validateFreeArtifacts(input());
+  assert.equal(verified.sha256, header.sha256);
+  assert.equal(verified.version, '0.3.473');
+});
+
+test('free release rejects a forged signature', async () => {
+  const value = input();
+  value.proof = { ...proof, signature: '0'.repeat(128) };
+  await assert.rejects(validateFreeArtifacts(value), /签名验证失败/);
+});
+
+test('free release rejects a changed package body', async () => {
+  const value = input();
+  value.source += ' ';
+  await assert.rejects(validateFreeArtifacts(value), /SHA-256 或长度错误/);
+});
+
+test('free release requires the current signer to remain in history', async () => {
+  const value = input();
+  value.history = { ...history, trust: {} };
+  await assert.rejects(validateFreeArtifacts(value), /未保留当前签名公钥/);
+});
+
+test('free release increments Loader patch version from the published manifest', async () => {
+  const value = input();
+  value.currentManifest = { latest_version: '2.0.4' };
+  await assert.rejects(validateFreeArtifacts(value), /补丁版本必须连续递增/);
+});
+
+test('Loader manifest pins the exact immutable artifact commit and Bootstrap floor', () => {
+  const artifactCommit = 'a'.repeat(40);
+  const manifest = createLoaderManifest({ currentManifest, checksums, artifactCommit });
+  assert.equal(manifest.latest_version, '2.0.0');
+  assert.equal(manifest.minimum_bootstrap_version, '1.0.6');
+  assert.equal(manifest.release.source_commit, artifactCommit);
+  assert.equal(
+    manifest.release.source_url,
+    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+      artifactCommit + '/loader/runtime/v2.0.0/TLE-Remote-Loader.js'
+  );
+  assert.equal(manifest.release.sha256, checksums.loader.sha256);
+});
