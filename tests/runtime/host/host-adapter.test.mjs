@@ -277,14 +277,37 @@ test('Host Adapter permits the verified root /script.js module and rejects arbit
   dom.window.close();
 });
 
+test('TT ABI 1 is accepted for the verified base host while ABI 2 extension storage remains unavailable', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
+  const { context } = makeContext();
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  let mainReady = false;
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 1,
+    ready: null,
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  dom.window.__TAURITAVERN_MAIN_READY__ = Promise.resolve().then(() => { mainReady = true; });
+  const adapter = await resolveHostAdapter(dom.window);
+  assert.equal(mainReady, true, 'ABI 1 must await the public main-ready fallback when runtime.ready is null');
+  assert.equal(adapter.id, 'tt');
+  assert.equal(adapter.getInfo().runtimeAbi, 1);
+  assert.equal(adapter.getInfo().hostKind, 'mobile');
+  assert.equal(adapter.getInfo().extensionStoreAvailable, false);
+  assert.throws(() => adapter.getExtensionStore(), /缺少已验证方法/);
+  dom.window.close();
+});
+
 test('host resolution fails closed for unknown Tauri runtimes and unsupported TT ABI', async () => {
   const unknown = new JSDOM('<!doctype html><html><body></body></html>');
   unknown.window.__TAURI_INTERNALS__ = {};
   await assert.rejects(resolveHostAdapter(unknown.window), /未知 Tauri/);
   const unsupported = new JSDOM('<!doctype html><html><body></body></html>');
-  unsupported.window.__TAURITAVERN__ = { abiVersion: 1, ready: Promise.resolve(true) };
+  unsupported.window.__TAURITAVERN__ = {
+    abiVersion: 3, ready: Promise.resolve(true), invoke: { safeInvoke: async () => ({}) },
+  };
   unsupported.window.__TAURITAVERN_HOST__ = { kind: 'desktop' };
-  unsupported.window.SillyTavern = { getContext: () => makeContext().context };
   await assert.rejects(resolveHostAdapter(unsupported.window), /未验证的 TT ABI/);
   unknown.window.close();
   unsupported.window.close();
