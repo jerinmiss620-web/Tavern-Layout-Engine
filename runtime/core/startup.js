@@ -19,6 +19,18 @@ export function startTLECore(options = {}) {
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   const globalKey = String(options.globalKey || '__TAVERN_LAYOUT_ENGINE_V02__');
   const version = String(options.version || '');
+  const instanceId = (() => {
+    try {
+      if (typeof hostWindow?.crypto?.randomUUID === 'function') return hostWindow.crypto.randomUUID();
+      if (typeof hostWindow?.crypto?.getRandomValues === 'function') {
+        const bytes = new Uint8Array(16);
+        hostWindow.crypto.getRandomValues(bytes);
+        return [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+      }
+    } catch {}
+    return 'tle-' + Date.now().toString(36) + '-' +
+      Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2);
+  })();
   const requiredPackageIds = Array.isArray(options.requiredPackageIds)
     ? [...new Set(options.requiredPackageIds.map(value => String(value || '').trim()).filter(Boolean))]
     : [];
@@ -63,7 +75,7 @@ export function startTLECore(options = {}) {
     return true;
   }
   const pendingApi = Object.freeze({
-    version, apiVersion: 3, remoteLoaderManaged: true, ready,
+    version, instanceId, apiVersion: 3, remoteLoaderManaged: true, ready,
     state: pendingState, hostWindow, hostDocument, destroy: destroyPending,
   });
   // Test Loader 0.3.9 waits for ready; older Test Loaders fail closed on this placeholder.
@@ -115,6 +127,7 @@ export function startTLECore(options = {}) {
           typeof core.destroy !== 'function') throw new Error('[TLE Core v3] Core runtime 未提供完整的启动契约。');
       exposedCore = Object.freeze({
         ...core,
+        instanceId,
         destroy: async () => {
           if (!controller.signal.aborted) controller.abort();
           return core.destroy();
