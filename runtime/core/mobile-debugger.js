@@ -1,4 +1,5 @@
 const DEBUGGER_ID = 'tle-mobile-debugger';
+const RESTORE_BUTTON_ID = 'tle-debugger-restore';
 
 function closeDialog(dialog) {
   if (!dialog) return;
@@ -31,8 +32,205 @@ export function createMobileDebugger(options = {}) {
   }
 
   let panel = null;
+  let restoreButton = null;
   let destroyed = false;
+  let minimized = false;
   let executionActive = false;
+  let fullscreenListenersAttached = false;
+
+  function getFullscreenElement() {
+    return hostDocument.fullscreenElement || hostDocument.webkitFullscreenElement || null;
+  }
+
+  function getPanelMount() {
+    const fullscreenElement = getFullscreenElement();
+    if (fullscreenElement && fullscreenElement !== hostDocument.body
+      && fullscreenElement !== hostDocument.documentElement
+      && typeof fullscreenElement.appendChild === 'function') {
+      return { root: fullscreenElement, mode: 'fullscreen-element' };
+    }
+    if (fullscreenElement) {
+      return { root: hostDocument.body || hostDocument.documentElement, mode: 'fullscreen-document-root' };
+    }
+    const nativeDrawerHost = hostDocument.querySelector(
+      '#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer'
+    );
+    if (nativeDrawerHost) return { root: nativeDrawerHost, mode: 'advanced-formatting' };
+    return { root: hostDocument.body || hostDocument.documentElement, mode: 'body-fallback' };
+  }
+
+  function getRestoreMount() {
+    const fullscreenElement = getFullscreenElement();
+    if (fullscreenElement && fullscreenElement !== hostDocument.body
+      && fullscreenElement !== hostDocument.documentElement
+      && typeof fullscreenElement.appendChild === 'function') {
+      return { root: fullscreenElement, mode: 'fullscreen-element' };
+    }
+    return {
+      root: hostDocument.body || hostDocument.documentElement,
+      mode: fullscreenElement ? 'fullscreen-document-root' : 'body-fallback',
+    };
+  }
+
+  function presentPanel() {
+    if (!panel || destroyed) return null;
+    const mount = getPanelMount();
+    if (mount.root && panel.parentElement !== mount.root) mount.root.appendChild(panel);
+    panel.dataset.tleMount = mount.mode;
+    panel.dataset.tleMinimized = 'false';
+    if (typeof panel.showModal === 'function' && !panel.open) {
+      try {
+        panel.showModal();
+        panel.dataset.tleTopLayer = 'native-dialog';
+      } catch {
+        panel.setAttribute('open', '');
+        panel.dataset.tleTopLayer = 'open-attribute-fallback';
+      }
+    } else if (!panel.open) {
+      panel.setAttribute('open', '');
+      panel.dataset.tleTopLayer = 'open-attribute-fallback';
+    }
+    return panel;
+  }
+
+  function detachFullscreenListeners() {
+    if (!fullscreenListenersAttached) return;
+    hostDocument.removeEventListener('fullscreenchange', syncRestoreButtonMount);
+    hostDocument.removeEventListener('webkitfullscreenchange', syncRestoreButtonMount);
+    fullscreenListenersAttached = false;
+  }
+
+  function removeRestoreButton() {
+    detachFullscreenListeners();
+    const current = restoreButton || hostDocument.getElementById(RESTORE_BUTTON_ID);
+    try { current?.hidePopover?.(); } catch {}
+    try { current?.remove(); } catch {}
+    restoreButton = null;
+    return Boolean(current);
+  }
+
+  function syncRestoreButtonMount() {
+    if (!minimized || !restoreButton?.isConnected) return false;
+    const mount = getRestoreMount();
+    if (restoreButton.parentElement === mount.root) {
+      restoreButton.dataset.tleMount = mount.mode;
+      return true;
+    }
+
+    const usesPopover = restoreButton.dataset.tlePositioning === 'top-layer-popover';
+    if (usesPopover) {
+      try { restoreButton.hidePopover(); } catch {}
+    }
+    mount.root.appendChild(restoreButton);
+    restoreButton.dataset.tleMount = mount.mode;
+
+    if (usesPopover) {
+      try {
+        restoreButton.showPopover();
+        if (!restoreButton.matches(':popover-open')) {
+          throw new Error('showPopover() returned without entering the Top Layer');
+        }
+      } catch (error) {
+        try { restoreButton.hidePopover?.(); } catch {}
+        restoreButton.removeAttribute('popover');
+        restoreButton.dataset.tlePositioning = 'fixed-document-root-fallback';
+        restoreButton.dataset.tlePositioningError = String(error?.message || error);
+      }
+    }
+    return true;
+  }
+
+  function attachFullscreenListeners() {
+    if (fullscreenListenersAttached) return;
+    hostDocument.addEventListener('fullscreenchange', syncRestoreButtonMount);
+    hostDocument.addEventListener('webkitfullscreenchange', syncRestoreButtonMount);
+    fullscreenListenersAttached = true;
+  }
+
+  function restore() {
+    if (destroyed || !panel) return null;
+    minimized = false;
+    removeRestoreButton();
+    return presentPanel();
+  }
+
+  function close() {
+    if (destroyed) return false;
+    minimized = false;
+    if (panel) panel.dataset.tleMinimized = 'false';
+    removeRestoreButton();
+    closeDialog(panel);
+    return true;
+  }
+
+  function createRestoreButton() {
+    if (restoreButton?.isConnected) {
+      syncRestoreButtonMount();
+      return restoreButton;
+    }
+
+    const stale = hostDocument.getElementById(RESTORE_BUTTON_ID);
+    if (stale && stale !== restoreButton) {
+      try { stale.hidePopover?.(); } catch {}
+      stale.remove();
+    }
+
+    const button = hostDocument.createElement('button');
+    button.id = RESTORE_BUTTON_ID;
+    button.className = 'menu_button interactable tle-debug-restore';
+    button.type = 'button';
+    button.setAttribute('aria-label', '展开 TLE 调试台');
+    button.title = '展开 TLE 调试台';
+    button.innerHTML = '<i class="fa-solid fa-code" aria-hidden="true"></i>';
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      restore();
+    });
+
+    const mount = getRestoreMount();
+    mount.root.appendChild(button);
+    button.dataset.tleMount = mount.mode;
+
+    let popoverError = null;
+    if (typeof button.showPopover === 'function') {
+      button.setAttribute('popover', 'manual');
+      try {
+        button.showPopover();
+        if (!button.matches(':popover-open')) {
+          throw new Error('showPopover() returned without entering the Top Layer');
+        }
+        button.dataset.tlePositioning = 'top-layer-popover';
+      } catch (error) {
+        popoverError = error;
+        try { button.hidePopover?.(); } catch {}
+        button.removeAttribute('popover');
+      }
+    } else {
+      popoverError = new Error('Popover API unavailable');
+    }
+
+    if (!button.dataset.tlePositioning) {
+      button.removeAttribute('popover');
+      button.dataset.tlePositioning = 'fixed-document-root-fallback';
+      button.dataset.tlePositioningError = String(popoverError?.message || popoverError);
+    }
+
+    restoreButton = button;
+    attachFullscreenListeners();
+    return button;
+  }
+
+  function minimize() {
+    if (destroyed || !panel) return false;
+    if (!minimized) {
+      minimized = true;
+      panel.dataset.tleMinimized = 'true';
+      closeDialog(panel);
+    }
+    createRestoreButton();
+    return true;
+  }
 
   function open() {
     if (destroyed) return null;
@@ -40,12 +238,8 @@ export function createMobileDebugger(options = {}) {
     const existing = hostDocument.getElementById(DEBUGGER_ID);
     if (existing) {
       panel = existing;
-      if (typeof panel.showModal === 'function' && !panel.open) {
-        try { panel.showModal(); } catch { panel.setAttribute('open', ''); }
-      } else if (!panel.open) {
-        panel.setAttribute('open', '');
-      }
-      return panel;
+      if (minimized || restoreButton) return restore();
+      return presentPanel();
     }
 
     panel = hostDocument.createElement('dialog');
@@ -58,7 +252,10 @@ export function createMobileDebugger(options = {}) {
       '<header class="tle-debug-head">',
       '<strong>TLE Debugger</strong>',
       '<span>移动端调试台</span>',
-      '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>',
+      '<div class="tle-debug-window-actions">',
+      '<button class="menu_button interactable" type="button" data-debug-action="minimize" aria-label="最小化" title="最小化"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="关闭" title="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>',
+      '</div>',
       '</header>',
       '<div class="tle-debug-body">',
       '<p class="tle-debug-hint">在宿主酒馆页面执行 JavaScript。可使用 window、document，以及 TLE 辅助查询对象。</p>',
@@ -79,19 +276,13 @@ export function createMobileDebugger(options = {}) {
       '</div>',
     ].join('');
 
-    // TT dismisses taps/focus outside an active native drawer. When Advanced
-    // Formatting is already open, keep the debugger inside that real event path.
-    // Do not install capture-phase propagation blockers: they can disable child buttons.
-    const nativeDrawerHost = hostDocument.querySelector(
-      '#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer'
-    );
-    const mount = nativeDrawerHost || hostDocument.body || hostDocument.documentElement;
-    mount.appendChild(panel);
-    panel.dataset.tleMount = nativeDrawerHost ? 'advanced-formatting' : 'body-fallback';
+    // Mount into the active native fullscreen element when one exists. Otherwise
+    // preserve TT's Advanced Formatting event path, then fall back to the host body.
+    presentPanel();
 
     panel.addEventListener('cancel', event => {
       event.preventDefault();
-      closeDialog(panel);
+      close();
     });
 
     panel.addEventListener('click', async event => {
@@ -102,8 +293,12 @@ export function createMobileDebugger(options = {}) {
       const output = panel.querySelector('[data-debug-output]');
       const code = panel.querySelector('[data-debug-code]');
 
+      if (action === 'minimize') {
+        minimize();
+        return;
+      }
       if (action === 'close') {
-        closeDialog(panel);
+        close();
         return;
       }
       if (action === 'clear') {
@@ -249,34 +444,29 @@ export function createMobileDebugger(options = {}) {
       }
     });
 
-    try {
-      if (typeof panel.showModal === 'function') {
-        panel.showModal();
-        panel.dataset.tleTopLayer = 'native-dialog';
-      } else {
-        panel.setAttribute('open', '');
-        panel.dataset.tleTopLayer = 'open-attribute-fallback';
-      }
-    } catch (error) {
-      panel.setAttribute('open', '');
-      panel.dataset.tleTopLayer = 'open-attribute-fallback';
-    }
+    presentPanel();
     return panel;
   }
 
   function destroy() {
     if (destroyed) return false;
+    close();
     destroyed = true;
     const current = panel || hostDocument.getElementById(DEBUGGER_ID);
     closeDialog(current);
     try { current?.remove(); } catch {}
     panel = null;
+    minimized = false;
     return true;
   }
 
   return Object.freeze({
     open,
+    minimize,
+    restore,
+    close,
     destroy,
     get panel() { return panel; },
+    get isMinimized() { return minimized; },
   });
 }
