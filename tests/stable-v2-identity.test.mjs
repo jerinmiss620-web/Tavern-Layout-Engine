@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inspectCoreHealth, sameHostDocument, resolveHostContext } from '../loader/stable-v2/identity.js';
+import { recordCoreStartupRegistration, recordCoreStartupError } from '../runtime/core/startup.js';
 
 function documentWrapper(id) {
   const root = {
@@ -77,4 +78,31 @@ test('resolveHostContext safely falls back when defaultView is unavailable or fo
   assert.equal(context.hostWindow, parentWindow);
   assert.equal(context.hostDocument, parentDocument);
   assert.equal(context.source, 'parent-fallback');
+});
+
+
+test('Core startup diagnostics distinguish instance registration from a fast startup rollback', () => {
+  const diagnostics = {};
+  const hostWindow = {
+    document: { defaultView: null },
+    __TLE_REMOTE_LOADER_DIAGNOSTICS__: diagnostics,
+  };
+  hostWindow.document.defaultView = hostWindow;
+  const pendingApi = { version: '0.3.473' };
+  hostWindow.__TAVERN_LAYOUT_ENGINE_V02__ = pendingApi;
+  assert.equal(recordCoreStartupRegistration(hostWindow, { pendingApi }), true);
+  assert.deepEqual(diagnostics.coreRegistration, {
+    observed: true,
+    registeredVersion: '0.3.473',
+    defaultViewMatches: true,
+  });
+  hostWindow.__TAVERN_LAYOUT_ENGINE_V02__ = { version: '0.3.369' };
+  assert.equal(recordCoreStartupError(hostWindow, new Error('[TLE Host Adapter] SillyTavern.getContext 不可用。')), true);
+  assert.equal(diagnostics.coreStartupError.message, '[TLE Host Adapter] SillyTavern.getContext 不可用。');
+  assert.equal(diagnostics.coreStartupError.name, 'Error');
+});
+
+test('Core startup diagnostics safely no-op without a Loader diagnostics object', () => {
+  assert.equal(recordCoreStartupRegistration({}, { pendingApi: {} }), false);
+  assert.equal(recordCoreStartupError({}, new Error('expected')), false);
 });
