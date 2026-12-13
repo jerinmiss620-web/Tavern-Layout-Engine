@@ -3,15 +3,31 @@ on:
   pull_request:
     paths:
       - 'loader/stable-v2/**'
-      - 'scripts/*stable-v2.mjs'
+      - 'loader/runtime/v*/**'
+      - 'loader/latest.json'
+      - 'distribution/stable/**'
+      - 'scripts/*stable-v2*.mjs'
       - 'runtime/core/stable-entry.js'
       - 'tests/*stable*v2*.mjs'
+      - 'package.json'
+      - '.github/workflows/stable-v2.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'loader/latest.json'
+      - 'loader/runtime/v*/**'
+      - 'loader/stable-v2/**'
+      - 'distribution/stable/**'
+      - 'scripts/*stable-v2*.mjs'
+      - 'runtime/core/stable-entry.js'
+      - 'tests/*stable*v2*.mjs'
+      - 'package.json'
       - '.github/workflows/stable-v2.yml'
   workflow_dispatch:
     inputs:
       action:
         type: choice
-        options: [candidate, free, sign, publish]
+        options: [candidate, free]
         default: candidate
         required: true
 permissions:
@@ -23,7 +39,9 @@ jobs:
   delivery:
     if: github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
+    env:
+      TLE_MANIFEST_REF: ${{ github.head_ref }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +52,7 @@ jobs:
       - run: node scripts/check-stable-v2-delivery.mjs
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,28 +66,100 @@ jobs:
       - run: npm run build:stable-v2
       - run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
       - name: Replay checked-in proof over immutable Fastly only
-        if: github.head_ref == 'stable-loader-v2-candidate'
+        if: github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --committed
-      - name: Generate free Bootstrap-pinned release
-        if: inputs.action == 'free'
-        run: |
-          node scripts/build-stable-v2.mjs --free
-          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
-      - uses: actions/upload-artifact@v4
-        if: inputs.action == 'free'
-        with:
-          name: stable-v2-free
-          path: work/free-v2
       - uses: actions/upload-artifact@v4
         with:
           name: stable-v2-candidate
           path: work/candidate-v2
-  release:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.action == 'sign' || inputs.action == 'publish')
+  free-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.action == 'free'
     needs: verify
-    environment: stable-distribution
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Refuse duplicate free release candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing="$(gh pr list --base main --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("release/stable-v2-free-"))] | length')"
+          if [ "$existing" != "0" ]; then
+            echo "已有未合并的 Stable Loader 免费发行 PR；先完成或关闭它，再创建下一次发行。"
+            exit 1
+          fi
+      - name: Create isolated release branch
+        id: release-branch
+        run: |
+          branch="release/stable-v2-free-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Build and pin the immutable package bytes
+        run: |
+          npm run build:stable-v2
+          node scripts/promote-stable-v2-free.mjs stage-bundle
+          git add distribution/stable
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(stable): stage immutable Loader v2 bundle"
+          fi
+      - name: Build, verify and stage the free signed Loader
+        id: free-artifacts
+        run: |
+          node scripts/build-stable-v2.mjs --free
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
+          node scripts/promote-stable-v2-free.mjs stage-release
+          git add distribution/stable loader/runtime loader/stable-v2/free-history.json
+          loader_version="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).loader.version)")"
+          core_version="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).header.version)")"
+          revision="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).header.revision)")"
+          git commit -m "release(stable): stage signed Loader ${loader_version}"
+          artifact_commit="$(git rev-parse HEAD)"
+          node scripts/promote-stable-v2-free.mjs write-manifest "$artifact_commit"
+          git add loader/latest.json release-plan.json
+          git commit -m "release(stable): promote Loader ${loader_version}"
+          echo "loader_version=$loader_version" >> "$GITHUB_OUTPUT"
+          echo "core_version=$core_version" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "artifact_commit=$artifact_commit" >> "$GITHUB_OUTPUT"
+      - name: Push immutable release candidate
+        env:
+          BRANCH: ${{ steps.release-branch.outputs.branch }}
+        run: git push --set-upstream origin "$BRANCH"
+      - name: Open a draft production-manifest PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.release-branch.outputs.branch }}
+          LOADER_VERSION: ${{ steps.free-artifacts.outputs.loader_version }}
+          CORE_VERSION: ${{ steps.free-artifacts.outputs.core_version }}
+          REVISION: ${{ steps.free-artifacts.outputs.revision }}
+          ARTIFACT_COMMIT: ${{ steps.free-artifacts.outputs.artifact_commit }}
+        run: |
+          gh pr create --draft --base main --head "$BRANCH" \
+            --title "Release Stable Loader ${LOADER_VERSION} · free signed distribution" \
+            --body "## 免费正式发行候选\n\n- Stable Loader: ${LOADER_VERSION}\n- Core: ${CORE_VERSION}\n- Package revision: ${REVISION}\n- Immutable Loader artifact commit: ${ARTIFACT_COMMIT}\n- Delivery: GitHub Raw + jsDelivr + Fastly; no external object storage or user-managed key.\n- Existing Bootstrap 1.0.6 users retain the same entry script; no re-import is required.\n\nAutomated source, signature, package, Chromium ST/TT-host simulation and public delivery checks are required before this PR is opened. **Real-device no-proxy acceptance is still required before merging this production manifest.**"
+      - name: Verify public delivery from the release branch
+        env:
+          TLE_MANIFEST_REF: ${{ steps.release-branch.outputs.branch }}
+        run: node scripts/check-stable-v2-delivery.mjs
+  production-delivery:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TLE_MANIFEST_REF: main
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,26 +167,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: node --test tests/runtime/*/*.test.mjs
-      - run: node scripts/build-stable-v2.mjs --signed
-        env:
-          TLE_SIGNING_KEY: ${{ secrets.TLE_SIGNING_KEY }}
-          TLE_RELEASE_ORIGINS: ${{ vars.TLE_RELEASE_ORIGINS }}
-          TLE_INITIAL_ORIGINS: ${{ vars.TLE_INITIAL_ORIGINS }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: stable-v2-signed
-          path: work/stable-v2
-      - if: inputs.action == 'publish'
-        run: node scripts/publish-stable-v2.mjs validation/stable-v2.json
-        env:
-          TLE_PUBLIC_KEY: ${{ vars.TLE_PUBLIC_KEY }}
-          TLE_ORIGIN: ${{ vars.TLE_ORIGIN }}
-          TLE_BUCKET: ${{ vars.TLE_BUCKET }}
-          TLE_S3_ENDPOINT: ${{ vars.TLE_S3_ENDPOINT }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.TLE_DISTRIBUTION_ACCESS_KEY }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.TLE_DISTRIBUTION_SECRET_KEY }}
-          AWS_DEFAULT_REGION: ${{ vars.TLE_DISTRIBUTION_REGION }}
+      - run: node scripts/check-stable-v2-delivery.mjs
