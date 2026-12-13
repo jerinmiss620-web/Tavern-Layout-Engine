@@ -140,6 +140,7 @@ test('role transaction defers the native preset event and applies the chosen pre
   assert.equal(prompts, 1);
   assert.deepEqual(writes, ['format-x']);
   assert.deepEqual(saves, ['format-x']);
+  assert.equal(coordinator.cancelRoleTransition(token), false);
   assert.equal((await coordinator.presetLoaded(a)).status, 'duplicate-suppressed');
   assert.deepEqual(writes, ['format-x']);
   coordinator.destroy();
