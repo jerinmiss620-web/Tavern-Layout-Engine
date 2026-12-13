@@ -28,7 +28,7 @@ export function inspectCoreHealth(api, expectedVersion, hostWindow, hostDocument
     state: Boolean(api?.state),
     alive: api?.state?.destroyed === false,
     stateReady: api?.state?.ready !== false,
-    hostWindow: Boolean(api?.hostWindow && sameHostDocument(api.hostWindow.document, hostDocument)),
+    hostWindow: Boolean(api?.hostWindow && (api.hostWindow === hostWindow || sameHostDocument(api.hostWindow.document, hostDocument))),
     hostDocument: sameHostDocument(api?.hostDocument, hostDocument),
   };
   const failed = Object.keys(checks).filter(key => !checks[key]);
