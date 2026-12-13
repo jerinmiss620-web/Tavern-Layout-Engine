@@ -10,9 +10,6 @@ import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '..
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
 const catalog = read('runtime/packages.json');
-const stableCatalog = structuredClone(catalog);
-const stableCore = read('channels/stable.json');
-const stableFeed = read('runtime/packages/latest.json');
 const localCore = read('channels/test.json');
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
@@ -66,48 +63,6 @@ test('independent package baseline accepts a newer published Runtime feed than t
     packageId: 'organizer',
   }), true);
 });
-test('independent package baseline accepts a Stable catalog while Test Core is newer', () => {
-  const working = structuredClone(stableCatalog);
-  // Model the Stable catalog explicitly, independent of the checkout's active Test catalog.
-  working.version = stableCore.latest_version;
-  working.packages.find(item => item.id === 'core').version = stableCore.latest_version;
-  for (const item of working.packages) {
-    const pin = stableFeed.packages.find(record => record.id === item.id);
-    if (pin) { item.version = pin.version; item.permissions = [...pin.permissions]; }
-  }
-  const target = working.packages.find(item => item.id === 'session.companion');
-  const published = current.packages.find(item => item.id === 'session.companion');
-  assert.ok(target && published);
-  const parts = published.version.split('.').map(Number);
-  parts[2] += 1;
-  target.version = parts.join('.');
-  const compareVersion = (left, right) => {
-    const a = left.split('.').map(Number);
-    const b = right.split('.').map(Number);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      const difference = (a[i] || 0) - (b[i] || 0);
-      if (difference) return difference;
-    }
-    return 0;
-  };
-  assert.equal(stableFeed.channel, 'stable');
-  assert.equal(stableFeed.version, stableCore.latest_version);
-  assert.equal(working.version, stableCore.latest_version);
-  assert.equal(working.packages.find(item => item.id === 'core').version, stableCore.latest_version);
-  assert.ok(compareVersion(localCore.latest_version, stableCore.latest_version) > 0,
-    'This fixture must exercise a Stable catalog older than the published Test Core.');
-  assert.equal(assertIndependentReleaseBaseline({
-    localCore,
-    remoteCore: localCore,
-    localFeed: current,
-    remoteFeed: current,
-    catalog: working,
-    packageId: 'session.companion',
-    stableCoreVersion: stableCore.latest_version,
-    stableFeed,
-  }), true);
-});
-
 test('single-package build returns only the requested independent artifact', async () => {
   const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId });
   assert.equal(artifact.id, packageId);

@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T20:09:15.921Z",
+  "updated_at": "2026-12-13T20:11:44.863Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-200-companion-manager-desktop-sizing-20261214",
   "task": "Issue #200 · Session Companion 1.0.6 desktop plan manager",
   "branch": "rebuild/issue-200-companion-manager-desktop-sizing-20261214",
   "base_commit": "12b8a37ab8f6d6ab8d63916b77655d9d722e3c6e",
-  "recorded_at_commit": "0cd40f3722e785c4c4398b78a26906d24f1187ae",
+  "recorded_at_commit": "3a6e2b57f6f34a8b54536e4975877d6db36e94d1",
   "phase": "base-ci-recovery-for-issue-131",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/206",
-  "ci": "Session Companion 1.0.6 is already published and contains the desktop sizing fix; current CI is being repaired for the stacked preset-reasoning work.",
+  "ci": "Test history, module manifest, and checkpoint fixtures are aligned; full regression requires the Runtime Core catalog to match pinned Test Core 0.3.474.",
   "completed": [
     "Session Companion 1.0.6 Test artifact verified to contain the desktop 500px content-sized dialog and internal scrolling; Issue #200 is closed.",
     "Independent Test package baseline check supports a Stable catalog while Test Core is newer.",
     "Test module manifest count and Organizer immutable pins synchronized."
   ],
   "pending": [
-    "Finish current Test history and module-verifier fixture alignment.",
-    "Complete clean-clone checkpoint resume against the integration merge-base.",
+    "Align Runtime Core catalog version with pinned Test Core 0.3.474.",
+    "Complete full base-branch CI and clean-clone checkpoint validation.",
     "Continue and validate Issue #131 preset reasoning binding implementation."
   ],
-  "next_step": "Complete base-branch CI corrections, then continue the preset reasoning bridge and persistence work in PR #207.",
+  "next_step": "Rerun full base-branch CI with the Test Core catalog aligned to 0.3.474, then continue PR #207.",
   "guardrails": [
     "No Bootstrap or Loader implementation changes.",
     "Keep Stable Core 0.3.473 and Stable manifests unchanged.",
