@@ -195,6 +195,12 @@ jobs:
               }
             }
             for (const item of behindMain) {
+              const branchResponse = await request("/git/ref/heads/" + refPath(item.name));
+              if (branchResponse.status === 404) {
+                console.log("Already removed by an earlier guarded cleanup: " + item.name);
+                continue;
+              }
+              if (!branchResponse.ok) fail("Cannot inspect behind-main branch: " + item.name);
               const comparison = await json("/compare/main..." + refPath(item.name));
               if (comparison.ahead_by !== 0) fail("Branch is no longer fully behind main: " + item.name);
             }
