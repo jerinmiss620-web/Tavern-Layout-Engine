@@ -16,6 +16,7 @@ import {
   buildRuntimeArtifacts, createTestPackageManifest, verifyPinnedArtifacts,
 } from './build-runtime-feed.mjs';
 import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-publish.mjs';
+import { assertApprovedCheckpointBase } from './work-checkpoint.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'jerinmiss620-web/Tavern-Layout-Engine';
@@ -54,6 +55,7 @@ function checkpointRelease(version, phase, status, completed, pending, nextStep)
     '--next-step', nextStep,
     '--guardrails', 'Stable Core unchanged|Stable Loader unchanged|Permanent Bootstrap 1.0.6 unchanged',
     '--replace',
+    '--allow-approved-rebuild-base',
   ];
   if (process.env.TLE_PR_URL) args.push('--pr', process.env.TLE_PR_URL);
   if (process.env.GITHUB_RUN_ID) args.push('--ci', 'GitHub Actions run ' + process.env.GITHUB_RUN_ID);
@@ -226,6 +228,20 @@ function fetchRefs() {
     '+refs/heads/' + COMPAT_BRANCH + ':refs/remotes/origin/' + COMPAT_BRANCH);
 }
 
+function assertReleaseBranchBase(branch) {
+  let mainIsAncestor = true;
+  try { git('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); }
+  catch { mainIsAncestor = false; }
+  if (mainIsAncestor) return assertApprovedTestReleaseBase({ branch, mainIsAncestor: true });
+  const checkpoint = json('development/REBUILD-STATE.json');
+  const workCheckpoint = json('development/WORK-STATE.json');
+  const mergeBase = git('merge-base', 'origin/main', 'HEAD');
+  const mainAheadCount = Number(git('rev-list', '--count', checkpoint.base_commit + '..origin/main'));
+  return assertApprovedTestReleaseBase({
+    branch, checkpoint, workCheckpoint, mergeBase, mainAheadCount,
+  });
+}
+
 function assertFeatureBranch() {
   const branch = git('branch', '--show-current');
   assert.ok(branch && branch !== 'main', 'Test releases must be published from a feature branch, never main.');
@@ -235,36 +251,8 @@ function assertFeatureBranch() {
   return branch;
 }
 
-export function assertApprovedTestReleaseBase({
-  branch,
-  mainIsAncestor = false,
-  checkpoint = null,
-  workCheckpoint = null,
-  mergeBase = null,
-  mainAheadCount = null,
-} = {}) {
-  if (mainIsAncestor) return 'main';
-  assert.match(branch || '', /^rebuild\/issue-[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    'Test release must run from a canonical issue branch.');
-  assert.equal(checkpoint?.repository, REPO,
-    'Rebuild checkpoint belongs to a different repository.');
-  assert.equal(workCheckpoint?.repository, REPO,
-    'Work checkpoint belongs to a different repository.');
-  assert.equal(checkpoint?.branch, branch,
-    'Rebuild checkpoint branch does not match the release branch.');
-  assert.equal(workCheckpoint?.branch, branch,
-    'Work checkpoint branch does not match the release branch.');
-  assert.ok(['rebuild/tle-runtime-20261206', COMPAT_BRANCH].includes(checkpoint?.base_branch),
-    'Issue branch does not record an approved TLE rebuild/Test integration base.');
-  assert.match(checkpoint?.base_commit || '', /^[a-f0-9]{40}$/i,
-    'Issue branch checkpoint must record a full approved base commit SHA.');
-  assert.equal(workCheckpoint?.base_commit, checkpoint.base_commit,
-    'Work and rebuild checkpoints disagree on the approved base commit.');
-  assert.equal(mergeBase, checkpoint.base_commit,
-    'Issue branch must share exactly its recorded approved base with current main.');
-  assert.ok(Number.isSafeInteger(mainAheadCount) && mainAheadCount >= 0 && mainAheadCount <= 10,
-    'Issue branch is more than 10 commits behind current main; refresh the branch before Test release.');
-  return checkpoint.base_commit;
+export function assertApprovedTestReleaseBase(options = {}) {
+  return assertApprovedCheckpointBase(options);
 }
 
 function readPinnedGitSource(commit, sourcePath) {
@@ -534,9 +522,9 @@ async function resumeManifestAfterArtifactCommit() {
 }
 
 async function syncExistingCandidate() {
-  assertFeatureBranch();
+  const branch = assertFeatureBranch();
   fetchRefs();
-  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  assertReleaseBranchBase(branch);
   const priorCheckpoint = existsSync(join(ROOT, 'development/WORK-STATE.json'))
     ? JSON.parse(read('development/WORK-STATE.json'))
     : null;
@@ -652,20 +640,7 @@ async function publishTestLoader() {
 async function publish(version, notesPath) {
   const branch = assertFeatureBranch();
   fetchRefs();
-  let mainIsAncestor = true;
-  try { git('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); }
-  catch { mainIsAncestor = false; }
-  if (mainIsAncestor) {
-    assertApprovedTestReleaseBase({ branch, mainIsAncestor: true });
-  } else {
-    const checkpoint = json('development/REBUILD-STATE.json');
-    const workCheckpoint = json('development/WORK-STATE.json');
-    const mergeBase = git('merge-base', 'origin/main', 'HEAD');
-    const mainAheadCount = Number(git('rev-list', '--count', checkpoint.base_commit + '..origin/main'));
-    assertApprovedTestReleaseBase({
-      branch, checkpoint, workCheckpoint, mergeBase, mainAheadCount,
-    });
-  }
+  assertReleaseBranchBase(branch);
   const local = json('channels/test.json');
   const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
   const baseline = chooseTestManifest(local, compatibility);
