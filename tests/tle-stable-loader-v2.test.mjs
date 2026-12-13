@@ -59,12 +59,10 @@ async function boot(tt = false, options = {}) {
       body: host.document.body,
       defaultView: host,
     };
-    const parentWindow = Object.create(host);
-    Object.defineProperty(parentWindow, 'document', { configurable: true, value: parentDocument });
-    for (const method of ['addEventListener', 'removeEventListener', 'dispatchEvent']) {
-      Object.defineProperty(parentWindow, method, { configurable: true, value: host[method].bind(host) });
-    }
-    Object.defineProperty(frame, 'parent', { configurable: true, get: () => parentWindow });
+    const parentWindow = { document: parentDocument };
+    // Bootstrap runs in the helper iframe and must still see the real host as
+    // frame.parent. Only the injected Loader's hostWindow.parent is wrapped.
+    Object.defineProperty(host, 'parent', { configurable: true, get: () => parentWindow });
   }
   for (const [k,v] of storage) host.localStorage.setItem(k,v);
   Object.defineProperty(host, 'indexedDB', { value: db });
