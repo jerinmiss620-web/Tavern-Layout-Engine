@@ -148,9 +148,10 @@ export function createResourceCatalogService(options = {}) {
       async getState(signal, roleFields) {
         assertSignal(signal);
         const preset = currentPresetDescriptor();
-        const raw = presetBindingsEnabled ? readPresetBindings() : normalizeBindings(null);
+        const comparePreset = roleFields == null || roleFields.__tlePresetIntent === true;
+        const raw = presetBindingsEnabled && comparePreset ? readPresetBindings() : normalizeBindings(null);
         const presetKey = resourceIdentity(preset, PRESET_SELECT_ID);
-        const needsFormats = Boolean((presetKey && raw.bindings[presetKey]) || roleFields?.reasoning != null);
+        const needsFormats = Boolean((comparePreset && presetKey && raw.bindings[presetKey]) || roleFields?.reasoning != null);
         const formats = needsFormats ? await quickCatalog('reasoning', { mount: true, signal }) : [];
         assertSignal(signal);
         return { raw, preset, presets: preset ? [preset] : [], formats,
