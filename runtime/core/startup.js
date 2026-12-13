@@ -14,6 +14,34 @@ function consumeTestStartupSampleRequest(hostWindow) {
   } catch { return false; }
 }
 
+export function recordCoreStartupRegistration(hostWindow, startupHandle) {
+  let diagnostics = null;
+  try { diagnostics = hostWindow?.__TLE_REMOTE_LOADER_DIAGNOSTICS__ || null; } catch {}
+  if (!diagnostics || typeof diagnostics !== 'object') return false;
+  let instance = null;
+  try { instance = hostWindow.__TAVERN_LAYOUT_ENGINE_V02__ || null; } catch {}
+  diagnostics.coreRegistration = Object.freeze({
+    observed: instance === startupHandle?.pendingApi,
+    registeredVersion: instance?.version || null,
+    defaultViewMatches: (() => {
+      try { return hostWindow.document?.defaultView === hostWindow; } catch { return false; }
+    })(),
+  });
+  return true;
+}
+
+export function recordCoreStartupError(hostWindow, error) {
+  let diagnostics = null;
+  try { diagnostics = hostWindow?.__TLE_REMOTE_LOADER_DIAGNOSTICS__ || null; } catch {}
+  if (!diagnostics || typeof diagnostics !== 'object') return false;
+  diagnostics.coreStartupError = Object.freeze({
+    name: String(error?.name || 'Error').slice(0, 80),
+    message: String(error?.message || error || '未知错误').slice(0, 1200),
+    at: new Date().toISOString(),
+  });
+  return true;
+}
+
 export function startTLECore(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
