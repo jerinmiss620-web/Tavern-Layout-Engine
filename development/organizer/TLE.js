@@ -16483,7 +16483,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (destroyed) throw new Error("[TLE Package Updater] Updater \u5DF2\u9500\u6BC1\u3002");
     }
     function assertSignal4(signal) {
-      if (signal?.aborted) {
+      if (signal?.aborted || destroyed) {
         const error = new Error("Package update \u5DF2\u53D6\u6D88\u3002");
         error.name = "AbortError";
         throw error;
