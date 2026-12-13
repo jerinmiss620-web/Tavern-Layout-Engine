@@ -396,9 +396,13 @@ async function verifyPublishedBundle() {
   assert.equal(offlinePack.source, bundleSource);
   const history = JSON.parse(read('loader/stable-v2/free-history.json'));
   const signer = history.trust[createHash('sha256').update(proof.payload).digest('hex')];
-  assert.equal(history.loader, publishedPlan.loader);
-  assert.equal(history.revision, header.revision,
-    'Free-release history must record the exact signed full-bundle revision');
+  const historyPatch = Number(history.loader.match(/^2\.0\.(\d+)$/)?.[1] ?? -1);
+  const publishedPatch = Number(publishedPlan.loader.match(/^2\.0\.(\d+)$/)?.[1] ?? -1);
+  assert.equal(history.version, header.version);
+  assert.ok(historyPatch >= publishedPatch,
+    'Signing history may reserve a newer unpromoted candidate, but must not trail production');
+  assert.ok(history.revision >= header.revision,
+    'Signing history may reserve a newer bundle revision, but must not trail the published bundle');
   assert.match(signer, /^[a-f0-9]{64}$/);
   assert.ok(publishedLoaderSource.includes(signer) && publishedLoaderSource.includes(proof.signature),
     'The checked-in Loader must pin this exact release');

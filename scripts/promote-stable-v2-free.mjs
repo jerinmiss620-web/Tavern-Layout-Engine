@@ -24,7 +24,7 @@ const sameFile = (path, source) => {
   return true;
 };
 
-export async function validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest }) {
+export async function validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest, previousHistory = null }) {
   assert.ok(checksums?.header && checksums?.loader, '缺少构建校验清单');
   assert.equal(typeof proof?.payload, 'string', '缺少签名发行清单');
   assert.match(checksums.publicKey || '', /^[a-f0-9]{64}$/, '缺少本次发行公钥');
@@ -45,10 +45,20 @@ export async function validateFreeArtifacts({ checksums, proof, source, loader, 
   assert.equal(history.version, header.version, '免费发行历史 Core 版本不匹配');
   assert.equal(history.revision, header.revision, '免费发行历史修订号不匹配');
 
-  const oldVersion = String(currentManifest.latest_version || '');
-  const previousPatch = oldVersion.match(/^2\.0\.(\d+)$/);
+  // A signed candidate reserves its Loader version even before production
+  // manifest promotion. Advance from the immutable signing history, not only
+  // from the still-public manifest, so a failed device candidate is never reused.
+  const previousLoaderVersion = String(previousHistory?.loader || currentManifest.latest_version || '');
+  const previousPatch = previousLoaderVersion.match(/^2\.0\.(\d+)$/);
   const expectedVersion = previousPatch ? '2.0.' + (Number(previousPatch[1]) + 1) : '2.0.0';
-  assert.equal(checksums.loader.version, expectedVersion, 'Loader 补丁版本必须连续递增');
+  assert.equal(checksums.loader.version, expectedVersion, 'Loader 补丁版本必须按签名历史连续递增');
+  if (previousHistory) {
+    const packageFeed = json('runtime/packages/latest.json');
+    const expectedRevision = previousHistory.version === header.version
+      ? Math.max(packageFeed.revision, previousHistory.revision + 1)
+      : packageFeed.revision;
+    assert.equal(header.revision, expectedRevision, '整包修订号必须按已签名发行历史单调递增');
+  }
 
   const distribution = createDistribution({
     config: {
@@ -109,7 +119,8 @@ async function stageRelease() {
   const loader = read('work/free-v2/TLE-Remote-Loader.js');
   const history = json('work/free-v2/free-history.json');
   const currentManifest = json('loader/latest.json');
-  await validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest });
+  const previousHistory = json('loader/stable-v2/free-history.json');
+  await validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest, previousHistory });
 
   const offlineName = 'TLE-offline-' + header.version + '-r' + header.revision + '.json';
   const offline = json('work/free-v2/' + offlineName);
