@@ -3375,6 +3375,18 @@
     next.bindings[key] = formatKey;
     return next;
   }
+  function renamePresetBinding(raw, before, after, presets) {
+    const next = normalizeBindings(raw);
+    const from = resourceIdentity(before, PRESET);
+    const to = resourceIdentity(after, PRESET);
+    if (!from || !to || from === to || !Object.hasOwn(next.bindings, from)) return next;
+    if (presets.some((item) => resourceIdentity(item, PRESET) === from) || !available(presets, to, PRESET) || Object.hasOwn(next.bindings, to)) {
+      throw new Error("\u9884\u8BBE\u8EAB\u4EFD\u53D8\u66F4\u5B58\u5728\u51B2\u7A81\uFF0C\u672A\u8FC1\u79FB\u7ED1\u5B9A\u3002");
+    }
+    next.bindings[to] = next.bindings[from];
+    delete next.bindings[from];
+    return next;
+  }
   function roleReasoningMode(fields) {
     return fields?.reasoning == null ? { mode: "followPreset", fixed: null } : { mode: "fixed", fixed: fields.reasoning };
   }
@@ -3556,7 +3568,7 @@
         return enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
       },
       cancelRoleTransition(token) {
-        if (role?.token !== token) return false;
+        if (stopped || token !== epoch) return false;
         invalidate();
         return true;
       },
@@ -3683,12 +3695,14 @@
       requireHost();
       return hostAdapter.getContext();
     }
-    function currentPresetDescriptor() {
+    function currentPresetDescriptor(eventData = null) {
       const hostContext = context();
-      let selectedName = "";
-      try {
-        selectedName = String(hostContext.getPresetManager?.("openai")?.getSelectedPresetName?.() || "").trim();
-      } catch {
+      let selectedName = eventData?.apiId === "openai" ? String(eventData?.name || "").trim() : "";
+      if (!selectedName) {
+        try {
+          selectedName = String(hostContext.getPresetManager?.("openai")?.getSelectedPresetName?.() || "").trim();
+        } catch {
+        }
       }
       if (!selectedName) selectedName = String(hostContext.chatCompletionSettings?.preset_settings_openai || "").trim();
       const select = quickSelect(PRESET_SELECT_ID);
@@ -3745,22 +3759,30 @@
       }
       return true;
     }
+    function persistPresetBindings(next) {
+      const before = readPresetBindings();
+      if (JSON.stringify(before) === JSON.stringify(next)) return false;
+      hostWindow2.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(next));
+      return true;
+    }
     function ensurePresetEventListener() {
       if (presetEventCleanup) return;
       requireHost();
       if (typeof hostAdapter.subscribe !== "function") {
-        const error = fail4("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301 PRESET_CHANGED \u5B8C\u6210\u4E8B\u4EF6\uFF0C\u5DF2\u505C\u6B62\u63A8\u7406\u683C\u5F0F\u8054\u52A8\u3002");
+        const error = fail4("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u9884\u8BBE\u53D8\u66F4\u4E8B\u4EF6\uFF0C\u5DF2\u505C\u6B62\u63A8\u7406\u683C\u5F0F\u8054\u52A8\u3002");
         error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
         error.capability = "event:PRESET_CHANGED";
         throw error;
       }
       const coordinator = ensurePresetReasoningCoordinator();
-      presetEventCleanup = hostAdapter.subscribe("PRESET_CHANGED", () => {
+      const cleanups = [];
+      cleanups.push(hostAdapter.subscribe("PRESET_CHANGED", (eventData) => {
+        if (eventData?.apiId && eventData.apiId !== "openai") return;
         if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
           releasePresetEventListener();
           return;
         }
-        const preset = currentPresetDescriptor();
+        const preset = currentPresetDescriptor(eventData);
         if (!preset) return;
         return Promise.resolve(coordinator.presetLoaded(preset)).catch((error) => {
           try {
@@ -3768,7 +3790,55 @@
           } catch {
           }
         }).finally(releasePresetEventListener);
-      });
+      }));
+      cleanups.push(hostAdapter.subscribe("PRESET_RENAMED", async (eventData) => {
+        if (eventData?.apiId && eventData.apiId !== "openai") return;
+        const oldName = String(eventData?.oldName || "").trim();
+        const newName = String(eventData?.newName || "").trim();
+        if (!oldName || !newName || oldName === newName) return;
+        try {
+          const presets = await quickCatalog("preset", { mount: false });
+          const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+          const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+          const next = renamePresetBinding(
+            readPresetBindings(),
+            before,
+            after,
+            presets.length ? presets : [after]
+          );
+          persistPresetBindings(next);
+        } catch (error) {
+          try {
+            options.onError?.(error, { type: "preset-reasoning-rename" });
+          } catch {
+          }
+        }
+      }));
+      cleanups.push(hostAdapter.subscribe("PRESET_DELETED", (eventData) => {
+        if (eventData?.apiId && eventData.apiId !== "openai") return;
+        const name = String(eventData?.name || "").trim();
+        if (!name) return;
+        const next = readPresetBindings();
+        const key = JSON.stringify([PRESET_SELECT_ID, name]);
+        if (!Object.hasOwn(next.bindings, key)) return;
+        delete next.bindings[key];
+        try {
+          persistPresetBindings(next);
+        } catch (error) {
+          try {
+            options.onError?.(error, { type: "preset-reasoning-delete" });
+          } catch {
+          }
+        }
+      }));
+      presetEventCleanup = () => {
+        for (const cleanup of cleanups.splice(0)) {
+          try {
+            cleanup();
+          } catch {
+          }
+        }
+      };
     }
     async function savePresetBinding(preset, reasoning, signal) {
       assertSignal4(signal);
@@ -4743,8 +4813,17 @@
           throw fail4("\u5FC5\u987B\u7ED1\u5B9A\u6709\u6548\u7684\u6A21\u5757 AbortSignal\u3002");
         }
         let viewDestroyed = false;
+        let roleTransitionToken = null;
         const onAbort = () => {
           viewDestroyed = true;
+          if (ownerId === "session.companion" && roleTransitionToken !== null) {
+            try {
+              presetReasoningCoordinator?.cancelRoleTransition(roleTransitionToken);
+            } catch {
+            }
+            roleTransitionToken = null;
+            releasePresetEventListener();
+          }
         };
         const assertActive = () => {
           if (destroyed || viewDestroyed || signal.aborted) throw fail4("\u6A21\u5757\u670D\u52A1\u5F15\u7528\u5DF2\u5931\u6548\uFF1A" + ownerId);
@@ -4889,7 +4968,8 @@
           beginRoleTransition(fields, handlers = {}) {
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5F00\u59CB\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
-            return ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
+            roleTransitionToken = ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
+            return roleTransitionToken;
           },
           getRoleTransitionSignal(token) {
             assertActive();
@@ -4899,12 +4979,16 @@
           finishRoleTransition(token, options2 = {}) {
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5B8C\u6210\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
-            return ensurePresetReasoningCoordinator().finishRoleTransition(token, currentPresetDescriptor(), options2).finally(releasePresetEventListener);
+            return ensurePresetReasoningCoordinator().finishRoleTransition(token, currentPresetDescriptor(), options2).finally(() => {
+              if (roleTransitionToken === token) roleTransitionToken = null;
+              releasePresetEventListener();
+            });
           },
           cancelRoleTransition(token) {
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u53D6\u6D88\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
             const result = ensurePresetReasoningCoordinator().cancelRoleTransition(token);
+            if (roleTransitionToken === token) roleTransitionToken = null;
             releasePresetEventListener();
             return result;
           },
