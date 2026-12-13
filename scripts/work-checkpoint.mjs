@@ -99,7 +99,7 @@ function normalizeRemote(value) {
     .replace(/\/$/, '');
 }
 
-function assertProjectBranch() {
+function assertProjectBranch({ requireCurrentMainAncestor = true } = {}) {
   const branch = git('branch', '--show-current');
   assert.ok(branch && branch !== 'main', 'Checkpoint commits are allowed only on a feature/work branch, never main.');
   const remote = normalizeRemote(git('remote', 'get-url', 'origin'));
@@ -107,7 +107,7 @@ function assertProjectBranch() {
     'Unexpected origin remote. Refusing to write a checkpoint to another repository.');
   const mainRef = gitTry('rev-parse', '--verify', 'refs/remotes/origin/main');
   assert.ok(mainRef, 'origin/main is unavailable. Run git fetch origin main before saving a checkpoint.');
-  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  if (requireCurrentMainAncestor) git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
   const baseCommit = git('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
   assert.match(baseCommit, SHA_RE, 'origin/main must resolve to a full Git commit SHA.');
   return { branch, baseCommit };
@@ -258,7 +258,7 @@ function resume() {
   assertCleanTree();
   const checkpoint = readCheckpoint();
   validateRebuildCheckpointMirror(checkpoint);
-  const { branch } = assertProjectBranch();
+  const { branch } = assertProjectBranch({ requireCurrentMainAncestor: false });
   const head = git('rev-parse', 'HEAD');
   assertResumeCompatible(checkpoint, { branch, head }, (ancestor, descendant) => {
     try {
