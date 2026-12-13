@@ -1,30 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T00:00:00Z",
+  "updated_at": "2026-12-13T23:14:19.442Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "issue-131-preset-reasoning-20261214",
-  "task": "Issue #131 independent preset reasoning binding",
+  "task_id": "test-release-v0.3.475",
+  "task": "Test Core v0.3.475 release",
   "branch": "rebuild/issue-131-preset-reasoning-20261214",
   "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-  "recorded_at_commit": "55fbee17b98748938224a006eaa2ef280c74cb94",
-  "phase": "conflict-policy-user-choice",
+  "recorded_at_commit": "5dc66548d031a0e80c835c5167087b332dfad268",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": null,
+  "ci": "GitHub Actions run 49177411447",
   "completed": [
-    "Issue #132 design reused; native resource catalog identities and existing role field semantics inspected.",
-    "Independent binding model and transition coordinator implemented; legacy explicit reasoning retained.",
-    "User revised arbitration: differing explicit role and preset formats require confirmation, matching values skip; explicit choice saves role only."
+    "Core source built",
+    "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Run binding policy tests.",
-    "Verify ST/TT preset post-load event and native identity stability.",
-    "Wire separate UI/storage, host event and role transaction bridge; register package and release."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Integrate native ST/TT completion event, cancellation-aware conflict dialog and exact role-plan guarded persistence; test and register package.",
+  "next_step": "Create and push the Test manifest pinned to source commit 5dc66548d031a0e80c835c5167087b332dfad268, which contains immutable artifact commit 8404a9917abed5435cc04013dc3f4a5e5b80b7da.",
   "guardrails": [
-    "Permanent Bootstrap 1.0.6 frozen.",
-    "No Loader or Stable release changes.",
-    "No runtime activation until verified host bridge and explicit UI storage exist."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
