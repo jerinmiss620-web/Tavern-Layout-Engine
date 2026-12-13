@@ -154,10 +154,14 @@ export function createResourceCatalogService(options = {}) {
           || (roleFields.__tlePresetIntent !== false && Boolean(roleFields.preset || roleFields.promptEntries?.byRole));
         const raw = presetBindingsEnabled && comparePreset ? readPresetBindings() : normalizeBindings(null);
         const presetKey = resourceIdentity(preset, PRESET_SELECT_ID);
+        const presets = comparePreset && preset
+          ? await quickCatalog('preset', { mount: false, signal })
+          : [];
+        assertSignal(signal);
         const needsFormats = Boolean((comparePreset && presetKey && raw.bindings[presetKey]) || roleFields?.reasoning != null);
         const formats = needsFormats ? await quickCatalog('reasoning', { mount: true, signal }) : [];
         assertSignal(signal);
-        return { raw, preset, presets: preset ? [preset] : [], formats,
+        return { raw, preset, presets, formats,
           currentReasoning: formats.find(item => item.selected) || null };
       },
       async apply(target, { signal }) {
@@ -232,10 +236,12 @@ export function createResourceCatalogService(options = {}) {
         const oldName = String(eventData?.oldName || '').trim();
         const newName = String(eventData?.newName || '').trim();
         if (!oldName || !newName || oldName === newName) return;
-        return enqueuePresetBindingWrite(() => {
+        return enqueuePresetBindingWrite(async () => {
+          const presets = await quickCatalog('preset', { mount: false });
+          if (!presets.length) throw fail('无法确认重命名后的预设身份唯一性，保留原绑定。');
           const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
           const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-          const next = renamePresetBinding(readPresetBindings(), before, after, [after]);
+          const next = renamePresetBinding(readPresetBindings(), before, after, presets);
           persistPresetBindings(next);
         }).catch(error => {
           try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
