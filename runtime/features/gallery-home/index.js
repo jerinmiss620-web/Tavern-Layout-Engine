@@ -151,7 +151,7 @@ function createTLEGalleryHome(window, document, hostBridge) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '1.1.21';
+    const VERSION = '1.1.22';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -203,6 +203,9 @@ function createTLEGalleryHome(window, document, hostBridge) {
         countObserver: null,
         refreshTimer: null,
         requestController: null,
+        refreshPromise: null,
+        refreshQueued: false,
+        abortRetryCount: 0,
         generation: 0,
         eventCleanups: [],
         page: 'gallery',
@@ -220,6 +223,7 @@ function createTLEGalleryHome(window, document, hostBridge) {
         settings: { maxDisplayed: DEFAULT_MAX_DISPLAYED, collapsedDisplayed: DEFAULT_COLLAPSED_DISPLAYED },
         source: 'none',
         lastError: null,
+        lastRenderError: null,
     };
 
     const CSS = [
@@ -227,6 +231,9 @@ function createTLEGalleryHome(window, document, hostBridge) {
         "#chat .welcomePanel." + ACTIVE_CLASS + " .welcomeRecent > .recentChatList:not(." + GRID_CLASS + ") { display: none !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " ." + GRID_CLASS + " { display: grid; grid-template-columns: repeat(var(--freesia-gallery-columns, 4), minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; align-content: start; justify-content: stretch; gap: clamp(5px, 0.7vw, 8px); width: 100%; min-width: 0; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card { position: relative; display: block; width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 2 / 3; align-self: start; margin: 0; padding: 0; box-sizing: border-box; --freesia-gallery-card-radius: var(--freesia-gallery-avatar-radius, 12px); border: 0 !important; border-image: none !important; border-image-source: none !important; border-radius: var(--freesia-gallery-card-radius) !important; box-shadow: none !important; filter: none !important; outline: 0 !important; background: transparent !important; overflow: hidden; cursor: default; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-render-error { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1px dashed var(--SmartThemeBorderColor, currentColor) !important; background: var(--SmartThemeBlurTintColor, transparent) !important; color: var(--SmartThemeBodyColor, inherit) !important; text-align: center; overflow-wrap: anywhere; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-render-error-name { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-render-error-note { opacity: 0.72; font-size: 0.78em; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-identity { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; border: 0 !important; border-image: none !important; border-image-source: none !important; border-radius: inherit !important; box-shadow: none !important; filter: none !important; outline: 0 !important; background: transparent !important; cursor: pointer; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-identity > .freesia-gallery-avatar-frame { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; overflow: hidden; box-sizing: border-box; border: 0 !important; border-image: none !important; border-image-source: none !important; border-radius: inherit !important; box-shadow: none !important; filter: none !important; outline: 0 !important; background: transparent !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-identity > .freesia-gallery-avatar-frame > img { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box; border: 0 !important; border-image: none !important; border-image-source: none !important; border-radius: inherit !important; box-shadow: none !important; filter: none !important; outline: 0 !important; background: transparent !important; object-fit: cover !important; object-position: center !important; }",
@@ -848,6 +855,21 @@ function createTLEGalleryHome(window, document, hostBridge) {
         return card;
     }
 
+    function createGalleryCardFallback(group, error) {
+        const avatar = String(group?.avatar || '');
+        const name = String(group?.name || avatar || '未命名角色');
+        const card = createElement('article', 'freesia-gallery-card freesia-gallery-card-render-error');
+        card.dataset.avatar = avatar;
+        card.dataset.galleryAvatar = avatar;
+        card.setAttribute('role', 'listitem');
+        card.title = String(error?.message || '角色预览卡片渲染失败。');
+        card.append(
+            createElement('strong', 'freesia-gallery-card-render-error-name', name),
+            createElement('small', 'freesia-gallery-card-render-error-note', '预览暂不可用')
+        );
+        return card;
+    }
+
     async function fetchChatCount(avatar) {
         if (state.countCache.has(avatar)) return state.countCache.get(avatar);
         if (state.countRequests.has(avatar)) return state.countRequests.get(avatar);
@@ -937,9 +959,10 @@ function createTLEGalleryHome(window, document, hostBridge) {
     }
 
     function renderGallery(groups, source, error) {
-        if (!state.grid || !state.panel) return;
+        if (!state.grid || !state.panel) return false;
         state.source = source;
         state.lastError = error || null;
+        state.lastRenderError = null;
         state.galleryGroups = orderPinnedCharacters(groups);
 
         const pageSize = getGalleryPageSize();
@@ -950,8 +973,17 @@ function createTLEGalleryHome(window, document, hostBridge) {
         const start = state.galleryPage * pageSize;
         const visibleGroups = state.galleryGroups.slice(start, start + pageSize);
         const fragment = document.createDocumentFragment();
+        const renderErrors = [];
         visibleGroups.forEach(function (group, index) {
-            const card = createGalleryCard(group);
+            let card;
+            try {
+                card = createGalleryCard(group);
+            } catch (renderError) {
+                state.lastRenderError = renderError;
+                renderErrors.push({ avatar: String(group?.avatar || ''), message: String(renderError?.message || renderError) });
+                console.error('[Freesia Gallery] Could not render character card:', group?.avatar || group?.name || 'unknown', renderError);
+                card = createGalleryCardFallback(group, renderError);
+            }
             card.dataset.galleryIndex = String(start + index);
             fragment.append(card);
         });
@@ -963,16 +995,54 @@ function createTLEGalleryHome(window, document, hostBridge) {
         }
 
         state.grid.replaceChildren(fragment);
+        state.grid.dataset.renderedGroups = String(state.galleryGroups.length);
+        state.grid.dataset.renderedCards = String(visibleGroups.length);
+        state.grid.dataset.renderErrors = String(renderErrors.length);
         renderPagination(state.galleryGroups.length);
 
         if (state.summary) {
             state.summary.textContent = state.galleryGroups.length + ' 位角色'
-                + (pageCount > 1 ? ' · 第 ' + (state.galleryPage + 1) + ' / ' + pageCount + ' 页' : '');
+                + (pageCount > 1 ? ' · 第 ' + (state.galleryPage + 1) + ' / ' + pageCount + ' 页' : '')
+                + (renderErrors.length ? ' · ' + renderErrors.length + ' 项显示异常' : '');
             state.summary.title = state.layoutSettings.displayMode === 'all'
                 ? '显示全部角色；有聊天记录的角色按最近聊天时间优先排列，未聊过的角色排在后面。每页显示 ' + pageSize + ' 位角色。'
                 : '只显示有聊天记录的角色，按最近聊天时间排序。每页显示 ' + pageSize + ' 位角色。';
         }
         observeCardCounts();
+        return Object.freeze({
+            groupCount: state.galleryGroups.length,
+            renderedCount: visibleGroups.length,
+            errorCount: renderErrors.length,
+        });
+    }
+
+    function renderGalleryError(error) {
+        if (!state.grid || !state.grid.isConnected) return false;
+        state.lastRenderError = error || new Error('Unknown Gallery Home rendering error.');
+        const message = createElement('div', 'freesia-gallery-empty',
+            '记录预览暂时无法渲染，请检查控制台中的 Freesia Gallery 错误。');
+        message.setAttribute('role', 'status');
+        message.title = String(state.lastRenderError?.message || state.lastRenderError);
+        state.grid.replaceChildren(message);
+        state.grid.dataset.renderedGroups = String(state.galleryGroups.length);
+        state.grid.dataset.renderedCards = '0';
+        state.grid.dataset.renderErrors = '1';
+        if (state.summary) state.summary.textContent = '记录预览加载失败';
+        return true;
+    }
+
+    function tryRenderGallery(groups, source, error) {
+        try {
+            renderGallery(groups, source, error);
+            if (!state.grid || state.grid.childElementCount === 0) {
+                throw new Error('Gallery Home render completed without cards or an empty-state element.');
+            }
+            return true;
+        } catch (renderError) {
+            console.error('[Freesia Gallery] Gallery rendering failed (' + source + ').', renderError);
+            renderGalleryError(renderError);
+            return false;
+        }
     }
 
     async function fetchRecentChats(context, signal) {
@@ -997,30 +1067,102 @@ function createTLEGalleryHome(window, document, hostBridge) {
         }
         if (state.panel.classList.contains(NATIVE_CLASS) || state.page !== 'gallery') return false;
 
-        const generation = ++state.generation;
-        if (state.requestController) {
-            try { state.requestController.abort(); } catch (error) { /* ignore */ }
+        // Coalesce overlapping lifecycle refreshes. A CHAT_CHANGED event must
+        // not abort the request that is already loading the newly restored home.
+        if (state.refreshPromise) {
+            state.refreshQueued = true;
+            return state.refreshPromise;
         }
-        state.requestController = window.AbortController ? new window.AbortController() : null;
 
-        const context = getContext();
-        state.settings = readSettings(context);
-        state.countCache.clear();
+        const generation = ++state.generation;
+        const panel = state.panel;
+        const grid = state.grid;
+        const controller = window.AbortController ? new window.AbortController() : null;
+        state.requestController = controller;
+        const isCurrent = () => generation === state.generation
+            && state.started
+            && state.enabled
+            && state.page === 'gallery'
+            && state.panel === panel
+            && state.grid === grid
+            && Boolean(panel?.isConnected && grid?.isConnected)
+            && Boolean(document.getElementById('chat')?.contains(panel))
+            && !panel.classList.contains(NATIVE_CLASS);
+
+        let task;
+        task = (async () => {
+            const context = getContext();
+            state.settings = readSettings(context);
+            state.countCache.clear();
+
+            let records;
+            try {
+                records = await fetchRecentChats(context, controller ? controller.signal : undefined);
+            } catch (error) {
+                if (error && error.name === 'AbortError') {
+                    if (isCurrent() && state.abortRetryCount < 2) {
+                        state.abortRetryCount += 1;
+                        state.refreshQueued = true;
+                        console.warn('[Freesia Gallery] Recent chat request was cancelled while the homepage remained active; scheduling a bounded retry.', error);
+                    }
+                    return false;
+                }
+                if (!isCurrent()) return false;
+                console.warn('[Freesia Gallery] Recent chat API failed; using native DOM fallback.', error);
+                const fallbackGroups = groupFallbackChats();
+                state.galleryBaseOrder = new Map(fallbackGroups.map((group, index) => [String(group.avatar || ''), index]));
+                const rendered = tryRenderGallery(fallbackGroups, 'fallback', error);
+                if (rendered) state.abortRetryCount = 0;
+                return rendered && fallbackGroups.length > 0;
+            }
+
+            if (!isCurrent()) return false;
+
+            let groups;
+            try {
+                groups = groupCharacterChats(records, context, getPinnedChats(context));
+            } catch (error) {
+                console.error('[Freesia Gallery] Could not group recent chat records; using native DOM fallback.', error);
+                const fallbackGroups = groupFallbackChats();
+                state.galleryBaseOrder = new Map(fallbackGroups.map((group, index) => [String(group.avatar || ''), index]));
+                const rendered = tryRenderGallery(fallbackGroups, 'fallback', error);
+                if (rendered) state.abortRetryCount = 0;
+                return rendered && fallbackGroups.length > 0;
+            }
+
+            state.galleryBaseOrder = new Map(groups.map((group, index) => [String(group.avatar || ''), index]));
+            if (tryRenderGallery(groups, 'api')) {
+                state.abortRetryCount = 0;
+                return true;
+            }
+
+            // A renderer failure must not be misreported as an API failure.
+            // Try the native list once, then leave a visible diagnostic instead
+            // of retaining an empty grid.
+            const fallbackGroups = groupFallbackChats();
+            state.galleryBaseOrder = new Map(fallbackGroups.map((group, index) => [String(group.avatar || ''), index]));
+            if (tryRenderGallery(fallbackGroups, 'fallback', state.lastRenderError || state.lastError)) {
+                state.abortRetryCount = 0;
+                return fallbackGroups.length > 0;
+            }
+            renderGalleryError(state.lastRenderError || new Error('Gallery Home and native fallback rendering both failed.'));
+            return false;
+        })();
+
+        state.refreshPromise = task;
         try {
-            const records = await fetchRecentChats(context, state.requestController ? state.requestController.signal : undefined);
-            if (generation !== state.generation || !state.panel) return false;
-            const groups = groupCharacterChats(records, context, getPinnedChats(context));
-            state.galleryBaseOrder = new Map(groups.map((group, index) => [String(group.avatar || ''), index]));
-            renderGallery(groups, 'api');
-            return true;
-        } catch (error) {
-            if (error && error.name === 'AbortError') return false;
-            console.warn('[Freesia Gallery] Recent chat API failed; using native DOM fallback.', error);
-            if (generation !== state.generation || !state.panel) return false;
-            const groups = groupFallbackChats();
-            state.galleryBaseOrder = new Map(groups.map((group, index) => [String(group.avatar || ''), index]));
-            renderGallery(groups, 'fallback', error);
-            return groups.length > 0;
+            return await task;
+        } finally {
+            if (state.refreshPromise === task) state.refreshPromise = null;
+            if (state.requestController === controller) state.requestController = null;
+            if (generation === state.generation && state.panel === panel && state.grid === grid) {
+                if (state.refreshQueued && isCurrent()) {
+                    state.refreshQueued = false;
+                    scheduleRefresh(120);
+                } else if (!isCurrent()) {
+                    state.refreshQueued = false;
+                }
+            }
         }
     }
 
@@ -1046,6 +1188,7 @@ function createTLEGalleryHome(window, document, hostBridge) {
             setHeader('记录预览', '返回记录预览', null);
             if (state.summary) state.summary.hidden = false;
             renderPagination(state.galleryGroups.length);
+            if (state.grid && state.grid.childElementCount === 0) scheduleRefresh(0);
         } else if (page === 'detail') {
             setHeader('记录详情', '返回记录预览', () => setPage('gallery'));
             if (state.summary) state.summary.hidden = true;
@@ -1068,6 +1211,7 @@ function createTLEGalleryHome(window, document, hostBridge) {
         if (state.viewToggleIcon) state.viewToggleIcon.className = 'fa-solid ' + (nativeMode ? 'fa-images' : 'fa-list') + ' fa-fw fa-lg';
         if (state.paginationRoot) state.paginationRoot.hidden = nativeMode || state.galleryGroups.length <= getGalleryPageSize();
         if (state.summary) state.summary.hidden = nativeMode;
+        if (!nativeMode && state.grid && state.grid.childElementCount === 0) scheduleRefresh(0);
         return !nativeMode;
     }
 
@@ -2299,7 +2443,8 @@ function createTLEGalleryHome(window, document, hostBridge) {
     }
 
     function scheduleRefresh(delay) {
-        if (!state.started || !state.panel || state.page !== 'gallery') return;
+        if (!state.started || !state.enabled || !state.panel || state.page !== 'gallery'
+            || state.panel.classList.contains(NATIVE_CLASS)) return;
         if (state.refreshTimer) window.clearTimeout(state.refreshTimer);
         state.refreshTimer = window.setTimeout(function () {
             state.refreshTimer = null;
@@ -2385,6 +2530,10 @@ function createTLEGalleryHome(window, document, hostBridge) {
         }
         state.requestController = null;
         state.generation += 1;
+        state.refreshPromise = null;
+        state.refreshQueued = false;
+        state.abortRetryCount = 0;
+        state.lastRenderError = null;
         if (state.countObserver) state.countObserver.disconnect();
         state.countObserver = null;
 
@@ -2441,7 +2590,10 @@ function createTLEGalleryHome(window, document, hostBridge) {
             state.detailRoot?.parentNode === recent && state.filesRoot?.parentNode === recent &&
             (!panel.querySelector('.welcomeHeaderTitle') || panel.contains(state.titleGroup)) &&
             (!panel.querySelector('.welcomeHeader') || (panel.contains(state.backButton) && panel.contains(state.summary)));
-        if (healthy) return false;
+        if (healthy) {
+            if (state.page === 'gallery' && state.grid?.childElementCount === 0) scheduleRefresh(180);
+            return false;
+        }
         if (state.panel) unmountPanel();
         state.pendingPanel = panel;
         if (!panel || !recent || !nativeList) return false;
@@ -2602,6 +2754,26 @@ function createTLEGalleryHome(window, document, hostBridge) {
             return Object.assign({}, state.layoutSettings);
         },
         getPage: function () { return state.page; },
+        getDiagnostics: function () {
+            return Object.freeze({
+                started: state.started,
+                enabled: state.enabled,
+                page: state.page,
+                source: state.source,
+                generation: state.generation,
+                groupCount: state.galleryGroups.length,
+                gridChildCount: state.grid?.childElementCount ?? null,
+                gridConnected: Boolean(state.grid?.isConnected),
+                panelConnected: Boolean(state.panel?.isConnected),
+                requestInFlight: Boolean(state.refreshPromise),
+                requestAborted: Boolean(state.requestController?.signal?.aborted),
+                refreshQueued: state.refreshQueued,
+                abortRetryCount: state.abortRetryCount,
+                renderErrorCount: Number(state.grid?.dataset?.renderErrors || 0),
+                lastRenderError: state.lastRenderError?.message || null,
+                lastFetchError: state.lastError?.message || null,
+            });
+        },
         _groupCharacterChats: groupCharacterChats,
         _groupFallbackChats: groupFallbackChats,
         _orderPinnedCharacters: orderPinnedCharacters,
@@ -2646,6 +2818,7 @@ export function createGalleryHomeModule(context) {
         api: Object.freeze({
             version: instance.version,
             setEnabled: enabled => instance.setEnabled(enabled),
+            getDiagnostics: () => instance.getDiagnostics(),
         }),
         dispose: () => instance.stop(),
     };

@@ -1,31 +1,35 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T03:55:04.994Z",
+  "updated_at": "2026-12-13T04:50:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.472",
-  "task": "Test Core v0.3.472 release",
-  "branch": "rebuild/issue-138-theme-script-companion-20261213",
+  "task_id": "issue-186-gallery-home-return-home",
+  "task": "Issue #186 · Gallery Home returns blank after closing chat",
+  "branch": "rebuild/issue-186-gallery-home-return-home-pr-20261213",
   "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-  "recorded_at_commit": "489d4ede1eef563173689b016cbc5ce3149fe91b",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 49063841540",
+  "recorded_at_commit": "b83342c8a6e8f45ca198d16e2e7a0a93ec56563f",
+  "phase": "test-package-1.0.6-published-awaiting-real-host-validation",
+  "status": "in-progress",
+  "pr": "#188",
+  "ci": "Gallery Home runtime tests 6/6 PASS; independent Test package 1.0.6 already published and remotely verified",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "故障现场确认：API 167 条、58 个角色组全部匹配，原生回退 13 组，但 TLE 网格为 0",
+    "修复重叠生命周期刷新，避免 CHAT_CHANGED 互相取消活动请求",
+    "增加当前首页有效时的有界 AbortError 补偿刷新",
+    "增加空网格恢复、单卡片异常隔离和可见错误状态",
+    "增加只读 Gallery Home 运行诊断 API",
+    "Gallery Home runtime tests 6/6 PASS",
+    "Gallery Home 1.0.6 独立 Test 包已在共享 Runtime Package Feed 发布并远程验证"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "ST Windows：关闭聊天返回首页，确认记录预览卡片正常恢复",
+    "TT iPhone：关闭聊天返回首页，确认记录预览卡片正常恢复"
+  ],
+  "next_step": "在 ST Windows 与 TT iPhone 分别验证关闭聊天返回首页的记录预览恢复；如仍失败，使用 getDiagnostics() 读取内部页面、请求和渲染状态。",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "No Core version bump",
+    "No permanent polling or broad MutationObserver expansion"
   ]
 }
