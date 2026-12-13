@@ -618,7 +618,13 @@ try {
     source_url: rootURL + cachedLoader311Commit + '/loader/runtime/v0.3.11/TLE-Remote-Loader.js'
   });
 
-  publish('core', CV[0]); publish('loader', LV[0]);
+  publish('core', CV[0]);
+  // The Bootstrap must see the real immutable 0.3.12 publication pointer,
+  // not the legacy 0.3.9 manifest left by the preceding v2 compatibility matrix.
+  loaderManifest = JSON.parse(read('loader/latest.json'));
+  assert.equal(loaderManifest.latest_version, '0.3.12');
+  assert.equal(loaderManifest.release.version, plan.loader);
+  sources.set(loaderManifest.release.source_url, loaderSource);
   await boot({ activeCoreVersion: '0.3.468' });
   const legacy468Instance = host.__tleTestInitialCore;
   await versions(CV[0], LV[0]);
