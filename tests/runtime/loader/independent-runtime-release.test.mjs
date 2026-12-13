@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createIndependentRuntimeCandidate, buildIndependentRuntimeArtifact } from '../../../scripts/prepare-runtime-package-release.mjs';
-import { assertIndependentReleaseBaseline } from '../../../scripts/release-runtime-package-test.mjs';
+import { assertIndependentReleaseBaseline, releaseScope } from '../../../scripts/release-runtime-package-test.mjs';
 import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '../../../scripts/sync-test-feed-compat.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
@@ -57,6 +57,10 @@ function fixture() {
     size_bytes: Buffer.byteLength(source, 'utf8') };
   return { current: pinned, catalog: working, artifact, sourceCommit: 'a'.repeat(40), packageId };
 }
+test('new preset companion is registered for independent updates after its initial catalog release', () => {
+  assert.equal(releaseScope('preset.companion'), 'preset-companion');
+});
+
 test('independent package baseline accepts a newer published Runtime feed than the local Core manifest', () => {
   const { remoteCore, remoteFeed } = newerBaseline(localCore, current);
   assert.notEqual(localCore.latest_version, remoteFeed.version);
