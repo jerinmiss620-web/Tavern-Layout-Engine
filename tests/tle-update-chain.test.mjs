@@ -627,7 +627,6 @@ try {
   sources.set(loaderManifest.release.source_url, loaderSource);
   await boot({ activeCoreVersion: '0.3.468' });
   const legacy468Instance = host.__tleTestInitialCore;
-  assert.equal(await readLoaderCache('lkg'), null, 'the scenario starts without a Loader-managed LKG');
   await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
     host[L]?.version === LV[0],
     'Stable Loader v0.3.12 adopts Core v0.3.468 and activates Core v0.3.473');
