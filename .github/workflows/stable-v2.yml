@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'loader/stable-v2/**'
+      - 'loader/bootstrap/**'
       - 'loader/runtime/v*/**'
       - 'loader/latest.json'
       - 'distribution/stable/**'
@@ -22,6 +23,7 @@ on:
       - 'scripts/*stable-v2*.mjs'
       - 'runtime/core/stable-entry.js'
       - 'tests/*stable*v2*.mjs'
+      - 'release-evidence/**'
       - 'package.json'
       - '.github/workflows/stable-v2.yml'
   workflow_dispatch:
