@@ -288,6 +288,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
     manualOverride() { invalidate(); },
     isRoleTransitionCurrent(token) { return !stopped && token === epoch; },
     hasRoleTransition() { return Boolean(role || activeRoleToken !== null); },
+    isAwaitingPresetChange() { return Boolean(role?.expectPresetEvent && !role.presetLoaded); },
     destroy() { stopped = true; invalidate(); },
   });
 }
