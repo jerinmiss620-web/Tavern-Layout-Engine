@@ -85,10 +85,13 @@ jobs:
           const plan = read('release-plan.json');
           const feed = read('runtime/packages/latest.json');
           const runtime = read('runtime/packages.json');
+          const stable = read('channels/stable.json');
           const coreVersion = runtime.packages.find(item => item.id === 'core')?.version;
           if (!plan.loader.startsWith('2.')) process.exit(1);
           const history = read('loader/stable-v2/free-history.json');
-          if (feed.version !== coreVersion || history.version !== feed.version || history.revision < feed.revision) process.exit(1);
+          if (plan.core !== coreVersion || stable.latest_version !== coreVersion ||
+              feed.version !== coreVersion || history.version !== feed.version ||
+              history.revision < feed.revision) process.exit(1);
           NODE
           then
             CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
@@ -96,6 +99,17 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/stage-stable-core-v3.mjs stage
+          git add releases release-plan.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): stage immutable Core API v3 artifact"
+          fi
+          core_artifact_commit=$(git rev-parse HEAD)
+          node scripts/stage-stable-core-v3.mjs pin "$core_artifact_commit"
+          git add channels/stable.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): pin Core API v3 Stable manifest"
+          fi
           node scripts/promote-stable-v2-free.mjs stage-feed
           git add runtime/packages/latest.json
           if ! git diff --cached --quiet; then
@@ -163,6 +177,17 @@ jobs:
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
       - name: Build and pin the immutable package bytes
         run: |
+          node scripts/stage-stable-core-v3.mjs stage
+          git add releases release-plan.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): stage immutable Core API v3 artifact"
+          fi
+          core_artifact_commit=$(git rev-parse HEAD)
+          node scripts/stage-stable-core-v3.mjs pin "$core_artifact_commit"
+          git add channels/stable.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): pin Core API v3 Stable manifest"
+          fi
           node scripts/promote-stable-v2-free.mjs stage-feed
           git add runtime/packages/latest.json
           if ! git diff --cached --quiet; then
