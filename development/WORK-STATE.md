@@ -1,10 +1,13 @@
-# Active checkpoint · Issue #138 theme-script companion · Test Core 0.3.470 / Organizer 1.0.64
+# Active checkpoint · Issue #182 · Restore TLE chat-corner controls after external companion minimize / close
 
-- PR #180 remains Draft on `rebuild/issue-138-theme-script-companion-20261213`, based on main `04ba2443810d79e8eb4da19c628a1110cdf9f106`.
-- Organizer 1.0.63 is published and remotely verified on Test feed 0.3.468 revision 5; it includes #175 directory truncation, compact counts and 3px world-book filter padding.
-- Candidate Core 0.3.470 / Organizer 1.0.64. Full release regression 49047885222 PASS; final affected-runtime CI 49048630689 PASS. TT bridge regression 16/16 PASS; Organizer workspace test passes after waiting for initial inventory completion.
-- Next: guarded Test-only release, remote artifact/feed verification, then ST / TT real-host acceptance. No Stable merge or promotion.
-- Stable Core 0.3.469, Stable Loader and permanent Bootstrap 1.0.6 remain unchanged.
+- Branch: `rebuild/issue-182-chat-companion-buttons-20261213`; PR #183 is Draft and targets `rebuild/issue-138-theme-script-companion-20261213` (Test Core 0.3.470 / Loader 0.3.14 candidate).
+- Confirmed shared gate: Navigation hides the hamburger when `body[data-tle-external-surface]` is set; Chat Tools hides the Session Tools button using the same external-surface detection result.
+- Found an internal event gap: the existing body-level MutationObserver watched body child-list and TLE data attributes, but not body `class/style/hidden/inert/aria-hidden` state. If an external app changes its minimized/closed state on body while keeping its fixed root mounted, the shared gate could remain stale.
+- Fix: extend the existing body-level observer attribute filter; reuse its rAF-coalesced refresh. No new observer, timer, polling, subtree scan, CSS or button behavior change.
+- Added regression for a mounted fixed companion surface whose minimize state is signaled by a body class change. Generated Core bundle sync passed.
+- Initial push run `49055041336` did not reach source tests: it failed because inherited checkpoint files still identified the parent #138 branch. This checkpoint updates the branch identity. PR incremental run `49055093251` is in progress.
+- Exact third-party companion behavior remains unconfirmed until ST / TT reproduction. Do not claim root cause confirmed until host validation.
+- Stable Core / Loader unchanged; permanent Bootstrap 1.0.6 unchanged. No Stable promotion before ST / TT acceptance.
 
 ---
 

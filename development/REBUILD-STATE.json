@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
-  "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
+  "task_id": "issue-182-chat-companion-buttons-20261213",
+  "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-138-theme-script-companion-20261213",
-  "base_branch": "rebuild/tle-runtime-20261206",
-  "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-  "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
+  "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
+  "base_branch": "rebuild/issue-138-theme-script-companion-20261213",
+  "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
+  "phase": "fix-implemented-awaiting-ci",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -339,7 +339,17 @@
     "latest_test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "latest_test_loader_size_bytes": 54161,
     "latest_startup_loader_bottleneck_ms": 900,
-    "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained"
+    "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained",
+    "issue": 182,
+    "pr": 183,
+    "parent_test_candidate_branch": "rebuild/issue-138-theme-script-companion-20261213",
+    "parent_test_candidate_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
+    "source_fix_commit": "b5bb09fb4c5e349f5def042a541bfa39ccd70ca7",
+    "generated_bundle_commit": "277bf68ce12e857c1aff22995028db3f9172e394",
+    "initial_push_incremental_run": 49055041336,
+    "pr_incremental_run": 49055093251,
+    "stable_core_unchanged": true,
+    "stable_loader_unchanged": true
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -964,21 +974,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T01:02:47.698Z",
+  "updated_at": "2026-12-13T02:14:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T01:02:47.698Z",
+    "updated_at": "2026-12-13T02:14:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.470",
-    "task": "Test Core v0.3.470 release",
-    "branch": "rebuild/issue-138-theme-script-companion-20261213",
-    "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-    "recorded_at_commit": "a895d9aecbbe809e689fbdee418ffb9d7ea71e0b",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 49048814672",
+    "task_id": "issue-182-chat-companion-buttons-20261213",
+    "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
+    "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
+    "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
+    "recorded_at_commit": "277bf68ce12e857c1aff22995028db3f9172e394",
+    "phase": "fix-implemented-awaiting-ci",
+    "status": "in-progress",
+    "pr": "183",
+    "ci": "Initial push incremental run 49055041336 reached checkpoint validation and failed only because inherited WORK-STATE / REBUILD-STATE still named the parent #138 branch; source/runtime tests were not reached. PR incremental run 49055093251 is in progress after generated Core bundle sync.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
@@ -987,14 +997,24 @@
       "Local Test channel verification passed",
       "Compatibility feed pushed",
       "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Remote Loader verification passed",
+      "Identified shared visibility gate: Navigation hamburger CSS and Chat Tools session button both depend on body[data-tle-external-surface].",
+      "Found body-level MutationObserver did not observe body class/style/hidden/inert/aria-hidden changes, allowing a stale external-surface marker if an external companion changes its state on body while its root remains mounted.",
+      "Expanded the existing body-level observer attribute filter; no new Observer, timer, polling, subtree scan or button CSS change.",
+      "Added regression for external companion minimize/close signaled by a body class change; generated Core bundle sync succeeded."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Pass affected Chat Tools Core test and full npm regression on PR #183.",
+      "Complete guarded Test Core 0.3.471 release and remote artifact verification only after CI passes.",
+      "ST Windows and TT iPhone real-host reproduction: external companion visible → minimize → close → reopen; verify hamburger and Session Tools button remain/recover, plus chat changes."
+    ],
+    "next_step": "Fix the inherited checkpoint mirror, pass PR incremental and full regression, then publish guarded Test Core 0.3.471 for ST / TT acceptance.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Do not claim the external companion's exact body-class behavior is confirmed until host reproduction.",
+      "Do not add polling, recurring timers, global subtree observers or full DOM scans.",
+      "Do not change button positions, styles, click behavior, or full-screen avoidance thresholds.",
+      "Stable Core and Stable Loader remain unchanged; Permanent Bootstrap 1.0.6 remains immutable.",
+      "Do not merge to Stable before ST / TT acceptance."
     ]
   },
   "self_audit": {
