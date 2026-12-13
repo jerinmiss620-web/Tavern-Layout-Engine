@@ -187,45 +187,50 @@ export function createResourceCatalogService(options = {}) {
     }
     const coordinator = ensurePresetReasoningCoordinator();
     const cleanups = [];
-    cleanups.push(hostAdapter.subscribe('PRESET_CHANGED', eventData => {
-      if (eventData?.apiId && eventData.apiId !== 'openai') return;
-      if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
-        releasePresetEventListener();
-        return;
-      }
-      const preset = currentPresetDescriptor(eventData);
-      if (!preset) return;
-      return Promise.resolve(coordinator.presetLoaded(preset))
-        .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
-        .finally(releasePresetEventListener);
-    }));
-    cleanups.push(hostAdapter.subscribe('PRESET_RENAMED', async eventData => {
-      if (eventData?.apiId && eventData.apiId !== 'openai') return;
-      const oldName = String(eventData?.oldName || '').trim();
-      const newName = String(eventData?.newName || '').trim();
-      if (!oldName || !newName || oldName === newName) return;
-      try {
-        const presets = await quickCatalog('preset', { mount: false });
-        const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-        const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-        const next = renamePresetBinding(readPresetBindings(), before, after,
-          presets.length ? presets : [after]);
-        persistPresetBindings(next);
-      } catch (error) {
-        try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
-      }
-    }));
-    cleanups.push(hostAdapter.subscribe('PRESET_DELETED', eventData => {
-      if (eventData?.apiId && eventData.apiId !== 'openai') return;
-      const name = String(eventData?.name || '').trim();
-      if (!name) return;
-      const next = readPresetBindings();
-      const key = JSON.stringify([PRESET_SELECT_ID, name]);
-      if (!Object.hasOwn(next.bindings, key)) return;
-      delete next.bindings[key];
-      try { persistPresetBindings(next); }
-      catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
-    }));
+    try {
+      cleanups.push(hostAdapter.subscribe('PRESET_CHANGED', eventData => {
+        if (eventData?.apiId && eventData.apiId !== 'openai') return;
+        if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
+          releasePresetEventListener();
+          return;
+        }
+        const preset = currentPresetDescriptor(eventData);
+        if (!preset) return;
+        return Promise.resolve(coordinator.presetLoaded(preset))
+          .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
+          .finally(releasePresetEventListener);
+      }));
+      cleanups.push(hostAdapter.subscribe('PRESET_RENAMED', async eventData => {
+        if (eventData?.apiId && eventData.apiId !== 'openai') return;
+        const oldName = String(eventData?.oldName || '').trim();
+        const newName = String(eventData?.newName || '').trim();
+        if (!oldName || !newName || oldName === newName) return;
+        try {
+          const presets = await quickCatalog('preset', { mount: false });
+          const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+          const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+          const next = renamePresetBinding(readPresetBindings(), before, after,
+            presets.length ? presets : [after]);
+          persistPresetBindings(next);
+        } catch (error) {
+          try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
+        }
+      }));
+      cleanups.push(hostAdapter.subscribe('PRESET_DELETED', eventData => {
+        if (eventData?.apiId && eventData.apiId !== 'openai') return;
+        const name = String(eventData?.name || '').trim();
+        if (!name) return;
+        const next = readPresetBindings();
+        const key = JSON.stringify([PRESET_SELECT_ID, name]);
+        if (!Object.hasOwn(next.bindings, key)) return;
+        delete next.bindings[key];
+        try { persistPresetBindings(next); }
+        catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
+      }));
+    } catch (error) {
+      for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch {} }
+      throw error;
+    }
     presetEventCleanup = () => {
       for (const cleanup of cleanups.splice(0)) {
         try { cleanup(); } catch {}
@@ -1266,6 +1271,11 @@ export function createResourceCatalogService(options = {}) {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以读取角色推理事务信号。');
           return ensurePresetReasoningCoordinator().getRoleSignal(token);
+        },
+        waitForRolePreset(token, timeoutMs = 5000) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以等待角色方案预设加载。');
+          return ensurePresetReasoningCoordinator().waitForPresetChange(token, timeoutMs);
         },
         finishRoleTransition(token, options = {}) {
           assertActive();
