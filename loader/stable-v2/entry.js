@@ -1,5 +1,5 @@
 import { createDistribution, compareRelease } from './distribution.js';
-import { inspectCoreHealth, sameInstance } from './identity.js';
+import { inspectCoreHealth } from './identity.js';
 (() => {
   'use strict';
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
@@ -750,7 +750,7 @@ import { inspectCoreHealth, sameInstance } from './identity.js';
     const record = { ...baseline, source };
     await verifySource(record);
 
-    if (closed || !sameInstance(getActiveInstance(), active) || !isHealthy(active, active.version)) {
+    if (closed || getActiveInstance() !== active || !isHealthy(active, active.version)) {
       throw new Error('建立回滚基线期间当前 TLE 实例发生变化；未写入缓存。');
     }
 
@@ -759,7 +759,7 @@ import { inspectCoreHealth, sameInstance } from './identity.js';
     if (!saved || saved.version !== active.version || saved.sha256 !== baseline.sha256) {
       throw new Error('官方源码已校验，但回滚缓存写入后的读回校验失败；当前 TLE 未被替换。');
     }
-    if (closed || !sameInstance(getActiveInstance(), active)) {
+    if (closed || getActiveInstance() !== active) {
       throw new Error('回滚基线建立期间当前 TLE 实例发生变化；未继续更新。');
     }
 
@@ -861,7 +861,7 @@ import { inspectCoreHealth, sameInstance } from './identity.js';
     const before = getActiveInstance();
     if (record.proof) await injectBundle(record);
     else await injectScriptRecord(record);
-    if (sameInstance(getActiveInstance(), before)) throw new Error('Core 没有创建新实例');
+    if (getActiveInstance() === before) throw new Error('Core 没有创建新实例');
     const pending = getActiveInstance();
     if (pending?.version === record.version && typeof pending.ready?.then === 'function') {
       let timer;
@@ -965,7 +965,7 @@ import { inspectCoreHealth, sameInstance } from './identity.js';
         setStatus('该发行包上次更新失败，已暂停自动重试。可手动检查。');
         return null;
       }
-      if (!sameInstance(active, getActiveInstance())) throw new Error('检查期间运行实例已变更');
+      if (active !== getActiveInstance()) throw new Error('检查期间运行实例已变更');
       candidate = next;
       if (matches(active, next)) {
         rememberStartupCheck(next.version);
@@ -1073,7 +1073,7 @@ import { inspectCoreHealth, sameInstance } from './identity.js';
         throw error;
       }
 
-      if (!sameInstance(getActiveInstance(), previous)) throw new Error('运行实例已变更');
+      if (getActiveInstance() !== previous) throw new Error('运行实例已变更');
       if (closed || (options.firstInstall && getActiveInstance()) || (options.automatic && !isAutoUpdateEnabled())) return false;
       setStatus('回滚备份' + (lkg ? '已验证' : '无需更换') + '，正在通过经典 script 引入 TLE v' + record.version + '……');
       try {
@@ -1091,11 +1091,11 @@ import { inspectCoreHealth, sameInstance } from './identity.js';
         candidate = null;
         console.error('[TLE Remote Loader STABLE] 远程脚本启动或健康检查失败。', error);
         const current = getActiveInstance();
-        if (current && !sameInstance(current, previous)) {
+        if (current && current !== previous) {
           try { await current.destroy?.(); }
           catch (destroyError) { console.error('[TLE Remote Loader STABLE] 清理失败实例时发生错误。', destroyError); }
         }
-        const previousStillRunning = previous && sameInstance(HOST_WIN[INSTANCE_KEY], previous) && previous.state?.destroyed === false;
+        const previousStillRunning = previous && HOST_WIN[INSTANCE_KEY] === previous && previous.state?.destroyed === false;
         if (previousStillRunning) {
           setStatus('远程加载失败：' + (error?.message || error) + '。原有 TLE 仍在运行，没有执行回滚。', 'error');
         } else {
@@ -1251,7 +1251,7 @@ import { inspectCoreHealth, sameInstance } from './identity.js';
       return false;
     }
     // Reconfirm the option after asynchronous storage access.
-    if (closed || !isAutoUpdateEnabled() || !sameInstance(getActiveInstance(), active)) return false;
+    if (closed || !isAutoUpdateEnabled() || getActiveInstance() !== active) return false;
     setStatus('正式版 v' + candidate.version + ' 校验通过，自动更新已开启；准备安全安装并保留上一版本。');
     try {
       const installed = await loadRecord(candidate, '自动更新', { confirmed: true, automatic: true });
