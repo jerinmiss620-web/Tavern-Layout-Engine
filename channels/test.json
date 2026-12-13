@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.471",
+  "latest_version": "0.3.472",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.471",
-    "source_path": "test-releases/v0.3.471/TLE.js",
-    "source_commit": "219af93f774cca1c6ff15be636961123e4d255a1",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/219af93f774cca1c6ff15be636961123e4d255a1/test-releases/v0.3.471/TLE.js",
-    "changelog_path": "test-releases/v0.3.471/CHANGELOG.md",
-    "sha256": "cad9fe01beed59b0e5ea318348cf07053b30e406a4d783200683908eb1edbeb9",
-    "size_bytes": 865442
+    "version": "0.3.472",
+    "source_path": "test-releases/v0.3.472/TLE.js",
+    "source_commit": "f53e1bd96f8f1ecbec74999ff5d3d3ca220ea9eb",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f53e1bd96f8f1ecbec74999ff5d3d3ca220ea9eb/test-releases/v0.3.472/TLE.js",
+    "changelog_path": "test-releases/v0.3.472/CHANGELOG.md",
+    "sha256": "fce20cc86c9a8bb06472218e8c9ae447f815e1d41892d13abfacabb1efbb9abc",
+    "size_bytes": 865096
   },
-  "status": "TEST Core v0.3.471 · # TLE Test Core v0.3.471 ## 修复 - 修复外部全屏应用状态变化后，TLE 导航汉堡按钮与会话侠按钮可能继续受过期外部面标记抑制的问题。现有 body-level 状态监听现",
+  "status": "TEST Core v0.3.472 · # Test Core 0.3.472 ## 用户可见更新 - 修复 · 首次新增主题脚本绑定并明确授权后，自动开启全局主题配套；当前主题已绑定的脚本会立即协调启用，后续切换主题时按绑定自动启停。 -",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "8eac83faffa40dfb6402571053f66e84d446db8e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8eac83faffa40dfb6402571053f66e84d446db8e/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "85d32f4ae2f94571c944c7f59a8b1fe8546a3876",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/85d32f4ae2f94571c944c7f59a8b1fe8546a3876/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "8eac83faffa40dfb6402571053f66e84d446db8e",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8eac83faffa40dfb6402571053f66e84d446db8e/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "85d32f4ae2f94571c944c7f59a8b1fe8546a3876",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/85d32f4ae2f94571c944c7f59a8b1fe8546a3876/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.471：# TLE Test Core v0.3.471 ## 修复 - 修复外部全屏应用状态变化后，TLE 导航汉堡按钮与会话侠按钮可能继续受过期外部面标记抑制的问题。现有 body-level 状态监听现在覆盖 class、style、hidden、inert 与 aria-hidden 变化，并通过既有 requestAnimationFrame 合并刷新重新计算外部面状态。 - 未新增轮询、定时器、全局子树扫描或额外 MutationObserver；未改变按钮位置、样式、点击行为及外部全屏检测阈值。 ## 验收说明 - 自动化回归覆盖外部固定根节点仍在 DOM、通过 body class 表示最小化/关闭后恢复状态的情形。 - 实际通讯侠组合仍需在 ST Windows 与 TT iPhone 分别验收；本版本不预先宣称第三方应用的具体 DOM 状态信号已被确认。 - Stable Core、Stable Loader 与 P Stable Core 0.3.469、Stable Loader 0.3.11、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.472：# Test Core 0.3.472 ## 用户可见更新 - 修复 · 首次新增主题脚本绑定并明确授权后，自动开启全局主题配套；当前主题已绑定的脚本会立即协调启用，后续切换主题时按绑定自动启停。 - 修复 · 主题切换期间优先读取原生主题选择器的当前值，避免异步应用过程中使用滞后的设置快照。 - 优化 · UI 主题条目显示已绑定脚本数量及全局自动配套状态。 - 优化 · 主题操作入口根据状态显示「绑定脚本」或「编辑配套」，不再只有相同的链条图标。 - 验证 · 增加主题选择器 change 事件到脚本协调器的集成回归，覆盖离开主题恢复脚本、进入主题启用脚本，以及设置快照滞后场景。 Stable Core 0.3.469、Stable Loader、永久 Bootstrap 1.0.6 不变。Test 发布后仍需 ST Windows 与 TT iPhone 实机验收。 Stable Core 0.3.469、Stable Loader 0.3.11、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.469"
 }
