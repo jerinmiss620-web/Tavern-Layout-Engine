@@ -910,17 +910,19 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     // Pass the canonical host Window explicitly into Core startup so its global
     // instance key is published on the exact object the Loader observes.
     const bridge = '(document.defaultView || window)[' + JSON.stringify(key) + ']';
-    const source = 'const __tleBridge = ' + bridge + ';\n' +
-      'try {\n' +
-      '  if (!__tleBridge) throw new Error("无法读取宿主 Window 握手对象");\n' +
-      '  __tleBridge.started = true;\n' +
-      '  (function(tleScriptWindow,tleReleaseFeed,tleHostWindow){\n' + sources.join('\n;\n') +
+    const source = '(function(){\n' +
+      '  const __tleBridge = ' + bridge + ';\n' +
+      '  try {\n' +
+      '    if (!__tleBridge) throw new Error("无法读取宿主 Window 握手对象");\n' +
+      '    __tleBridge.started = true;\n' +
+      '    (function(tleScriptWindow,tleReleaseFeed,tleHostWindow){\n' + sources.join('\n;\n') +
       '\n;' + core.source + '\n})(' + '__tleBridge.frame,' + JSON.stringify(feed) + ',__tleBridge.host);\n' +
-      '  __tleBridge.completed = true;\n' +
-      '} catch (error) {\n' +
-      '  if (__tleBridge) __tleBridge.failure = String(error && (error.message || error) || error);\n' +
-      '  else throw error;\n' +
-      '}';
+      '    __tleBridge.completed = true;\n' +
+      '  } catch (error) {\n' +
+      '    if (__tleBridge) __tleBridge.failure = String(error && (error.message || error) || error);\n' +
+      '    else throw error;\n' +
+      '  }\n' +
+      '})();';
     const stage = { frame: SCRIPT_WIN, host: HOST_WIN, started: false, completed: false, failure: null };
     const url = HOST_WIN.URL.createObjectURL(new HOST_WIN.Blob([source], { type: 'text/javascript;charset=utf-8' }));
     HOST_WIN[key] = stage;
