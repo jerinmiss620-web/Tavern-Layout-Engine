@@ -82,6 +82,7 @@ export function resolveReasoning({ raw, preset, presets, formats, roleFields = n
     if (presetTarget && roleKey !== bound) return { status: 'conflict', roleTarget: target, presetTarget };
     return { status: 'apply', source: 'role', target };
   }
+  if (!comparePreset) return { status: 'unbound', source: 'preset' };
   if (!validPreset) return { status: 'unavailable', source: 'preset' };
   if (!bound) return { status: 'unbound', source: 'preset' };
   return presetTarget
