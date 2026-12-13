@@ -1,0 +1,279 @@
+name: One-time post-Stable 0.3.473 branch cleanup
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/post-stable-0.3.473-branch-cleanup-once.yml"
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preflight and delete only reviewed obsolete refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const repoFullName = process.env.REPOSITORY || "";
+          const [owner, repo] = repoFullName.split("/");
+          if (!owner || !repo) throw new Error("Invalid repository context.");
+          const apiRoot = "https://api.github.com/repos/" + owner + "/" + repo;
+          const headers = {
+            Authorization: "Bearer " + process.env.GH_TOKEN,
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28"
+          };
+          const workflowPath = ".github/workflows/post-stable-0.3.473-branch-cleanup-once.yml";
+          const cleanupBranchPrefix = "maintenance/post-stable-0.3.473-branch-cleanup-";
+
+          async function request(path, options = {}) {
+            const url = path.startsWith("https://") ? path : apiRoot + path;
+            return fetch(url, {
+              ...options,
+              headers: { ...headers, ...(options.headers || {}) }
+            });
+          }
+          async function json(path) {
+            const response = await request(path);
+            if (!response.ok) throw new Error("GET " + path + " failed: " + response.status + " " + await response.text());
+            return response.json();
+          }
+          async function fileText(path) {
+            const response = await request("/contents/" + path + "?ref=main");
+            if (!response.ok) throw new Error("Required file missing: " + path + " (" + response.status + ")");
+            const data = await response.json();
+            return Buffer.from((data.content || "").replace(/\s/g, ""), "base64").toString("utf8");
+          }
+          function refPath(name) {
+            return name.split("/").map(encodeURIComponent).join("/");
+          }
+          function fail(message) {
+            throw new Error(message);
+          }
+
+          (async () => {
+            if (process.env.REF !== "refs/heads/main") fail("Refusing to run outside main.");
+
+            const workflowCheck = await request("/contents/" + workflowPath + "?ref=main");
+            if (workflowCheck.status === 404) {
+              console.log("One-time cleanup workflow has already been removed; no action.");
+              process.exit(0);
+            }
+            if (!workflowCheck.ok) fail("Cannot verify the one-time workflow file.");
+
+            const stable = JSON.parse(await fileText("channels/stable.json"));
+            const test = JSON.parse(await fileText("channels/test.json"));
+            if (stable.latest_version !== "0.3.473") fail("Stable channel moved; refusing to run this reviewed cleanup.");
+            if (test.stable_baseline_version !== "0.3.369") fail("The 0.3.369 stable baseline marker changed; refusing cleanup.");
+            const requiredFiles = [
+              "releases/v0.3.369/TLE.js",
+              "releases/v0.3.369/TLE-0.3.369-import.json",
+              "releases/v0.3.369/CHANGELOG.md",
+              "test-releases/v0.3.369/TLE.js",
+              "test-releases/v0.3.369/TLE-0.3.369-TEST-import.json",
+              "test-releases/v0.3.369/CHANGELOG.md"
+            ];
+            for (const path of requiredFiles) await fileText(path);
+            const changelog = await fileText("CHANGELOG.md");
+            if (!changelog.includes("v0.3.369")) fail("The top-level changelog no longer records v0.3.369.");
+
+            const merged = [
+              { name: "docs/session-floor-1.0.11-release-closeout-20261203", sha: "6cf363b5de6f3733610ed408e7f299726179356d", pr: 106 },
+              { name: "feat/information-station-stream-toggle-20261209", sha: "4a063242fc6a17c05ce5bbdf383d3ffbf7a980c9", pr: 142 },
+              { name: "feat/organizer-resources-followup-20261204", sha: "a3df6d25a012b11c9dbd7b7b0311b8fa46405009", pr: 116 },
+              { name: "feat/organizer-resources-module-20261204", sha: "6b11ffb17e915cdd584a2ed3a4ccb419f5e3cb62", pr: 112 },
+              { name: "feat/organizer-resources-phase2-20261204", sha: "3bc37beb4fe2d1d39a0504229e449b0cf1a5b59d", pr: 113 },
+              { name: "feat/preset-stream-toggle-clean-20261204", sha: "e2c118e93d9577a108d288f651f2c2116bf328ac", pr: 108 },
+              { name: "feat/test-release-automation-20261204", sha: "e34303d4c4b41a87799845393d816f09e8f1b548", pr: 109 },
+              { name: "feat/work-checkpoints-20261204", sha: "2855baf2f560be5d44f7971097de3fa50b6848bc", pr: 111 },
+              { name: "fix/core-build-active-test-candidate-20261204", sha: "1c06344c0340e6161ace7e38eb06fad3c1a07168", pr: 119 },
+              { name: "fix/issue-121-independent-task-release-20261213", sha: "c0ccf3e6f4fad9afeb0afdf799e088ec255f9ae7", pr: 178 },
+              { name: "fix/issue-121-published-stable-baseline-20261213", sha: "e85e9860ddd6ab997ccf5eae47c882be55c53bce", pr: 179 },
+              { name: "fix/issue-135-stable-update-history-20261213", sha: "7fee4c30092fe4f69e94f7a3e494140bf127c40e", pr: 177 },
+              { name: "fix/issue-182-fullscreen-surface-recovery-20261213", sha: "5d650b786f591a8836ce5a83713fe54d19340183", pr: 190 },
+              { name: "fix/stable-recovery-20261213", sha: "293028fbe58b83c32eef9980490a154702deb9d9", pr: 172 },
+              { name: "fix/test-candidate-mask-validation-20261204", sha: "201d27c5e907d72cb792cc020ee01288cddfea3c", pr: 114 },
+              { name: "fix/test-feed-runtime-sync-20261206", sha: "25c22e56cb9b32fa137388f9f4c665555d80af23", pr: 124 },
+              { name: "fix/tt-delivery-feeds-20261213", sha: "7298217aa9c254a3a2e03bce55faae2f958405ea", pr: 173 },
+              { name: "issue-135/stable-history-20261213", sha: "5e6b6211233e03af8ee49364a1714b61cd20882c", pr: 169 },
+              { name: "rebuild/issue-157-organizer-ui-20261212", sha: "5bbbbbb1c5aaede41c2f4b0499c7a16ff4664db2", pr: 163 },
+              { name: "rebuild/organizer-content-layout-sync-20261212", sha: "e359efcfcfae551cbb34349eac733ff4454c2e93", pr: 166 },
+              { name: "rebuild/restore-mobile-debugger-20261211", sha: "562b3b24b4557749e9be9fe6a3b40b2068bec783", pr: 154 },
+              { name: "rebuild/stable-package-feed-failover-20261213", sha: "ac0172557993881ce89d6ebbd8f8525903a6b76d", pr: 176 }
+            ];
+            const closedSuperseded = [
+              { name: "feat/organizer-background-rename-20261211", sha: "f765ac751896a2ba627f2b6ed92aa0b8c7f63aaf", pr: 147 },
+              { name: "feat/organizer-backgrounds-chat-bulk-delete-20261204", sha: "edbb3a25fb4ccc437c7f2c3ea375766f912091fd", pr: 110 },
+              { name: "fix/organizer-theme-delete-no-reload-20261208", sha: "f886237ed89e91c78614873636a28dde7fffba51", pr: 139 },
+              { name: "fix/organizer-theme-group-sync-20261211", sha: "2ae7ed3dbae7aa161f144d6989167cb72a3e1770", pr: 151 },
+              { name: "rebuild/issue-186-gallery-home-return-home-20261213", sha: "d0f3d9d44d8ef6c343e11b9523553d41081308a0", pr: 187 },
+              { name: "rebuild/issue-186-gallery-home-return-home-pr-20261213", sha: "6be8e4d42d06b4e63021eeb5ae56bc0a08f585b1", pr: 188 },
+              { name: "rebuild/issue-gallery-home-return-home-20261213", sha: "bad68b59aa266d7a462424ec2871091b0191d337", pr: 185 }
+            ];
+            const behindMain = [
+              { name: "feat/organizer-background-chat-files-20261204", sha: "39512fb7ce71aef24e835e41b5a3aa124b1943b7" },
+              { name: "fix/organizer-theme-delete-no-reload-20261206", sha: "9916c9e680c30d4a92a9b12a591552758c45fade" },
+              { name: "fix/stable-runtime-feed-revision-20261213", sha: "a4aafd5f9547c0c1cba275818796833b80491601" },
+              { name: "fix/test-candidate-main-validation-20261204", sha: "ee74e3afb202a09719431921a800a63992476d22" },
+              { name: "hotfix/stable-package-feed-failover-20261213", sha: "2b63eda9aa8ca803513dfde49b0317a3d1484e8d" },
+              { name: "rebuild/tle-runtime-20261205", sha: "3429dc6a87375aab23efdcd35a3f40480ea7edce" }
+            ];
+            const duplicate = {
+              name: "rebuild/gallery-home-return-home-20261213",
+              sha: "b83342c8a6e8f45ca198d16e2e7a0a93ec56563f",
+              retainedName: "rebuild/issue-138-theme-script-companion-20261213",
+              retainedSha: "b83342c8a6e8f45ca198d16e2e7a0a93ec56563f"
+            };
+            const targets = [...merged, ...closedSuperseded, ...behindMain, duplicate];
+            const targetNames = new Set();
+            for (const item of targets) {
+              if (targetNames.has(item.name)) fail("Duplicate deletion target: " + item.name);
+              targetNames.add(item.name);
+            }
+            const protectedRefs = new Set([
+              "main",
+              "archive/legacy-test-loader-feed-20261201",
+              "integration/phase-3.6.3-scroll-bottom-20261130",
+              "rebuild/tle-runtime-20261206",
+              "rebuild/issue-182-fullscreen-surface-recovery-20261213",
+              "fix/stable-loader-lkg-468-baseline-20261213",
+              "fix/stable-manual-recovery-20261213",
+              "fix/module-manifest-api-fallback-20261203",
+              "diagnostics/performance-baseline-20261202",
+              "audit/performance-profile-20261202",
+              "rebuild/issue-175-organizer-directory-width-20261213",
+              "release/test-v0.3.375",
+              "release/organizer-workspace-test-20261205",
+              "release/organizer-workspace-test-20261205-v2",
+              "feature/companion-profiles-20261123",
+              "feature/freesia-override-scrollbar-v1.88.7-20261128",
+              "feature/nav-compat-gesture-v0.3.214",
+              "fix/companion-manager-width-v0.3.215",
+              "test/tt-chatsurface-compat-0.3.195",
+              "fix/performance-sampler-per-generation-20261202",
+              "feat/organizer-resources-phase2-workspace-20261204",
+              "feat/organizer-workspace-extraction-20261204",
+              "feat/organizer-workspace-module-20261204",
+              "fix/test-candidate-guard-context-20261204",
+              "fix/stable-loader-lkg-468-baseline-20261213"
+            ]);
+            for (const name of targetNames) {
+              if (protectedRefs.has(name)) fail("Safety guard: deletion target is protected: " + name);
+            }
+
+            const openPRs = [];
+            for (let page = 1; ; page++) {
+              const batch = await json("/pulls?state=open&per_page=100&page=" + page);
+              openPRs.push(...batch);
+              if (batch.length < 100) break;
+            }
+            const openHeads = new Set(openPRs.map(pr => pr.head && pr.head.ref).filter(Boolean));
+            const openBases = new Set(openPRs.map(pr => pr.base && pr.base.ref).filter(Boolean));
+            const openConflicts = targets.filter(item => openHeads.has(item.name) || openBases.has(item.name));
+            if (openConflicts.length) fail("Open PR head/base references deletion targets: " + openConflicts.map(x => x.name).join(", "));
+
+            for (const item of merged) {
+              const pr = await json("/pulls/" + item.pr);
+              if (pr.state !== "closed" || !pr.merged_at || !pr.head || pr.head.ref !== item.name || pr.head.sha !== item.sha) {
+                fail("Merged-PR verification failed for " + item.name + " (PR #" + item.pr + ").");
+              }
+            }
+            for (const item of closedSuperseded) {
+              const pr = await json("/pulls/" + item.pr);
+              if (pr.state !== "closed" || pr.merged_at || !pr.head || pr.head.ref !== item.name || pr.head.sha !== item.sha) {
+                fail("Superseded-PR verification failed for " + item.name + " (PR #" + item.pr + ").");
+              }
+            }
+            for (const item of behindMain) {
+              const branchResponse = await request("/git/ref/heads/" + refPath(item.name));
+              if (branchResponse.status === 404) {
+                console.log("Already removed by an earlier guarded cleanup: " + item.name);
+                continue;
+              }
+              if (!branchResponse.ok) fail("Cannot inspect behind-main branch: " + item.name);
+              const comparison = await json("/compare/main..." + refPath(item.name));
+              if (comparison.ahead_by !== 0) fail("Branch is no longer fully behind main: " + item.name);
+            }
+            const duplicateRef = await json("/git/ref/heads/" + refPath(duplicate.name)).catch(error => null);
+            const retainedRef = await json("/git/ref/heads/" + refPath(duplicate.retainedName));
+            if (duplicateRef && (duplicateRef.object.sha !== duplicate.sha || retainedRef.object.sha !== duplicate.retainedSha || duplicateRef.object.sha !== retainedRef.object.sha)) {
+              fail("Duplicate alias branch no longer matches its retained counterpart.");
+            }
+
+            const closedPRs = await json("/pulls?state=closed&per_page=100&page=1");
+            const cleanupPR = closedPRs.find(pr =>
+              pr.merge_commit_sha === process.env.SHA &&
+              pr.base && pr.base.ref === "main" &&
+              pr.head && pr.head.ref.startsWith(cleanupBranchPrefix)
+            );
+            if (!cleanupPR) fail("Cannot identify the merged maintenance PR for this push; no branches were deleted.");
+            let cleanupBranchRef = null;
+            const cleanupRefResponse = await request("/git/ref/heads/" + refPath(cleanupPR.head.ref));
+            if (cleanupRefResponse.status === 200) {
+              cleanupBranchRef = await cleanupRefResponse.json();
+              if (cleanupBranchRef.object.sha !== cleanupPR.head.sha) fail("Maintenance branch moved after PR merge; refusing to remove it.");
+            } else if (cleanupRefResponse.status !== 404) {
+              fail("Cannot inspect the maintenance source branch.");
+            }
+
+            const preflight = [];
+            for (const item of targets) {
+              const response = await request("/git/ref/heads/" + refPath(item.name));
+              if (response.status === 404) {
+                preflight.push({ item, absent: true });
+                continue;
+              }
+              if (!response.ok) fail("Cannot inspect branch " + item.name + ": " + response.status);
+              const data = await response.json();
+              if (data.object.sha !== item.sha) fail("Branch moved since review: " + item.name + " (expected " + item.sha + ", found " + data.object.sha + "). No refs were deleted.");
+              preflight.push({ item, absent: false });
+            }
+
+            const rows = [];
+            for (const entry of preflight) {
+              if (entry.absent) {
+                rows.push([entry.item.name, "already absent"]);
+                continue;
+              }
+              const response = await request("/git/refs/heads/" + refPath(entry.item.name), { method: "DELETE" });
+              if (response.status === 204) rows.push([entry.item.name, "deleted"]);
+              else if (response.status === 404) rows.push([entry.item.name, "already absent"]);
+              else fail("Failed deleting " + entry.item.name + ": " + response.status + " " + await response.text());
+            }
+
+            if (cleanupBranchRef) {
+              const response = await request("/git/refs/heads/" + refPath(cleanupPR.head.ref), { method: "DELETE" });
+              if (response.status !== 204 && response.status !== 404) fail("Could not remove the merged maintenance branch: " + response.status);
+              rows.push([cleanupPR.head.ref, response.status === 204 ? "deleted" : "already absent"]);
+            }
+
+            const summary = [
+              "## TLE post-Stable 0.3.473 branch cleanup",
+              "",
+              "Preserved Stable 0.3.369 release artifacts and changelog; Stable 0.3.473 remains current.",
+              "",
+              "| Branch | Result |",
+              "|---|---|",
+              ...rows.map(row => "| " + row[0] + " | " + row[1] + " |"),
+              "",
+              "Reviewed targets: " + targets.length + "; deleted: " + rows.filter(row => row[1] === "deleted").length + "; already absent: " + rows.filter(row => row[1] === "already absent").length + ".",
+              "",
+              "Protected open PR heads/bases, Test Loader compatibility refs, active LKG repair, performance diagnostics and the current Test rebuild."
+            ].join("\n");
+            if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+            console.log(summary);
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
