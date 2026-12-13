@@ -180,16 +180,20 @@ export function createResourceCatalogService(options = {}) {
   function ensurePresetEventListener() {
     if (presetEventCleanup) return;
     requireHost();
-    if (typeof hostAdapter.subscribe !== 'function') {
-      const error = fail('当前宿主不支持预设变更事件，已停止推理格式联动。');
-      error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
-      error.capability = 'event:PRESET_CHANGED';
-      throw error;
-    }
     const coordinator = ensurePresetReasoningCoordinator();
     const cleanups = [];
+    const subscribeEvent = (key, handler, required = false) => {
+      if (!required && typeof hostAdapter.supportsEvent === 'function' &&
+          !hostAdapter.supportsEvent(key)) return;
+      try {
+        cleanups.push(hostAdapter.subscribe(key, handler));
+      } catch (error) {
+        if (required) throw error;
+        try { options.onError?.(error, { type: 'preset-reasoning-optional-event', event: key }); } catch {}
+      }
+    };
     try {
-      cleanups.push(hostAdapter.subscribe('PRESET_CHANGED', eventData => {
+      subscribeEvent('PRESET_CHANGED', eventData => {
         if (eventData?.apiId && eventData.apiId !== 'openai') return;
         if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
           releasePresetEventListener();
@@ -200,38 +204,34 @@ export function createResourceCatalogService(options = {}) {
         return Promise.resolve(coordinator.presetLoaded(preset))
           .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
           .finally(releasePresetEventListener);
-      }));
-      try {
-        cleanups.push(hostAdapter.subscribe('PRESET_RENAMED', async eventData => {
-          if (eventData?.apiId && eventData.apiId !== 'openai') return;
-          const oldName = String(eventData?.oldName || '').trim();
-          const newName = String(eventData?.newName || '').trim();
-          if (!oldName || !newName || oldName === newName) return;
-          try {
-            const presets = await quickCatalog('preset', { mount: false });
-            const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-            const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-            const next = renamePresetBinding(readPresetBindings(), before, after,
-              presets.length ? presets : [after]);
-            persistPresetBindings(next);
-          } catch (error) {
-            try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
-          }
-        }));
-      } catch {}
-      try {
-        cleanups.push(hostAdapter.subscribe('PRESET_DELETED', eventData => {
-          if (eventData?.apiId && eventData.apiId !== 'openai') return;
-          const name = String(eventData?.name || '').trim();
-          if (!name) return;
-          const next = readPresetBindings();
-          const key = JSON.stringify([PRESET_SELECT_ID, name]);
-          if (!Object.hasOwn(next.bindings, key)) return;
-          delete next.bindings[key];
-          try { persistPresetBindings(next); }
-          catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
-        }));
-      } catch {}
+      }, true);
+      subscribeEvent('PRESET_RENAMED', async eventData => {
+        if (eventData?.apiId && eventData.apiId !== 'openai') return;
+        const oldName = String(eventData?.oldName || '').trim();
+        const newName = String(eventData?.newName || '').trim();
+        if (!oldName || !newName || oldName === newName) return;
+        try {
+          const presets = await quickCatalog('preset', { mount: false });
+          const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+          const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+          const next = renamePresetBinding(readPresetBindings(), before, after,
+            presets.length ? presets : [after]);
+          persistPresetBindings(next);
+        } catch (error) {
+          try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
+        }
+      });
+      subscribeEvent('PRESET_DELETED', eventData => {
+        if (eventData?.apiId && eventData.apiId !== 'openai') return;
+        const name = String(eventData?.name || '').trim();
+        if (!name) return;
+        const next = readPresetBindings();
+        const key = JSON.stringify([PRESET_SELECT_ID, name]);
+        if (!Object.hasOwn(next.bindings, key)) return;
+        delete next.bindings[key];
+        try { persistPresetBindings(next); }
+        catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
+      });
     } catch (error) {
       for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch {} }
       throw error;
