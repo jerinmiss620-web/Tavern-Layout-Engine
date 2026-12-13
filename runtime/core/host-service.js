@@ -1,3 +1,5 @@
+import { createThemeScriptHostBridge } from './theme-script-host.js';
+
 function fail(message) {
   return new Error('[TLE Host Service] ' + message);
 }
@@ -1011,6 +1013,10 @@ export function createHostService(hostAdapter) {
         },
       };
       if (ownerId === 'organizer') {
+        view.getThemeScriptBridge = () => {
+          assertActive();
+          return createThemeScriptHostBridge({ win: rawWindow, adapter: hostAdapter, signal, assertActive });
+        };
         Object.defineProperty(view, 'showNativeInputPopup', {
           enumerable: true,
           configurable: false,

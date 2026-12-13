@@ -14,6 +14,8 @@ test('Engine Diagnostics restores the full host snapshot without collecting priv
         '<select id="reasoning_select"><option>Test</option></select></section>' +
       '<section id="tle-control-panel" class="drawer-content"></section>' +
       '<button id="tle-diagnostic-float"></button>' +
+      '<dialog id="tle-mobile-debugger" data-tle-minimized="true" data-tle-mount="body-fallback"></dialog>' +
+      '<button id="tle-debugger-restore" data-tle-mount="body-fallback" data-tle-positioning="fixed-document-root-fallback"></button>' +
     '</body></html>',
     { url: 'https://tavern.test/', pretendToBeVisual: true, runScripts: 'outside-only' }
   );
@@ -60,6 +62,13 @@ test('Engine Diagnostics restores the full host snapshot without collecting priv
   assert.ok(report.engine.navigation);
   assert.ok(report.engine.informationStation.present);
   assert.ok(report.engine.diagnostics);
+  assert.equal(report.engine.diagnostics.debuggerPanel.minimized, true);
+  assert.deepEqual(report.engine.diagnostics.debuggerPanel.restoreHandle, {
+    present: true,
+    mount: 'body-fallback',
+    positioning: 'fixed-document-root-fallback',
+  });
+  assert.ok(report.keyElements.some(item => item.selector === '#tle-debugger-restore'));
   assert.ok(Array.isArray(report.drawers));
   assert.ok(report.drawers.some(item => item.id === 'AdvancedFormatting'));
   assert.ok(Array.isArray(report.keyElements));

@@ -350,3 +350,141 @@ test('Gallery Home remounts after native chat navigation, delayed home children,
     win.close();
   }
 });
+
+
+test('Gallery Home coalesces return-home lifecycle refreshes without aborting the active request', async () => {
+  const fixture = createHostDom();
+  const { dom, context } = fixture;
+  const win = dom.window;
+  const originalFetch = win.fetch.bind(win);
+  let recentCalls = 0;
+  let firstSignal = null;
+  win.fetch = async (url, init = {}) => {
+    if (String(url) === '/api/chats/recent') {
+      recentCalls += 1;
+      if (recentCalls === 1) {
+        firstSignal = init.signal || null;
+        await new Promise((resolve, reject) => {
+          const timer = win.setTimeout(resolve, 360);
+          init.signal?.addEventListener('abort', () => {
+            win.clearTimeout(timer);
+            const error = new Error('simulated in-flight cancellation');
+            error.name = 'AbortError';
+            reject(error);
+          }, { once: true });
+        });
+      }
+    }
+    return originalFetch(url, init);
+  };
+
+  const adapter = createSillyTavernAdapter(win, win.document);
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.472',
+    AbortController: win.AbortController,
+    services: { host, 'chat-context': chatContext },
+  });
+
+  try {
+    core.register(definition);
+    assert.equal(await core.start('gallery.home'), true);
+    const panel = win.document.querySelector('.welcomePanel');
+    assert.ok(await waitFor(() => recentCalls === 1, win));
+
+    // These are the duplicate lifecycle notifications emitted around a
+    // return-home transition. They must not abort the first active request.
+    context.eventSource.emit('CHAT_CHANGED');
+    await new Promise(resolve => win.setTimeout(resolve, 40));
+    context.eventSource.emit('CHAT_CHANGED');
+
+    assert.ok(await waitFor(() => Boolean(panel.querySelector('.freesia-gallery-card')), win));
+    assert.equal(firstSignal?.aborted, false,
+      'A lifecycle refresh must not abort the request already loading the restored homepage.');
+
+    await new Promise(resolve => win.setTimeout(resolve, 420));
+    assert.ok(recentCalls <= 2,
+      'Repeated lifecycle events are coalesced into at most one follow-up refresh.');
+    assert.ok(panel.querySelector('.freesia-gallery-grid').childElementCount > 0);
+  } finally {
+    await core.destroy();
+    win.close();
+  }
+});
+
+test('Gallery Home isolates per-card rendering failures and exposes read-only diagnostics', async () => {
+  const fixture = createHostDom();
+  const { dom, context } = fixture;
+  const win = dom.window;
+  const doc = win.document;
+  context.characters.push({ avatar: 'bob.png', name: 'Bob', data: { name: 'Bob', extensions: {} } });
+
+  const originalFetch = win.fetch.bind(win);
+  win.fetch = async (url, init = {}) => {
+    const response = await originalFetch(url, init);
+    if (String(url) !== '/api/chats/recent') return response;
+    const records = await response.json();
+    records.push({
+      avatar: 'bob.png',
+      file_id: 'bob-main',
+      file_name: 'bob-main.jsonl',
+      char_name: 'Bob',
+      mes: 'Bob recent message',
+      last_mes: '2026-12-06T12:00:00Z',
+      chat_items: 2,
+      file_size: '2 KB',
+    });
+    return {
+      ok: response.ok,
+      status: response.status,
+      async json() { return records; },
+      async text() { return JSON.stringify(records); },
+    };
+  };
+
+  const originalCreateElement = doc.createElement.bind(doc);
+  doc.createElement = function (tagName, ...args) {
+    if (String(tagName).toLowerCase() === 'img') {
+      throw new Error('simulated avatar element creation failure');
+    }
+    return originalCreateElement(tagName, ...args);
+  };
+
+  const moduleApis = new Map();
+  const adapter = createSillyTavernAdapter(win, doc);
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.472',
+    AbortController: win.AbortController,
+    services: { host, 'chat-context': chatContext },
+    onModuleAPIChange(id, api) {
+      if (api) moduleApis.set(id, api);
+      else moduleApis.delete(id);
+    },
+  });
+
+  try {
+    core.register(definition);
+    assert.equal(await core.start('gallery.home'), true);
+    const panel = doc.querySelector('.welcomePanel');
+    assert.ok(await waitFor(() =>
+      panel.querySelectorAll('.freesia-gallery-grid > .freesia-gallery-card').length === 2, win));
+
+    assert.equal(panel.querySelectorAll('.freesia-gallery-card-render-error').length, 1,
+      'A failing character card must receive a visible fallback instead of aborting the entire grid.');
+    assert.equal(panel.querySelectorAll('.freesia-gallery-card:not(.freesia-gallery-card-render-error)').length, 1);
+
+    const diagnostics = moduleApis.get('gallery.home')?.getDiagnostics?.();
+    assert.ok(diagnostics, 'Gallery Home exposes read-only diagnostics through its Core API v3 module API.');
+    assert.equal(diagnostics.groupCount, 2);
+    assert.equal(diagnostics.gridChildCount, 2);
+    assert.equal(diagnostics.renderErrorCount, 1);
+    assert.match(diagnostics.lastRenderError || '', /simulated avatar element creation failure/);
+  } finally {
+    doc.createElement = originalCreateElement;
+    await core.destroy();
+    win.close();
+  }
+});

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "api_version": 3,
-  "version": "0.3.469",
+  "version": "0.3.473",
   "channel": "stable",
   "packages": [
     {
@@ -77,7 +77,7 @@
     {
       "id": "organizer",
       "name": "整理侠",
-      "version": "1.0.59",
+      "version": "1.0.66",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -90,11 +90,11 @@
         "service:resource-catalog"
       ],
       "global_name": "TLEPackages.organizer",
-      "source_path": "runtime/packages/organizer/v1.0.59/organizer.js",
-      "source_commit": "00cc2688d3020163292b3c9ca39a86d984125291",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/00cc2688d3020163292b3c9ca39a86d984125291/runtime/packages/organizer/v1.0.59/organizer.js",
-      "sha256": "7ed060b0bfd1d42bfff7f809b77cadbe315f521946a774af2b434aa39c557e11",
-      "size_bytes": 336626,
+      "source_path": "runtime/packages/organizer/v1.0.66/organizer.js",
+      "source_commit": "eab7f4e5880852274cc99ba1c4ab1305d424621a",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/eab7f4e5880852274cc99ba1c4ab1305d424621a/runtime/packages/organizer/v1.0.66/organizer.js",
+      "sha256": "c4f017cd416bbec4debea75ca7676fa589bd4656335cd8bfeeab4d38708f3bf5",
+      "size_bytes": 366159,
       "order": 30
     },
     {
@@ -185,7 +185,7 @@
     {
       "id": "gallery.home",
       "name": "记录预览",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -194,11 +194,11 @@
         "service:chat-context"
       ],
       "global_name": "TLEPackages.galleryHome",
-      "source_path": "runtime/packages/gallery.home/v1.0.5/gallery.home.js",
-      "source_commit": "b91dd52b1abf94e0588a5eba7671b4498e18e416",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b91dd52b1abf94e0588a5eba7671b4498e18e416/runtime/packages/gallery.home/v1.0.5/gallery.home.js",
-      "sha256": "05b3ca8db3c30ba845f6d866dfc6e33889efba44c2371fd89e064a6da36e9062",
-      "size_bytes": 147849,
+      "source_path": "runtime/packages/gallery.home/v1.0.6/gallery.home.js",
+      "source_commit": "91c09bac0f14812f1b5f579601153bbf52729726",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/91c09bac0f14812f1b5f579601153bbf52729726/runtime/packages/gallery.home/v1.0.6/gallery.home.js",
+      "sha256": "18bb2be465666730a67e8cacebc09ed04139101313a9be310ef92098e131c78d",
+      "size_bytes": 155955,
       "order": 50
     },
     {
@@ -240,5 +240,5 @@
       "order": 60
     }
   ],
-  "revision": 10
+  "revision": 11
 }
