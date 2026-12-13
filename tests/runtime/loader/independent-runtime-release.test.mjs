@@ -9,7 +9,11 @@ import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '..
 
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
+const publishedIds = new Set(current.packages.map(item => item.id));
 const catalog = read('runtime/packages.json');
+// Independent-release fixtures model only packages already present in the published feed.
+// Newly introduced local packages are reserved for the next full Core/catalog release.
+catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
 const stableCatalog = structuredClone(catalog);
 const stableCore = read('channels/stable.json');
 const stableFeed = read('runtime/packages/latest.json');
@@ -66,6 +70,19 @@ test('independent package baseline accepts a newer published Runtime feed than t
     packageId: 'organizer',
   }), true);
 });
+test('independent package release rejects a newly introduced unpublished package', () => {
+  const expanded = read('runtime/packages.json');
+  pinOtherPackages(expanded, current, 'organizer');
+  assert.throws(() => assertIndependentReleaseBaseline({
+    localCore,
+    remoteCore: localCore,
+    localFeed: current,
+    remoteFeed: current,
+    catalog: expanded,
+    packageId: 'organizer',
+  }), /published package IDs and order/);
+});
+
 test('independent package baseline accepts a Stable catalog while Test Core is newer', () => {
   const working = structuredClone(stableCatalog);
   // Model the Stable catalog explicitly, independent of the checkout's active Test catalog.
@@ -137,6 +154,7 @@ test('candidate advances only target package and feed revision; no Core version 
 test('Organizer can publish on the newer remote Test baseline without changing Core or Information Station', () => {
   const { remoteFeed: remote } = newerBaseline(localCore, current);
   const catalog = read('runtime/packages.json');
+  catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
   pinOtherPackages(catalog, remote, 'organizer');
   const target = catalog.packages.find(item => item.id === 'organizer');
   const parts = remote.packages.find(item => item.id === 'organizer').version.split('.').map(Number);
