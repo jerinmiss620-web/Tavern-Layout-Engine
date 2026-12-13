@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.468",
+  "latest_version": "0.3.470",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.468",
-    "source_path": "test-releases/v0.3.468/TLE.js",
-    "source_commit": "c92674b8e4c858a50aa3194166e6f844146bc1d1",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c92674b8e4c858a50aa3194166e6f844146bc1d1/test-releases/v0.3.468/TLE.js",
-    "changelog_path": "test-releases/v0.3.468/CHANGELOG.md",
-    "sha256": "8176fdcc27fb908543c671d9d2e7a2d261c1a44411243210171d3be3279937a6",
-    "size_bytes": 854543
+    "version": "0.3.470",
+    "source_path": "test-releases/v0.3.470/TLE.js",
+    "source_commit": "25648b41975b12bbf39d59e65ff285f526a9bd38",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/25648b41975b12bbf39d59e65ff285f526a9bd38/test-releases/v0.3.470/TLE.js",
+    "changelog_path": "test-releases/v0.3.470/CHANGELOG.md",
+    "sha256": "ab79cf7bde4a723ddc6fdca817b8f556f8d7fe4e3ae82c0a5fc3c1579f179466",
+    "size_bytes": 864980
   },
-  "status": "TEST Core v0.3.468 · # Test Core 0.3.468 · 整理侠 1.0.60 ## 用户可见更新 - 新增 · 整理侠的背景目录可按「已绑定主题」或具体主题筛选壁纸，一张图片可以属于多个主题。 - 优化 · 刷新",
+  "status": "TEST Core v0.3.470 · ## 用户可见更新 - 版本调整 · 整理侠功能包提升至 1.0.64，包含已发布 1.0.63 的目录截断与筛选栏间距修复。 - 新增 · 整理侠 UI 主题中增加主题配套详情、已绑定脚本及已绑定壁",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "ac40052b075b3d793a2583ccbe685ed57209abeb",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ac40052b075b3d793a2583ccbe685ed57209abeb/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "1433f86a9c50d99dc589f06c1b9952cc83c30e2b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1433f86a9c50d99dc589f06c1b9952cc83c30e2b/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "ac40052b075b3d793a2583ccbe685ed57209abeb",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ac40052b075b3d793a2583ccbe685ed57209abeb/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "1433f86a9c50d99dc589f06c1b9952cc83c30e2b",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1433f86a9c50d99dc589f06c1b9952cc83c30e2b/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.468：# Test Core 0.3.468 · 整理侠 1.0.60 ## 用户可见更新 - 新增 · 整理侠的背景目录可按「已绑定主题」或具体主题筛选壁纸，一张图片可以属于多个主题。 - 优化 · 刷新背景列表时重新读取绑定。遇到相同文件名或失效引用时不会猜测关联，不改动原脚本的设置。 ## 工程记录 - #129 基于当前正式版重新适配。只读访问主题绑定壁纸脚本的全局数据，不添加轮询。 - Stable Core、Stable Loader 与 Bootstrap 1.0.6 保持不变。ST 和 TT 实机验收待完成。 Stable Core 0.3.467、Stable Loader 0.3.10、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.467"
+  "notes": "Test Core v0.3.470：## 用户可见更新 - 版本调整 · 整理侠功能包提升至 1.0.64，包含已发布 1.0.63 的目录截断与筛选栏间距修复。 - 新增 · 整理侠 UI 主题中增加主题配套详情、已绑定脚本及已绑定壁纸分组。 - 新增 · 经用户授权后，按当前 UI 主题自动启停指定全局脚本，保留用户原有脚本状态及共享脚本。 - 优化 · 主题脚本接口按 Organizer 权限隔离，仅修改脚本启用状态；壁纸绑定保持只读。 Stable Core 0.3.469、Stable Loader 0.3.11、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.469"
 }
