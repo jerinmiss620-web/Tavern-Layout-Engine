@@ -96,7 +96,7 @@ test('free release requires the current signer to remain in history', async () =
 test('free release increments Loader patch version from the published manifest', async () => {
   const value = input();
   value.currentManifest = { latest_version: '2.0.4' };
-  await assert.rejects(validateFreeArtifacts(value), /补丁版本必须连续递增/);
+  await assert.rejects(validateFreeArtifacts(value), /补丁版本必须/);
 });
 
 test('Loader manifest pins the exact immutable artifact commit and Bootstrap floor', () => {
@@ -171,6 +171,7 @@ test('free release rejects reusing the reserved Loader version', async () => {
     ...value.checksums,
     loader: { ...value.checksums.loader, version: '2.0.1' },
   };
+  value.history = { ...history, loader: '2.0.1' };
   await assert.rejects(validateFreeArtifacts(value), /补丁版本必须按签名历史连续递增/);
 });
 
