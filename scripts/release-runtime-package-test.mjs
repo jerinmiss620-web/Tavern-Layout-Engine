@@ -16,6 +16,7 @@ const RAW = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-En
 const SCOPES = Object.freeze({
   'host.workspaces': 'host-workspaces', navigation: 'navigation',
   'information-station': 'information-station', organizer: 'organizer',
+  'preset.companion': 'preset-companion',
   'session.floor': 'session-floor', 'session.companion': 'session-companion',
   'session.shortcuts': 'session-shortcuts', 'session.mask': 'session-mask',
   'gallery.home': 'gallery-home', 'chat.fade': 'chat-fade',
