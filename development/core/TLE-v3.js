@@ -3778,13 +3778,15 @@
           const comparePreset = roleFields == null || roleFields.__tlePresetIntent === true || roleFields.__tlePresetIntent !== false && Boolean(roleFields.preset || roleFields.promptEntries?.byRole);
           const raw = presetBindingsEnabled && comparePreset ? readPresetBindings() : normalizeBindings(null);
           const presetKey = resourceIdentity(preset, PRESET_SELECT_ID);
+          const presets = comparePreset && preset ? await quickCatalog("preset", { mount: false, signal }) : [];
+          assertSignal4(signal);
           const needsFormats = Boolean(comparePreset && presetKey && raw.bindings[presetKey] || roleFields?.reasoning != null);
           const formats = needsFormats ? await quickCatalog("reasoning", { mount: true, signal }) : [];
           assertSignal4(signal);
           return {
             raw,
             preset,
-            presets: preset ? [preset] : [],
+            presets,
             formats,
             currentReasoning: formats.find((item) => item.selected) || null
           };
@@ -3865,10 +3867,12 @@
           const oldName = String(eventData?.oldName || "").trim();
           const newName = String(eventData?.newName || "").trim();
           if (!oldName || !newName || oldName === newName) return;
-          return enqueuePresetBindingWrite(() => {
+          return enqueuePresetBindingWrite(async () => {
+            const presets = await quickCatalog("preset", { mount: false });
+            if (!presets.length) throw fail4("\u65E0\u6CD5\u786E\u8BA4\u91CD\u547D\u540D\u540E\u7684\u9884\u8BBE\u8EAB\u4EFD\u552F\u4E00\u6027\uFF0C\u4FDD\u7559\u539F\u7ED1\u5B9A\u3002");
             const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
             const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-            const next = renamePresetBinding(readPresetBindings(), before, after, [after]);
+            const next = renamePresetBinding(readPresetBindings(), before, after, presets);
             persistPresetBindings(next);
           }).catch((error) => {
             try {
