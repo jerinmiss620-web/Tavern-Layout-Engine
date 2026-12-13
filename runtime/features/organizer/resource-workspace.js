@@ -50,6 +50,7 @@ export function createOrganizerResourceView(options = {}) {
   const resourceManagement = options.resourceManagement;
   const resourceCatalog = options.resourceCatalog;
   const deleteThemes = options.deleteThemes;
+  const themeScripts = options.themeScripts;
   const signal = options.signal;
   const doc = host?.hostDocument;
   const win = doc?.defaultView;
@@ -221,6 +222,24 @@ export function createOrganizerResourceView(options = {}) {
     </div>
   </section>
 </div>
+<section data-role="theme-scripts" class="tle-quick-chat-preview" aria-label="主题配套" hidden>
+  <div class="flex-container alignItemsCenter">
+    <button type="button" class="menu_button menu_button_icon" data-action="close-theme-scripts"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 返回</button>
+    <strong class="flex1" data-role="theme-script-title"></strong>
+  </div>
+  <small data-role="theme-script-wallpapers"></small>
+  <div class="flex-container alignItemsCenter flexWrap">
+    <strong>酒馆助手全局脚本</strong>
+    <button type="button" class="menu_button" data-action="toggle-theme-scripts" aria-pressed="false">全局自动配套：关闭</button>
+    <button type="button" class="menu_button" data-action="refresh-theme-scripts">刷新</button>
+  </div>
+  <small data-role="theme-script-status" aria-live="polite"></small>
+  <div class="tle-quick-chat-messages" data-role="theme-script-list"></div>
+  <div class="flex-container alignItemsCenter">
+    <button type="button" class="menu_button" data-action="save-theme-scripts">保存绑定</button>
+    <button type="button" class="menu_button" data-action="close-theme-scripts">取消</button>
+  </div>
+</section>
 <section data-role="chat-preview" class="tle-quick-chat-preview" aria-label="只读聊天文件预览" hidden>
   <div class="flex-container alignItemsCenter">
     <button type="button" class="menu_button menu_button_icon" data-action="close-chat-preview" title="返回资源列表"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 返回</button>
@@ -302,6 +321,11 @@ export function createOrganizerResourceView(options = {}) {
   let currentPage = 'resources';
 
   let category = 'themes';
+  let boundScriptThemes = new Map(), boundWallpaperThemes = new Map();
+  let themeScriptsEnabled = false;
+  let themeEditor = null, themeEditorGeneration = 0;
+  const themePanel = element.querySelector('[data-role="theme-scripts"]');
+  let themeWallpaperData = { available: false, themes: [], staleCount: 0, ambiguousCount: 0 };
   let backgroundView = 'list';
   let resourceView = 'list';
   let groupFilter = 'all';
@@ -353,6 +377,22 @@ export function createOrganizerResourceView(options = {}) {
     return category === 'themes' ? 'theme' : category;
   }
 
+  function themeBindingGroupId(name) {
+    return 'theme-binding:' + encodeURIComponent(String(name || ''));
+  }
+
+  function parseThemeBindingGroupId(id) {
+    const value = String(id || '');
+    if (!value.startsWith('theme-binding:')) return '';
+    try { return decodeURIComponent(value.slice('theme-binding:'.length)); }
+    catch { return ''; }
+  }
+
+  function isThemeBindingGroupFilter(id = groupFilter) {
+    return category === 'backgrounds' &&
+      (id === 'theme-bound' || String(id || '').startsWith('theme-binding:'));
+  }
+
   function contentScopeState(inventory) {
     return resolveOrganizerContentScopeState({
       category,
@@ -366,6 +406,7 @@ export function createOrganizerResourceView(options = {}) {
   function switchPage(page) {
     if (!['resources', 'content'].includes(page) || contentBusy || signal.aborted) return false;
     closeChatPreview();
+    closeThemeScripts();
     editingChat = null;
     currentPage = page;
     if (page !== 'resources') {
@@ -404,6 +445,7 @@ export function createOrganizerResourceView(options = {}) {
   function resetCategoryState(nextCategory) {
     resetResourceOperation();
     closeChatPreview();
+    closeThemeScripts();
     editingChat = null;
     category = nextCategory;
     editingBackground = null;
@@ -475,6 +517,8 @@ export function createOrganizerResourceView(options = {}) {
   function visibleResources() {
     const query = String(searchInput.value || '').trim().toLocaleLowerCase();
     const groupModule = moduleId();
+    const themeVirtual = isThemeBindingGroupFilter();
+    const selectedTheme = themeVirtual ? parseThemeBindingGroupId(groupFilter) : '';
     return resources.filter(item => {
       if (category === 'worldInfo' && !matchesWorldInfoFilter(item)) return false;
       if (category === 'chats' && characterFilter !== 'all' && item.avatar !== characterFilter) return false;
@@ -482,14 +526,18 @@ export function createOrganizerResourceView(options = {}) {
       if (nativeTagMode() && characterTagFilter !== 'all') {
         if (characterTagFilter === 'untagged' ? !item.nativeTagsKnown || item.nativeTagIds?.length : !item.nativeTagIds?.includes(characterTagFilter)) return false;
       }
-      if (!nativeTagMode() && !worldBindingMode() && groupModule && groupFilter !== 'all') {
+      if (themeVirtual && !item.themeBindings?.length) return false;
+      if (selectedTheme && !item.themeBindings?.includes(selectedTheme)) return false;
+      const themeCompanionFilter = category === 'themes' && ['theme-script-bound', 'theme-wallpaper-bound'].includes(groupFilter);
+      if (themeCompanionFilter && !(groupFilter === 'theme-script-bound' ? boundScriptThemes : boundWallpaperThemes).get(item.value)?.length) return false;
+      if (!themeVirtual && !themeCompanionFilter && !nativeTagMode() && !worldBindingMode() && groupModule && groupFilter !== 'all') {
         const assignment = resourceCatalog.assignmentFor(groups, groupModule, item.key);
         if (groupFilter === 'ungrouped' ? Boolean(assignment) : assignment !== groupFilter) return false;
       }
       if (!query) return true;
       const haystack = [
         item.label, item.value, item.detail, item.search, item.chatName,
-        item.characterName, item.fileName, item.preview,
+        item.characterName, item.fileName, item.preview, ...(item.themeBindings || []),
       ].filter(Boolean).join(' ').toLocaleLowerCase();
       return haystack.includes(query);
     });
@@ -553,7 +601,9 @@ export function createOrganizerResourceView(options = {}) {
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
       choose.classList.toggle('active', selectedState);
-      const accessibleMeta = category === 'chats' ? meta : (meta ? meta + ' 项' : '');
+      const accessibleMeta = category === 'chats'
+        ? (/^\d+个$/.test(meta) ? meta + '聊天文件' : meta)
+        : (meta ? meta + ' 项' : '');
       choose.setAttribute('aria-label', label + (accessibleMeta ? '，' + accessibleMeta : ''));
       choose.title = worldBindingMode()
         ? ({ all: '查看全部角色', bound: '查看已绑定世界书的角色', unbound: '查看未绑定世界书的角色', unknown: '查看绑定状态待核对的角色' }[id] || label)
@@ -564,9 +614,11 @@ export function createOrganizerResourceView(options = {}) {
           : id === 'ungrouped'
             ? '查看尚未归组的项目；系统目录不可重命名或删除。'
             : '查看全部项目；系统目录不可重命名或删除。';
+      if (isThemeBindingGroupFilter(id)) choose.title = '查看已绑定的背景，绑定关系只读。';
       const labelNode = doc.createElement('span');
       labelNode.className = 'tle-quick-filter-label';
       labelNode.textContent = label;
+      labelNode.title = label;
       choose.appendChild(labelNode);
       if (meta) {
         const countNode = doc.createElement('small');
@@ -608,9 +660,9 @@ export function createOrganizerResourceView(options = {}) {
         const id = failure.avatar;
         if (!characterMap.has(id)) characterMap.set(id, { label: failure.characterName || id, count: 0, failed: true });
       }
-      makeRow('all', '全部角色', resources.length + ' 个聊天文件', characterFilter === 'all');
+      makeRow('all', '全部角色', resources.length + '个', characterFilter === 'all');
       for (const [id, item] of characterMap) {
-        makeRow(id, item.label, item.failed ? '读取失败' : item.count + ' 个聊天文件', characterFilter === id);
+        makeRow(id, item.label, item.failed ? '读取失败' : item.count + '个', characterFilter === id);
       }
       return;
     }
@@ -652,13 +704,22 @@ export function createOrganizerResourceView(options = {}) {
     const groupsForModule = resourceCatalog.groupsFor(groups, module);
     selectedGroupIds = new Set([...selectedGroupIds].filter(id => groupsForModule.some(group => group.id === id)));
     const activeGroup = groupsForModule.find(group => group.id === groupFilter);
-    selectedGroupName.textContent = activeGroup?.name || (groupFilter === 'all' ? '全部项目' : '未分组');
+    const selectedTheme = category === 'backgrounds' ? parseThemeBindingGroupId(groupFilter) : '';
+    const isThemeVirtual = isThemeBindingGroupFilter();
+    selectedGroupName.textContent = activeGroup?.name ||
+      (groupFilter === 'all' ? '全部项目' :
+        groupFilter === 'ungrouped' ? '未分组' :
+          groupFilter === 'theme-script-bound' ? '已绑定脚本' :
+          groupFilter === 'theme-wallpaper-bound' ? '已绑定背景' :
+          groupFilter === 'theme-bound' ? '已绑定主题' :
+            selectedTheme || '虚拟分组');
     const activeGroupResourceCount = activeGroup
       ? resources.filter(item => resourceCatalog.assignmentFor(groups, module, item.key) === activeGroup.id).length
       : 0;
     selectedGroupCount.textContent = activeGroup
       ? activeGroupResourceCount + ' 项资源 · 已勾选 ' + selectedGroupIds.size + ' 个分组'
-      : '系统目录视图 · 已勾选 ' + selectedGroupIds.size + ' 个自定义分组';
+      : (isThemeVirtual ? '只读虚拟分组 · 已勾选 ' : '系统目录视图 · 已勾选 ') +
+        selectedGroupIds.size + ' 个自定义分组';
     renameSelectedGroupButton.hidden = !managingGroups;
     deleteSelectedGroupsButton.hidden = !managingGroups;
     renameSelectedGroupButton.disabled = busy || selectedGroupIds.size !== 1;
@@ -681,6 +742,18 @@ export function createOrganizerResourceView(options = {}) {
       !resourceCatalog.assignmentFor(groups, module, item.key)).length;
     makeRow('all', '全部项目', String(resources.length), groupFilter === 'all');
     makeRow('ungrouped', '未分组', String(ungroupedCount), groupFilter === 'ungrouped');
+    if (category === 'themes') {
+      makeRow('theme-wallpaper-bound', '已绑定背景', String(resources.filter(item => boundWallpaperThemes.get(item.value)?.length).length), groupFilter === 'theme-wallpaper-bound');
+      if (themeScripts) makeRow('theme-script-bound', '已绑定脚本', String(resources.filter(item => boundScriptThemes.get(item.value)?.length).length), groupFilter === 'theme-script-bound');
+    }
+    if (category === 'backgrounds' && themeWallpaperData.available && themeWallpaperData.themes.length) {
+      const themeBoundCount = resources.filter(item => item.themeBindings?.length).length;
+      makeRow('theme-bound', '已绑定主题', String(themeBoundCount), groupFilter === 'theme-bound');
+      for (const theme of themeWallpaperData.themes) {
+        makeRow(themeBindingGroupId(theme.name), theme.name, String(theme.matchedCount),
+          groupFilter === themeBindingGroupId(theme.name));
+      }
+    }
     for (const group of groupsForModule) {
       makeRow(group.id, (group.icon ? group.icon + ' ' : '') + group.name,
         String(assignedCount(group.id)), groupFilter === group.id, group);
@@ -806,18 +879,32 @@ export function createOrganizerResourceView(options = {}) {
           item.fileSize,
           item.timestamp ? new Date(item.timestamp).toLocaleString() : '',
         ].filter(Boolean).join(' · ');
-      } else if (category !== 'backgrounds') {
+      } else if (category === 'backgrounds') {
+        const note = item.themeBindingAmbiguous ? '主题绑定文件名不唯一，未自动关联'
+          : item.themeBindings?.length ? '绑定主题：' + item.themeBindings.join('、') : '';
+        if (note) {
+          copy.title += ' · ' + note;
+          if (!isBackgroundGrid && item.themeBindingAmbiguous) detail.textContent = note;
+        }
+      } else {
         detail.textContent = item.detail || item.search || '';
       }
+      const themeScriptCount = category === 'themes' ? (boundScriptThemes.get(item.value)?.length || 0) : 0;
+      const themeBackgrounds = category === 'themes' ? boundWallpaperThemes.get(item.value) : null;
+      const linkedThemes = isBackgrounds && !item.themeBindingAmbiguous ? item.themeBindings : null;
+      const hasBindings = Boolean(themeScriptCount || themeBackgrounds?.length || linkedThemes?.length);
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
-      if (statusLabel) {
-        const titleRow = doc.createElement('div');
+      let titleRow;
+      if (statusLabel || (hasBindings && !isBackgroundGrid)) {
+        titleRow = doc.createElement('div');
         titleRow.className = 'tle-quick-item-title-row';
         titleRow.appendChild(name);
-        const badge = doc.createElement('span');
-        badge.className = 'tle-quick-item-status is-' + (item.statusTone || 'neutral');
-        badge.textContent = statusLabel;
-        titleRow.appendChild(badge);
+        if (statusLabel) {
+          const badge = doc.createElement('span');
+          badge.className = 'tle-quick-item-status is-' + (item.statusTone || 'neutral');
+          badge.textContent = statusLabel;
+          titleRow.appendChild(badge);
+        }
         if (item.binding?.global) {
           const globalBadge = doc.createElement('span');
           globalBadge.className = 'tle-quick-item-status is-global';
@@ -966,7 +1053,27 @@ export function createOrganizerResourceView(options = {}) {
         groupTag.textContent = groupLabel;
         groupTag.title = '点击查看该分组中的全部项目';
         groupTag.setAttribute('aria-label', '筛选分组：' + (assignedGroup?.name || '未分组'));
-        (backgroundActions || row).appendChild(groupTag);
+        const groupParent = backgroundActions || (hasBindings ? titleRow : row);
+        groupParent.appendChild(groupTag);
+      }
+      if (hasBindings) {
+        const parent = backgroundActions || titleRow;
+        parent.classList.add('tle-resource-bindings');
+        const addBadge = (label, description) => {
+          const badge = doc.createElement('span');
+          badge.className = 'tle-quick-item-status tle-binding-status';
+          badge.title = description;
+          badge.setAttribute('aria-label', description);
+          const icon = doc.createElement('i');
+          icon.className = 'fa-solid fa-link';
+          icon.setAttribute('aria-hidden', 'true');
+          badge.append(icon, doc.createTextNode(label));
+          parent.appendChild(badge);
+        };
+        if (themeScriptCount) addBadge('脚本', '已绑定 ' + themeScriptCount + ' 个脚本 · ' +
+          (themeScriptsEnabled ? '自动配套开启' : '自动配套关闭'));
+        if (themeBackgrounds?.length) addBadge('背景', '绑定背景：' + themeBackgrounds.join('、'));
+        if (linkedThemes?.length) addBadge('主题', '绑定主题：' + linkedThemes.join('、'));
       }
       if (category === 'backgrounds' && !editingBackground &&
           !item.active && !item.disabled && typeof resourceManagement.renameBackground === 'function') {
@@ -989,6 +1096,16 @@ export function createOrganizerResourceView(options = {}) {
         if (typeof resourceManagement.readCharacterChat === 'function') actions.append(chatAction('preview-chat', '查看聊天正文', 'fa-eye', item.key));
         if (!disabled && !editingChat && typeof resourceManagement.renameCharacterChat === 'function') actions.append(chatAction('rename-chat', '重命名聊天文件', 'fa-pen-to-square', item.key));
         row.appendChild(actions);
+      }
+      if (category === 'themes') {
+        const count = boundScriptThemes.get(item.value)?.length || 0;
+        const button = chatAction('edit-theme-scripts',
+          count ? '编辑主题配套（已绑定 ' + count + ' 个脚本）' : '绑定主题脚本', 'fa-link', item.key);
+        const label = doc.createElement('span');
+        label.textContent = count ? '编辑配套' : '绑定脚本';
+        button.appendChild(label);
+        button.disabled = busy;
+        row.appendChild(button);
       }
       if (backgroundActions?.childElementCount) row.appendChild(backgroundActions);
       fragment.appendChild(row);
@@ -1269,6 +1386,108 @@ export function createOrganizerResourceView(options = {}) {
     return button;
   }
 
+  function closeThemeScripts() {
+    themeEditorGeneration++;
+    themeEditor = null;
+    if (!themePanel.hidden) {
+      themePanel.hidden = true;
+      resourcePage.hidden = currentPage !== 'resources';
+      themePanel.querySelector('[data-role="theme-script-list"]').replaceChildren();
+    }
+  }
+
+  async function openThemeScripts(key) {
+    const item = resources.find(resource => resource.key === key);
+    if (!item || category !== 'themes') return;
+    const generation = ++themeEditorGeneration;
+    themeEditor = { item, state: null, selected: new Set(), loading: true };
+    resourcePage.hidden = true;
+    themePanel.hidden = false;
+    themePanel.querySelector('[data-role="theme-script-title"]').textContent = item.label || item.value;
+    themePanel.querySelector('[data-role="theme-script-wallpapers"]').textContent =
+      '绑定背景（只读）：' + ((boundWallpaperThemes.get(item.value) || []).join('、') || '无或不可读取');
+    const listNode = themePanel.querySelector('[data-role="theme-script-list"]');
+    const statusNode = themePanel.querySelector('[data-role="theme-script-status"]');
+    const toggle = themePanel.querySelector('[data-action="toggle-theme-scripts"]');
+    const save = themePanel.querySelector('[data-action="save-theme-scripts"]');
+    toggle.disabled = save.disabled = true;
+    listNode.replaceChildren();
+    statusNode.textContent = '正在读取全局脚本…';
+    if (!themeScripts) {
+      statusNode.textContent = '当前 Core 不支持主题脚本配套；背景仍可查看。';
+      return;
+    }
+    try {
+      const state = await themeScripts.readState();
+      themeScriptsEnabled = state.enabled === true;
+      let scripts = [], readError = '';
+      try { scripts = (await themeScripts.snapshot()).scripts; }
+      catch (error) { readError = String(error?.message || error); }
+      if (generation !== themeEditorGeneration || signal.aborted) return;
+      themeEditor = { item, state, selected: new Set(state.bindings.find(row => row.theme === item.value)?.scripts || []), loading: false };
+      toggle.textContent = '全局自动配套：' + (state.enabled ? '开启' : '关闭');
+      toggle.setAttribute('aria-pressed', String(state.enabled));
+      toggle.disabled = Boolean(readError) && !state.enabled;
+      save.disabled = false;
+      const existing = new Set(scripts.map(script => script.id));
+      const rows = [...scripts, ...[...themeEditor.selected].filter(id => !existing.has(id)).map(id => ({ id, name: id, missing: true }))];
+      for (const script of rows) {
+        const row = doc.createElement('label');
+        row.className = 'flex-container alignItemsCenter tle-theme-script-row';
+        const check = doc.createElement('input');
+        check.type = 'checkbox';
+        check.dataset.themeScriptId = script.id;
+        check.checked = themeEditor.selected.has(script.id);
+        check.disabled = !check.checked && (script.excluded || script.duplicate || !script.valid || script.missing);
+        const copy = doc.createElement('div');
+        copy.className = 'flex1 tle-theme-script-copy';
+        const name = doc.createElement('strong');
+        name.textContent = script.name;
+        const detail = doc.createElement('small');
+        const stateLabel = script.missing ? '未找到 / 无法读取' : script.excluded ? '受保护脚本' : script.duplicate ? 'ID 重复' : !script.valid ? '状态不可读取' : script.blocked ? '父文件夹未启用' : script.enabled ? '已启用' : '未启用';
+        detail.textContent = [script.folder || '全局', stateLabel].join(' · ');
+        copy.append(name, detail);
+        row.append(check, copy); listNode.appendChild(row);
+      }
+      statusNode.textContent = readError ? '脚本目录不可用：' + readError + '；可解除已有绑定。' : '启用自动配套时会执行已授权脚本的 JavaScript；TLE 不审查第三方脚本。';
+    } catch (error) {
+      if (generation === themeEditorGeneration) statusNode.textContent = String(error?.message || error);
+    }
+  }
+
+  async function commitThemeScripts(toggleMode = false) {
+    const editor = themeEditor;
+    if (!editor?.state || editor.loading || !themeScripts) return;
+    const statusNode = themePanel.querySelector('[data-role="theme-script-status"]');
+    const previous = editor.state.bindings.find(row => row.theme === editor.item.value)?.scripts || [];
+    const selectedScripts = [...themePanel.querySelectorAll('input[data-theme-script-id]:checked')].map(input => input.dataset.themeScriptId);
+    const enabling = toggleMode && !editor.state.enabled;
+    const additions = !toggleMode && selectedScripts.some(id => !previous.includes(id));
+    if ((enabling || additions) && !host.confirm('开启主题自动配套会在切换主题时启用对应的酒馆助手脚本，并执行其 JavaScript。只绑定你信任的脚本。是否授权？')) return;
+    editor.loading = true;
+    try {
+      if (toggleMode) {
+        await themeScripts.setEnabled(!editor.state.enabled, { authorized: enabling });
+      } else {
+        await themeScripts.setBinding(editor.item.value, selectedScripts, { authorized: additions });
+        if (additions && !(await themeScripts.readState()).enabled) {
+          await themeScripts.setEnabled(true, { authorized: true });
+        }
+      }
+      const state = await themeScripts.readState();
+      themeScriptsEnabled = state.enabled === true;
+      boundScriptThemes = new Map(state.bindings.map(row => [row.theme, row.scripts]));
+      if (themeEditor !== editor || signal.aborted) return;
+      if (toggleMode) await openThemeScripts(editor.item.key);
+      else { closeThemeScripts(); render(); setStatus('主题脚本绑定已保存。'); }
+    } catch (error) {
+      if (themeEditor === editor) {
+        editor.loading = false;
+        statusNode.textContent = '操作未完全完成：' + String(error?.message || error) + '；请刷新核对已保存的绑定和脚本实际状态。';
+      }
+    }
+  }
+
   function closeChatPreview() {
     previewAbort?.abort();
     previewAbort = null;
@@ -1412,8 +1631,15 @@ export function createOrganizerResourceView(options = {}) {
     try {
       groups = resourceCatalog.readGroups();
       if (requestedCategory === 'themes') {
-        const result = await host.listThemes();
+        const [result, scriptState, wallpapers] = await Promise.all([
+          host.listThemes(),
+          themeScripts ? themeScripts.readState().catch(() => null) : null,
+          Promise.resolve().then(() => resourceCatalog.readThemeWallpaperBindings?.()).catch(() => null),
+        ]);
         if (signal.aborted) return false;
+        boundScriptThemes = new Map((scriptState?.bindings || []).map(row => [row.theme, row.scripts]));
+        themeScriptsEnabled = scriptState?.enabled === true;
+        boundWallpaperThemes = new Map((wallpapers?.themes || []).map(row => [row.name, row.filenames || []]));
         if (category !== requestedCategory) { refreshQueued = true; return false; }
         const active = host.getActiveTheme();
         resources = result.map(item => ({
@@ -1440,10 +1666,53 @@ export function createOrganizerResourceView(options = {}) {
         }
         chatFailures = [];
       } else if (requestedCategory === 'backgrounds') {
-        const result = await resourceManagement.listBackgrounds({ signal });
+        const [result, bindingSnapshot] = await Promise.all([
+          resourceManagement.listBackgrounds({ signal }),
+          Promise.resolve().then(() => resourceCatalog.readThemeWallpaperBindings?.()).catch(() => null),
+        ]);
         if (signal.aborted) return false;
         if (category !== requestedCategory) { refreshQueued = true; return false; }
-        resources = [...result];
+        const byFilename = new Map();
+        for (const item of result) {
+          const list = byFilename.get(item.value) || [];
+          list.push(item);
+          byFilename.set(item.value, list);
+        }
+        const themesByFilename = new Map();
+        const ambiguousFilenames = new Set();
+        const staleFilenames = new Set();
+        const themeEntries = [];
+        for (const theme of bindingSnapshot?.themes || []) {
+          let matchedCount = 0;
+          for (const filename of theme.filenames || []) {
+            const matches = byFilename.get(filename) || [];
+            if (matches.length === 1) {
+              const names = themesByFilename.get(filename) || [];
+              if (!names.includes(theme.name)) names.push(theme.name);
+              themesByFilename.set(filename, names);
+              matchedCount++;
+            } else if (matches.length > 1) {
+              ambiguousFilenames.add(filename);
+            } else {
+              staleFilenames.add(filename);
+            }
+          }
+          themeEntries.push({ name: theme.name, matchedCount });
+        }
+        themeWallpaperData = {
+          available: bindingSnapshot?.available === true,
+          themes: bindingSnapshot?.available === true ? themeEntries : [],
+          staleCount: staleFilenames.size,
+          ambiguousCount: ambiguousFilenames.size,
+        };
+        resources = result.map(item => ({
+          ...item,
+          themeBindings: themesByFilename.get(item.value) || [],
+          themeBindingAmbiguous: ambiguousFilenames.has(item.value),
+        }));
+        if (isThemeBindingGroupFilter(groupFilter) &&
+            (!themeWallpaperData.available || !themeWallpaperData.themes.length ||
+             (groupFilter !== 'theme-bound' && !themeEntries.some(t => themeBindingGroupId(t.name) === groupFilter)))) groupFilter = 'all';
         chatFailures = [];
       } else {
         const result = await resourceManagement.listCharacterChatFiles({ signal });
@@ -1947,6 +2216,10 @@ export function createOrganizerResourceView(options = {}) {
       }
       const groupModule = moduleId();
       const successfulKeys = Array.isArray(deletionResult?.successfulKeys) ? deletionResult.successfulKeys : [];
+      if (category === 'themes' && successfulKeys.length && themeScripts) {
+        try { await themeScripts.removeThemes(chosen.filter(item => successfulKeys.includes(item.key)).map(item => item.value)); }
+        catch (error) { summary += ' 主题脚本绑定清理未完全完成：' + String(error?.message || error); }
+      }
       if (groupModule && successfulKeys.length) {
         const next = cloneGroups(groups);
         const assignments = next.assignments[groupModule] || {};
@@ -2025,7 +2298,12 @@ export function createOrganizerResourceView(options = {}) {
     }
     if (busy) return;
     const action = button.dataset.action;
-    if (action === 'close-chat-preview') closeChatPreview();
+    if (action === 'edit-theme-scripts') void openThemeScripts(button.dataset.resourceKey);
+    else if (action === 'close-theme-scripts') { closeThemeScripts(); render(); }
+    else if (action === 'refresh-theme-scripts' && themeEditor && !themeEditor.loading) void openThemeScripts(themeEditor.item.key);
+    else if (action === 'toggle-theme-scripts') void commitThemeScripts(true);
+    else if (action === 'save-theme-scripts') void commitThemeScripts(false);
+    else if (action === 'close-chat-preview') closeChatPreview();
     else if (action === 'preview-chat') void openChatPreview(button.dataset.resourceKey);
     else if (action === 'chat-preview-range' && previewState) {
       previewState.range = button.dataset.range;
@@ -2213,12 +2491,14 @@ export function createOrganizerResourceView(options = {}) {
     element,
     refresh,
     closeChatPreview,
+    closeThemeScripts,
     setCloseHandler(handler) { closeHandler = typeof handler === 'function' ? handler : () => {}; },
     dispose() {
       if (disposed) return false;
       disposed = true;
       try {
         closeChatPreview();
+        closeThemeScripts();
         contentPage?.dispose();
       } finally {
         // The module owns this style node. Always remove it even if a child

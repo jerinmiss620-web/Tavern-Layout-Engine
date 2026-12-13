@@ -110,7 +110,8 @@ export function createMobileDebugger(options = {}) {
   }
 
   function syncRestoreButtonMount() {
-    if (!minimized || !restoreButton?.isConnected) return false;
+    // Removing a fullscreen root detaches the handle before fullscreenchange fires.
+    if (!minimized || !restoreButton) return false;
     const mount = getRestoreMount();
     if (restoreButton.parentElement === mount.root) {
       restoreButton.dataset.tleMount = mount.mode;
@@ -235,6 +236,7 @@ export function createMobileDebugger(options = {}) {
   function open() {
     if (destroyed) return null;
 
+    if (minimized && panel) return restore();
     const existing = hostDocument.getElementById(DEBUGGER_ID);
     if (existing) {
       panel = existing;

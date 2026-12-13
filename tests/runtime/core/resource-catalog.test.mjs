@@ -29,10 +29,22 @@ function makeHost(dom) {
   };
   dom.window.SillyTavern = { getContext: () => context };
   dom.window.fetch = async () => ({ ok: true });
+  const globalVariableCalls = [];
+  const globalVariables = {
+    squirrel_theme_bg_bindings: {
+      'Cloudy Sky': 'backgrounds/sky.jpg|sky-alt.jpg',
+      'Dreamy Sweets': 'sky-alt.jpg|https://st.test/thumbnail?file=cover%20art.jpg',
+    },
+  };
+  dom.window.getVariables = options => {
+    globalVariableCalls.push(options);
+    return globalVariables;
+  };
   const adapter = {
     hostWindow: dom.window,
     hostDocument: dom.window.document,
     getContext: () => context,
+    getGlobalVariables: () => dom.window.getVariables({ type: 'global' }),
     subscribe: () => () => {},
     getPowerUserSettings: () => context.powerUserSettings,
     getThumbnailUrl: (type, file) => '/thumbnails/' + type + '/' + file,
@@ -62,7 +74,7 @@ function makeHost(dom) {
       return { available: true, opened: true, id, reason: null };
     },
   };
-  return { context, adapter, nativeNavigation };
+  return { context, adapter, nativeNavigation, globalVariables, globalVariableCalls };
 }
 function fixture() {
   const dom = new JSDOM('<!doctype html><html><body>' +
@@ -80,20 +92,20 @@ function fixture() {
 
 test('Resource Catalog reads native ST resource lists without exposing host settings or credentials', async () => {
   const dom = fixture();
-  const { adapter, nativeNavigation } = makeHost(dom);
+  const { adapter, nativeNavigation, globalVariables, globalVariableCalls } = makeHost(dom);
   const core = createTLECoreRuntime({
     hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
     services: { 'native-navigation': nativeNavigation },
   });
   let catalog;
   core.register({
-    id: 'organizer.resources',
+    id: 'organizer',
     version: '1.0.0',
     apiVersion: 3,
     permissions: ['service:resource-catalog'],
     init(context) { catalog = context.services.get('resource-catalog'); },
   });
-  await core.start('organizer.resources');
+  await core.start('organizer');
 
   const presets = await catalog.list('preset');
   assert.deepEqual(presets.map(item => item.value), ['default', 'advanced']);
@@ -124,6 +136,18 @@ test('Resource Catalog reads native ST resource lists without exposing host sett
   assert.equal(managedWorldInfo.find(item => item.value === 'Book B').binding.global, true);
   assert.deepEqual(catalog.getWorldInfoMeta(), { totalCharacters: 1, unloadedCount: 0, unloadedIndices: [] });
   assert.equal(catalog.getReasoningFormat(), 'Reasoning');
+  const themeWallpaperBindings = catalog.readThemeWallpaperBindings();
+  assert.equal(themeWallpaperBindings.available, true);
+  assert.deepEqual(themeWallpaperBindings.themes, [
+    { name: 'Cloudy Sky', filenames: ['sky.jpg', 'sky-alt.jpg'] },
+    { name: 'Dreamy Sweets', filenames: ['sky-alt.jpg', 'cover art.jpg'] },
+  ]);
+  assert.deepEqual(globalVariableCalls, [{ type: 'global' }],
+    'the Resource Catalog reads only the Tavern Helper global variable scope');
+  assert.deepEqual(globalVariables.squirrel_theme_bg_bindings, {
+    'Cloudy Sky': 'backgrounds/sky.jpg|sky-alt.jpg',
+    'Dreamy Sweets': 'sky-alt.jpg|https://st.test/thumbnail?file=cover%20art.jpg',
+  }, 'the third-party global binding data remains read-only');
   assert.equal(catalog.getContext, undefined);
   assert.equal(catalog.getPowerUserSettings, undefined);
   await core.destroy();
@@ -573,4 +597,31 @@ test('character management uses native tags rather than card metadata, and disti
     assert.ok(!context.tagMap['alice.png'].includes(created.id));
     assert.deepEqual(context.characters[0].tags,[{name:'slow burn'},'fantasy','magic','fourth']);
   } finally { await core.destroy(); dom.window.close(); }
+});
+
+
+test('Resource Catalog hides theme wallpaper bindings when the global-variable API is unavailable or unreadable', async () => {
+  const dom = fixture();
+  const { adapter, nativeNavigation } = makeHost(dom);
+  delete adapter.getGlobalVariables;
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.445',
+    services: { 'native-navigation': nativeNavigation },
+  });
+  let catalog;
+  core.register({
+    id: 'organizer',
+    version: '1.0.31',
+    apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  await core.start('organizer');
+  assert.deepEqual(catalog.readThemeWallpaperBindings(), {
+    available: false,
+    reason: '当前宿主未提供全局变量读取接口。',
+    themes: [],
+  });
+  await core.destroy();
+  dom.window.close();
 });

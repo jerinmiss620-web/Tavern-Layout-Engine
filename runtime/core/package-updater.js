@@ -350,7 +350,9 @@ export function createPackageUpdater(options = {}) {
     if (destroyed) throw new Error('[TLE Package Updater] Updater 已销毁。');
   }
   function assertSignal(signal) {
-    if (signal?.aborted) {
+    // destroy() is also a cancellation boundary, even if a host AbortController
+    // does not propagate its event to an in-flight adapter consistently.
+    if (signal?.aborted || destroyed) {
       const error = new Error('Package update 已取消。');
       error.name = 'AbortError';
       throw error;
@@ -914,8 +916,9 @@ export function createPackageUpdater(options = {}) {
           signal?.removeEventListener('abort', abort);
         }
       }));
-      assertAlive();
+      // Preserve the caller-visible cancellation contract when destroy() aborts the manifest request.
       assertSignal(signal);
+      assertAlive();
       const valid = candidates.filter(result => result.status === 'fulfilled').map(result => result.value);
       valid.sort((a, b) => b.manifest.revision - a.manifest.revision ||
         Number(b.route === 'raw') - Number(a.route === 'raw'));

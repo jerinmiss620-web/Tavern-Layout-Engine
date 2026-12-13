@@ -174,6 +174,8 @@ test('minimized debugger restore handle follows native fullscreen changes', () =
     'the restore handle moves into the active native fullscreen element');
   assert.equal(restoreButton.dataset.tleMount, 'fullscreen-element');
 
+  fullscreenRoot.remove();
+  assert.equal(restoreButton.isConnected, false);
   Object.defineProperty(doc, 'fullscreenElement', { configurable: true, value: null });
   doc.dispatchEvent(new window.Event('fullscreenchange'));
   assert.equal(restoreButton.parentElement, doc.body,

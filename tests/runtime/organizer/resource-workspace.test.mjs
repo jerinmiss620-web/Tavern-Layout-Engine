@@ -33,6 +33,14 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
   const win = dom.window;
   let mobileBackgroundRenameMode = false;
   win.matchMedia = () => ({ matches: mobileBackgroundRenameMode });
+  const globalScripts = [{ type: 'script', id: 'theme-test-script', name: 'Theme test script', enabled: false, content: 'never expose' }];
+  let scriptWrites = 0;
+  win.getScriptTrees = options => { assert.deepEqual(options, { type: 'global' }); return structuredClone(globalScripts); };
+  win.updateScriptTreesWith = (updater, options) => {
+    assert.deepEqual(options, { type: 'global' }); scriptWrites++;
+    const next = updater(structuredClone(globalScripts));
+    globalScripts.splice(0, globalScripts.length, ...next);
+  };
   const confirmMessages = [];
   win.confirm = message => { confirmMessages.push(String(message || '')); return true; };
   const deletedBackgrounds = [];
@@ -112,6 +120,25 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     eventSource: { emit: async () => {} },
     eventTypes: { CHAT_DELETED: 'chat_deleted' },
   };
+  const themeWallpaperGlobalVariables = {
+    squirrel_theme_bg_bindings: {
+      'Default': 'sky-alt.jpg',
+      'Cloudy Sky': 'sky.jpg|sky-alt.jpg',
+      'Dreamy Sweets': 'sky-alt.jpg',
+      'Missing Theme': 'missing.jpg|other-folder/active.jpg',
+    },
+  };
+  let globalVariableReads = 0;
+  let globalVariableWrites = 0;
+  win.getVariables = options => {
+    assert.deepEqual(options, { type: 'global' });
+    globalVariableReads++;
+    return themeWallpaperGlobalVariables;
+  };
+  win.updateVariablesWith = () => {
+    globalVariableWrites++;
+    throw new Error('Organizer must never write Theme Manager Lite globals.');
+  };
   const backgroundsModule = {
     background_settings: { name: 'active.jpg' },
     getBackgroundPath: name => name === 'sky-alt.jpg' ? '' : '/backgrounds/' + name,
@@ -149,6 +176,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     getInfo: () => ({ id: 'st', hostKind: 'web' }),
     getHostKind: () => 'web',
     getContext: () => context,
+    getGlobalVariables: () => win.getVariables({ type: 'global' }),
     getRequestHeaders: () => ({ 'X-Test': '1' }),
     // Resource workspace assertions do not depend on chat lifecycle delivery.
     subscribe() { return () => {}; },
@@ -285,6 +313,12 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.match(navigationStyle, /\.tle-search-location\s*\{/,
       'Navigation owns the resource search location style');
     const organizerStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
+    assert.match(organizerStyle, /\.tle-quick-filter-label\s*\{[^}]*flex:\s*1 1 auto;[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/,
+      'all directory labels shrink and truncate on one line');
+    assert.match(organizerStyle, /\.tle-quick-filter-count\s*\{[^}]*flex:\s*0 0 auto;[^}]*white-space:\s*nowrap;/,
+      'directory counts cannot shrink or wrap');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar > \.tle-quick-filter-item\s*\{[^}]*max-width:\s*min\(72vw, 280px\);/,
+      'mobile directory chips have a bounded width even for very long names');
     assert.doesNotMatch(organizerStyle, /#tle-global-search-panel|\.tle-search-highlight|\.tle-search-location/,
       'Organizer does not duplicate Navigation-owned global-search and focus-marker styles');
     assert.doesNotMatch(organizerStyle, /grouphead grouphead/,
@@ -345,6 +379,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(panel.querySelector('.tle-quick-toolbar [data-role="resource-view-switch"]'), null,
       'the single-line operation toolbar is not expanded by the layout switch');
     const resourceList = panel.querySelector('[data-role="list"]');
+    // The initial theme inventory is asynchronous; wait until the workspace
+    // finishes refreshing before exercising controls that are disabled while busy.
+    for (let n = 0; n < 60 && [...viewSwitch.querySelectorAll('button')].some(button => button.disabled); n++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal([...viewSwitch.querySelectorAll('button')].some(button => button.disabled), false,
+      'resource view controls become actionable after the initial inventory refresh');
     for (const mode of ['two', 'auto', 'grid', 'list']) {
       const control = viewSwitch.querySelector('[data-view="' + mode + '"]');
       control.click();
@@ -424,6 +465,49 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(activeThemeRow.querySelector('input')?.disabled, true);
     assert.equal(activeThemeRow.getAttribute('aria-disabled'), 'true');
     assert.match(activeThemeRow.textContent, /正在使用/);
+    assert.equal(activeThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '绑定脚本');
+    assert.equal(panel.querySelector('[data-group-id="theme-wallpaper-bound"] .tle-quick-filter-label').textContent, '已绑定背景');
+    assert.equal(activeThemeRow.querySelector('.tle-binding-status').textContent, '背景');
+    assert.equal(panel.querySelectorAll('.tle-binding-status').length, 1);
+    const themePanel = panel.querySelector('[data-role="theme-scripts"]');
+    activeThemeRow.querySelector('[data-action="edit-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(themePanel.hidden, false);
+    assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, true);
+    assert.ok(themePanel.querySelector('[data-theme-script-id="theme-test-script"]'));
+    themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked = true;
+    themePanel.querySelector('[data-action="save-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.hidden; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(themePanel.hidden, true);
+    assert.equal(scriptWrites, 1, 'explicitly authorized first binding enables global theme automation and the active theme script');
+    assert.equal(globalScripts[0].enabled, true);
+    const boundFilter = panel.querySelector('[data-group-id="theme-script-bound"] button');
+    assert.equal(boundFilter.querySelector('.tle-quick-filter-count').textContent, '1');
+    boundFilter.click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 1);
+    const boundThemeRow = panel.querySelector('.tle-quick-item');
+    const themeBadges = [...boundThemeRow.querySelectorAll('.tle-quick-item-status')].map(node => node.textContent);
+    assert.deepEqual(themeBadges.slice(-2), ['脚本', '背景']);
+    const scriptBadge = boundThemeRow.querySelector('.tle-quick-group-tag + .tle-binding-status');
+    assert.match(scriptBadge.title, /已绑定 1 个脚本 · 自动配套开启/);
+    assert.equal(scriptBadge.nextElementSibling.title, '绑定背景：sky-alt.jpg');
+    assert.equal(boundThemeRow.querySelectorAll('.tle-binding-status .fa-link').length, 2);
+    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '编辑配套');
+    panel.querySelector('.tle-quick-item [data-action="edit-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked, true);
+    themePanel.querySelector('[data-action="toggle-theme-scripts"]').click();
+    for (let n = 0; n < 25 && themePanel.querySelector('[data-action="toggle-theme-scripts"]').getAttribute('aria-pressed') !== 'false'; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(globalScripts[0].enabled, false);
+    themePanel.querySelector('[data-action="toggle-theme-scripts"]').click();
+    for (let n = 0; n < 25 && themePanel.querySelector('[data-action="toggle-theme-scripts"]').getAttribute('aria-pressed') !== 'true'; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(globalScripts[0].enabled, true);
+    assert.equal(globalScripts[0].content, 'never expose');
+    themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked = false;
+    themePanel.querySelector('[data-action="save-theme-scripts"]').click();
+    for (let n = 0; n < 25 && !themePanel.hidden; n++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(panel.querySelector('[data-group-id="theme-script-bound"] .tle-quick-filter-count').textContent, '0');
+    panel.querySelector('[data-role="groups"] button[data-group-id="all"]').click();
 
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');
@@ -679,11 +763,70 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const skyRow = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky.jpg'));
     assert.ok(skyRow);
+    assert.equal(activeBackground.querySelector('.tle-binding-status'), null);
+    const themeBadge = skyRow.querySelector('.tle-quick-group-tag + .tle-binding-status');
+    assert.equal(themeBadge.textContent, '主题');
+    assert.equal(themeBadge.title, '绑定主题：Cloudy Sky');
+    assert.equal(themeBadge.closest('button, a, [data-action], [tabindex]'), null);
+    assert.equal(themeBadge.querySelector('button, a, [data-action], [tabindex]'), null);
     const skyPreview = skyRow.querySelector('.tle-quick-avatar img');
     assert.ok(skyPreview, 'background rows must show a preview from the native verified path.');
     assert.equal(skyPreview.src, 'https://tavern.test/backgrounds/sky.jpg');
     assert.equal(activeBackground.querySelector('.tle-quick-avatar img')?.src,
       'https://tavern.test/backgrounds/active.jpg');
+
+    const themeBoundButton = panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]');
+    assert.ok(themeBoundButton, 'available Theme Manager Lite data exposes a read-only virtual group');
+    assert.equal(themeBoundButton.querySelector('.tle-quick-filter-count')?.textContent, '2');
+    const themeButtons = [...panel.querySelectorAll('[data-action="select-group"]')];
+    const cloudyThemeButton = themeButtons.find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Cloudy Sky');
+    let dreamyThemeButton = themeButtons.find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Dreamy Sweets');
+    const missingThemeButton = themeButtons.find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Missing Theme');
+    assert.ok(cloudyThemeButton && dreamyThemeButton && missingThemeButton);
+    assert.equal(cloudyThemeButton.querySelector('.tle-quick-filter-count')?.textContent, '2');
+    assert.equal(dreamyThemeButton.querySelector('.tle-quick-filter-count')?.textContent, '1');
+    assert.equal(missingThemeButton.querySelector('.tle-quick-filter-count')?.textContent, '0',
+      'stale references remain visible as an empty theme filter rather than matching another file');
+    assert.equal(themeBoundButton.querySelector('input[type="checkbox"]'), null,
+      'the virtual theme group cannot be renamed or deleted as a user-created group');
+    cloudyThemeButton.click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent),
+      ['sky.jpg', 'sky-alt.jpg']);
+    dreamyThemeButton = [...panel.querySelectorAll('[data-action="select-group"]')].find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Dreamy Sweets');
+    dreamyThemeButton.click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent),
+      ['sky-alt.jpg'], 'one background can belong to multiple theme filters');
+    const missingThemeRow = [...panel.querySelectorAll('[data-action="select-group"]')].find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Missing Theme');
+    missingThemeRow.click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 0);
+    panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]').click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2);
+
+    const originalBackgroundNames = [...backgroundNames];
+    backgroundNames.push('sky.jpg');
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 30 && panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent !== '1'; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent, '1',
+      'only the uniquely matched background remains in the virtual group when another filename is duplicated');
+    panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
+    assert.ok([...panel.querySelectorAll('.tle-quick-item')].filter(row =>
+      row.querySelector('.tle-quick-item-title')?.textContent === 'sky.jpg')
+      .every(row => /主题绑定文件名不唯一/.test(row.textContent) && !row.querySelector('.tle-binding-status')));
+    backgroundNames = originalBackgroundNames;
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 30 && panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent !== '2'; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
+    assert.ok(globalVariableReads >= 3, 'theme bindings are read on explicit resource refresh, not by polling');
+    assert.equal(globalVariableWrites, 0, 'Organizer never writes to Theme Manager Lite global variables');
 
     panel.querySelector('[data-action="add-group"]').click();
     panel.querySelector('[data-role="group-name"]').value = '风景';
@@ -959,6 +1102,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'background grid cards omit the redundant background-type description');
     const backgroundActions = gridSkyRow.querySelector('.tle-quick-background-actions');
     assert.ok(backgroundActions, 'background grid cards render one shared action footer');
+    assert.equal(backgroundActions.querySelector('.tle-binding-status').textContent, '主题');
     assert.equal(backgroundActions.querySelector('.tle-quick-group-tag')?.parentElement, backgroundActions,
       'the group tag stays inside the shared footer');
     assert.equal(backgroundActions.querySelector('[data-action="rename-background"]')?.parentElement, backgroundActions,
@@ -1039,6 +1183,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'the old resource key is removed after successful rename');
     assert.equal(backgroundRefreshes, 1, 'the native background picker is refreshed after the rename');
 
+    panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]').click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 1,
+      'renaming does not rewrite the third-party global binding; the old filename becomes a stale reference');
+    assert.equal(panel.querySelector('.tle-quick-item-title')?.textContent, 'sky.jpg');
+    assert.equal(themeWallpaperGlobalVariables.squirrel_theme_bg_bindings['Dreamy Sweets'], 'sky-alt.jpg');
+    assert.equal(globalVariableWrites, 0);
+    panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
     const viewportListeners = new Map();
     const visualViewport = {
       height: 620,
@@ -1169,6 +1320,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     for (let i = 0; i < 20 && !panel.querySelector('.tle-quick-item'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
+    const chatDirectory = panel.querySelector('[data-role="groups"]');
+    const allChatFilter = chatDirectory.querySelector('[data-character-id="all"]');
+    const aliceChatFilter = chatDirectory.querySelector('[data-character-id="alice.png"]');
+    assert.equal(allChatFilter.querySelector('.tle-quick-filter-count').textContent, '3个');
+    assert.equal(aliceChatFilter.querySelector('.tle-quick-filter-count').textContent, '3个');
+    assert.equal(aliceChatFilter.querySelector('.tle-quick-filter-label').title, 'Alice');
+    assert.match(aliceChatFilter.getAttribute('aria-label'), /3个聊天文件/);
     const currentRow = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('main'));
     const oldRow = [...panel.querySelectorAll('.tle-quick-item')]

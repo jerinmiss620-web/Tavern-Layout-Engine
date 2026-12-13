@@ -60,6 +60,7 @@ function readChatIdentity(context) {
 }
 
 function createAdapter(id, hostWindow, hostDocument, extra = {}) {
+  const readyThemeControls = new WeakSet();
   const adapter = {
     id,
     version: '1.0.0',
@@ -78,6 +79,24 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         throw new Error('[TLE Host Adapter ' + id + '] 原生请求凭证格式无效。');
       }
       return headers;
+    },
+    getGlobalVariables() {
+      const runtimeWindow = typeof window === 'object' ? window : null;
+      const owner = [hostWindow, hostWindow.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper]
+        .find(candidate => typeof candidate?.getVariables === 'function');
+      const reader = owner?.getVariables;
+      if (typeof reader !== 'function') {
+        const error = new Error('[TLE Host Adapter ' + id + '] Tavern Helper getVariables 全局变量读取接口不可用。');
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'variables:global-read';
+        throw error;
+      }
+      const result = reader.call(owner, { type: 'global' });
+      if (!result || typeof result !== 'object' || Array.isArray(result) ||
+          (typeof result.then === 'function')) {
+        throw new Error('[TLE Host Adapter ' + id + '] getVariables 未返回同步全局变量对象。');
+      }
+      return result;
     },
     getChatIdentity() {
       return readChatIdentity(adapter.getContext());
@@ -296,7 +315,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         }));
       });
     },
-    getActiveTheme() {
+    getActiveTheme(changedControl = null) {
       const context = adapter.getContext();
       const candidates = [
         hostWindow.power_user?.theme,
@@ -304,7 +323,20 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         context.powerUserSettings?.theme,
       ];
       const active = candidates.find(value => typeof value === 'string' && value.trim());
-      if (active) return active.trim();
+      const saved = active?.trim() || '';
+      const control = hostDocument.getElementById('themes');
+      if (control?.tagName === 'SELECT') {
+        const selected = control.value.trim();
+        // A newly populated select can still have the browser's implicit first
+        // option. Once synchronized, the live selection leads async settings.
+        if (selected && (control === changedControl || selected === saved ||
+            control.selectedIndex > 0 || control.selectedOptions[0]?.defaultSelected)) {
+          readyThemeControls.add(control);
+        }
+        if (selected && (!saved || readyThemeControls.has(control))) return selected;
+      }
+      // Reading the active theme must not mount a parked TT drawer again.
+      if (saved || control) return saved;
       return adapter.withThemeControl(select => String(select?.value || '').trim());
     },
     getPowerUserSettings() {

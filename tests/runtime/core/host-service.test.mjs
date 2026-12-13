@@ -5,6 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createSillyTavernAdapter, createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
 import { createHostService } from '../../../runtime/core/host-service.js';
+import { createThemeScriptCoordinator } from '../../../runtime/features/organizer/theme-script-coordinator.js';
 
 function makeContext() {
   let saves = 0;
@@ -657,4 +658,176 @@ test('Information Station reads a unique native streaming control without geomet
     controller.abort();
     dom.window.close();
   }
+});
+
+test('Organizer theme script bridge exposes metadata only and only updates global enabled fields', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option>Cloudy</option></select></body></html>', { url: 'https://st.test/' });
+  const win = dom.window, state = makeContext();
+  win.SillyTavern = { getContext: () => state.context };
+  win.fetch = async () => ({ ok: true });
+  const trees = [{ type: 'script', id: 'a', name: 'A', enabled: false, content: 'private', data: { key: 'secret' } },
+    { type: 'script', id: 'c7bfb244-aa82-4460-ab3b-8edda92b4c3d', name: 'Bootstrap', enabled: true },
+    { type: 'folder', id: 'folder', name: 'Folder', enabled: false, scripts: [{ type: 'script', id: 'b', name: 'B', enabled: false }] }];
+  win.getScriptTrees = options => { assert.deepEqual(options, { type: 'global' }); return structuredClone(trees); };
+  win.updateScriptTreesWith = (update, options) => { assert.deepEqual(options, { type: 'global' }); const next = update(structuredClone(trees)); trees.splice(0, trees.length, ...next); };
+  const service = createHostService(createSillyTavernAdapter(win, win.document));
+  const controller = new win.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: controller.signal });
+  const other = service.createModuleView({ id: 'navigation', signal: controller.signal });
+  assert.equal(other.getThemeScriptBridge, undefined);
+  const bridge = organizer.getThemeScriptBridge();
+  const rows = await bridge.readTrees({ type: 'global' });
+  assert.equal(rows[0].content, undefined);
+  assert.equal(rows[0].data, undefined);
+  assert.equal(rows[1].excluded, true);
+  await bridge.updateTrees(next => { next[0].enabled = true; next[0].content = 'overwrite'; next[2].enabled = true; return next; }, { type: 'global' });
+  assert.equal(trees[0].enabled, true);
+  assert.equal(trees[0].content, 'private');
+  assert.equal(trees[2].enabled, false);
+  await assert.rejects(bridge.updateTrees(next => { next[1].enabled = false; return next; }, { type: 'global' }), /不允许/);
+  await assert.rejects(bridge.updateTrees(next => { next[2].scripts[0].enabled = true; return next; }, { type: 'global' }), /不允许/);
+  await assert.rejects(bridge.readTrees({ type: 'preset' }), /仅允许/);
+  bridge.save({ schema: 1 }); assert.deepEqual(bridge.load(), { schema: 1 });
+  let events = 0;
+  bridge.subscribe(() => events++);
+  win.document.querySelector('#themes').dispatchEvent(new win.Event('change', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 5));
+  assert.equal(events, 1);
+  controller.abort();
+  win.document.querySelector('#themes').dispatchEvent(new win.Event('change', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 5));
+  assert.equal(events, 1);
+  dom.window.close();
+});
+
+
+test('Organizer theme select changes reconcile the bound global scripts even while settings snapshot is stale', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option value="A">A</option><option value="B">B</option></select></body></html>', {
+    url: 'https://st.test/',
+    pretendToBeVisual: true,
+  });
+  const win = dom.window, state = makeContext();
+  win.SillyTavern = { getContext: () => state.context };
+  win.fetch = async () => ({ ok: true });
+  win.power_user = { theme: 'A' };
+  const trees = [
+    { type: 'script', id: 'theme-a', name: 'Theme A script', enabled: false },
+    { type: 'script', id: 'theme-b', name: 'Theme B script', enabled: false },
+  ];
+  const helper = {
+    getScriptTrees(options) {
+      assert.equal(this, helper);
+      assert.deepEqual(options, { type: 'global' });
+      return structuredClone(trees);
+    },
+    updateScriptTreesWith(updater, options) {
+      assert.equal(this, helper);
+      assert.deepEqual(options, { type: 'global' });
+      const next = updater(structuredClone(trees));
+      trees.splice(0, trees.length, ...next);
+    },
+  };
+  win.TavernHelper = helper;
+  const adapter = createSillyTavernAdapter(win, win.document);
+  const controller = new win.AbortController();
+  const organizer = createHostService(adapter).createModuleView({ id: 'organizer', signal: controller.signal });
+  const bridge = organizer.getThemeScriptBridge();
+  const coordinator = createThemeScriptCoordinator(bridge);
+
+  await coordinator.setBinding('A', ['theme-a'], { authorized: true });
+  await coordinator.setBinding('B', ['theme-b'], { authorized: true });
+  await coordinator.setEnabled(true, { authorized: true });
+  assert.equal(trees[0].enabled, true);
+  assert.equal(trees[1].enabled, false);
+
+  const unsubscribe = bridge.subscribe(() => { void coordinator.reconcile(); });
+  const select = win.document.querySelector('#themes');
+  select.value = 'B';
+  assert.equal(win.power_user.theme, 'A', 'the settings snapshot deliberately remains on the previous theme');
+  assert.equal(adapter.getActiveTheme(), 'B', 'the native selected theme is authoritative during theme application');
+  select.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 10));
+
+  assert.equal(trees[0].enabled, false, 'leaving theme A restores the script enabled state');
+  assert.equal(trees[1].enabled, true, 'entering theme B enables its bound script');
+  unsubscribe();
+  controller.abort();
+  dom.window.close();
+});
+
+test('Organizer theme script bridge works through TT ABI v2 and preserves the TavernHelper receiver', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option value="Cloudy">Cloudy</option></select></body></html>', {
+    url: 'https://tt.test/',
+    pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const state = makeContext();
+  win.SillyTavern = { getContext: () => state.context };
+  win.fetch = async () => ({ ok: true });
+  win.__TAURITAVERN__ = {
+    abiVersion: 2,
+    ready: Promise.resolve(true),
+    api: { extension: { store: {
+      async tryGetJson() { return { found: false }; },
+      async getJson() { return null; },
+      async setJson() { return true; },
+      async listKeys() { return []; },
+      async getBlob() { return new Blob(); },
+      async setBlob() { return true; },
+    } } },
+  };
+  win.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  const trees = [
+    { type: 'script', id: 'tt-theme-script', name: 'TT theme script', enabled: false, content: 'private', data: { secret: true } },
+    { type: 'folder', id: 'tt-disabled-folder', name: 'Disabled folder', enabled: false,
+      scripts: [{ type: 'script', id: 'tt-blocked-script', name: 'Blocked', enabled: false, content: 'private too' }] },
+    { type: 'folder', id: 'tt-empty-folder', name: 'Empty folder', enabled: true },
+    { type: 'script', id: 'c7bfb244-aa82-4460-ab3b-8edda92b4c3d', name: 'TLE Bootstrap', enabled: true },
+  ];
+  const helper = {
+    getScriptTrees(options) {
+      assert.equal(this, helper, 'TT TavernHelper method receiver must be preserved');
+      assert.deepEqual(options, { type: 'global' });
+      return structuredClone(trees);
+    },
+    updateScriptTreesWith(updater, options) {
+      assert.equal(this, helper, 'TT TavernHelper writer receiver must be preserved');
+      assert.deepEqual(options, { type: 'global' });
+      const next = updater(structuredClone(trees));
+      trees.splice(0, trees.length, ...next);
+    },
+  };
+  win.TavernHelper = helper;
+  // A partial window-level reader must not be paired with the TavernHelper writer.
+  win.getScriptTrees = () => { throw new Error('partial window API must not be mixed'); };
+  const adapter = await createTauriTavernAdapter(win, win.document);
+  const service = createHostService(adapter);
+  const controller = new win.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: controller.signal });
+  const other = service.createModuleView({ id: 'navigation', signal: controller.signal });
+  assert.equal(other.getThemeScriptBridge, undefined);
+  const bridge = organizer.getThemeScriptBridge();
+  const rows = await bridge.readTrees({ type: 'global' });
+  assert.equal(rows[0].content, undefined);
+  assert.equal(rows[0].data, undefined);
+  assert.deepEqual(rows[1].scripts[0], {
+    type: 'script', id: 'tt-blocked-script', name: 'Blocked', enabled: false, excluded: false,
+  });
+  assert.deepEqual(rows[2].scripts, [], 'an empty TT folder projects safely without exposing folder internals');
+  assert.equal(rows[3].excluded, true);
+  await bridge.updateTrees(next => {
+    next[0].enabled = true;
+    next[0].content = 'must not overwrite';
+    return next;
+  }, { type: 'global' });
+  assert.equal(trees[0].enabled, true);
+  assert.equal(trees[0].content, 'private');
+  await assert.rejects(bridge.updateTrees(next => {
+    next[1].scripts[0].enabled = true;
+    return next;
+  }, { type: 'global' }), /不允许/);
+  assert.equal(trees[1].scripts[0].enabled, false);
+  controller.abort();
+  assert.throws(() => bridge.load(), /模块服务引用已失效/);
+  dom.window.close();
 });
