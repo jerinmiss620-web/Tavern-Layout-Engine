@@ -249,8 +249,11 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
     'Test Runtime package manifest version must match the pinned Test Core');
   assert.equal(runtimeTestManifest.api_version, 3);
   assert.equal(runtimeTestManifest.channel, 'test');
-  assert.deepEqual(runtimeTestManifest.packages.map(item => item.id).sort(), [...requiredPackageIds].sort(),
-    'Test Runtime package manifest must contain exactly the eleven migrated feature packages');
+  const pinnedTestPackageIdsMatch = testCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
+  assert.ok(pinnedTestPackageIdsMatch, 'Pinned Test Core must declare its immutable required Runtime packages');
+  const pinnedTestPackageIds = JSON.parse(pinnedTestPackageIdsMatch[1]);
+  assert.deepEqual(runtimeTestManifest.packages.map(item => item.id).sort(), [...pinnedTestPackageIds].sort(),
+    'Test Runtime package manifest must match its own immutable pinned Test Core, not the newer development package set');
   assert.equal(coreVersion(stableCore, 'Stable Core'), stable.latest_version,
     'The Stable Core pointer must remain on its immutable published source');
   const releaseScript = read('scripts/release.mjs');
@@ -258,7 +261,7 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
     'Stable Core API v2 promotion must remain blocked during the v3 rebuild');
   assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
     'The Stable release path must not build a new API v2 Core');
-  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, eleven required packages, no legacy API v2 runtime, and frozen Stable release boundary.');
+  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, twelve development packages, immutable Test-feed parity, no legacy API v2 runtime, and frozen Stable release boundary.');
   process.exit(0);
 }
 
