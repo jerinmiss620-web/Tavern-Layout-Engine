@@ -417,7 +417,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok([...picker.querySelectorAll('button')].some(button => button.textContent.includes('跳转原面板')),
       'the quick picker exposes its original-panel jump action when the provider jump setting is enabled');
     assert.match(picker.querySelector('summary').textContent, /🍓 甜点/,
-      'quick picker preserves existing Organizer resource groups');
+      'quick picker preserves Organizer groups created with legacy native preset values after stable identity migration');
     const cloudyChoice = [...picker.querySelectorAll('.tle-quick-option')]
       .find(button => button.textContent.includes('Cloudy Sky'));
     assert.ok(cloudyChoice);
