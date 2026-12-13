@@ -149,7 +149,11 @@ export function createSessionCompanionModule(context) {
     || !host?.getRuntimeFlag || !host?.setRuntimeFlag || !HOST_WIN || !HOST_DOC
     || !signal || signal.aborted || !registry?.register || !chatContext?.getCurrentRole
     || !chatContext?.subscribeLifecycle || !chatContext?.subscribeEvents
-    || !resourceCatalog?.list || !resourceCatalog?.apply || !quickUI?.makePanel) {
+    || !resourceCatalog?.list || !resourceCatalog?.apply
+    || !resourceCatalog?.beginRoleTransition || !resourceCatalog?.getRoleTransitionSignal
+    || !resourceCatalog?.waitForRolePreset || !resourceCatalog?.finishRoleTransition
+    || !resourceCatalog?.cancelRoleTransition || !resourceCatalog?.isRoleTransitionCurrent
+    || !quickUI?.makePanel) {
     throw new Error('Session Companion is missing a required Core API v3 service.');
   }
 
