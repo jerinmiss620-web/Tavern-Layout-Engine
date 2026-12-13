@@ -6613,6 +6613,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let pageUI = null;
     let overlayObserver = null;
     let surfaceObserver = null;
+    let activeExternalSurfaceMutationTargets = /* @__PURE__ */ new WeakSet();
     let ownsExternalSurfaceAttribute = false;
     let ownsBlockingSurfaceAttribute = false;
     let lastVisibilityState = Object.freeze({
@@ -7059,27 +7060,51 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const verticalTolerance = Math.max(8, viewportHeight * 0.08);
       return rect.width >= viewportWidth * 0.84 && rect.height >= viewportHeight * 0.84 && rect.left <= horizontalTolerance && rect.top <= verticalTolerance && rect.right >= viewportWidth - horizontalTolerance && rect.bottom >= viewportHeight - verticalTolerance && isActuallyVisible(element, style2, rect);
     }
-    function isExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
+    function findExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
       let node = element;
       while (node && node !== hostDocument2.body && node !== hostDocument2.documentElement) {
-        if (isViewportCoveringFixedSurface(node, viewportWidth, viewportHeight)) return true;
+        if (isViewportCoveringFixedSurface(node, viewportWidth, viewportHeight)) return node;
         node = node.parentElement;
       }
-      return false;
+      return null;
     }
-    function hasExternalFullscreenSurfaceInShadowTree(shadowRoot, viewportWidth, viewportHeight) {
-      if (!shadowRoot?.querySelectorAll) return false;
+    function isExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
+      return Boolean(findExternalFullscreenSurface(element, viewportWidth, viewportHeight));
+    }
+    function findExternalFullscreenSurfaceInShadowTree(shadowRoot, viewportWidth, viewportHeight) {
+      if (!shadowRoot?.querySelectorAll) return null;
       const pendingRoots = [shadowRoot];
       while (pendingRoots.length) {
         const root = pendingRoots.pop();
         for (const candidate of root.querySelectorAll("*")) {
           if (candidate.shadowRoot) pendingRoots.push(candidate.shadowRoot);
-          if (isViewportCoveringFixedSurface(candidate, viewportWidth, viewportHeight)) return true;
+          if (isViewportCoveringFixedSurface(candidate, viewportWidth, viewportHeight)) return candidate;
         }
       }
-      return false;
+      return null;
+    }
+    function rememberExternalSurfaceMutationPath(element) {
+      let node = element;
+      const visited = /* @__PURE__ */ new Set();
+      while (node && node !== hostDocument2.body && node !== hostDocument2.documentElement) {
+        if (visited.has(node)) break;
+        visited.add(node);
+        activeExternalSurfaceMutationTargets.add(node);
+        if (node.parentElement) {
+          node = node.parentElement;
+          continue;
+        }
+        const root = node.getRootNode?.();
+        if (root?.host) {
+          activeExternalSurfaceMutationTargets.add(root);
+          node = root.host;
+          continue;
+        }
+        break;
+      }
     }
     function hasExternalFullscreenSurfaceAtChatToolsButton() {
+      activeExternalSurfaceMutationTargets = /* @__PURE__ */ new WeakSet();
       if (!button?.isConnected) return false;
       const viewportWidth = hostDocument2.documentElement.clientWidth || hostWindow2.innerWidth;
       const viewportHeight = hostDocument2.documentElement.clientHeight || hostWindow2.innerHeight;
@@ -7101,7 +7126,13 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         panel,
         hostDocument2.getElementById("tle-chat-shortcut")
       ].filter((element) => element?.isConnected);
-      const inspectHit = (hit) => Boolean(hit && (isExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight)));
+      const inspectHit = (hit) => {
+        if (!hit) return false;
+        const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
+        if (!surface) return false;
+        rememberExternalSurfaceMutationPath(surface);
+        return true;
+      };
       if (typeof hostDocument2.elementsFromPoint === "function") {
         try {
           const hits = hostDocument2.elementsFromPoint(x, y);
@@ -7548,22 +7579,48 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ["class", "style", "hidden", "open", "aria-hidden"]
+          attributeFilter: ["class", "style", "hidden", "inert", "open", "aria-hidden"]
         });
       }
     }
+    function isWithinExternalRoot(target) {
+      if (!target) return false;
+      for (const root of externalRoots) {
+        if (root === target || root.contains?.(target)) return true;
+      }
+      return false;
+    }
     function observeExternalMutations(records) {
-      const relevant = records.some((record) => {
-        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+      let relevant = false;
+      let needsSurfaceHitTest = false;
+      for (const record of records) {
+        const target = record.target?.nodeType === 1 ? record.target : record.target?.host || record.target?.parentElement;
+        if (!target) continue;
         if (record.type === "attributes") {
-          return externalRoots.has(target) || Boolean(target?.matches?.(MODAL_SELECTOR) || target?.closest?.(MODAL_SELECTOR));
+          if (externalRoots.has(target) || activeExternalSurfaceMutationTargets.has(target) || target.matches?.(MODAL_SELECTOR) || target.closest?.(MODAL_SELECTOR)) {
+            relevant = true;
+            break;
+          }
+          if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
+          continue;
+        }
+        if (activeExternalSurfaceMutationTargets.has(target)) {
+          relevant = true;
+          break;
         }
         for (const node of [...record.addedNodes || [], ...record.removedNodes || []]) {
           if (node?.nodeType !== 1) continue;
-          if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) return true;
+          if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) {
+            relevant = true;
+            break;
+          }
         }
-        return false;
-      });
+        if (relevant) break;
+        if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
+      }
+      if (!relevant && needsSurfaceHitTest) {
+        relevant = hasExternalFullscreenSurfaceAtChatToolsButton();
+      }
       if (relevant) scheduleRefresh();
     }
     if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
@@ -7571,7 +7628,18 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       overlayObserver.observe(hostDocument2.body, {
         childList: true,
         attributes: true,
-        attributeFilter: ["data-tle-v3-overlay", "data-tle-overlay", "data-tle-external-surface"]
+        // External companions may signal minimize/close by toggling body-level
+        // state while keeping their fullscreen root mounted.
+        attributeFilter: [
+          "class",
+          "style",
+          "hidden",
+          "inert",
+          "aria-hidden",
+          "data-tle-v3-overlay",
+          "data-tle-overlay",
+          "data-tle-external-surface"
+        ]
       });
       externalObserver = new hostWindow2.MutationObserver(observeExternalMutations);
       observeExternalRoots();
