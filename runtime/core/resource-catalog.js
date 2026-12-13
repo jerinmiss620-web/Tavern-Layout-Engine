@@ -125,6 +125,7 @@ export function createResourceCatalogService(options = {}) {
     const options = select ? [...select.options] : [];
     const option = options.find(item => item.textContent.trim() === selectedName || item.value === selectedName)
       || select?.selectedOptions?.[0] || null;
+    if (!selectedName && option && !String(option.value || '').trim()) return null;
     const label = String(option?.textContent || selectedName || '').trim();
     const identity = label && label !== '（未选择）' ? label : selectedName;
     if (!identity) return null;
@@ -200,33 +201,37 @@ export function createResourceCatalogService(options = {}) {
           .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
           .finally(releasePresetEventListener);
       }));
-      cleanups.push(hostAdapter.subscribe('PRESET_RENAMED', async eventData => {
-        if (eventData?.apiId && eventData.apiId !== 'openai') return;
-        const oldName = String(eventData?.oldName || '').trim();
-        const newName = String(eventData?.newName || '').trim();
-        if (!oldName || !newName || oldName === newName) return;
-        try {
-          const presets = await quickCatalog('preset', { mount: false });
-          const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-          const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-          const next = renamePresetBinding(readPresetBindings(), before, after,
-            presets.length ? presets : [after]);
-          persistPresetBindings(next);
-        } catch (error) {
-          try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
-        }
-      }));
-      cleanups.push(hostAdapter.subscribe('PRESET_DELETED', eventData => {
-        if (eventData?.apiId && eventData.apiId !== 'openai') return;
-        const name = String(eventData?.name || '').trim();
-        if (!name) return;
-        const next = readPresetBindings();
-        const key = JSON.stringify([PRESET_SELECT_ID, name]);
-        if (!Object.hasOwn(next.bindings, key)) return;
-        delete next.bindings[key];
-        try { persistPresetBindings(next); }
-        catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
-      }));
+      try {
+        cleanups.push(hostAdapter.subscribe('PRESET_RENAMED', async eventData => {
+          if (eventData?.apiId && eventData.apiId !== 'openai') return;
+          const oldName = String(eventData?.oldName || '').trim();
+          const newName = String(eventData?.newName || '').trim();
+          if (!oldName || !newName || oldName === newName) return;
+          try {
+            const presets = await quickCatalog('preset', { mount: false });
+            const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+            const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+            const next = renamePresetBinding(readPresetBindings(), before, after,
+              presets.length ? presets : [after]);
+            persistPresetBindings(next);
+          } catch (error) {
+            try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
+          }
+        }));
+      } catch {}
+      try {
+        cleanups.push(hostAdapter.subscribe('PRESET_DELETED', eventData => {
+          if (eventData?.apiId && eventData.apiId !== 'openai') return;
+          const name = String(eventData?.name || '').trim();
+          if (!name) return;
+          const next = readPresetBindings();
+          const key = JSON.stringify([PRESET_SELECT_ID, name]);
+          if (!Object.hasOwn(next.bindings, key)) return;
+          delete next.bindings[key];
+          try { persistPresetBindings(next); }
+          catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
+        }));
+      } catch {}
     } catch (error) {
       for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch {} }
       throw error;
@@ -272,7 +277,7 @@ export function createResourceCatalogService(options = {}) {
   function quickSelectItems(id, section = '') {
     const select = quickSelect(id);
     if (!select) return [];
-    return [...select.options].filter(option => !option.hidden).map(option => {
+    return [...select.options].filter(option => !option.hidden && (id !== PRESET_SELECT_ID || (Boolean(option.value) && Boolean(option.textContent.trim())))).map(option => {
       const label = option.textContent.trim() || '（未选择）';
       const identity = id === PRESET_SELECT_ID ? label : null;
       return {
