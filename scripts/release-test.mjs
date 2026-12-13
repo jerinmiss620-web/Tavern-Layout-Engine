@@ -195,10 +195,17 @@ export function shouldResumeTestRelease({ action = 'publish', version, manifest,
   return commitMessages.some(message => parseArtifactCommitMessage(message) === version);
 }
 
-export function findRecoverableArtifactCommit(history = [], checkpoint = null) {
+export function findRecoverableArtifactCommit(history = [], checkpoint = null, candidateVersion = null) {
   const activeVersion = checkpoint?.task_id?.match(/^test-release-v(\d+\.\d+\.\d+)$/)?.[1] || null;
-  if (!activeVersion || !String(checkpoint.phase || '').includes('source-candidate')) return null;
-  return history.find(item => item?.version === activeVersion) || null;
+  let targetVersion = null;
+  if (activeVersion) {
+    if (!String(checkpoint.phase || '').includes('source-candidate')) return null;
+    targetVersion = activeVersion;
+  } else {
+    targetVersion = candidateVersion;
+  }
+  if (!targetVersion || !versionRE.test(targetVersion)) return null;
+  return history.find(item => item?.version === targetVersion) || null;
 }
 
 export function isArtifactReleaseCheckpoint(checkpoint) {
@@ -455,7 +462,11 @@ function recoverUncheckpointedArtifactCommit() {
     const [sha, ...parts] = line.split('\t');
     return { sha, version: parseArtifactCommitMessage(parts.join('\t')) };
   });
-  const artifactEntry = findRecoverableArtifactCommit(history, existing);
+  const currentTestVersion = json('channels/test.json').latest_version;
+  const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
+  const candidateVersion = developmentVersion && compareVersions(developmentVersion, currentTestVersion) > 0
+    ? developmentVersion : null;
+  const artifactEntry = findRecoverableArtifactCommit(history, existing, candidateVersion);
   if (!artifactEntry) return;
   git('merge-base', '--is-ancestor', artifactEntry.sha, 'HEAD');
   const version = artifactEntry.version;
