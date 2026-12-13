@@ -85,7 +85,11 @@ async function boot(tt = false, options = {}) {
     eventSource: { on() {}, off() {}, emit() {} }, eventTypes: new Proxy({}, { get: (_, key) => String(key) }) };
   host.SillyTavern = { getContext: () => context };
   if (tt) {
-    host.__TAURITAVERN__ = { ready: Promise.resolve(), abiVersion: 2 };
+    host.__TAURITAVERN__ = {
+      ready: Promise.resolve(),
+      abiVersion: options.ttAbiVersion ?? 2,
+      invoke: { safeInvoke: async () => ({}) },
+    };
     host.__TAURITAVERN_HOST__ = { kind: 'mobile' };
     Object.defineProperty(host, 'innerWidth', { value: 390 });
   }
@@ -357,3 +361,12 @@ assert.equal(ctx.previousCore.state.destroyed, true);
 assert.equal(ctx.host.__TAVERN_LAYOUT_ENGINE_V02__.version, header.version);
 await ctx.close();
 console.log('PASS TT ABI 2 canonical host Window adopts and retires the existing 0.3.369 Core');
+ 
+reset();
+ctx = await boot(true, { ttAbiVersion: 1 });
+ctx.healthy();
+assert.equal(ctx.host.__TAURITAVERN__.abiVersion, 1);
+assert.equal(ctx.host.__TAURITAVERN__.api?.extension?.store, undefined);
+await ctx.close();
+console.log('PASS TT ABI 1 starts all 11 Core packages while ABI 2-only extension storage stays unavailable');
+
