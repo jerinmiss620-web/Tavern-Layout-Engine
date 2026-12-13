@@ -286,7 +286,6 @@ test('TT ABI 1 is accepted for the verified base host while ABI 2 extension stor
   dom.window.__TAURITAVERN__ = {
     abiVersion: 1,
     ready: null,
-    invoke: { safeInvoke: async () => ({ ok: true }) },
   };
   dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
   dom.window.__TAURITAVERN_MAIN_READY__ = Promise.resolve().then(() => { mainReady = true; });
