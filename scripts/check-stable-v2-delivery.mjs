@@ -1,6 +1,7 @@
 // Public, credential-free delivery probe for the exact Bootstrap -> Loader -> bundle chain.
 // CI checks public reachability and byte identity; it does not replace no-proxy device acceptance.
 import { readFileSync, appendFileSync } from 'node:fs';
+import { setTimeout as wait } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 
 const owner = 'jerinmiss620-web';
@@ -20,20 +21,13 @@ async function check(url, label, expectedSha, expectedSize) {
     if (!response.ok) throw Error('HTTP ' + response.status);
     if (response.headers.get('access-control-allow-origin') !== '*') throw Error('CORS');
     const body = Buffer.from(await response.arrayBuffer());
-    if (hash(body) !== expectedSha) throw Error('SHA-256 mismatch');
+    const digest = hash(body);
+    if (digest !== expectedSha) throw Error('SHA-256 mismatch: ' + digest + ' (' + body.length + ' bytes)');
     if (body.length !== expectedSize) throw Error('byte-size mismatch');
     return { label, url, pass: true, bytes: body.length };
   } catch (error) {
     return { label, url, pass: false, error: error.message };
   }
-}
-
-function summarize(rows, label) {
-  for (const row of rows) console.log(JSON.stringify({ section: label, ...row }));
-  return rows;
-}
-function hasService(rows, service) {
-  return rows.some(row => row.pass && row.label === service);
 }
 
 const localManifestBytes = readFileSync('loader/latest.json');
@@ -44,12 +38,6 @@ const manifestRoutes = [
   ['jsdelivr', 'https://cdn.jsdelivr.net/gh/' + owner + '/' + repo + '@' + ref + '/loader/latest.json'],
   ['fastly', 'https://fastly.jsdelivr.net/gh/' + owner + '/' + repo + '@' + ref + '/loader/latest.json'],
 ];
-const manifestRows = summarize(await Promise.all(manifestRoutes.map(([label, url]) =>
-  check(url, label, manifestSha, localManifestBytes.length))), 'loader-manifest');
-if (!hasService(manifestRows, 'jsdelivr') || !hasService(manifestRows, 'fastly')) {
-  throw Error('Loader latest.json must be reachable with identical bytes through both jsDelivr and Fastly.');
-}
-
 const loader = localManifest.release;
 if (!loader || loader.version !== localManifest.latest_version ||
     loader.source_path !== 'loader/runtime/v' + loader.version + '/TLE-Remote-Loader.js') {
@@ -60,31 +48,50 @@ const loaderRoutes = [
   ['fastly', 'https://fastly.jsdelivr.net/gh/' + owner + '/' + repo + '@' + loader.source_commit + '/' + loader.source_path],
   ['raw', loader.source_url],
 ];
-const loaderRows = summarize(await Promise.all(loaderRoutes.map(([label, url]) =>
-  check(url, label, loader.sha256, loader.size_bytes))), 'loader-artifact');
-if (!hasService(loaderRows, 'jsdelivr') || !hasService(loaderRows, 'fastly')) {
-  throw Error('Pinned Loader artifact must be reachable with identical bytes through both jsDelivr and Fastly.');
-}
-
 const proof = JSON.parse(readFileSync('distribution/stable/latest.json', 'utf8'));
 const release = JSON.parse(proof.payload);
 const origins = [...new Set(release.origins)];
-const bundleRows = summarize(await Promise.all(origins.map(async base => {
-  const label = new URL(base).hostname.startsWith('fastly.') ? 'fastly'
-    : new URL(base).hostname === 'cdn.jsdelivr.net' ? 'jsdelivr'
-    : new URL(base).hostname === 'raw.githubusercontent.com' ? 'raw' : 'other';
-  return check(base + release.sha256 + '.json', label, release.sha256, release.size_bytes);
-})), 'stable-bundle');
-if (!hasService(bundleRows, 'jsdelivr') || !hasService(bundleRows, 'fastly')) {
-  throw Error('Signed Stable bundle must be reachable with identical bytes through both jsDelivr and Fastly.');
+const bundleRoutes = origins.map(base => {
+  const host = new URL(base).hostname;
+  const label = host === 'fastly.jsdelivr.net' ? 'fastly'
+    : host === 'cdn.jsdelivr.net' ? 'jsdelivr'
+    : host === 'raw.githubusercontent.com' ? 'raw' : 'other';
+  return [label, base + release.sha256 + '.json'];
+});
+
+// Probe all stages even when a newly pushed commit is not yet visible on a CDN.
+// Never satisfy an immutable bundle check using the rolling @main fallback.
+const sections = [
+  ['loader-manifest', manifestRoutes, manifestSha, localManifestBytes.length],
+  ['bootstrap-request', manifestRoutes, manifestSha, localManifestBytes.length],
+  ['loader-artifact', loaderRoutes, loader.sha256, loader.size_bytes],
+  ['stable-bundle', bundleRoutes, release.sha256, release.size_bytes],
+];
+const required = ['jsdelivr', 'fastly'];
+const missing = rows => required.filter(label => !rows.some(row =>
+  row.label === label && row.pass && (row.section !== 'stable-bundle' ||
+    /@[a-f0-9]{40}\/distribution\/stable\//.test(row.url))));
+async function probe([section, routes, sha, size]) {
+  let rows;
+  for (const [attempt, delay] of [0, 5000, 15000, 40000].entries()) {
+    if (delay) await wait(delay);
+    // Bootstrap 1.0.6 appends a timestamp to manifest requests only.
+    const suffix = section === 'bootstrap-request' ? '?_tle=' + Date.now() : '';
+    rows = await Promise.all(routes.map(async ([label, url]) =>
+      ({ section, attempt: attempt + 1, ...await check(url + suffix, label, sha, size) })));
+    for (const row of rows) console.log(JSON.stringify(row));
+    if (!missing(rows).length) break;
+  }
+  return rows;
 }
 
+const results = await Promise.all(sections.map(probe));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const section = (title, rows) => '## ' + title + '\n\n' +
-    rows.map(row => '- ' + (row.pass ? 'PASS' : 'FAIL') + ' ' + row.label + ' ' +
-      (row.error || row.bytes + ' bytes') + ' — ' + row.url).join('\n') + '\n';
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    section('Loader manifest delivery (' + ref + ')', manifestRows) +
-    section('Pinned Loader artifact', loaderRows) +
-    section('Stable bundle delivery', bundleRows));
+  for (const rows of results) {
+    const summary = rows.map(row => '- ' + (row.pass ? 'PASS' : 'FAIL') + ' ' + row.label + ' ' +
+      (row.error || row.bytes + ' bytes') + ' — ' + row.url).join('\n');
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## ' + rows[0]?.section + '\n\n' + summary + '\n');
+  }
 }
+const failures = results.flatMap((rows, i) => missing(rows).map(label => sections[i][0] + '/' + label));
+if (failures.length) throw Error('Public delivery checks failed: ' + failures.join(', '));

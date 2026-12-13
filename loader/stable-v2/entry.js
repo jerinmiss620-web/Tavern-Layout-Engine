@@ -1,4 +1,5 @@
 import { createDistribution, compareRelease } from './distribution.js';
+import { inspectCoreHealth } from './identity.js';
 (() => {
   'use strict';
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
@@ -152,16 +153,36 @@ import { createDistribution, compareRelease } from './distribution.js';
     catch { return null; }
   }
 
+  const HEALTH_LABELS = Object.freeze({
+    instance: '实例不存在',
+    version: '版本不匹配',
+    ready: '就绪接口无效',
+    destroy: '缺少销毁接口',
+    state: '状态对象缺失',
+    alive: '实例已销毁',
+    stateReady: 'Core 尚未就绪',
+    hostWindow: '宿主窗口不匹配',
+    hostDocument: '宿主文档不匹配',
+  });
+
+  function inspectHealth(api, expectedVersion) {
+    const report = inspectCoreHealth(api, expectedVersion, HOST_WIN, HOST_DOC);
+    diagnosticState.healthCheck = {
+      version: expectedVersion,
+      checkedAt: new Date().toISOString(),
+      checks: report.checks,
+      failed: report.failed,
+    };
+    return report;
+  }
+
+  function healthError(report, prefix = 'Core 健康检查未通过') {
+    const reasons = report.failed.map(key => HEALTH_LABELS[key] || key);
+    return new Error(prefix + (reasons.length ? '：' + reasons.join('、') : ''));
+  }
+
   function isHealthy(api, expectedVersion) {
-    return Boolean(
-      api &&
-      api.version === expectedVersion && api.ready !== false &&
-      typeof api.destroy === 'function' &&
-      api.state &&
-      api.state.destroyed === false && api.state.ready !== false &&
-      api.hostWindow === HOST_WIN &&
-      api.hostDocument === HOST_DOC
-    );
+    return inspectHealth(api, expectedVersion).healthy;
   }
 
   function encodeUtf8(value) {
@@ -859,7 +880,9 @@ import { createDistribution, compareRelease } from './distribution.js';
       }
     }
     const active = getActiveInstance();
-    if (closed || !isHealthy(active, record.version)) throw new Error('Core 健康检查未通过');
+    if (closed) throw new Error('Loader 已关闭');
+    const health = inspectHealth(active, record.version);
+    if (!health.healthy) throw healthError(health);
     runningHash = record.sha256;
     diagnosticState.revision = record.revision ?? null;
     if (active.remoteLoaderManaged !== true) active.remoteLoaderManaged = true;
@@ -1055,7 +1078,8 @@ import { createDistribution, compareRelease } from './distribution.js';
       setStatus('回滚备份' + (lkg ? '已验证' : '无需更换') + '，正在通过经典 script 引入 TLE v' + record.version + '……');
       try {
         await loadScriptRecord(staged);
-        if (!isHealthy(getActiveInstance(), record.version)) throw new Error('script 已加载，但 TLE 实例、宿主引用或卸载接口健康检查未通过');
+        const health = inspectHealth(getActiveInstance(), record.version);
+        if (!health.healthy) throw healthError(health, 'script 已加载，但 Core 健康检查未通过');
         await promote(staged, lkg, observed);
         distribution.accept(staged);
         if (!isAutoRestoreEnabled()) {
