@@ -3497,6 +3497,27 @@
       });
       return task;
     }
+    async function waitForPresetChange(token, timeoutValue = 5e3) {
+      if (stopped || !role || token !== role.token || token !== epoch) return { status: "superseded" };
+      const current = role;
+      if (!current.expectPresetEvent || current.presetLoaded) {
+        return { status: "unchanged", preset: current.presetItem };
+      }
+      let timer = null;
+      const timeoutMs = Math.max(250, Math.min(15e3, Number(timeoutValue) || 5e3));
+      const result = await Promise.race([
+        current.presetEventPromise,
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve({ status: "timeout" }), timeoutMs);
+        })
+      ]);
+      if (timer !== null) clearTimeout(timer);
+      if (result?.status !== "loaded") {
+        if (role === current) invalidate();
+        return result?.status === "superseded" ? { status: "superseded" } : { status: "preset-timeout" };
+      }
+      return { status: "loaded", preset: result.preset };
+    }
     return Object.freeze({
       beginRoleTransition(fields, handlers = {}) {
         if (stopped) return null;
@@ -3559,31 +3580,11 @@
         }
         return enqueue(key, null, invalidate(), true);
       },
-      async waitForPresetChange(token, timeoutValue = 5e3) {
-        if (stopped || !role || token !== role.token || token !== epoch) return { status: "superseded" };
-        const current = role;
-        if (!current.expectPresetEvent || current.presetLoaded) {
-          return { status: "unchanged", preset: current.presetItem };
-        }
-        let timer = null;
-        const timeoutMs = Math.max(250, Math.min(15e3, Number(timeoutValue) || 5e3));
-        const result = await Promise.race([
-          current.presetEventPromise,
-          new Promise((resolve) => {
-            timer = setTimeout(() => resolve({ status: "timeout" }), timeoutMs);
-          })
-        ]);
-        if (timer !== null) clearTimeout(timer);
-        if (result?.status !== "loaded") {
-          if (role === current) invalidate();
-          return result?.status === "superseded" ? { status: "superseded" } : { status: "preset-timeout" };
-        }
-        return { status: "loaded", preset: result.preset };
-      },
+      waitForPresetChange,
       async finishRoleTransition(token, preset, options = {}) {
         if (stopped || !role || token !== role.token || token !== epoch) return { status: "superseded" };
         const current = role;
-        const wait = await this.waitForPresetChange(token, options.timeoutMs);
+        const wait = await waitForPresetChange(token, options.timeoutMs);
         if (wait.status === "superseded" || wait.status === "preset-timeout") return wait;
         if (stopped || !role || role !== current || token !== epoch) return { status: "superseded" };
         role = null;
@@ -3740,6 +3741,7 @@
       const select = quickSelect(PRESET_SELECT_ID);
       const options2 = select ? [...select.options] : [];
       const option = options2.find((item) => item.textContent.trim() === selectedName || item.value === selectedName) || select?.selectedOptions?.[0] || null;
+      if (!selectedName && option && !String(option.value || "").trim()) return null;
       const label = String(option?.textContent || selectedName || "").trim();
       const identity = label && label !== "\uFF08\u672A\u9009\u62E9\uFF09" ? label : selectedName;
       if (!identity) return null;
@@ -3824,46 +3826,52 @@
             }
           }).finally(releasePresetEventListener);
         }));
-        cleanups.push(hostAdapter.subscribe("PRESET_RENAMED", async (eventData) => {
-          if (eventData?.apiId && eventData.apiId !== "openai") return;
-          const oldName = String(eventData?.oldName || "").trim();
-          const newName = String(eventData?.newName || "").trim();
-          if (!oldName || !newName || oldName === newName) return;
-          try {
-            const presets = await quickCatalog("preset", { mount: false });
-            const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-            const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-            const next = renamePresetBinding(
-              readPresetBindings(),
-              before,
-              after,
-              presets.length ? presets : [after]
-            );
-            persistPresetBindings(next);
-          } catch (error) {
+        try {
+          cleanups.push(hostAdapter.subscribe("PRESET_RENAMED", async (eventData) => {
+            if (eventData?.apiId && eventData.apiId !== "openai") return;
+            const oldName = String(eventData?.oldName || "").trim();
+            const newName = String(eventData?.newName || "").trim();
+            if (!oldName || !newName || oldName === newName) return;
             try {
-              options.onError?.(error, { type: "preset-reasoning-rename" });
-            } catch {
+              const presets = await quickCatalog("preset", { mount: false });
+              const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+              const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+              const next = renamePresetBinding(
+                readPresetBindings(),
+                before,
+                after,
+                presets.length ? presets : [after]
+              );
+              persistPresetBindings(next);
+            } catch (error) {
+              try {
+                options.onError?.(error, { type: "preset-reasoning-rename" });
+              } catch {
+              }
             }
-          }
-        }));
-        cleanups.push(hostAdapter.subscribe("PRESET_DELETED", (eventData) => {
-          if (eventData?.apiId && eventData.apiId !== "openai") return;
-          const name = String(eventData?.name || "").trim();
-          if (!name) return;
-          const next = readPresetBindings();
-          const key = JSON.stringify([PRESET_SELECT_ID, name]);
-          if (!Object.hasOwn(next.bindings, key)) return;
-          delete next.bindings[key];
-          try {
-            persistPresetBindings(next);
-          } catch (error) {
+          }));
+        } catch {
+        }
+        try {
+          cleanups.push(hostAdapter.subscribe("PRESET_DELETED", (eventData) => {
+            if (eventData?.apiId && eventData.apiId !== "openai") return;
+            const name = String(eventData?.name || "").trim();
+            if (!name) return;
+            const next = readPresetBindings();
+            const key = JSON.stringify([PRESET_SELECT_ID, name]);
+            if (!Object.hasOwn(next.bindings, key)) return;
+            delete next.bindings[key];
             try {
-              options.onError?.(error, { type: "preset-reasoning-delete" });
-            } catch {
+              persistPresetBindings(next);
+            } catch (error) {
+              try {
+                options.onError?.(error, { type: "preset-reasoning-delete" });
+              } catch {
+              }
             }
-          }
-        }));
+          }));
+        } catch {
+        }
       } catch (error) {
         for (const cleanup of cleanups.splice(0)) {
           try {
@@ -3918,7 +3926,7 @@
     function quickSelectItems(id, section = "") {
       const select = quickSelect(id);
       if (!select) return [];
-      return [...select.options].filter((option) => !option.hidden).map((option) => {
+      return [...select.options].filter((option) => !option.hidden && (id !== PRESET_SELECT_ID || Boolean(option.value) && Boolean(option.textContent.trim()))).map((option) => {
         const label = option.textContent.trim() || "\uFF08\u672A\u9009\u62E9\uFF09";
         const identity = id === PRESET_SELECT_ID ? label : null;
         return {
