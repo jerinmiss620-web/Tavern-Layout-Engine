@@ -54,9 +54,7 @@ export async function validateFreeArtifacts({ checksums, proof, source, loader, 
   assert.equal(checksums.loader.version, expectedVersion, 'Loader 补丁版本必须按签名历史连续递增');
   if (previousHistory) {
     const packageFeed = json('runtime/packages/latest.json');
-    const expectedRevision = previousHistory.version === header.version
-      ? Math.max(packageFeed.revision, previousHistory.revision + 1)
-      : packageFeed.revision;
+    const expectedRevision = Math.max(packageFeed.revision, previousHistory.revision + 1);
     assert.equal(header.revision, expectedRevision, '整包修订号必须按已签名发行历史单调递增');
   }
 
@@ -98,6 +96,26 @@ export function createLoaderManifest({ currentManifest, checksums, artifactCommi
     },
     notes: 'Free GitHub distribution. Existing Bootstrap 1.0.6 users update this Loader automatically; no re-import or external object storage is required. Real-device no-proxy acceptance is tracked separately.',
   };
+}
+
+function stageRuntimeFeed() {
+  const runtimeManifest = json('runtime/packages.json');
+  const coreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.match(coreVersion || '', /^\\d+\\.\\d+\\.\\d+$/, 'Runtime manifest 缺少 Core 版本');
+  const feed = json('runtime/packages/latest.json');
+  const history = json('loader/stable-v2/free-history.json');
+  assert.ok(compareVersion(coreVersion, feed.version) >= 0, '不能把 Runtime package feed 降级');
+  if (coreVersion === feed.version) {
+    assert.ok(feed.revision >= history.revision, '同一 Core 版本的 package feed 修订号不得落后于签名历史');
+    process.stdout.write(JSON.stringify({ action: 'stage-feed', version: feed.version, revision: feed.revision, changed: false }) + '\\n');
+    return;
+  }
+  assert.ok(compareVersion(coreVersion, history.version) > 0,
+    '新 Core 版本必须高于此前已签名候选的 Core 版本');
+  feed.version = coreVersion;
+  feed.revision = Math.max(feed.revision, history.revision + 1);
+  writeFileSync('runtime/packages/latest.json', JSON.stringify(feed, null, 2) + '\\n');
+  process.stdout.write(JSON.stringify({ action: 'stage-feed', version: feed.version, revision: feed.revision, changed: true }) + '\\n');
 }
 
 function prepareBundle() {
@@ -175,18 +193,20 @@ function writeManifest(artifactCommit) {
 
   const plan = json('release-plan.json');
   const header = json('work/free-v2/checksums.json').header;
-  assert.equal(plan.core, header.version, 'release-plan Core 与整包版本不一致');
+  assert.ok(compareVersion(header.version, plan.core) >= 0,
+    'release-plan Core 不得高于已签名整包 Core');
   plan.loader = version;
   writeFileSync('release-plan.json', JSON.stringify(plan, null, 2) + '\n');
   process.stdout.write(JSON.stringify({ action: 'write-manifest', loaderVersion: version, artifactCommit }) + '\n');
 }
 
 const action = process.argv[2];
-if (action === 'stage-bundle') prepareBundle();
+if (action === 'stage-feed') stageRuntimeFeed();
+else if (action === 'stage-bundle') prepareBundle();
 else if (action === 'stage-release') await stageRelease();
 else if (action === 'write-manifest') {
   if (!process.argv[3]) throw new Error('write-manifest 需要 Loader 产物 Commit SHA');
   writeManifest(process.argv[3]);
 } else if (process.argv[1]?.endsWith('promote-stable-v2-free.mjs')) {
-  throw new Error('用法：stage-bundle | stage-release | write-manifest <artifact-commit>');
+  throw new Error('用法：stage-feed | stage-bundle | stage-release | write-manifest <artifact-commit>');
 }
