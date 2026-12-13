@@ -1144,16 +1144,20 @@ export function createSessionCompanionModule(context) {
   function companionChooseReasoningConflict({ roleTarget, presetTarget, preset, signal }) {
     return new Promise(resolve => {
       let settled = false;
+      let shell = null;
+      const onPanelAbort = () => finish(null);
       const finish = value => {
         if (settled) return;
         settled = true;
         signal?.removeEventListener?.('abort', onAbort);
+        shell?.abort?.signal?.removeEventListener?.('abort', onPanelAbort);
         try { quickUI.closePanel(false); } catch {}
         resolve(value);
       };
       const onAbort = () => finish(null);
       if (signal?.aborted || !quickUI?.makePanel) { resolve(null); return; }
-      const shell = quickUI.makePanel('推理格式绑定冲突', null, 'preset-reasoning-conflict');
+      shell = quickUI.makePanel('推理格式绑定冲突', null, 'preset-reasoning-conflict');
+      shell?.abort?.signal?.addEventListener?.('abort', onPanelAbort, { once: true });
       shell?.abort?.signal?.addEventListener('abort', onAbort, { once: true });
       const description = quickUI.node('p', 'tle-muted',
         '当前角色方案与预设「' + String(preset?.label || preset?.identity || '当前预设') + '」绑定的推理格式不一致。请选择本次应用使用的格式。');
