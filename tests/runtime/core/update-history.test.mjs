@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 
 const actual = JSON.parse(readFileSync(new URL('../../../channels/test-update-history.json', import.meta.url), 'utf8'));
 
-test('published Test history includes independent updates without changing the Core version', () => {
+test('published Test history reflects the latest Core and independent package releases', () => {
   const entries = normalizeUpdateHistory(actual, 'test');
   assert.equal(entries.length, 5);
-  assert.equal(entries[0].id, 'information-station@1.0.26');
-  assert.equal(entries[1].id, 'navigation@1.0.31');
-  assert.equal(entries[3].id, 'core@0.3.438');
+  assert.equal(entries[0].id, 'core@0.3.474');
+  assert.equal(entries[1].id, 'gallery.home@1.0.6');
+  assert.equal(entries[3].id, 'core@0.3.471');
   assert.throws(() => normalizeUpdateHistory(actual, 'stable'), /通道/);
   const reversed = { ...actual, releases: [...actual.releases].reverse().concat(actual.releases[0]) };
   assert.deepEqual(normalizeUpdateHistory(reversed, 'test'), entries);
