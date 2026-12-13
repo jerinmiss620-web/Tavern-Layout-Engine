@@ -1099,7 +1099,7 @@ export function createSessionCompanionModule(context) {
       };
       const onAbort = () => finish(null);
       if (signal?.aborted || !quickUI?.makePanel) { resolve(null); return; }
-      const shell = quickUI.makePanel(PAGE_ID, '推理格式绑定冲突', null, 'preset-reasoning-conflict');
+      const shell = quickUI.makePanel('推理格式绑定冲突', null, 'preset-reasoning-conflict');
       const description = quickUI.node('p', 'tle-muted',
         '当前角色方案与预设「' + String(preset?.label || preset?.identity || '当前预设') + '」绑定的推理格式不一致。请选择本次应用使用的格式。');
       const options = quickUI.node('div', 'tle-companion-reasoning-options');
