@@ -84,9 +84,11 @@ jobs:
           const read = file => JSON.parse(readFileSync(file));
           const plan = read('release-plan.json');
           const feed = read('runtime/packages/latest.json');
+          const runtime = read('runtime/packages.json');
+          const coreVersion = runtime.packages.find(item => item.id === 'core')?.version;
           if (!plan.loader.startsWith('2.')) process.exit(1);
           const history = read('loader/stable-v2/free-history.json');
-          if (history.version !== feed.version || history.revision < feed.revision) process.exit(1);
+          if (feed.version !== coreVersion || history.version !== feed.version || history.revision < feed.revision) process.exit(1);
           NODE
           then
             CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
@@ -94,6 +96,11 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/promote-stable-v2-free.mjs stage-feed
+          git add runtime/packages/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(runtime): stage Core package feed for signed candidate"
+          fi
           node scripts/promote-stable-v2-free.mjs stage-bundle
           git add distribution/stable
           if ! git diff --cached --quiet; then
@@ -156,6 +163,11 @@ jobs:
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
       - name: Build and pin the immutable package bytes
         run: |
+          node scripts/promote-stable-v2-free.mjs stage-feed
+          git add runtime/packages/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(runtime): stage Core package feed for signed release"
+          fi
           npm run build:stable-v2
           node scripts/promote-stable-v2-free.mjs stage-bundle
           git add distribution/stable
