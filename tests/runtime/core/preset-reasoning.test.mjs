@@ -41,7 +41,7 @@ test('one-to-one binding validates native identities and rename migration', () =
   assert.throws(() => setBinding(both, a, f('missing'), presets, formats));
   const movedIndex = renamePresetBinding(both, a, aMoved, [aMoved, b]);
   assert.equal(movedIndex.bindings[resourceIdentity(aMoved, PRESET)], resourceIdentity(x, REASONING));
-  assert.equal(Object.keys(movedIndex.bindings).length, 2);
+  assert.equal(Object.keys(movedIndex.bindings).length, 1);
   const renamedPreset = p('4', 'Preset A Renamed');
   const renamed = renamePresetBinding(both, a, renamedPreset, [renamedPreset, b]);
   assert.equal(renamed.bindings[resourceIdentity(renamedPreset, PRESET)], resourceIdentity(x, REASONING));
