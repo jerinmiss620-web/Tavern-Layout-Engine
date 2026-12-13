@@ -2082,7 +2082,7 @@ export function createSessionCompanionModule(context) {
         error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
         throw error;
       }
-      if (reasoningResult.status === 'applied') finished++;
+      if (reasoningResult.status === 'applied' || (reasoningResult.status === 'unchanged' && reasoningResult.roleSaved)) finished++;
       else if (reasoningResult.status === 'cancelled') skipped.push({ name: '推理格式', target: '绑定冲突', reason: '已取消选择，保留原有格式。' });
       else if (reasoningResult.status === 'unavailable') skipped.push({ name: '推理格式', target: '绑定资源', reason: '绑定格式不存在或不可用，未覆盖当前配置。' });
       else if (reasoningResult.status === 'preset-timeout') skipped.push({ name: '推理格式', target: '预设加载', reason: '宿主未确认预设切换完成，未执行推理格式切换。' });
