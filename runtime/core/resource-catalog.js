@@ -160,7 +160,7 @@ export function createResourceCatalogService(options = {}) {
           currentReasoning: formats.find(item => item.selected) || null };
       },
       async apply(target, { signal }) {
-        const result = await applyQuickChoice('reasoning', target, { signal });
+        const result = await applyQuickChoice('reasoning', target, { signal, coordinatorApply: true });
         return result?.applied !== false;
       },
       onError: options.onError,
@@ -1117,7 +1117,7 @@ export function createResourceCatalogService(options = {}) {
     return Object.freeze({ loaded, failed, remaining: meta.unloadedCount, meta, entries: Object.freeze([...entries]) });
   }
 
-  async function applyQuickChoice(id, item, { signal, transitionToken = null, transitionSignal = null } = {}) {
+  async function applyQuickChoice(id, item, { signal, transitionToken = null, transitionSignal = null, coordinatorApply = false } = {}) {
     assertSignal(signal, transitionSignal);
     requireHost();
     if (!item || typeof item !== 'object' || typeof item.value !== 'string') throw fail('资源选项格式无效。');
@@ -1152,7 +1152,8 @@ export function createResourceCatalogService(options = {}) {
         }
         if (select.value !== value) {
           select.value = value;
-          dispatchProgrammaticReasoningChange(select);
+          if (coordinatorApply) dispatchProgrammaticReasoningChange(select);
+          else select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
         }
         rememberReasoningFormat(option.textContent.trim() || option.value);
         return true;
