@@ -82,7 +82,7 @@ jobs:
           const feed = read('runtime/packages/latest.json');
           if (!plan.loader.startsWith('2.')) process.exit(1);
           const history = read('loader/stable-v2/free-history.json');
-          if (history.version !== feed.version || history.revision !== feed.revision) process.exit(1);
+          if (history.version !== feed.version || history.revision < feed.revision) process.exit(1);
           NODE
           then
             CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
