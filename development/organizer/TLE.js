@@ -3618,6 +3618,9 @@
       hasRoleTransition() {
         return Boolean(role || activeRoleToken !== null);
       },
+      isAwaitingPresetChange() {
+        return Boolean(role?.expectPresetEvent && !role.presetLoaded);
+      },
       destroy() {
         stopped = true;
         invalidate();
@@ -3935,7 +3938,7 @@
       }
       reasoningChangeSelect = select;
       reasoningChangeHandler = () => {
-        if (programmaticReasoningChangeDepth > 0) return;
+        if (programmaticReasoningChangeDepth > 0 || presetReasoningCoordinator?.isAwaitingPresetChange()) return;
         presetReasoningCoordinator?.manualOverride();
       };
       select.addEventListener("change", reasoningChangeHandler);
