@@ -306,9 +306,9 @@ export function createResourceCatalogService(options = {}) {
       reasoningChangeSelect.removeEventListener('change', reasoningChangeHandler);
     }
     reasoningChangeSelect = select;
-    reasoningChangeHandler = () => {
+    reasoningChangeHandler = event => {
       if (programmaticReasoningChangeDepth > 0
-        || presetReasoningCoordinator?.isAwaitingPresetChange()) return;
+        || (event?.isTrusted === false && presetReasoningCoordinator?.isAwaitingPresetChange())) return;
       presetReasoningCoordinator?.manualOverride();
       releaseReasoningChangeListener();
     };
@@ -1349,20 +1349,23 @@ export function createResourceCatalogService(options = {}) {
         finishRoleTransition(token, options = {}) {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以完成角色推理事务。');
-          return ensurePresetReasoningCoordinator()
-            .finishRoleTransition(token, currentPresetDescriptor(), options)
+          const coordinator = ensurePresetReasoningCoordinator();
+          return coordinator.finishRoleTransition(token, currentPresetDescriptor(), options)
             .finally(() => {
-              if (roleTransitionToken === token) roleTransitionToken = null;
-              releaseReasoningChangeListener();
+              const ownsToken = roleTransitionToken === token;
+              if (ownsToken) roleTransitionToken = null;
+              if (ownsToken || !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
               releasePresetEventListener();
             });
         },
         cancelRoleTransition(token) {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以取消角色推理事务。');
-          const result = ensurePresetReasoningCoordinator().cancelRoleTransition(token);
-          if (roleTransitionToken === token) roleTransitionToken = null;
-          releaseReasoningChangeListener();
+          const coordinator = ensurePresetReasoningCoordinator();
+          const result = coordinator.cancelRoleTransition(token);
+          const ownsToken = roleTransitionToken === token;
+          if (ownsToken) roleTransitionToken = null;
+          if (result) releaseReasoningChangeListener();
           releasePresetEventListener();
           return result;
         },
