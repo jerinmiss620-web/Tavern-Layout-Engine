@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, findRecoverableArtifactCommit, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
+import { assertApprovedTestReleaseBase, assertCandidateVersion, buildTestManifest, createTestInstallerInfo, findRecoverableArtifactCommit, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 const channelVerifier = readFileSync(
   new URL('../loader/verify-test-channel.mjs', import.meta.url),
@@ -34,6 +34,63 @@ assertCandidateVersion('0.3.372', '0.3.371', '0.3.369', '0.3.371');
 assert.throws(() => assertCandidateVersion('0.3.370', '0.3.371', '0.3.369', '0.3.371'), /higher than Test feed/);
 assert.throws(() => assertCandidateVersion('0.3.372', '0.3.371', '0.3.372', '0.3.371'), /higher than Stable Core/);
 assertCandidateVersion('0.3.373', '0.3.371', '0.3.369', '0.3.373');
+
+const issueBranch = 'rebuild/issue-131-preset-reasoning-20261214';
+const approvedBaseCommit = '5afa879fdbbac8a61a5b3bcd33a72e8628549d27';
+const rebuildCheckpoint = {
+  repository: 'jerinmiss620-web/Tavern-Layout-Engine',
+  branch: issueBranch,
+  base_branch: 'rebuild/tle-runtime-20261206',
+  base_commit: approvedBaseCommit,
+};
+const workCheckpoint = {
+  repository: 'jerinmiss620-web/Tavern-Layout-Engine',
+  branch: issueBranch,
+  base_commit: approvedBaseCommit,
+};
+assert.equal(assertApprovedTestReleaseBase({
+  branch: issueBranch,
+  checkpoint: rebuildCheckpoint,
+  workCheckpoint,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), approvedBaseCommit, 'An issue branch may release from its recorded approved base when current main is only five commits ahead.');
+assert.equal(assertApprovedTestReleaseBase({ branch: 'rebuild/issue-1-valid', mainIsAncestor: true }), 'main');
+assert.equal(assertApprovedTestReleaseBase({
+  branch: issueBranch,
+  checkpoint: rebuildCheckpoint,
+  workCheckpoint,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 10,
+}), approvedBaseCommit, 'The approved-base freshness window is inclusive at ten main commits.');
+assert.throws(() => assertApprovedTestReleaseBase({
+  branch: issueBranch,
+  checkpoint: rebuildCheckpoint,
+  workCheckpoint,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 11,
+}), /more than 10 commits behind/);
+assert.throws(() => assertApprovedTestReleaseBase({
+  branch: issueBranch,
+  checkpoint: rebuildCheckpoint,
+  workCheckpoint: { ...workCheckpoint, base_commit: 'b'.repeat(40) },
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), /disagree on the approved base commit/);
+assert.throws(() => assertApprovedTestReleaseBase({
+  branch: issueBranch,
+  checkpoint: { ...rebuildCheckpoint, base_branch: 'feature/unapproved' },
+  workCheckpoint,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), /approved TLE rebuild\/Test integration base/);
+assert.throws(() => assertApprovedTestReleaseBase({
+  branch: issueBranch,
+  checkpoint: rebuildCheckpoint,
+  workCheckpoint,
+  mergeBase: 'c'.repeat(40),
+  mainAheadCount: 5,
+}), /share exactly its recorded approved base/);
 assert.throws(() => assertCandidateVersion('0.3.372', '0.3.371', '0.3.369', '0.3.373'), /match or exceed the Core API v3 development version/);
 
 const source = '(() => { /* Test candidate */ })();'
