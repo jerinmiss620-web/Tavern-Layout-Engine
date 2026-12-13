@@ -67,10 +67,20 @@ const sections = [
   ['loader-artifact', loaderRoutes, loader.sha256, loader.size_bytes],
   ['stable-bundle', bundleRoutes, release.sha256, release.size_bytes],
 ];
-const required = ['jsdelivr', 'fastly'];
-const missing = rows => required.filter(label => !rows.some(row =>
-  row.label === label && row.pass && (row.section !== 'stable-bundle' ||
-    /@[a-f0-9]{40}\/distribution\/stable\//.test(row.url))));
+const requiredImmutableMirrors = ['jsdelivr', 'fastly'];
+const missing = rows => {
+  const section = rows[0]?.section;
+  // Bootstrap 1.0.6 reads mutable main manifests from Raw first, then
+  // jsDelivr, then Fastly. A stale Fastly @main cache is not a blocker when
+  // either Raw or jsDelivr serves the current manifest bytes.
+  if (section === 'loader-manifest' || section === 'bootstrap-request') {
+    return rows.some(row => ['raw', 'jsdelivr'].includes(row.label) && row.pass)
+      ? [] : ['raw-or-jsdelivr'];
+  }
+  return requiredImmutableMirrors.filter(label => !rows.some(row =>
+    row.label === label && row.pass && (section !== 'stable-bundle' ||
+      /@[a-f0-9]{40}\/distribution\/stable\//.test(row.url))));
+};
 async function probe([section, routes, sha, size]) {
   let rows;
   for (const [attempt, delay] of [0, 5000, 15000, 40000].entries()) {
