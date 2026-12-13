@@ -3,7 +3,7 @@
   "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
   "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-200-companion-manager-desktop-sizing-20261214",
+  "branch": "rebuild/issue-131-preset-reasoning-20261214",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
   "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
@@ -970,29 +970,29 @@
     "schema_version": 1,
     "updated_at": "2026-12-14T00:00:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "issue-200-companion-manager-desktop-sizing-20261214",
-    "task": "Issue #200 · Session Companion 1.0.6 desktop plan manager",
-    "branch": "rebuild/issue-200-companion-manager-desktop-sizing-20261214",
+    "task_id": "issue-131-preset-reasoning-20261214",
+    "task": "Issue #131 independent preset reasoning binding",
+    "branch": "rebuild/issue-131-preset-reasoning-20261214",
     "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-    "recorded_at_commit": "8a9ec9e1d495570565152cfa4053b072e82c9b75",
-    "phase": "restore-release-fixtures-and-checkpoint",
+    "recorded_at_commit": "a9a5811f939444074a2c01648c18fd9b4ea980e9",
+    "phase": "binding-policy-implementation",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/206",
-    "ci": "Previous 49155422895 / 49155417330 failed on missing fixture and stale checkpoint.",
+    "pr": null,
+    "ci": null,
     "completed": [
-      "Desktop manager source and regression committed.",
-      "Restore exact published Test 0.3.474 artifact blobs into task branch.",
-      "Integrate latest main changes unchanged to satisfy checkpoint ancestry."
+      "Issue #132 design reused; native resource catalog identities and existing role field semantics inspected.",
+      "Independent binding model and transition coordinator implemented; legacy explicit reasoning retained."
     ],
     "pending": [
-      "Run CI and independent package release.",
-      "Verify remote 1.0.6 pin and ST/TT real-host acceptance."
+      "Run binding policy tests.",
+      "Verify ST/TT preset post-load event and native identity stability.",
+      "Wire separate UI/storage, host event and role transaction bridge; register package and release."
     ],
-    "next_step": "Run affected tests and guarded independent Test release for session.companion only.",
+    "next_step": "Validate host post-load completion and wire the tested policy without activating guessed host events.",
     "guardrails": [
-      "No Stable pointer, Bootstrap or Loader implementation changes in this task.",
-      "No bypass of integrity or source ancestry checks.",
-      "Do not close #200 before real-host acceptance."
+      "Permanent Bootstrap 1.0.6 frozen.",
+      "No Loader or Stable release changes.",
+      "No runtime activation until verified host bridge and explicit UI storage exist."
     ]
   },
   "self_audit": {
