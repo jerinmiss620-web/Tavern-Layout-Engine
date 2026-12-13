@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inspectCoreHealth, sameHostDocument } from '../loader/stable-v2/identity.js';
+import { inspectCoreHealth, sameHostDocument, resolveHostContext } from '../loader/stable-v2/identity.js';
 
 function documentWrapper(id) {
   const root = {
@@ -54,4 +54,27 @@ test('inspectCoreHealth identifies host-document mismatches without masking othe
   const report = inspectCoreHealth(api, '0.3.473', { document: loaderDocument }, loaderDocument);
   assert.equal(report.healthy, false);
   assert.deepEqual(report.failed, ['hostWindow', 'hostDocument']);
+});
+
+
+test('resolveHostContext chooses document.defaultView over a distinct parent Window wrapper', () => {
+  const root = { isSameNode(other) { return other === root; } };
+  const canonicalDocument = { documentElement: root, body: {}, defaultView: null };
+  const canonicalWindow = { document: canonicalDocument };
+  canonicalDocument.defaultView = canonicalWindow;
+  const parentDocumentWrapper = { documentElement: root, body: {}, defaultView: canonicalWindow };
+  const parentWindowWrapper = { document: parentDocumentWrapper };
+  const context = resolveHostContext({ parent: parentWindowWrapper });
+  assert.equal(context.hostWindow, canonicalWindow);
+  assert.equal(context.hostDocument, canonicalDocument);
+  assert.equal(context.source, 'document.defaultView');
+});
+
+test('resolveHostContext safely falls back when defaultView is unavailable or foreign', () => {
+  const parentDocument = { documentElement: {}, body: {}, defaultView: { document: { documentElement: {} } } };
+  const parentWindow = { document: parentDocument };
+  const context = resolveHostContext({ parent: parentWindow });
+  assert.equal(context.hostWindow, parentWindow);
+  assert.equal(context.hostDocument, parentDocument);
+  assert.equal(context.source, 'parent-fallback');
 });
