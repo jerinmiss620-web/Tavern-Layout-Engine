@@ -413,6 +413,8 @@ export function createPackageUpdater(options = {}) {
       throw new Error('当前宿主缺少 UTF-8 编码能力，无法验证 Package SHA-256。');
     }
     const bytes = new TextEncoderCtor().encode(source);
+    // SubtleCrypto is restricted to secure contexts; LAN HTTP origins on iPhone
+    // must still verify the exact pinned digest rather than fail every package.
     const subtle = hostWindow?.crypto?.subtle;
     if (typeof subtle?.digest === 'function') {
       try {
