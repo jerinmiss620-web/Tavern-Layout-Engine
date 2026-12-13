@@ -423,7 +423,7 @@ async function verifyPublishedBundle() {
       host[L].getInfo().revision === header.revision && !host[L].getInfo().busy && !host[B].getInfo().busy,
       'signed production migration and offline restoration');
     await host[L].ready;
-    assert.equal(host[C].version, publishedPlan.core);
+    assert.equal(host[C].version, header.version);
     assert.equal(host.document.querySelectorAll('#tle-control-panel').length, 1);
     assert.equal((await readLoaderCache('lkg')).sha256, header.sha256);
     assert.equal((await readLoaderCache('previous')).sha256, previous.sha256);
