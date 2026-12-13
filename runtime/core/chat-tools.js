@@ -772,6 +772,7 @@ export function createChatToolsUI(options = {}) {
     '#tle-mobile-hamburger',
     '#tle-navigation-dock-toggle',
     '#tle-diagnostic-float',
+    '#tle-debugger-restore',
     '#tle-scroll-bottom',
     '#tle-global-search-panel',
     '#tle-mobile-debugger',

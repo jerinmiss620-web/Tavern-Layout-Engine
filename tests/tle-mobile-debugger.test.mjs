@@ -190,6 +190,7 @@ test('mobile debugger close control matches the workspace hamburger size and ico
   const outputRule = source.split('#tle-mobile-debugger pre {')[1]?.split('}')[0] || '';
   const debuggerMarkup = readFileSync(new URL('../runtime/core/mobile-debugger.js', import.meta.url), 'utf8');
   const navigationSource = readFileSync(new URL('../runtime/features/navigation/index.js', import.meta.url), 'utf8');
+  const chatToolsSource = readFileSync(new URL('../runtime/core/chat-tools.js', import.meta.url), 'utf8');
   const hamburgerStart = navigationSource.indexOf('#tle-workspace-header #tle-mobile-hamburger {');
   const hamburgerRule = navigationSource.slice(hamburgerStart, navigationSource.indexOf('}', hamburgerStart));
   // Match the 30px workspace-header control, not the separate 36px floating hamburger hit area.
@@ -223,6 +224,9 @@ test('mobile debugger close control matches the workspace hamburger size and ico
   assert.match(restoreRule, /position: fixed !important/);
   assert.match(restoreRule, /z-index: 2147483647 !important/);
   assert.match(restoreRule, /width: 42px !important/);
+  assert.match(restoreRule, /\+ 104px/);
+  assert.match(chatToolsSource, /'#tle-debugger-restore'/,
+    'Chat Tools excludes the minimized debugger handle from third-party overlay roots');
   assert.equal(/background:|color:|border:/.test(restoreRule), false,
     'the restore handle inherits the Tavern theme instead of introducing a new skin');
   assert.match(closeRule, /box-sizing: border-box !important/);
