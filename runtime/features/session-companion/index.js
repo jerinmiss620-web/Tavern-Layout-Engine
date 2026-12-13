@@ -1151,7 +1151,7 @@ export function createSessionCompanionModule(context) {
         settled = true;
         signal?.removeEventListener?.('abort', onAbort);
         shell?.abort?.signal?.removeEventListener?.('abort', onPanelAbort);
-        try { quickUI.closePanel(false); } catch {}
+        try { if (shell && quickUI.isCurrentPanel(shell)) quickUI.closePanel(false); } catch {}
         resolve(value);
       };
       const onAbort = () => finish(null);
