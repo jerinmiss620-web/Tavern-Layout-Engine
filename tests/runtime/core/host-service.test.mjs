@@ -5,6 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createSillyTavernAdapter, createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
 import { createHostService } from '../../../runtime/core/host-service.js';
+import { createThemeScriptCoordinator } from '../../../runtime/features/organizer/theme-script-coordinator.js';
 
 function makeContext() {
   let saves = 0;
@@ -699,6 +700,60 @@ test('Organizer theme script bridge exposes metadata only and only updates globa
   dom.window.close();
 });
 
+
+test('Organizer theme select changes reconcile the bound global scripts even while settings snapshot is stale', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option value="A">A</option><option value="B">B</option></select></body></html>', {
+    url: 'https://st.test/',
+    pretendToBeVisual: true,
+  });
+  const win = dom.window, state = makeContext();
+  win.SillyTavern = { getContext: () => state.context };
+  win.fetch = async () => ({ ok: true });
+  win.power_user = { theme: 'A' };
+  const trees = [
+    { type: 'script', id: 'theme-a', name: 'Theme A script', enabled: false },
+    { type: 'script', id: 'theme-b', name: 'Theme B script', enabled: false },
+  ];
+  const helper = {
+    getScriptTrees(options) {
+      assert.equal(this, helper);
+      assert.deepEqual(options, { type: 'global' });
+      return structuredClone(trees);
+    },
+    updateScriptTreesWith(updater, options) {
+      assert.equal(this, helper);
+      assert.deepEqual(options, { type: 'global' });
+      const next = updater(structuredClone(trees));
+      trees.splice(0, trees.length, ...next);
+    },
+  };
+  win.TavernHelper = helper;
+  const adapter = createSillyTavernAdapter(win, win.document);
+  const controller = new win.AbortController();
+  const organizer = createHostService(adapter).createModuleView({ id: 'organizer', signal: controller.signal });
+  const bridge = organizer.getThemeScriptBridge();
+  const coordinator = createThemeScriptCoordinator(bridge);
+
+  await coordinator.setBinding('A', ['theme-a'], { authorized: true });
+  await coordinator.setBinding('B', ['theme-b'], { authorized: true });
+  await coordinator.setEnabled(true, { authorized: true });
+  assert.equal(trees[0].enabled, true);
+  assert.equal(trees[1].enabled, false);
+
+  const unsubscribe = bridge.subscribe(() => { void coordinator.reconcile(); });
+  const select = win.document.querySelector('#themes');
+  select.value = 'B';
+  assert.equal(win.power_user.theme, 'A', 'the settings snapshot deliberately remains on the previous theme');
+  assert.equal(adapter.getActiveTheme(), 'B', 'the native selected theme is authoritative during theme application');
+  select.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 10));
+
+  assert.equal(trees[0].enabled, false, 'leaving theme A restores the script enabled state');
+  assert.equal(trees[1].enabled, true, 'entering theme B enables its bound script');
+  unsubscribe();
+  controller.abort();
+  dom.window.close();
+});
 
 test('Organizer theme script bridge works through TT ABI v2 and preserves the TavernHelper receiver', async () => {
   const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option value="Cloudy">Cloudy</option></select></body></html>', {
