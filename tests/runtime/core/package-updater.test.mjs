@@ -45,7 +45,7 @@ function makeHarness(indexedDB, executeOptions = {}) {
   });
   const win = dom.window;
   Object.defineProperty(win, 'indexedDB', { configurable: true, value: indexedDB });
-  Object.defineProperty(win, 'crypto', { configurable: true, value: executeOptions.disableSubtle ? {} : webcrypto });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: executeOptions.disableSubtle ? {} : executeOptions.rejectSubtle ? { subtle: { async digest() { throw new Error('simulated SubtleCrypto failure'); } } } : webcrypto });
   win.TextEncoder = TextEncoder;
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, version: '0.3.377',
@@ -155,6 +155,24 @@ test('package updater retains SHA-256 integrity checks when WebCrypto subtle is 
     assert.deepEqual(result.failed, []);
     assert.deepEqual(result.updated, [{ id: 'insecureorigin', version: '1.0.0' }]);
     assert.equal(harness.core.getStatus('insecureorigin')?.status, 'active');
+  } finally {
+    harness.updater.destroy();
+    await harness.core.destroy();
+    harness.dom.window.close();
+  }
+});
+
+test('package updater falls back when SubtleCrypto digest rejects on an iPhone-style host', async () => {
+  const harness = makeHarness(new IDBFactory(), { rejectSubtle: true });
+  const source = 'verified-package-after-subtle-digest-rejection';
+  const record = makeRecord('subtlereject', '1.0.0', source);
+  addSource(harness, record, source);
+  try {
+    assert.equal(typeof harness.win.crypto.subtle.digest, 'function');
+    const result = await harness.core.updatePackages(makeManifest([record]));
+    assert.deepEqual(result.failed, []);
+    assert.deepEqual(result.updated, [{ id: 'subtlereject', version: '1.0.0' }]);
+    assert.equal(harness.core.getStatus('subtlereject')?.status, 'active');
   } finally {
     harness.updater.destroy();
     await harness.core.destroy();
