@@ -75,7 +75,18 @@ test('independent package baseline accepts a newer published Runtime feed than t
   }), true);
 });
 test('independent package release rejects a newly introduced unpublished package', () => {
-  const expanded = read('runtime/packages.json');
+  const expanded = structuredClone(catalog);
+  expanded.packages.push({
+    id: 'unpublished.fixture',
+    name: 'Unpublished fixture',
+    version: '1.0.0',
+    api_version: 3,
+    settings_schema_version: 1,
+    enabled_by_default: true,
+    permissions: [],
+    globalName: 'TLEUnpublishedFixture',
+    order: 999,
+  });
   pinOtherPackages(expanded, current, 'organizer');
   assert.throws(() => assertIndependentReleaseBaseline({
     localCore,
@@ -84,7 +95,8 @@ test('independent package release rejects a newly introduced unpublished package
     remoteFeed: current,
     catalog: expanded,
     packageId: 'organizer',
-  }), /published package IDs and order/);
+  }), /published package IDs and order/,
+  'The real preset.companion package is now published; this negative fixture must add a synthetic unpublished package.');
 });
 
 test('independent package baseline accepts a Stable catalog while Test Core is newer', () => {
