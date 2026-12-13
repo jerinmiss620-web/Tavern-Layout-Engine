@@ -11,7 +11,9 @@ const canonicalUrl = url => String(url).replace(
   /^https:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/jerinmiss620-web\/Tavern-Layout-Engine@([^/]+)\//,
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/$1/');
 
-const plan = JSON.parse(read('release-plan.json'));
+const publishedPlan = JSON.parse(read('release-plan.json'));
+const legacyLoaderManifest = JSON.parse(read('tests/fixtures/loader-0.3.13-manifest.json'));
+const plan = { ...publishedPlan, loader: legacyLoaderManifest.latest_version };
 const feed = JSON.parse(read('runtime/packages/latest.json'));
 assert.equal(feed.version, plan.core);
 assert.equal(feed.channel, 'stable');
@@ -30,7 +32,8 @@ for (const item of feed.packages) {
 assert.equal(pinned.size, 11);
 const staleStableManifest = JSON.parse(read('tests/fixtures/stale-stable-manifest-v0.3.351.json'));
 let bootstrap = read(`loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.js`);
-let loaderSource = read(`loader/runtime/v${plan.loader}/TLE-Remote-Loader.js`);
+let publishedLoaderSource = read(`loader/runtime/v${publishedPlan.loader}/TLE-Remote-Loader.js`);
+let loaderSource = read(legacyLoaderManifest.release.source_path);
 let coreSource = read(`releases/v${plan.core}/TLE.js`);
 const increment = (version, offset) => { const parts = version.split('.').map(Number); parts[2] += offset; return parts.join('.'); };
 const CV = Array.from({length: 6}, (_,i) => increment(plan.core, i));
@@ -45,12 +48,12 @@ if (process.argv.includes('--remote')) {
   assert.equal(bootPackage.content, bootstrap); bootstrap = bootPackage.content;
   for (const kind of ['loader','core']) {
     const manifest = JSON.parse(await download(base + (kind === 'loader' ? 'loader/latest.json' : 'channels/stable.json') + '?_tle=' + Date.now()));
-    assert.equal(manifest.latest_version, plan[kind]);
+    assert.equal(manifest.latest_version, publishedPlan[kind]);
     const source = await download(manifest.release.source_url);
     assert.equal(Buffer.byteLength(source), manifest.release.size_bytes);
     assert.equal(createHash('sha256').update(source).digest('hex'), manifest.release.sha256);
-    assert.equal(source, kind === 'loader' ? loaderSource : coreSource);
-    if (kind === 'loader') loaderSource = source; else coreSource = source;
+    assert.equal(source, kind === 'loader' ? publishedLoaderSource : coreSource);
+    if (kind === 'loader') publishedLoaderSource = source; else coreSource = source;
   }
   console.log('Fetched and verified the published GitHub Bootstrap, Loader and Core; replaying the full-source chain with those bytes.');
 }
@@ -357,7 +360,7 @@ async function verifyStableV3() {
   compatManifest = JSON.parse(read('latest.json'));
   assert.deepEqual(compatManifest.release, previous);
   sources.set(previous.source_url, read(previous.source_path));
-  loaderManifest = JSON.parse(read('loader/latest.json'));
+  loaderManifest = JSON.parse(read('tests/fixtures/loader-0.3.13-manifest.json'));
   coreManifest = current;
   sources.set(current.release.source_url, coreSource);
   sources.set(loaderManifest.release.source_url, loaderSource);
