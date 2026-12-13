@@ -243,7 +243,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
       return enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
     },
     cancelRoleTransition(token) {
-      if (role?.token !== token) return false;
+      if (stopped || token !== epoch) return false;
       invalidate();
       return true;
     },
