@@ -5,6 +5,11 @@ export function createPresetCompanionModule(context) {
   const resourceCatalog = services.get('resource-catalog');
   const registry = services.get('session-pages');
   const quickUI = services.get('quick-ui');
+  if (!signal || signal.aborted || !resourceCatalog?.list || !resourceCatalog?.getPresetBinding
+    || !resourceCatalog?.setPresetBinding || !resourceCatalog?.activatePresetBindings
+    || !registry?.register || !quickUI?.node || !quickUI?.button) {
+    throw new Error('Preset Companion requires Core API v3 preset-binding services.');
+  }
   let unregisterPage = null;
   let deactivateBindings = null;
   let pageState = null;
