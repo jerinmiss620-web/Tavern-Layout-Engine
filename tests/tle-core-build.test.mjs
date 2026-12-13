@@ -228,12 +228,12 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
   const packageIdsMatch = testCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
   assert.ok(packageIdsMatch, 'Core API v3 candidate must declare its required independent Runtime packages');
   const requiredPackageIds = [
-    'host.workspaces', 'navigation', 'information-station', 'organizer', 'session.companion',
-    'session.floor', 'session.shortcuts', 'session.mask', 'gallery.home',
-    'chat.fade', 'chat.scroll-bottom',
+    'host.workspaces', 'navigation', 'information-station', 'organizer', 'preset.companion',
+    'session.companion', 'session.floor', 'session.shortcuts', 'session.mask',
+    'gallery.home', 'chat.fade', 'chat.scroll-bottom',
   ];
   assert.deepEqual(JSON.parse(packageIdsMatch[1]), requiredPackageIds,
-    'Core API v3 must require the eleven migrated independent Runtime packages');
+    'Core API v3 must require all migrated independent Runtime packages');
   const runtimeBuildManifest = JSON.parse(read('runtime/packages.json'));
   const workingCoreVersion = runtimeBuildManifest.packages.find(item => item.id === 'core')?.version;
   const versionParts = value => String(value || '').split('.').map(part => Number.parseInt(part, 10) || 0);
