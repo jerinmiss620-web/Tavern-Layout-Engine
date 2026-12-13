@@ -80,8 +80,10 @@ test('resource catalog shares one preset coordinator across manual switches and 
   const formatY = formats.find(item => item.value === 'format-y');
   assert.ok(presetA && presetB && formatX && formatY);
 
-  await presetView.setPresetBinding(presetA, formatX);
-  await presetView.setPresetBinding(presetB, formatY);
+  await Promise.all([
+    presetView.setPresetBinding(presetA, formatX),
+    presetView.setPresetBinding(presetB, formatY),
+  ]);
 
   let reasoningChanges = 0;
   host.reasoningSelect.addEventListener('change', () => { reasoningChanges++; });
