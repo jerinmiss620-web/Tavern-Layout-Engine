@@ -101,21 +101,22 @@ export function createLoaderManifest({ currentManifest, checksums, artifactCommi
 function stageRuntimeFeed() {
   const runtimeManifest = json('runtime/packages.json');
   const coreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
-  assert.match(coreVersion || '', /^\\d+\\.\\d+\\.\\d+$/, 'Runtime manifest 缺少 Core 版本');
+  assert.match(coreVersion || '', /^\d+\.\d+\.\d+$/, 'Runtime manifest 缺少 Core 版本');
   const feed = json('runtime/packages/latest.json');
   const history = json('loader/stable-v2/free-history.json');
   assert.ok(compareVersion(coreVersion, feed.version) >= 0, '不能把 Runtime package feed 降级');
-  if (coreVersion === feed.version) {
-    assert.ok(feed.revision >= history.revision, '同一 Core 版本的 package feed 修订号不得落后于签名历史');
-    process.stdout.write(JSON.stringify({ action: 'stage-feed', version: feed.version, revision: feed.revision, changed: false }) + '\\n');
-    return;
-  }
   assert.ok(compareVersion(coreVersion, history.version) > 0,
     '新 Core 版本必须高于此前已签名候选的 Core 版本');
-  feed.version = coreVersion;
-  feed.revision = Math.max(feed.revision, history.revision + 1);
-  writeFileSync('runtime/packages/latest.json', JSON.stringify(feed, null, 2) + '\\n');
-  process.stdout.write(JSON.stringify({ action: 'stage-feed', version: feed.version, revision: feed.revision, changed: true }) + '\\n');
+  const nextRevision = Math.max(feed.revision, history.revision + 1);
+  const changed = feed.version !== coreVersion || feed.revision !== nextRevision;
+  if (changed) {
+    feed.version = coreVersion;
+    feed.revision = nextRevision;
+    writeFileSync('runtime/packages/latest.json', JSON.stringify(feed, null, 2) + '\n');
+  }
+  process.stdout.write(JSON.stringify({
+    action: 'stage-feed', version: feed.version, revision: feed.revision, changed,
+  }) + '\n');
 }
 
 function prepareBundle() {
