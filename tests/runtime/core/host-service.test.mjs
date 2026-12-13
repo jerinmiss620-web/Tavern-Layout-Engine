@@ -755,10 +755,11 @@ test('Organizer theme script bridge works through TT ABI v2 and preserves the Ta
   const rows = await bridge.readTrees({ type: 'global' });
   assert.equal(rows[0].content, undefined);
   assert.equal(rows[0].data, undefined);
-  assert.equal(rows[2].excluded, true);
   assert.deepEqual(rows[1].scripts[0], {
     type: 'script', id: 'tt-blocked-script', name: 'Blocked', enabled: false, excluded: false,
   });
+  assert.deepEqual(rows[2].scripts, [], 'an empty TT folder projects safely without exposing folder internals');
+  assert.equal(rows[3].excluded, true);
   await bridge.updateTrees(next => {
     next[0].enabled = true;
     next[0].content = 'must not overwrite';
