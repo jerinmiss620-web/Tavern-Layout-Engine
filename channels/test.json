@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.470",
+  "latest_version": "0.3.471",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.470",
-    "source_path": "test-releases/v0.3.470/TLE.js",
-    "source_commit": "25648b41975b12bbf39d59e65ff285f526a9bd38",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/25648b41975b12bbf39d59e65ff285f526a9bd38/test-releases/v0.3.470/TLE.js",
-    "changelog_path": "test-releases/v0.3.470/CHANGELOG.md",
-    "sha256": "ab79cf7bde4a723ddc6fdca817b8f556f8d7fe4e3ae82c0a5fc3c1579f179466",
-    "size_bytes": 864980
+    "version": "0.3.471",
+    "source_path": "test-releases/v0.3.471/TLE.js",
+    "source_commit": "219af93f774cca1c6ff15be636961123e4d255a1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/219af93f774cca1c6ff15be636961123e4d255a1/test-releases/v0.3.471/TLE.js",
+    "changelog_path": "test-releases/v0.3.471/CHANGELOG.md",
+    "sha256": "cad9fe01beed59b0e5ea318348cf07053b30e406a4d783200683908eb1edbeb9",
+    "size_bytes": 865442
   },
-  "status": "TEST Core v0.3.470 · ## 用户可见更新 - 版本调整 · 整理侠功能包提升至 1.0.64，包含已发布 1.0.63 的目录截断与筛选栏间距修复。 - 新增 · 整理侠 UI 主题中增加主题配套详情、已绑定脚本及已绑定壁",
+  "status": "TEST Core v0.3.471 · # TLE Test Core v0.3.471 ## 修复 - 修复外部全屏应用状态变化后，TLE 导航汉堡按钮与会话侠按钮可能继续受过期外部面标记抑制的问题。现有 body-level 状态监听现",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "1433f86a9c50d99dc589f06c1b9952cc83c30e2b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1433f86a9c50d99dc589f06c1b9952cc83c30e2b/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "8eac83faffa40dfb6402571053f66e84d446db8e",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8eac83faffa40dfb6402571053f66e84d446db8e/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "1433f86a9c50d99dc589f06c1b9952cc83c30e2b",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1433f86a9c50d99dc589f06c1b9952cc83c30e2b/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "8eac83faffa40dfb6402571053f66e84d446db8e",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8eac83faffa40dfb6402571053f66e84d446db8e/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.470：## 用户可见更新 - 版本调整 · 整理侠功能包提升至 1.0.64，包含已发布 1.0.63 的目录截断与筛选栏间距修复。 - 新增 · 整理侠 UI 主题中增加主题配套详情、已绑定脚本及已绑定壁纸分组。 - 新增 · 经用户授权后，按当前 UI 主题自动启停指定全局脚本，保留用户原有脚本状态及共享脚本。 - 优化 · 主题脚本接口按 Organizer 权限隔离，仅修改脚本启用状态；壁纸绑定保持只读。 Stable Core 0.3.469、Stable Loader 0.3.11、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.471：# TLE Test Core v0.3.471 ## 修复 - 修复外部全屏应用状态变化后，TLE 导航汉堡按钮与会话侠按钮可能继续受过期外部面标记抑制的问题。现有 body-level 状态监听现在覆盖 class、style、hidden、inert 与 aria-hidden 变化，并通过既有 requestAnimationFrame 合并刷新重新计算外部面状态。 - 未新增轮询、定时器、全局子树扫描或额外 MutationObserver；未改变按钮位置、样式、点击行为及外部全屏检测阈值。 ## 验收说明 - 自动化回归覆盖外部固定根节点仍在 DOM、通过 body class 表示最小化/关闭后恢复状态的情形。 - 实际通讯侠组合仍需在 ST Windows 与 TT iPhone 分别验收；本版本不预先宣称第三方应用的具体 DOM 状态信号已被确认。 - Stable Core、Stable Loader 与 P Stable Core 0.3.469、Stable Loader 0.3.11、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.469"
 }
