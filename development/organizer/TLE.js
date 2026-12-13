@@ -16785,14 +16785,137 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         throw error;
       }
     }
+    function sha256Fallback2(bytes) {
+      const K = [
+        1116352408,
+        1899447441,
+        3049323471,
+        3921009573,
+        961987163,
+        1508970993,
+        2453635748,
+        2870763221,
+        3624381080,
+        310598401,
+        607225278,
+        1426881987,
+        1925078388,
+        2162078206,
+        2614888103,
+        3248222580,
+        3835390401,
+        4022224774,
+        264347078,
+        604807628,
+        770255983,
+        1249150122,
+        1555081692,
+        1996064986,
+        2554220882,
+        2821834349,
+        2952996808,
+        3210313671,
+        3336571891,
+        3584528711,
+        113926993,
+        338241895,
+        666307205,
+        773529912,
+        1294757372,
+        1396182291,
+        1695183700,
+        1986661051,
+        2177026350,
+        2456956037,
+        2730485921,
+        2820302411,
+        3259730800,
+        3345764771,
+        3516065817,
+        3600352804,
+        4094571909,
+        275423344,
+        430227734,
+        506948616,
+        659060556,
+        883997877,
+        958139571,
+        1322822218,
+        1537002063,
+        1747873779,
+        1955562222,
+        2024104815,
+        2227730452,
+        2361852424,
+        2428436474,
+        2756734187,
+        3204031479,
+        3329325298
+      ];
+      const H = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];
+      const bitLength = bytes.length * 8;
+      const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
+      const data = new Uint8Array(paddedLength);
+      data.set(bytes);
+      data[bytes.length] = 128;
+      for (let i = 0; i < 8; i++) data[paddedLength - 1 - i] = Math.floor(bitLength / 2 ** (8 * i)) & 255;
+      const w = new Uint32Array(64);
+      const rotr = (x, n) => x >>> n | x << 32 - n;
+      for (let offset = 0; offset < paddedLength; offset += 64) {
+        for (let i = 0; i < 16; i++) {
+          const j = offset + i * 4;
+          w[i] = (data[j] << 24 | data[j + 1] << 16 | data[j + 2] << 8 | data[j + 3]) >>> 0;
+        }
+        for (let i = 16; i < 64; i++) {
+          const x = w[i - 15];
+          const y = w[i - 2];
+          const s0 = rotr(x, 7) ^ rotr(x, 18) ^ x >>> 3;
+          const s1 = rotr(y, 17) ^ rotr(y, 19) ^ y >>> 10;
+          w[i] = w[i - 16] + s0 + w[i - 7] + s1 >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = e & f ^ ~e & g;
+          const t1 = h + S1 + ch + K[i] + w[i] >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = a & b ^ a & c ^ b & c;
+          const t2 = S0 + maj >>> 0;
+          h = g;
+          g = f;
+          f = e;
+          e = d + t1 >>> 0;
+          d = c;
+          c = b;
+          b = a;
+          a = t1 + t2 >>> 0;
+        }
+        H[0] = H[0] + a >>> 0;
+        H[1] = H[1] + b >>> 0;
+        H[2] = H[2] + c >>> 0;
+        H[3] = H[3] + d >>> 0;
+        H[4] = H[4] + e >>> 0;
+        H[5] = H[5] + f >>> 0;
+        H[6] = H[6] + g >>> 0;
+        H[7] = H[7] + h >>> 0;
+      }
+      return H.map((value) => value.toString(16).padStart(8, "0")).join("");
+    }
     async function hashSource(source) {
-      if (typeof TextEncoderCtor !== "function" || !hostWindow2?.crypto?.subtle) {
-        throw new Error("\u5F53\u524D\u5BBF\u4E3B\u7F3A\u5C11 Package SHA-256 \u9A8C\u8BC1\u80FD\u529B\u3002");
+      if (typeof TextEncoderCtor !== "function") {
+        throw new Error("\u5F53\u524D\u5BBF\u4E3B\u7F3A\u5C11 UTF-8 \u7F16\u7801\u80FD\u529B\uFF0C\u65E0\u6CD5\u9A8C\u8BC1 Package SHA-256\u3002");
       }
       const bytes = new TextEncoderCtor().encode(source);
-      const digest = await hostWindow2.crypto.subtle.digest("SHA-256", bytes);
-      const sha2562 = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
-      return { bytes, sha256: sha2562 };
+      const subtle = hostWindow2?.crypto?.subtle;
+      if (typeof subtle?.digest === "function") {
+        try {
+          const digest = await subtle.digest("SHA-256", bytes);
+          const sha2562 = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+          return { bytes, sha256: sha2562 };
+        } catch {
+        }
+      }
+      return { bytes, sha256: sha256Fallback2(bytes) };
     }
     async function fetchSource(record, signal) {
       if (typeof fetcher !== "function") throw new Error("Package \u6E90\u7801\u4E0B\u8F7D\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
@@ -17824,8 +17947,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         hostWindow2[globalKey] = exposedCore;
         core.setPackageUpdater(packageUpdater);
         let restoreError = null;
+        let restoreResult = null;
         try {
-          await startupTrace.measure("core.packages.restore", () => core.restorePackages());
+          restoreResult = await startupTrace.measure("core.packages.restore", () => core.restorePackages());
         } catch (error) {
           restoreError = error;
         }
@@ -17851,7 +17975,21 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const navigation = core.getStatus("navigation");
         if (unavailable.length || navigation?.status !== "active") {
           const details = unavailable.length ? "\u672A\u5C31\u7EEA\u529F\u80FD\u5305\uFF1A" + unavailable.join(", ") : "\u4FA7\u8FB9\u5BFC\u822A\u672A\u8FDB\u5165 active \u72B6\u6001";
-          throw new Error("[TLE Core v3] \u5FC5\u9700\u529F\u80FD\u5305\u672A\u901A\u8FC7\u542F\u52A8\u68C0\u67E5\uFF1A" + details + (updateError ? "\uFF1B\u66F4\u65B0\u9519\u8BEF\uFF1A" + String(updateError?.message || updateError) : ""));
+          const failures = [...restoreResult?.failed || [], ...updateResult?.failed || []];
+          const failureGroups = /* @__PURE__ */ new Map();
+          for (const item of failures) {
+            const id = String(item?.id || "unknown-package");
+            const reason = String(item?.error || item?.message || "\u672A\u77E5\u9519\u8BEF").slice(0, 180);
+            if (!failureGroups.has(reason)) failureGroups.set(reason, /* @__PURE__ */ new Set());
+            failureGroups.get(reason).add(id);
+          }
+          const packageFailureDetails = [...failureGroups].map(([reason, ids]) => [...ids].join(", ") + "\uFF1A" + reason).join("\uFF1B");
+          const diagnostics = [
+            restoreError ? "\u7F13\u5B58\u6062\u590D\u9519\u8BEF\uFF1A" + String(restoreError?.message || restoreError) : "",
+            updateError ? "\u8FDC\u7A0B\u66F4\u65B0\u9519\u8BEF\uFF1A" + String(updateError?.message || updateError) : "",
+            packageFailureDetails ? "\u529F\u80FD\u5305\u9519\u8BEF\uFF1A" + packageFailureDetails : ""
+          ].filter(Boolean).join("\uFF1B");
+          throw new Error("[TLE Core v3] \u5FC5\u9700\u529F\u80FD\u5305\u672A\u901A\u8FC7\u542F\u52A8\u68C0\u67E5\uFF1A" + details + (diagnostics ? "\uFF1B\u8BCA\u65AD\uFF1A" + diagnostics : ""));
         }
         const updateFailureDetail = (error, result) => error?.message || result?.failed?.map((item) => item.id + ": " + (item.error || item.message || "\u66F4\u65B0\u5931\u8D25")).join("\uFF1B") || "\u4F7F\u7528\u5DF2\u9A8C\u8BC1\u7684 LKG \u529F\u80FD\u5305\u7EE7\u7EED\u8FD0\u884C";
         const warnUpdateFailure = (error, result) => {
@@ -17932,7 +18070,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.473";
+  var version = "0.3.474";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
