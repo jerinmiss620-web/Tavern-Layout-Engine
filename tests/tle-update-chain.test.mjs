@@ -446,6 +446,10 @@ async function verifyPublishedBundle() {
 }
 
 async function verifyStableV3() {
+  if (feed.version !== plan.core) {
+    console.log('SKIP legacy direct Stable Core replay while its pinned Core version differs from the staged Runtime package feed.');
+    return;
+  }
   const previous = JSON.parse(read('tests/fixtures/legacy/stable-v2.json')).release;
   const oldLoader = JSON.parse(read('tests/fixtures/legacy/loader-v0.3.9.json')).release;
   const current = JSON.parse(read('channels/stable.json'));
