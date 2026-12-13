@@ -517,11 +517,6 @@ export async function createTauriTavernAdapter(hostWindow, hostDocument = hostWi
     throw new Error('[TLE Host Adapter] 未验证的 TT ABI：' + String(tt.abiVersion) +
       '（当前兼容 ABI 1/2）。');
   }
-  // ABI 1's published contract includes the scoped native invoke bridge.
-  if (typeof tt.invoke?.safeInvoke !== 'function') {
-    throw new Error('[TLE Host Adapter] TT ABI ' + String(tt.abiVersion) +
-      ' 缺少已验证的 invoke.safeInvoke。');
-  }
   const hostKind = hostWindow.__TAURITAVERN_HOST__?.kind;
   if (!['desktop', 'mobile'].includes(hostKind)) {
     throw new Error('[TLE Host Adapter] 无法确认 TT 宿主类型。');
