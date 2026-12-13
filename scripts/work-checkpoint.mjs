@@ -349,7 +349,7 @@ function help() {
     'TLE durable work checkpoints',
     '',
     '  npm run checkpoint -- save --task-id ID --task TEXT --phase NAME --status STATUS --next-step TEXT',
-      [--completed "item|item"] [--pending "item|item"] [--pr URL] [--ci RUN] [--guardrails "rule|rule"] [--replace] [--allow-approved-rebuild-base]',
+      '      [--completed "item|item"] [--pending "item|item"] [--pr URL] [--ci RUN] [--guardrails "rule|rule"] [--replace] [--allow-approved-rebuild-base]',
     '  npm run checkpoint -- resume',
     '  npm run checkpoint -- show',
     '  npm run checkpoint -- push',
