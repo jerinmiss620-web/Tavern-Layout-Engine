@@ -3713,6 +3713,9 @@
     let presetBindingsEnabled = 0;
     let presetEventCleanup = null;
     let presetReasoningCoordinator = null;
+    let reasoningChangeSelect = null;
+    let reasoningChangeHandler = null;
+    let programmaticReasoningChangeDepth = 0;
     function assertAlive() {
       if (destroyed) throw fail4("Service \u5DF2\u9500\u6BC1\u3002");
     }
@@ -3796,6 +3799,7 @@
         cleanup();
       } catch {
       }
+      releaseReasoningChangeListener();
       return true;
     }
     function persistPresetBindings(next) {
@@ -3928,6 +3932,36 @@
       if (/model/i.test(id) && !hostDocument2.querySelector("#rm_api_block")?.contains(select)) return null;
       return select;
     }
+    function ensureReasoningChangeListener(select = quickSelect("reasoning_select")) {
+      if (!select) return false;
+      if (reasoningChangeSelect === select) return true;
+      if (reasoningChangeSelect && reasoningChangeHandler) {
+        reasoningChangeSelect.removeEventListener("change", reasoningChangeHandler);
+      }
+      reasoningChangeSelect = select;
+      reasoningChangeHandler = () => {
+        if (programmaticReasoningChangeDepth > 0) return;
+        presetReasoningCoordinator?.manualOverride();
+      };
+      select.addEventListener("change", reasoningChangeHandler);
+      return true;
+    }
+    function dispatchProgrammaticReasoningChange(select) {
+      ensureReasoningChangeListener(select);
+      programmaticReasoningChangeDepth++;
+      try {
+        select.dispatchEvent(new hostWindow2.Event("change", { bubbles: true }));
+      } finally {
+        programmaticReasoningChangeDepth = Math.max(0, programmaticReasoningChangeDepth - 1);
+      }
+    }
+    function releaseReasoningChangeListener() {
+      if (!reasoningChangeSelect || !reasoningChangeHandler) return false;
+      reasoningChangeSelect.removeEventListener("change", reasoningChangeHandler);
+      reasoningChangeSelect = null;
+      reasoningChangeHandler = null;
+      return true;
+    }
     function quickSelectItems(id, section = "") {
       const select = quickSelect(id);
       if (!select) return [];
@@ -4032,6 +4066,7 @@
     function quickReasoningItems() {
       const select = quickSelect("reasoning_select");
       if (!select) return [];
+      if (presetBindingsEnabled > 0 || presetReasoningCoordinator) ensureReasoningChangeListener(select);
       const active = currentReasoningName();
       return [...select.options].filter((option) => Boolean(option.value)).map((option) => ({
         key: JSON.stringify(["reasoning_select", option.value]),
@@ -4803,6 +4838,7 @@
       }
       if (id === "reasoning") {
         const result = await withReasoningControl((select2) => {
+          ensureReasoningChangeListener(select2);
           const value2 = String(item.selectValue ?? item.value);
           const option2 = [...select2.options].find((option3) => option3.value === value2);
           if (!option2 || select2.disabled || option2.disabled || option2.parentElement?.disabled) {
@@ -4810,7 +4846,7 @@
           }
           if (select2.value !== value2) {
             select2.value = value2;
-            select2.dispatchEvent(new hostWindow2.Event("change", { bubbles: true }));
+            dispatchProgrammaticReasoningChange(select2);
           }
           rememberReasoningFormat(option2.textContent.trim() || option2.value);
           return true;
@@ -5022,6 +5058,7 @@
           beginRoleTransition(fields, handlers = {}) {
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5F00\u59CB\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
+            ensureReasoningChangeListener();
             roleTransitionToken = ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
             return roleTransitionToken;
           },
@@ -5079,6 +5116,7 @@
         }
         presetEventCleanup = null;
         presetBindingsEnabled = 0;
+        releaseReasoningChangeListener();
         return true;
       }
     });
