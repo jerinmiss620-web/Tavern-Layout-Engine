@@ -11,7 +11,17 @@ const canonicalUrl = url => String(url).replace(
   /^https:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/jerinmiss620-web\/Tavern-Layout-Engine@([^/]+)\//,
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/$1/');
 
-const plan = JSON.parse(read('release-plan.json'));
+const publishedPlan = JSON.parse(read('release-plan.json'));
+const publishedManifest = JSON.parse(read('loader/latest.json'));
+const publishedV2 = /^2\./.test(publishedPlan.loader);
+const proof = publishedV2 && JSON.parse(read('distribution/stable/latest.json'));
+const header = publishedV2 && JSON.parse(proof.payload);
+const bundlePath = publishedV2 && 'distribution/stable/' + header.sha256 + '.json';
+let bundleSource = publishedV2 && read(bundlePath);
+let replayPublished = false;
+let bundleRequests = 0;
+const legacyLoaderManifest = JSON.parse(read('tests/fixtures/loader-0.3.13-manifest.json'));
+const plan = { ...publishedPlan, loader: legacyLoaderManifest.latest_version };
 const feed = JSON.parse(read('runtime/packages/latest.json'));
 assert.equal(feed.version, plan.core);
 assert.equal(feed.channel, 'stable');
@@ -30,7 +40,8 @@ for (const item of feed.packages) {
 assert.equal(pinned.size, 11);
 const staleStableManifest = JSON.parse(read('tests/fixtures/stale-stable-manifest-v0.3.351.json'));
 let bootstrap = read(`loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.js`);
-let loaderSource = read(`loader/runtime/v${plan.loader}/TLE-Remote-Loader.js`);
+let publishedLoaderSource = read(`loader/runtime/v${publishedPlan.loader}/TLE-Remote-Loader.js`);
+let loaderSource = read(legacyLoaderManifest.release.source_path);
 let coreSource = read(`releases/v${plan.core}/TLE.js`);
 const increment = (version, offset) => { const parts = version.split('.').map(Number); parts[2] += offset; return parts.join('.'); };
 const CV = Array.from({length: 6}, (_,i) => increment(plan.core, i));
@@ -45,12 +56,23 @@ if (process.argv.includes('--remote')) {
   assert.equal(bootPackage.content, bootstrap); bootstrap = bootPackage.content;
   for (const kind of ['loader','core']) {
     const manifest = JSON.parse(await download(base + (kind === 'loader' ? 'loader/latest.json' : 'channels/stable.json') + '?_tle=' + Date.now()));
-    assert.equal(manifest.latest_version, plan[kind]);
+    assert.equal(manifest.latest_version, publishedPlan[kind]);
     const source = await download(manifest.release.source_url);
     assert.equal(Buffer.byteLength(source), manifest.release.size_bytes);
     assert.equal(createHash('sha256').update(source).digest('hex'), manifest.release.sha256);
-    assert.equal(source, kind === 'loader' ? loaderSource : coreSource);
-    if (kind === 'loader') loaderSource = source; else coreSource = source;
+    assert.equal(source, kind === 'loader' ? publishedLoaderSource : coreSource);
+    if (kind === 'loader') {
+      assert.deepEqual(manifest, publishedManifest);
+      publishedLoaderSource = source;
+    } else coreSource = source;
+  }
+  if (publishedV2) {
+    assert.deepEqual(JSON.parse(await download(base + 'distribution/stable/latest.json')), proof);
+    const pinnedRaw = header.origins.find(url => /^https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/[a-f0-9]{40}\/distribution\/stable\/$/.test(url));
+    assert.ok(pinnedRaw, 'Signed release needs an immutable bundle URL');
+    const remote = await download(pinnedRaw + header.sha256 + '.json');
+    assert.equal(remote, bundleSource);
+    bundleSource = remote;
   }
   console.log('Fetched and verified the published GitHub Bootstrap, Loader and Core; replaying the full-source chain with those bytes.');
 }
@@ -181,6 +203,14 @@ async function boot({ apiOnly = false, empty = false, transient = null, activeCo
   frame.fetch = async (url, options) => {
     if (offline) throw Error('simulated offline');
     const requestedUrl = String(url);
+    if (replayPublished) {
+      if (requestedUrl.startsWith(rootURL)) throw Error('Raw unavailable');
+      if (header.origins.some(base => requestedUrl === base + header.sha256 + '.json')) {
+        bundleRequests++;
+        return new Response(bundleSource);
+      }
+      if (!requestedUrl.includes('/loader/')) return new Response('', { status: 503 });
+    }
     const apiPrefix = 'https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/';
     if (requestedUrl.startsWith(apiPrefix)) {
       apiFallbackRequests++;
@@ -274,6 +304,7 @@ async function boot({ apiOnly = false, empty = false, transient = null, activeCo
   host.fetch = async input => {
     if (offline) throw Error('offline');
     const url = canonicalUrl(input).split('?')[0];
+    if (replayPublished && url.includes('/runtime/packages/')) throw Error('split downloads blocked');
     if (url === rootURL + 'main/runtime/packages/latest.json') return new Response(JSON.stringify(feed));
     if (pinned.has(url)) return new Response(pinned.get(url));
     return frame.fetch(input);
@@ -350,6 +381,59 @@ async function versions(core, loader) {
   await settled(); assertSingle();
 }
 
+async function verifyPublishedBundle() {
+  if (!publishedV2) return;
+  assert.equal(publishedManifest.latest_version, publishedPlan.loader);
+  assert.equal(publishedManifest.minimum_bootstrap_version, '1.0.6');
+  assert.equal(header.version, publishedPlan.core);
+  assert.equal(header.revision, feed.revision);
+  assert.equal(Buffer.byteLength(bundleSource), header.size_bytes);
+  assert.equal(createHash('sha256').update(bundleSource).digest('hex'), header.sha256);
+  const offlinePack = JSON.parse(read('distribution/stable/offline/TLE-offline-' + header.version + '-r' + header.revision + '.json'));
+  assert.deepEqual(offlinePack.proof, proof);
+  assert.equal(offlinePack.source, bundleSource);
+  const history = JSON.parse(read('loader/stable-v2/free-history.json'));
+  const signer = history.trust[createHash('sha256').update(proof.payload).digest('hex')];
+  assert.equal(history.loader, publishedPlan.loader);
+  assert.match(signer, /^[a-f0-9]{64}$/);
+  assert.ok(publishedLoaderSource.includes(signer) && publishedLoaderSource.includes(proof.signature),
+    'The checked-in Loader must pin this exact release');
+  replayPublished = true;
+  loaderManifest = publishedManifest;
+  sources.set(publishedManifest.release.source_url, publishedLoaderSource);
+  const previous = JSON.parse(read('latest.json')).release;
+  const legacy = legacyLoaderManifest.release;
+  storage.set('tle.loader.test.autoRestore.v1', 'true');
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', { ...legacy, source: loaderSource });
+  await writeCache('TLE_Remote_Loader_Test_Cache', 'lkg', { ...previous, source: read(previous.source_path) });
+  for (offline of [false, true]) {
+    await boot();
+    await waitFor(() => host[L]?.version === publishedPlan.loader && host[C]?.state?.ready &&
+      host[L].getInfo().revision === header.revision && !host[L].getInfo().busy && !host[B].getInfo().busy,
+      'signed production migration and offline restoration');
+    await host[L].ready;
+    assert.equal(host[C].version, publishedPlan.core);
+    assert.equal(host.document.querySelectorAll('#tle-control-panel').length, 1);
+    assert.equal((await readLoaderCache('lkg')).sha256, header.sha256);
+    assert.equal((await readLoaderCache('previous')).sha256, previous.sha256);
+    assert.equal(bundleRequests, 1, 'One full package on migration, no second download on restart');
+    for (const item of feed.packages) {
+      const mod = host[C].getStatus(item.id);
+      assert.equal(mod?.status, 'active', item.id);
+      assert.equal(mod.version, item.version);
+    }
+    storage = new Map(Object.entries(host.localStorage));
+    await host[C].destroy();
+    host[B].destroy();
+    dom.window.close();
+  }
+  console.log('PASS actual signed production manifest, cached 0.3.13/0.3.369 migration and offline replay');
+  offline = replayPublished = false;
+  db = new IDBFactory();
+  storage = new Map([['tle.diagnosticMode', 'true']]);
+  sources.clear();
+}
+
 async function verifyStableV3() {
   const previous = JSON.parse(read('tests/fixtures/legacy/stable-v2.json')).release;
   const oldLoader = JSON.parse(read('tests/fixtures/legacy/loader-v0.3.9.json')).release;
@@ -357,7 +441,7 @@ async function verifyStableV3() {
   compatManifest = JSON.parse(read('latest.json'));
   assert.deepEqual(compatManifest.release, previous);
   sources.set(previous.source_url, read(previous.source_path));
-  loaderManifest = JSON.parse(read('loader/latest.json'));
+  loaderManifest = JSON.parse(read('tests/fixtures/loader-0.3.13-manifest.json'));
   coreManifest = current;
   sources.set(current.release.source_url, coreSource);
   sources.set(loaderManifest.release.source_url, loaderSource);
@@ -558,6 +642,7 @@ async function verifyStableV3() {
   await ready();
 }
 try {
+  await verifyPublishedBundle();
   await verifyStableV3();
   compatManifest = null;
   // Replay the full legacy fault matrix with the last synchronous protocol pair.

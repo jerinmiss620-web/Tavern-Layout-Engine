@@ -63,7 +63,9 @@ function pin(commit) {
     }
     write(manifestPath(kind), { schema_version: 1, project: 'Tavern Layout Engine',
       channel: kind === 'core' ? 'stable' : 'stable-loader', latest_version: plan[kind],
-      ...(kind === 'core' ? { minimum_loader_version: plan.loader } : { minimum_bootstrap_version: '1.0.0' }),
+      ...(kind === 'core' ? { minimum_loader_version: plan.loader } : {
+        minimum_bootstrap_version: compare(plan.loader, '2.0.0') >= 0 ? '1.0.6' : '1.0.0',
+      }),
       release: item,
       notes: 'Verified full-source runtime simulation; real ST/TT device validation remains outstanding. See VALIDATION.md.' });
   }
@@ -109,7 +111,13 @@ async function verify({ remote = false, candidate = false } = {}) {
     const actual = release(kind, item.source_commit);
     assert.deepEqual(item, actual, 'Source bytes, hash, version or changelog differ');
     new vm.Script(read(item.source_path), { filename: item.source_path });
-    assert.ok(read(item.source_path).includes(kind === 'core' ? `var version = "${item.version}"` : `const LOADER_VERSION = '${item.version}'`));
+    const source = read(item.source_path);
+    const versionMarker = kind === 'core'
+      ? `var version = "${item.version}"`
+      : `const LOADER_VERSION = '${item.version}'`;
+    assert.ok(source.includes(versionMarker) ||
+      (kind === 'loader' && source.includes(JSON.stringify(item.version))),
+      'Release source must embed its declared version: ' + item.source_path);
     assert.ok(read(item.changelog_path).includes('v' + item.version));
     const parent = kind === 'core' ? 'releases' : 'loader/runtime';
     for (const name of readdirSync(parent)) {
