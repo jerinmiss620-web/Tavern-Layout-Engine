@@ -592,6 +592,25 @@ try {
   assert.equal(createHash('sha256').update(legacy468Source).digest('hex'), legacy468Sha);
   const legacy468Url = rootURL + legacy468Commit + '/releases/v0.3.468/TLE.js';
   sources.set(legacy468Url, legacy468Source);
+
+  // Start from the actually installed Stable Loader 0.3.11, as in the user's
+  // migration path. This lets Bootstrap upgrade the Loader before Core 0.3.468
+  // is evaluated by the new baseline-adoption logic.
+  const cachedLoader311Source = read('loader/runtime/v0.3.11/TLE-Remote-Loader.js');
+  const cachedLoader311Commit = '85d7a8ca3e630668876a327272c41301e2856bfa';
+  const cachedLoader311Sha = 'bae6f4543ea9858b7fae6c942a60b50d24751759d82935d1461c5982ba99b2f2';
+  const cachedLoader311Size = 366808;
+  assert.equal(Buffer.byteLength(cachedLoader311Source), cachedLoader311Size);
+  assert.equal(createHash('sha256').update(cachedLoader311Source).digest('hex'), cachedLoader311Sha);
+  await writeCache('TLE_Remote_Bootstrap_Cache', 'last', {
+    version: '0.3.11',
+    source: cachedLoader311Source,
+    size_bytes: cachedLoader311Size,
+    sha256: cachedLoader311Sha,
+    source_commit: cachedLoader311Commit,
+    source_url: rootURL + cachedLoader311Commit + '/loader/runtime/v0.3.11/TLE-Remote-Loader.js'
+  });
+
   publish('core', CV[0]); publish('loader', LV[0]);
   await boot({ activeCoreVersion: '0.3.468' });
   const legacy468Instance = host.__tleTestInitialCore;
