@@ -3542,27 +3542,35 @@
         }
         return enqueue(key, null, invalidate(), true);
       },
+      async waitForPresetChange(token, timeoutValue = 5e3) {
+        if (stopped || !role || token !== role.token || token !== epoch) return { status: "superseded" };
+        const current = role;
+        if (!current.expectPresetEvent || current.presetLoaded) {
+          return { status: "unchanged", preset: current.presetItem };
+        }
+        let timer = null;
+        const timeoutMs = Math.max(250, Math.min(15e3, Number(timeoutValue) || 5e3));
+        const result = await Promise.race([
+          current.presetEventPromise,
+          new Promise((resolve) => {
+            timer = setTimeout(() => resolve({ status: "timeout" }), timeoutMs);
+          })
+        ]);
+        if (timer !== null) clearTimeout(timer);
+        if (result?.status !== "loaded") {
+          if (role === current) invalidate();
+          return result?.status === "superseded" ? { status: "superseded" } : { status: "preset-timeout" };
+        }
+        return { status: "loaded", preset: result.preset };
+      },
       async finishRoleTransition(token, preset, options = {}) {
         if (stopped || !role || token !== role.token || token !== epoch) return { status: "superseded" };
         const current = role;
-        if (current.expectPresetEvent && !current.presetLoaded) {
-          let timer = null;
-          const timeoutMs = Math.max(250, Math.min(15e3, Number(options.timeoutMs) || 5e3));
-          const result = await Promise.race([
-            current.presetEventPromise,
-            new Promise((resolve) => {
-              timer = setTimeout(() => resolve({ status: "timeout" }), timeoutMs);
-            })
-          ]);
-          if (timer !== null) clearTimeout(timer);
-          if (result?.status !== "loaded") {
-            if (role === current) invalidate();
-            return result?.status === "superseded" ? { status: "superseded" } : { status: "preset-timeout" };
-          }
-        }
+        const wait = await this.waitForPresetChange(token, options.timeoutMs);
+        if (wait.status === "superseded" || wait.status === "preset-timeout") return wait;
         if (stopped || !role || role !== current || token !== epoch) return { status: "superseded" };
         role = null;
-        const activePreset = preset || current.presetItem;
+        const activePreset = preset || wait.preset || current.presetItem;
         const key = resourceIdentity(activePreset, PRESET);
         if (!key) return { status: "ignored" };
         return enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
@@ -3776,61 +3784,71 @@
       }
       const coordinator = ensurePresetReasoningCoordinator();
       const cleanups = [];
-      cleanups.push(hostAdapter.subscribe("PRESET_CHANGED", (eventData) => {
-        if (eventData?.apiId && eventData.apiId !== "openai") return;
-        if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
-          releasePresetEventListener();
-          return;
-        }
-        const preset = currentPresetDescriptor(eventData);
-        if (!preset) return;
-        return Promise.resolve(coordinator.presetLoaded(preset)).catch((error) => {
+      try {
+        cleanups.push(hostAdapter.subscribe("PRESET_CHANGED", (eventData) => {
+          if (eventData?.apiId && eventData.apiId !== "openai") return;
+          if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
+            releasePresetEventListener();
+            return;
+          }
+          const preset = currentPresetDescriptor(eventData);
+          if (!preset) return;
+          return Promise.resolve(coordinator.presetLoaded(preset)).catch((error) => {
+            try {
+              options.onError?.(error, { type: "preset-reasoning-event" });
+            } catch {
+            }
+          }).finally(releasePresetEventListener);
+        }));
+        cleanups.push(hostAdapter.subscribe("PRESET_RENAMED", async (eventData) => {
+          if (eventData?.apiId && eventData.apiId !== "openai") return;
+          const oldName = String(eventData?.oldName || "").trim();
+          const newName = String(eventData?.newName || "").trim();
+          if (!oldName || !newName || oldName === newName) return;
           try {
-            options.onError?.(error, { type: "preset-reasoning-event" });
+            const presets = await quickCatalog("preset", { mount: false });
+            const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+            const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+            const next = renamePresetBinding(
+              readPresetBindings(),
+              before,
+              after,
+              presets.length ? presets : [after]
+            );
+            persistPresetBindings(next);
+          } catch (error) {
+            try {
+              options.onError?.(error, { type: "preset-reasoning-rename" });
+            } catch {
+            }
+          }
+        }));
+        cleanups.push(hostAdapter.subscribe("PRESET_DELETED", (eventData) => {
+          if (eventData?.apiId && eventData.apiId !== "openai") return;
+          const name = String(eventData?.name || "").trim();
+          if (!name) return;
+          const next = readPresetBindings();
+          const key = JSON.stringify([PRESET_SELECT_ID, name]);
+          if (!Object.hasOwn(next.bindings, key)) return;
+          delete next.bindings[key];
+          try {
+            persistPresetBindings(next);
+          } catch (error) {
+            try {
+              options.onError?.(error, { type: "preset-reasoning-delete" });
+            } catch {
+            }
+          }
+        }));
+      } catch (error) {
+        for (const cleanup of cleanups.splice(0)) {
+          try {
+            cleanup();
           } catch {
           }
-        }).finally(releasePresetEventListener);
-      }));
-      cleanups.push(hostAdapter.subscribe("PRESET_RENAMED", async (eventData) => {
-        if (eventData?.apiId && eventData.apiId !== "openai") return;
-        const oldName = String(eventData?.oldName || "").trim();
-        const newName = String(eventData?.newName || "").trim();
-        if (!oldName || !newName || oldName === newName) return;
-        try {
-          const presets = await quickCatalog("preset", { mount: false });
-          const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-          const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-          const next = renamePresetBinding(
-            readPresetBindings(),
-            before,
-            after,
-            presets.length ? presets : [after]
-          );
-          persistPresetBindings(next);
-        } catch (error) {
-          try {
-            options.onError?.(error, { type: "preset-reasoning-rename" });
-          } catch {
-          }
         }
-      }));
-      cleanups.push(hostAdapter.subscribe("PRESET_DELETED", (eventData) => {
-        if (eventData?.apiId && eventData.apiId !== "openai") return;
-        const name = String(eventData?.name || "").trim();
-        if (!name) return;
-        const next = readPresetBindings();
-        const key = JSON.stringify([PRESET_SELECT_ID, name]);
-        if (!Object.hasOwn(next.bindings, key)) return;
-        delete next.bindings[key];
-        try {
-          persistPresetBindings(next);
-        } catch (error) {
-          try {
-            options.onError?.(error, { type: "preset-reasoning-delete" });
-          } catch {
-          }
-        }
-      }));
+        throw error;
+      }
       presetEventCleanup = () => {
         for (const cleanup of cleanups.splice(0)) {
           try {
@@ -4975,6 +4993,11 @@
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u4FE1\u53F7\u3002");
             return ensurePresetReasoningCoordinator().getRoleSignal(token);
+          },
+          waitForRolePreset(token, timeoutMs = 5e3) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u7B49\u5F85\u89D2\u8272\u65B9\u6848\u9884\u8BBE\u52A0\u8F7D\u3002");
+            return ensurePresetReasoningCoordinator().waitForPresetChange(token, timeoutMs);
           },
           finishRoleTransition(token, options2 = {}) {
             assertActive();
