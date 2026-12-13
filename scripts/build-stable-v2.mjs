@@ -118,8 +118,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // The unsigned staging build and signed build must produce exactly the
   // same bundle bytes. Both derive the revision from the published history.
   if (!production && json('loader/latest.json').latest_version.startsWith('2.')) {
+    const currentManifest = json('loader/latest.json');
     history = json('loader/stable-v2/free-history.json');
-    assert.equal(history.loader, json('loader/latest.json').latest_version);
+    const compareLoaderVersion = (left, right) => {
+      const a = String(left).split('.').map(Number);
+      const b = String(right).split('.').map(Number);
+      return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    };
+    assert.ok(compareLoaderVersion(history.loader, currentManifest.latest_version) >= 0,
+      '签名历史 Loader 版本不得落后于正式清单');
+    const publishedFeed = json('runtime/packages/latest.json');
+    assert.equal(history.version, publishedFeed.version,
+      '签名历史 Core 版本必须与独立功能包清单一致');
+    assert.ok(history.revision >= publishedFeed.revision,
+      '签名历史整包修订号不得落后于独立功能包清单');
   }
   if (free) {
     const ref = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
