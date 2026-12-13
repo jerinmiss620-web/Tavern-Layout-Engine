@@ -98,6 +98,7 @@ function decisionKey(decision) {
 export function createTransitionCoordinator({ getState, apply, onError = () => {} }) {
   if (typeof getState !== 'function' || typeof apply !== 'function') throw new TypeError('Missing host operations');
   let epoch = 0, role = null, stopped = false, controller = null;
+  let activeRoleToken = null;
   let tail = Promise.resolve();
   let suppressedPresetEvent = null;
 
@@ -105,6 +106,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
     epoch++;
     controller?.abort();
     controller = null;
+    activeRoleToken = null;
     const previous = role;
     role = null;
     previous?.roleController?.abort();
@@ -176,6 +178,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
         return { status: 'failed', error };
       } finally {
         if (controller === abort) controller = null;
+        if (activeRoleToken === stamp) activeRoleToken = null;
       }
     });
     tail = task.catch(() => {});
@@ -266,6 +269,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
       const activePreset = preset || wait.preset || current.presetItem;
       const key = resourceIdentity(activePreset, PRESET);
       if (!key) return { status: 'ignored' };
+      activeRoleToken = token;
       // A duplicate native PRESET_CHANGED event after the role transaction must
       // not re-run the preset binding and overwrite a role choice.
       suppressedPresetEvent = { presetKey: key, reasoningKey: null, pending: true };
@@ -278,13 +282,13 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
       return result;
     },
     cancelRoleTransition(token) {
-      if (stopped || token !== epoch) return false;
+      if (stopped || token !== epoch || (role?.token !== token && activeRoleToken !== token)) return false;
       invalidate();
       return true;
     },
     manualOverride() { invalidate(); },
     isRoleTransitionCurrent(token) { return !stopped && token === epoch; },
-    hasRoleTransition() { return Boolean(role); },
+    hasRoleTransition() { return Boolean(role || activeRoleToken !== null); },
     destroy() { stopped = true; invalidate(); },
   });
 }
