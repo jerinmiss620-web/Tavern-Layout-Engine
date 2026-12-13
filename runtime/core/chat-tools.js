@@ -1339,7 +1339,14 @@ export function createChatToolsUI(options = {}) {
     overlayObserver.observe(hostDocument.body, {
       childList: true,
       attributes: true,
-      attributeFilter: ['data-tle-v3-overlay', 'data-tle-overlay', 'data-tle-external-surface'],
+      // External companions may signal minimize/close by toggling a body-level
+      // class or style while leaving their fixed root mounted. Re-evaluate the
+      // shared surface gate on those state changes; scheduleRefresh coalesces
+      // them to one animation frame and does not scan the chat subtree.
+      attributeFilter: [
+        'class', 'style', 'hidden', 'inert', 'aria-hidden',
+        'data-tle-v3-overlay', 'data-tle-overlay', 'data-tle-external-surface',
+      ],
     });
     externalObserver = new hostWindow.MutationObserver(observeExternalMutations);
     observeExternalRoots();

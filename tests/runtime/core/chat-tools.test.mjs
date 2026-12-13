@@ -184,6 +184,27 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.button.hidden, false, 'closing the external app restores the chat ellipsis');
     assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), false);
 
+    // Some companion apps keep their fixed root mounted and signal minimize /
+    // close by changing a body-level class. That must refresh the shared
+    // external-surface gate so Navigation's hamburger is not left suppressed.
+    const companionSurface = win.document.createElement('div');
+    companionSurface.style.cssText = 'position: fixed; inset: 0; visibility: visible; opacity: 1;';
+    companionSurface.getBoundingClientRect = () => ({ width: win.innerWidth, height: win.innerHeight, left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight });
+    win.document.body.append(companionSurface);
+    let companionVisible = true;
+    win.document.elementsFromPoint = () => companionVisible ? [ui.button, companionSurface] : [];
+    ui.refresh();
+    assert.equal(ui.button.hidden, true, 'an active fixed companion surface suppresses the chat toggle');
+    companionVisible = false;
+    win.document.body.classList.add('companion-minimized');
+    await new Promise(resolve => win.setTimeout(resolve, 32));
+    assert.equal(ui.button.hidden, false,
+      'a body-class minimize signal re-evaluates and clears the stale external-surface gate');
+    assert.equal(win.document.body.hasAttribute('data-tle-external-surface'), false);
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), false);
+    win.document.body.classList.remove('companion-minimized');
+    companionSurface.remove();
+
     const dialog = win.document.createElement('dialog');
     dialog.setAttribute('open', '');
     dialog.getBoundingClientRect = () => ({ width: 320, height: 240, left: 20, top: 20, right: 340, bottom: 260 });
