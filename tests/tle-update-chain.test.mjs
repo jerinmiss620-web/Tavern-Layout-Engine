@@ -150,28 +150,13 @@ function assertSingle() {
   assert.ok(nativeToggle.querySelector('[data-tle-update-alert]'), 'green update state remains in the header');
   assert.ok(host.document.querySelector('#tle-diagnostic-float'), 'diagnostic button retained');
 }
-async function boot({ empty = false, transient = null, activeCoreVersion = null } = {}) {
+async function boot({ empty = false, transient = null, activeCoreSource = null } = {}) {
   errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0;
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
   dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer"><button class="drawer-toggle"></button><div class="drawer-content" id="user-settings-block"></div></div></div><select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
     { url: 'https://tavern.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   host = dom.window; frame = host.document.querySelector('iframe').contentWindow;
-  if (activeCoreVersion) {
-    const legacyCore = {
-      version: activeCoreVersion,
-      ready: true,
-      state: { destroyed: false },
-      hostWindow: host,
-      hostDocument: host.document,
-      destroy() {
-        this.state.destroyed = true;
-        if (host[C] === this) delete host[C];
-      },
-    };
-    host[C] = legacyCore;
-    host.__tleTestInitialCore = legacyCore;
-  }
   Object.defineProperty(host, 'indexedDB', { value: db });
   for (const [k,v] of storage) host.localStorage.setItem(k,v);
   host.matchMedia = query => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
@@ -278,6 +263,17 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
     });
     return node;
   };
+  if (activeCoreSource) {
+    // Run the actual historical Core in the Tavern Helper iframe before Bootstrap
+    // starts, so this migration test exercises real DOM, host references and teardown.
+    frame.eval(activeCoreSource);
+    const activeCore = host[C];
+    assert.ok(activeCore && typeof activeCore.ready?.then === 'function',
+      'historical Core must publish its real startup promise');
+    await activeCore.ready;
+    assert.equal(host[C], activeCore);
+    assert.equal(activeCore.state.ready, true);
+  }
   frame.eval(bootstrap);
   if (empty) await waitFor(() => host[B] && !host[B].getInfo().busy, 'offline bootstrap');
   else await settled();
@@ -625,20 +621,17 @@ try {
   assert.equal(loaderManifest.latest_version, '0.3.12');
   assert.equal(loaderManifest.release.version, plan.loader);
   sources.set(loaderManifest.release.source_url, loaderSource);
-  await boot({ activeCoreVersion: '0.3.468' });
-  const legacy468Instance = host.__tleTestInitialCore;
-  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
-    host[L]?.version === LV[0],
-    'Stable Core v0.3.473 and Loader v0.3.12 become active after adopting v0.3.468 as LKG');
-  await settled();
-  await waitFor(() => host.document.querySelector('#tle-core-style') &&
-    host.document.querySelector('#tle-control-panel'),
-    'Stable Core UI remains mounted after the update chain settles');
+  await boot({ activeCoreSource: legacy468Source });
+  const legacy468Instance = host[C];
+  assert.equal(legacy468Instance.version, '0.3.468');
+  assert.equal(legacy468Instance.state.ready, true);
+  assert.equal(await readLoaderCache('lkg'), null, 'the scenario starts without a Loader-managed LKG');
+  await versions(CV[0], LV[0]);
+  assert.equal(host[C].state.ready, true);
   assert.equal(host.document.querySelectorAll('#tle-core-style').length, 1);
   assert.equal(host.document.querySelectorAll('#tle-control-panel').length, 1);
-  assert.equal(host[C].state.destroyed, false);
   assert.equal(host[L].diagnostics.destroyed, false);
-  assert.equal(legacy468Instance.state.destroyed, true, 'the 0.3.468 instance is retired only after the replacement starts');
+  assert.equal(legacy468Instance.state.destroyed, true, 'the actual 0.3.468 instance is retired only after the replacement starts');
   const previous468 = await readLoaderCache('previous');
   const currentLkg468 = await readLoaderCache('lkg');
   assert.equal(previous468?.version, '0.3.468');
