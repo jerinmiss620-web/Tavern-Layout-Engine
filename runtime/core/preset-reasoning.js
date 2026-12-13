@@ -188,9 +188,8 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
   async function waitForPresetChange(token, timeoutValue = 5000) {
     if (stopped || !role || token !== role.token || token !== epoch) return { status: 'superseded' };
     const current = role;
-    if (!current.expectPresetEvent || current.presetLoaded) {
-      return { status: 'unchanged', preset: current.presetItem };
-    }
+    if (!current.expectPresetEvent) return { status: 'unchanged', preset: current.presetItem };
+    if (current.presetLoaded) return { status: 'loaded', preset: current.presetItem };
     let timer = null;
     const timeoutMs = Math.max(250, Math.min(15000, Number(timeoutValue) || 5000));
     const result = await Promise.race([
