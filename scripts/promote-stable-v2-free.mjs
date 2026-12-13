@@ -105,9 +105,12 @@ function stageRuntimeFeed() {
   const feed = json('runtime/packages/latest.json');
   const history = json('loader/stable-v2/free-history.json');
   assert.ok(compareVersion(coreVersion, feed.version) >= 0, '不能把 Runtime package feed 降级');
-  assert.ok(compareVersion(coreVersion, history.version) > 0,
-    '新 Core 版本必须高于此前已签名候选的 Core 版本');
-  const nextRevision = Math.max(feed.revision, history.revision + 1);
+  const coreVsHistory = compareVersion(coreVersion, history.version);
+  assert.ok(coreVsHistory >= 0, '不能把 Runtime package feed 降级到已签名候选之前');
+  const minimumRevision = coreVsHistory === 0 && feed.version === coreVersion && feed.revision >= history.revision
+    ? history.revision
+    : history.revision + 1;
+  const nextRevision = Math.max(feed.revision, minimumRevision);
   const changed = feed.version !== coreVersion || feed.revision !== nextRevision;
   if (changed) {
     feed.version = coreVersion;
