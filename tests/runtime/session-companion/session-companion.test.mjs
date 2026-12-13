@@ -230,7 +230,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
     manualHolds: {},
     scheduleTokens: {},
     promptBaselines: { 'Preset A': { entryA: true } },
-    promptActive: { 'role.png': { planId: 'plan-1', presetName: 'Preset A' } },
+    promptActive: {},
   };
   const serialized = JSON.stringify(existingData);
   dom.window.localStorage.setItem('tle.companion.v1', serialized);
@@ -264,6 +264,11 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.equal(core.getStatus('session.companion').status, 'active');
   assert.equal(sessionCompanion.version, '1.0.7');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
+  // Fresh startup intentionally clears stale active prompt tracking; create a live
+  // runtime entry after startup to verify rename migration of the active state.
+  const liveData = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  liveData.promptActive = { 'role.png': { planId: 'plan-1', presetName: 'Preset A' } };
+  dom.window.localStorage.setItem('tle.companion.v1', JSON.stringify(liveData));
   eventSource.emit('preset-renamed', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A2' });
   const migratedPresetPlan = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
   assert.equal(migratedPresetPlan.plans[0].fields.preset.identity, 'Preset A2');
