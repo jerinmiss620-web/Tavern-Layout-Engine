@@ -34,7 +34,7 @@ export function nextFreeRevision(feed, history) {
   return next;
 }
 const browser = { bundle: true, platform: 'browser', write: false, target: 'es2022', format: 'iife', legalComments: 'none' };
-export async function buildStable({ key, origins, revision, initialOrigins, free } = {}) {
+export async function buildStable({ key, origins, revision, initialOrigins, free, production = false } = {}) {
   const config = json('loader/stable-v2/config.json');
   const { legacy } = config;
   delete config.legacy;
@@ -57,7 +57,7 @@ export async function buildStable({ key, origins, revision, initialOrigins, free
   } else {
     assert.ok(compareCoreVersion(base.version, stable.version) > 0,
       'Candidate Core must be newer than the immutable Stable baseline');
-    assert.ok(!key, 'A newer unpromoted Core candidate cannot be production-signed before device acceptance');
+    assert.ok(!production, 'A newer unpromoted Core candidate cannot be production-signed before device acceptance');
   }
   const feed = validateManifest(json('runtime/packages/latest.json'));
   assert.equal(feed.version, base.version);
@@ -161,7 +161,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const initialOrigins = production && process.env.TLE_INITIAL_ORIGINS
     ? JSON.parse(process.env.TLE_INITIAL_ORIGINS) : routes;
   const revision = production ? undefined : nextFreeRevision(json('runtime/packages/latest.json'), history);
-  const result = await buildStable({ key, origins: routes, initialOrigins, revision, free: free ? { history } : null });
+  const result = await buildStable({ key, origins: routes, initialOrigins, revision, free: free ? { history } : null, production });
   const { loader, config, header, proof, source } = result;
   if (free) {
     const committed = execFileSync('git', ['show', 'HEAD:distribution/stable/' + header.sha256 + '.json'], { maxBuffer: 9 * 1024 * 1024 });
