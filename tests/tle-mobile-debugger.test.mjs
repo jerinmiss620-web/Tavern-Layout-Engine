@@ -181,7 +181,7 @@ test('mobile debugger can be minimized and restored without losing the investiga
   assert.ok(restoreButton, 'a compact restore handle remains available');
   assert.equal(restoreButton.parentElement, window.document.body);
   assert.equal(restoreButton.dataset.tlePositioning, 'fixed-document-root-fallback');
-  assert.equal(restoreButton.getAttribute('aria-label'), '展开 TLE 调试台');
+  assert.equal(restoreButton.getAttribute('aria-label'), '保存故障现场并展开 TLE 调试台');
 
   restoreButton.click();
   assert.equal(dialog.hasAttribute('open'), true, 'the restore handle reopens the same dialog');
