@@ -112,3 +112,65 @@ test('Loader manifest pins the exact immutable artifact commit and Bootstrap flo
   );
   assert.equal(manifest.release.sha256, checksums.loader.sha256);
 });
+
+
+test('free release advances beyond an unpromoted signed candidate reserved in history', async () => {
+  const previousHistory = {
+    loader: '2.0.1',
+    version: '0.3.473',
+    revision: 12,
+    trust: { [hash(payload)]: publicKey },
+  };
+  const bundle = JSON.parse(source);
+  bundle.feed.revision = 13;
+  const nextSource = JSON.stringify(bundle);
+  const nextHeader = {
+    ...header,
+    revision: 13,
+    sha256: hash(nextSource),
+    size_bytes: Buffer.byteLength(nextSource),
+  };
+  const nextPayload = JSON.stringify(nextHeader);
+  const nextProof = {
+    payload: nextPayload,
+    signature: sign(null, Buffer.from(nextPayload), keyPair.privateKey).toString('hex'),
+  };
+  const nextLoader = '(() => { /* stable loader 2.0.2 */ })();';
+  const nextHistory = {
+    loader: '2.0.2',
+    version: '0.3.473',
+    revision: 13,
+    trust: { ...previousHistory.trust, [hash(nextPayload)]: publicKey },
+  };
+  const nextChecksums = {
+    header: nextHeader,
+    publicKey,
+    loader: {
+      version: '2.0.2',
+      sha256: hash(nextLoader),
+      size_bytes: Buffer.byteLength(nextLoader),
+    },
+  };
+  const verified = await validateFreeArtifacts({
+    checksums: nextChecksums,
+    proof: nextProof,
+    source: nextSource,
+    loader: nextLoader,
+    history: nextHistory,
+    currentManifest: { latest_version: '2.0.0' },
+    previousHistory,
+  });
+  assert.equal(verified.revision, 13);
+  assert.equal(nextChecksums.loader.version, '2.0.2');
+});
+
+test('free release rejects reusing the reserved Loader version or bundle revision', async () => {
+  const previousHistory = { loader: '2.0.1', version: '0.3.473', revision: 12, trust: history.trust };
+  const value = input();
+  value.previousHistory = previousHistory;
+  value.checksums = {
+    ...value.checksums,
+    loader: { ...value.checksums.loader, version: '2.0.1' },
+  };
+  await assert.rejects(validateFreeArtifacts(value), /补丁版本必须按签名历史连续递增/);
+});
