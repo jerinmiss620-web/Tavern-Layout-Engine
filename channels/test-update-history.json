@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.475",
+      "title": "TLE",
+      "version": "0.3.475",
+      "published_at": "2026-12-13T23:15:21.609Z",
+      "items": []
+    },
+    {
       "id": "session.companion@1.0.6",
       "title": "配套侠",
       "version": "1.0.6",
@@ -162,13 +169,6 @@
       "items": [
         "优化 · 脚本、分组和搜索结果统一使用酒馆助手同款开关图标。"
       ]
-    },
-    {
-      "id": "core@0.3.467",
-      "title": "TLE",
-      "version": "0.3.467",
-      "published_at": "2026-12-12T17:55:10.026Z",
-      "items": []
     }
   ]
 }
