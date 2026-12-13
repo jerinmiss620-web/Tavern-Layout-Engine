@@ -1,4 +1,4 @@
-import { createTransitionCoordinator, normalizeBindings, resourceIdentity, setBinding } from './preset-reasoning.js';
+import { createTransitionCoordinator, normalizeBindings, renamePresetBinding, resourceIdentity, setBinding } from './preset-reasoning.js';
 
 const QUICK_GROUP_KEY = 'tle.quickGroups.v2';
 const QUICK_GROUP_LEGACY_KEY = 'tle.quickGroups.v1';
@@ -114,10 +114,12 @@ export function createResourceCatalogService(options = {}) {
     requireHost();
     return hostAdapter.getContext();
   }
-  function currentPresetDescriptor() {
+  function currentPresetDescriptor(eventData = null) {
     const hostContext = context();
-    let selectedName = '';
-    try { selectedName = String(hostContext.getPresetManager?.('openai')?.getSelectedPresetName?.() || '').trim(); } catch {}
+    let selectedName = eventData?.apiId === 'openai' ? String(eventData?.name || '').trim() : '';
+    if (!selectedName) {
+      try { selectedName = String(hostContext.getPresetManager?.('openai')?.getSelectedPresetName?.() || '').trim(); } catch {}
+    }
     if (!selectedName) selectedName = String(hostContext.chatCompletionSettings?.preset_settings_openai || '').trim();
     const select = quickSelect(PRESET_SELECT_ID);
     const options = select ? [...select.options] : [];
@@ -167,27 +169,68 @@ export function createResourceCatalogService(options = {}) {
     return true;
   }
 
+  function persistPresetBindings(next) {
+    const before = readPresetBindings();
+    if (JSON.stringify(before) === JSON.stringify(next)) return false;
+    hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(next));
+    return true;
+  }
+
   function ensurePresetEventListener() {
     if (presetEventCleanup) return;
     requireHost();
     if (typeof hostAdapter.subscribe !== 'function') {
-      const error = fail('当前宿主不支持 PRESET_CHANGED 完成事件，已停止推理格式联动。');
+      const error = fail('当前宿主不支持预设变更事件，已停止推理格式联动。');
       error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
       error.capability = 'event:PRESET_CHANGED';
       throw error;
     }
     const coordinator = ensurePresetReasoningCoordinator();
-    presetEventCleanup = hostAdapter.subscribe('PRESET_CHANGED', () => {
+    const cleanups = [];
+    cleanups.push(hostAdapter.subscribe('PRESET_CHANGED', eventData => {
+      if (eventData?.apiId && eventData.apiId !== 'openai') return;
       if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
         releasePresetEventListener();
         return;
       }
-      const preset = currentPresetDescriptor();
+      const preset = currentPresetDescriptor(eventData);
       if (!preset) return;
       return Promise.resolve(coordinator.presetLoaded(preset))
         .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
         .finally(releasePresetEventListener);
-    });
+    }));
+    cleanups.push(hostAdapter.subscribe('PRESET_RENAMED', async eventData => {
+      if (eventData?.apiId && eventData.apiId !== 'openai') return;
+      const oldName = String(eventData?.oldName || '').trim();
+      const newName = String(eventData?.newName || '').trim();
+      if (!oldName || !newName || oldName === newName) return;
+      try {
+        const presets = await quickCatalog('preset', { mount: false });
+        const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+        const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+        const next = renamePresetBinding(readPresetBindings(), before, after,
+          presets.length ? presets : [after]);
+        persistPresetBindings(next);
+      } catch (error) {
+        try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
+      }
+    }));
+    cleanups.push(hostAdapter.subscribe('PRESET_DELETED', eventData => {
+      if (eventData?.apiId && eventData.apiId !== 'openai') return;
+      const name = String(eventData?.name || '').trim();
+      if (!name) return;
+      const next = readPresetBindings();
+      const key = JSON.stringify([PRESET_SELECT_ID, name]);
+      if (!Object.hasOwn(next.bindings, key)) return;
+      delete next.bindings[key];
+      try { persistPresetBindings(next); }
+      catch (error) { try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {} }
+    }));
+    presetEventCleanup = () => {
+      for (const cleanup of cleanups.splice(0)) {
+        try { cleanup(); } catch {}
+      }
+    };
   }
 
   async function savePresetBinding(preset, reasoning, signal) {
@@ -1119,7 +1162,15 @@ export function createResourceCatalogService(options = {}) {
         throw fail('必须绑定有效的模块 AbortSignal。');
       }
       let viewDestroyed = false;
-      const onAbort = () => { viewDestroyed = true; };
+      let roleTransitionToken = null;
+      const onAbort = () => {
+        viewDestroyed = true;
+        if (ownerId === 'session.companion' && roleTransitionToken !== null) {
+          try { presetReasoningCoordinator?.cancelRoleTransition(roleTransitionToken); } catch {}
+          roleTransitionToken = null;
+          releasePresetEventListener();
+        }
+      };
       const assertActive = () => {
         if (destroyed || viewDestroyed || signal.aborted) throw fail('模块服务引用已失效：' + ownerId);
       };
@@ -1208,7 +1259,8 @@ export function createResourceCatalogService(options = {}) {
         beginRoleTransition(fields, handlers = {}) {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以开始角色推理事务。');
-          return ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
+          roleTransitionToken = ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
+          return roleTransitionToken;
         },
         getRoleTransitionSignal(token) {
           assertActive();
@@ -1220,12 +1272,16 @@ export function createResourceCatalogService(options = {}) {
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以完成角色推理事务。');
           return ensurePresetReasoningCoordinator()
             .finishRoleTransition(token, currentPresetDescriptor(), options)
-            .finally(releasePresetEventListener);
+            .finally(() => {
+              if (roleTransitionToken === token) roleTransitionToken = null;
+              releasePresetEventListener();
+            });
         },
         cancelRoleTransition(token) {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以取消角色推理事务。');
           const result = ensurePresetReasoningCoordinator().cancelRoleTransition(token);
+          if (roleTransitionToken === token) roleTransitionToken = null;
           releasePresetEventListener();
           return result;
         },
