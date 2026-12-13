@@ -378,6 +378,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(panel.querySelector('.tle-quick-toolbar [data-role="resource-view-switch"]'), null,
       'the single-line operation toolbar is not expanded by the layout switch');
     const resourceList = panel.querySelector('[data-role="list"]');
+    // The initial theme inventory is asynchronous; wait until the workspace
+    // finishes refreshing before exercising controls that are disabled while busy.
+    for (let n = 0; n < 60 && [...viewSwitch.querySelectorAll('button')].some(button => button.disabled); n++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal([...viewSwitch.querySelectorAll('button')].some(button => button.disabled), false,
+      'resource view controls become actionable after the initial inventory refresh');
     for (const mode of ['two', 'auto', 'grid', 'list']) {
       const control = viewSwitch.querySelector('[data-view="' + mode + '"]');
       control.click();
