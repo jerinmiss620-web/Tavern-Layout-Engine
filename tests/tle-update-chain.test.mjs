@@ -627,12 +627,17 @@ try {
   sources.set(loaderManifest.release.source_url, loaderSource);
   await boot({ activeCoreVersion: '0.3.468' });
   const legacy468Instance = host.__tleTestInitialCore;
-  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true,
-    'Stable Core v0.3.473 fully initializes after adopting v0.3.468 as LKG');
+  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
+    host[L]?.version === LV[0],
+    'Stable Core v0.3.473 and Loader v0.3.12 become active after adopting v0.3.468 as LKG');
+  await settled();
   await waitFor(() => host.document.querySelector('#tle-core-style') &&
     host.document.querySelector('#tle-control-panel'),
-    'Stable Core UI mounts after adopting v0.3.468 as LKG');
-  await versions(CV[0], LV[0]);
+    'Stable Core UI remains mounted after the update chain settles');
+  assert.equal(host.document.querySelectorAll('#tle-core-style').length, 1);
+  assert.equal(host.document.querySelectorAll('#tle-control-panel').length, 1);
+  assert.equal(host[C].state.destroyed, false);
+  assert.equal(host[L].diagnostics.destroyed, false);
   assert.equal(legacy468Instance.state.destroyed, true, 'the 0.3.468 instance is retired only after the replacement starts');
   const previous468 = await readLoaderCache('previous');
   const currentLkg468 = await readLoaderCache('lkg');
