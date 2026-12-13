@@ -46,13 +46,36 @@ async function slot(slot, record, database = name) {
   return read.result;
 }
 
-async function boot(tt = false) {
+async function boot(tt = false, options = {}) {
   const errors = [], requests = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer"><button class="drawer-toggle"></button><div class="drawer-content" id="user-settings-block"></div></div></div><select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
     { url: 'http://tavern.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   const host = dom.window, frame = host.frames[0];
+  let previousCore = null;
+  if (options.existingCoreOnHost) {
+    previousCore = {
+      version: '0.3.369',
+      hostWindow: host,
+      hostDocument: host.document,
+      ready: Promise.resolve(true),
+      state: { destroyed: false, ready: true },
+      destroy() { this.state.destroyed = true; return true; },
+    };
+    host[C] = previousCore;
+  }
+  if (options.distinctParentWindowWrapper) {
+    const parentDocument = {
+      documentElement: host.document.documentElement,
+      body: host.document.body,
+      defaultView: host,
+    };
+    const parentWindow = { document: parentDocument };
+    // Bootstrap runs in the helper iframe and must still see the real host as
+    // frame.parent. Only the injected Loader's hostWindow.parent is wrapped.
+    Object.defineProperty(host, 'parent', { configurable: true, get: () => parentWindow });
+  }
   for (const [k,v] of storage) host.localStorage.setItem(k,v);
   Object.defineProperty(host, 'indexedDB', { value: db });
   host.matchMedia = query => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
@@ -121,7 +144,7 @@ async function boot(tt = false) {
     assert.equal(blobs.size, 0);
     assert.equal(host.document.querySelectorAll('[data-tle-offline-import]').length, 1);
   }
-  return { host, frame, requests, healthy, close, report };
+  return { host, frame, requests, healthy, close, report, previousCore };
 }
 
 function revision(n, mutate = () => {}) {
@@ -306,3 +329,22 @@ await client.unpack(original);
 assert.equal((await client.latest(original, true)).sha256, second.header.sha256);
 await assert.rejects(client.verify({ ...original, proof: { ...first.proof, signature: second.proof.signature } }), /签名/);
 console.log('PASS automatic free release rotation, previous offline trust and signature isolation');
+
+
+reset();
+ctx = await boot(true, { distinctParentWindowWrapper: true });
+ctx.healthy();
+assert.equal(ctx.host.__TAVERN_LAYOUT_ENGINE_V02__, ctx.host.document.defaultView.__TAVERN_LAYOUT_ENGINE_V02__);
+await ctx.close();
+console.log('PASS TT ABI 2 distinct parent Window/Document wrappers use canonical document.defaultView');
+
+
+reset();
+await slot('lkg', { ...old, source: read(old.source_path) });
+storage.set('tle.loader.test.autoRestore.v1', 'true');
+ctx = await boot(true, { distinctParentWindowWrapper: true, existingCoreOnHost: true });
+ctx.healthy();
+assert.equal(ctx.previousCore.state.destroyed, true);
+assert.equal(ctx.host.__TAVERN_LAYOUT_ENGINE_V02__.version, header.version);
+await ctx.close();
+console.log('PASS TT ABI 2 canonical host Window adopts and retires the existing 0.3.369 Core');
