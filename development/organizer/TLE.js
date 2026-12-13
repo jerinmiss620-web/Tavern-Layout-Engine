@@ -1544,7 +1544,7 @@
       }
       return hostAdapter;
     }
-    function readIdentity() {
+    function readIdentity2() {
       try {
         if (typeof hostAdapter?.getChatIdentity === "function") return hostAdapter.getChatIdentity();
         const snapshot = hostAdapter?.getChatSnapshot?.();
@@ -1593,7 +1593,7 @@
       };
     }
     function dispatchLifecycle(type) {
-      const identity = readIdentity();
+      const identity = readIdentity2();
       const currentChatId = String(identity?.currentChatId ?? "").trim();
       const lastMessageId = Number.isSafeInteger(identity?.lastMessageId) ? identity.lastMessageId : -1;
       const hasActiveChat = Boolean(currentChatId) || lastMessageId >= 0;
@@ -1699,7 +1699,7 @@
         },
         getIdentity() {
           assertActive();
-          return readIdentity();
+          return readIdentity2();
         },
         getSummary() {
           assertActive();
@@ -3328,10 +3328,260 @@
     });
   }
 
+  // runtime/core/preset-reasoning.js
+  var PRESET = "settings_preset_openai";
+  var REASONING = "reasoning_select";
+  function resourceIdentity(item, selectId) {
+    if (item?.selectId !== selectId) return null;
+    const raw = selectId === PRESET ? item.identity ?? item.label ?? item.value : item.value;
+    if (raw == null || !String(raw).trim()) return null;
+    return JSON.stringify([selectId, String(raw).trim()]);
+  }
+  function readIdentity(key, expected) {
+    try {
+      const pair = JSON.parse(key);
+      if (!Array.isArray(pair) || pair.length !== 2 || pair[0] !== expected || typeof pair[1] !== "string" || !pair[1].trim()) return null;
+      return JSON.stringify([expected, pair[1].trim()]);
+    } catch {
+      return null;
+    }
+  }
+  function normalizeBindings(raw) {
+    const bindings = /* @__PURE__ */ Object.create(null);
+    if (raw?.schemaVersion === 1 && raw.bindings && typeof raw.bindings === "object" && !Array.isArray(raw.bindings)) {
+      for (const [key, value] of Object.entries(raw.bindings)) {
+        const preset = readIdentity(key, PRESET);
+        const reasoning = typeof value === "string" ? readIdentity(value, REASONING) : null;
+        if (preset && reasoning) bindings[preset] = reasoning;
+      }
+    }
+    return { schemaVersion: 1, bindings };
+  }
+  function available(items, key, selectId) {
+    if (!key || !Array.isArray(items)) return null;
+    const matches = items.filter((item) => resourceIdentity(item, selectId) === key);
+    return matches.length === 1 && matches[0].disabled !== true ? matches[0] : null;
+  }
+  function setBinding(raw, preset, reasoning, presets, formats) {
+    const next = normalizeBindings(raw);
+    const key = resourceIdentity(preset, PRESET);
+    if (!available(presets, key, PRESET)) throw new Error("\u5F53\u524D\u9884\u8BBE\u4E0D\u5B58\u5728\u3001\u91CD\u540D\u6216\u4E0D\u53EF\u7528\u3002");
+    if (reasoning === null) {
+      delete next.bindings[key];
+      return next;
+    }
+    const formatKey = resourceIdentity(reasoning, REASONING);
+    if (!available(formats, formatKey, REASONING)) throw new Error("\u63A8\u7406\u683C\u5F0F\u4E0D\u5B58\u5728\u6216\u4E0D\u53EF\u7528\u3002");
+    next.bindings[key] = formatKey;
+    return next;
+  }
+  function roleReasoningMode(fields) {
+    return fields?.reasoning == null ? { mode: "followPreset", fixed: null } : { mode: "fixed", fixed: fields.reasoning };
+  }
+  function resolveReasoning({ raw, preset, presets, formats, roleFields = null, comparePreset = true }) {
+    const role = roleReasoningMode(roleFields);
+    const key = resourceIdentity(preset, PRESET);
+    const validPreset = Boolean(available(presets, key, PRESET));
+    const bound = validPreset && comparePreset ? normalizeBindings(raw).bindings[key] : null;
+    const presetTarget = available(formats, bound, REASONING);
+    if (role.mode === "fixed") {
+      const roleKey = resourceIdentity(role.fixed, REASONING);
+      const target = available(formats, roleKey, REASONING);
+      if (!target) return { status: "unavailable", source: "role" };
+      if (bound && !presetTarget) return { status: "apply", source: "role", target, warning: "preset-unavailable" };
+      if (presetTarget && roleKey !== bound) return { status: "conflict", roleTarget: target, presetTarget };
+      return { status: "apply", source: "role", target };
+    }
+    if (!validPreset) return { status: "unavailable", source: "preset" };
+    if (!bound) return { status: "unbound", source: "preset" };
+    return presetTarget ? { status: "apply", source: "preset", target: presetTarget } : { status: "unavailable", source: "preset" };
+  }
+  function decisionKey(decision) {
+    return decision.status === "conflict" ? JSON.stringify(["conflict", resourceIdentity(decision.roleTarget, REASONING), resourceIdentity(decision.presetTarget, REASONING)]) : JSON.stringify([decision.status, decision.source, resourceIdentity(decision.target, REASONING)]);
+  }
+  function createTransitionCoordinator({ getState, apply, onError = () => {
+  } }) {
+    if (typeof getState !== "function" || typeof apply !== "function") throw new TypeError("Missing host operations");
+    let epoch = 0, role = null, stopped = false, controller = null;
+    let tail = Promise.resolve();
+    function invalidate() {
+      epoch++;
+      controller?.abort();
+      controller = null;
+      const previous = role;
+      role = null;
+      previous?.roleController?.abort();
+      previous?.resolvePresetEvent?.({ status: "superseded" });
+      return epoch;
+    }
+    function enqueue(expected, fields, stamp, comparePreset = true, handlers = {}) {
+      if (!expected || stopped) return Promise.resolve({ status: "ignored" });
+      const task = tail.then(async () => {
+        if (stopped || stamp !== epoch) return { status: "superseded" };
+        const abort = new AbortController();
+        controller = abort;
+        try {
+          const state = await getState(abort.signal, fields);
+          if (stopped || stamp !== epoch || abort.signal.aborted || resourceIdentity(state.preset, PRESET) !== expected) return { status: "superseded" };
+          const resolve = (value) => resolveReasoning({ ...value, roleFields: fields, comparePreset });
+          const decision = resolve(state);
+          if (!["apply", "conflict"].includes(decision.status)) return decision;
+          const currentKey = resourceIdentity(state.currentReasoning, REASONING);
+          let choice = null;
+          if (decision.status === "conflict") {
+            if (typeof handlers.chooseConflict !== "function" || typeof handlers.saveRoleReasoning !== "function") {
+              return { status: "conflict" };
+            }
+            choice = await handlers.chooseConflict({
+              ...decision,
+              preset: state.preset,
+              roleFields: fields,
+              signal: abort.signal,
+              token: stamp
+            });
+            if (stopped || stamp !== epoch || abort.signal.aborted) return { status: "superseded" };
+            if (!["role", "preset"].includes(choice)) return { status: "cancelled" };
+          }
+          const fresh = await getState(abort.signal, fields);
+          if (stopped || stamp !== epoch || abort.signal.aborted || resourceIdentity(fresh.preset, PRESET) !== expected) return { status: "superseded" };
+          if (resourceIdentity(fresh.currentReasoning, REASONING) !== currentKey) {
+            return { status: "superseded", reason: "reasoning-manually-changed" };
+          }
+          const currentDecision = resolve(fresh);
+          if (decisionKey(currentDecision) !== decisionKey(decision)) return { status: "superseded" };
+          const target = choice === "role" ? currentDecision.roleTarget : choice === "preset" ? currentDecision.presetTarget : currentDecision.target;
+          const source = choice || currentDecision.source;
+          const changed = currentKey !== resourceIdentity(target, REASONING);
+          if (changed) await apply(target, { signal: abort.signal, expectedPreset: expected, source });
+          if (stopped || stamp !== epoch || abort.signal.aborted) return { status: "superseded" };
+          if (choice === "preset") {
+            const saved = await handlers.saveRoleReasoning(target, {
+              signal: abort.signal,
+              token: stamp,
+              expectedPreset: expected,
+              expectedRoleReasoning: currentDecision.roleTarget,
+              roleFields: fields
+            });
+            if (saved === false) throw new Error("\u5DF2\u5207\u6362\u63A8\u7406\u683C\u5F0F\uFF0C\u4F46\u672A\u80FD\u4FDD\u5B58\u89D2\u8272\u65B9\u6848\uFF1B\u8BF7\u68C0\u67E5\u914D\u5957\u65B9\u6848\u5B58\u50A8\u3002");
+            if (stopped || stamp !== epoch || abort.signal.aborted) return { status: "superseded" };
+          }
+          return { status: changed ? "applied" : "unchanged", source };
+        } catch (error) {
+          if (stopped || stamp !== epoch || abort.signal.aborted) return { status: "superseded" };
+          onError(error);
+          return { status: "failed", error };
+        } finally {
+          if (controller === abort) controller = null;
+        }
+      });
+      tail = task.catch(() => {
+      });
+      return task;
+    }
+    return Object.freeze({
+      beginRoleTransition(fields, handlers = {}) {
+        if (stopped) return null;
+        const token = invalidate();
+        role = {
+          token,
+          fields,
+          handlers,
+          preset: null,
+          presetItem: null,
+          expectedPreset: null,
+          expectPresetEvent: false,
+          presetLoaded: false,
+          presetEventPromise: null,
+          resolvePresetEvent: null,
+          roleController: new AbortController()
+        };
+        return token;
+      },
+      getRoleSignal(token) {
+        return role?.token === token && token === epoch ? role.roleController.signal : null;
+      },
+      expectPresetChange(token, preset) {
+        if (stopped || !role || role.token !== token || token !== epoch) return false;
+        const key = resourceIdentity(preset, PRESET);
+        if (!key) return false;
+        role.expectedPreset = key;
+        role.presetItem = preset;
+        role.expectPresetEvent = true;
+        role.presetLoaded = false;
+        role.presetEventPromise = new Promise((resolve) => {
+          role.resolvePresetEvent = resolve;
+        });
+        return true;
+      },
+      presetLoaded(preset) {
+        if (stopped) return Promise.resolve({ status: "ignored" });
+        const key = resourceIdentity(preset, PRESET);
+        if (!key) return Promise.resolve({ status: "ignored" });
+        if (role) {
+          if (role.expectPresetEvent && role.expectedPreset === key) {
+            role.preset = key;
+            role.presetItem = preset;
+            role.presetLoaded = true;
+            role.resolvePresetEvent?.({ status: "loaded", preset });
+            return Promise.resolve({ status: "deferred" });
+          }
+          const stamp = invalidate();
+          return enqueue(key, null, stamp, true);
+        }
+        return enqueue(key, null, invalidate(), true);
+      },
+      async finishRoleTransition(token, preset, options = {}) {
+        if (stopped || !role || token !== role.token || token !== epoch) return { status: "superseded" };
+        const current = role;
+        if (current.expectPresetEvent && !current.presetLoaded) {
+          let timer = null;
+          const timeoutMs = Math.max(250, Math.min(15e3, Number(options.timeoutMs) || 5e3));
+          const result = await Promise.race([
+            current.presetEventPromise,
+            new Promise((resolve) => {
+              timer = setTimeout(() => resolve({ status: "timeout" }), timeoutMs);
+            })
+          ]);
+          if (timer !== null) clearTimeout(timer);
+          if (result?.status !== "loaded") {
+            if (role === current) invalidate();
+            return result?.status === "superseded" ? { status: "superseded" } : { status: "preset-timeout" };
+          }
+        }
+        if (stopped || !role || role !== current || token !== epoch) return { status: "superseded" };
+        role = null;
+        const activePreset = preset || current.presetItem;
+        const key = resourceIdentity(activePreset, PRESET);
+        if (!key) return { status: "ignored" };
+        return enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
+      },
+      cancelRoleTransition(token) {
+        if (role?.token !== token) return false;
+        invalidate();
+        return true;
+      },
+      manualOverride() {
+        invalidate();
+      },
+      isRoleTransitionCurrent(token) {
+        return !stopped && token === epoch;
+      },
+      hasRoleTransition() {
+        return Boolean(role);
+      },
+      destroy() {
+        stopped = true;
+        invalidate();
+      }
+    });
+  }
+
   // runtime/core/resource-catalog.js
   var QUICK_GROUP_KEY = "tle.quickGroups.v2";
   var QUICK_GROUP_LEGACY_KEY = "tle.quickGroups.v1";
   var REASONING_CACHE_KEY = "tle.sidebarInfo.reasoningFormat.v1";
+  var PRESET_BINDINGS_KEY = "tle.presetReasoningBindings.v1";
+  var PRESET_SELECT_ID = "settings_preset_openai";
   var CATALOG_MODULES = Object.freeze([
     Object.freeze({ id: "preset", title: "\u5F53\u524D\u9884\u8BBE", jump: true }),
     Object.freeze({ id: "api", title: "API \u8FDE\u63A5\u4E0E\u6A21\u578B", jump: true }),
@@ -3410,12 +3660,15 @@
     let characterDirectoryMeta = Object.freeze({ tagsAvailable: false, tags: [], canEditMembership: false });
     let reasoningQueue = Promise.resolve();
     let lastKnownReasoningFormat = "";
+    let presetBindingsEnabled = 0;
+    let presetEventCleanup = null;
+    let presetReasoningCoordinator = null;
     function assertAlive() {
       if (destroyed) throw fail4("Service \u5DF2\u9500\u6BC1\u3002");
     }
-    function assertSignal4(signal) {
+    function assertSignal4(signal, transitionSignal = null) {
       assertAlive();
-      if (signal?.aborted) throw fail4("\u6A21\u5757\u64CD\u4F5C\u5DF2\u53D6\u6D88\u3002");
+      if (signal?.aborted || transitionSignal?.aborted) throw fail4("\u6A21\u5757\u64CD\u4F5C\u5DF2\u53D6\u6D88\u3002");
     }
     function requireHost() {
       assertAlive();
@@ -3430,6 +3683,119 @@
       requireHost();
       return hostAdapter.getContext();
     }
+    function currentPresetDescriptor() {
+      const hostContext = context();
+      let selectedName = "";
+      try {
+        selectedName = String(hostContext.getPresetManager?.("openai")?.getSelectedPresetName?.() || "").trim();
+      } catch {
+      }
+      if (!selectedName) selectedName = String(hostContext.chatCompletionSettings?.preset_settings_openai || "").trim();
+      const select = quickSelect(PRESET_SELECT_ID);
+      const options2 = select ? [...select.options] : [];
+      const option = options2.find((item) => item.textContent.trim() === selectedName || item.value === selectedName) || select?.selectedOptions?.[0] || null;
+      const label = String(option?.textContent || selectedName || "").trim();
+      const identity = label && label !== "\uFF08\u672A\u9009\u62E9\uFF09" ? label : selectedName;
+      if (!identity) return null;
+      const value = String(option?.value ?? selectedName ?? identity);
+      return { selectId: PRESET_SELECT_ID, value, selectValue: value, identity, label: identity, selected: true, disabled: false };
+    }
+    function readPresetBindings() {
+      try {
+        return normalizeBindings(JSON.parse(hostWindow2.localStorage.getItem(PRESET_BINDINGS_KEY) || "null"));
+      } catch {
+        return normalizeBindings(null);
+      }
+    }
+    function ensurePresetReasoningCoordinator() {
+      if (presetReasoningCoordinator) return presetReasoningCoordinator;
+      presetReasoningCoordinator = createTransitionCoordinator({
+        async getState(signal, roleFields) {
+          assertSignal4(signal);
+          const preset = currentPresetDescriptor();
+          const raw = presetBindingsEnabled ? readPresetBindings() : normalizeBindings(null);
+          const presetKey = resourceIdentity(preset, PRESET_SELECT_ID);
+          const needsFormats = Boolean(presetKey && raw.bindings[presetKey] || roleFields?.reasoning != null);
+          const formats = needsFormats ? await quickCatalog("reasoning", { mount: true, signal }) : [];
+          assertSignal4(signal);
+          return {
+            raw,
+            preset,
+            presets: preset ? [preset] : [],
+            formats,
+            currentReasoning: formats.find((item) => item.selected) || null
+          };
+        },
+        async apply(target, { signal }) {
+          const result = await applyQuickChoice("reasoning", target, { signal });
+          return result?.applied !== false;
+        },
+        onError: options.onError
+      });
+      return presetReasoningCoordinator;
+    }
+    function releasePresetEventListener() {
+      if (presetBindingsEnabled > 0 || presetReasoningCoordinator?.hasRoleTransition()) return false;
+      if (!presetEventCleanup) return false;
+      const cleanup = presetEventCleanup;
+      presetEventCleanup = null;
+      try {
+        cleanup();
+      } catch {
+      }
+      return true;
+    }
+    function ensurePresetEventListener() {
+      if (presetEventCleanup) return;
+      requireHost();
+      if (typeof hostAdapter.subscribe !== "function") {
+        const error = fail4("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301 PRESET_CHANGED \u5B8C\u6210\u4E8B\u4EF6\uFF0C\u5DF2\u505C\u6B62\u63A8\u7406\u683C\u5F0F\u8054\u52A8\u3002");
+        error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
+        error.capability = "event:PRESET_CHANGED";
+        throw error;
+      }
+      const coordinator = ensurePresetReasoningCoordinator();
+      presetEventCleanup = hostAdapter.subscribe("PRESET_CHANGED", () => {
+        if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
+          releasePresetEventListener();
+          return;
+        }
+        const preset = currentPresetDescriptor();
+        if (!preset) return;
+        return Promise.resolve(coordinator.presetLoaded(preset)).catch((error) => {
+          try {
+            options.onError?.(error, { type: "preset-reasoning-event" });
+          } catch {
+          }
+        }).finally(releasePresetEventListener);
+      });
+    }
+    async function savePresetBinding(preset, reasoning, signal) {
+      assertSignal4(signal);
+      const presets = await quickCatalog("preset", { mount: true, signal });
+      const formats = reasoning === null ? [] : await quickCatalog("reasoning", { mount: true, signal });
+      assertSignal4(signal);
+      const before = readPresetBindings();
+      const after = setBinding(before, preset, reasoning, presets, formats);
+      if (JSON.stringify(before) === JSON.stringify(after)) return { changed: false, bindings: after };
+      try {
+        hostWindow2.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(after));
+      } catch (error) {
+        throw fail4("\u9884\u8BBE\u63A8\u7406\u683C\u5F0F\u7ED1\u5B9A\u4FDD\u5B58\u5931\u8D25\uFF1A" + (error?.message || error));
+      }
+      return { changed: true, bindings: after };
+    }
+    function readPresetBinding(preset) {
+      const key = resourceIdentity(preset, PRESET_SELECT_ID);
+      const encoded = key ? readPresetBindings().bindings[key] : null;
+      if (!encoded) return null;
+      try {
+        const pair = JSON.parse(encoded);
+        return Array.isArray(pair) && pair[0] === "reasoning_select" && typeof pair[1] === "string" ? { selectId: pair[0], value: pair[1] } : null;
+      } catch {
+        return null;
+      }
+    }
     function quickSelect(id) {
       if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ""))) return null;
       const select = hostDocument2.getElementById(id);
@@ -3440,16 +3806,21 @@
     function quickSelectItems(id, section = "") {
       const select = quickSelect(id);
       if (!select) return [];
-      return [...select.options].filter((option) => !option.hidden).map((option) => ({
-        key: JSON.stringify([id, option.value]),
-        value: option.value,
-        selectId: id,
-        label: option.textContent.trim() || "\uFF08\u672A\u9009\u62E9\uFF09",
-        section: section || option.parentElement?.label || "",
-        selected: option.selected,
-        disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
-        multiple: select.multiple
-      }));
+      return [...select.options].filter((option) => !option.hidden).map((option) => {
+        const label = option.textContent.trim() || "\uFF08\u672A\u9009\u62E9\uFF09";
+        const identity = id === PRESET_SELECT_ID ? label : null;
+        return {
+          key: JSON.stringify([id, identity || option.value]),
+          value: option.value,
+          selectId: id,
+          label,
+          ...identity ? { identity, selectValue: option.value } : {},
+          section: section || option.parentElement?.label || "",
+          selected: option.selected,
+          disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
+          multiple: select.multiple
+        };
+      });
     }
     function quickModelSelects() {
       const root = hostDocument2.querySelector("#rm_api_block");
@@ -4280,8 +4651,8 @@
       const meta = worldInfoCatalogMeta;
       return Object.freeze({ loaded, failed, remaining: meta.unloadedCount, meta, entries: Object.freeze([...entries]) });
     }
-    async function applyQuickChoice(id, item, { signal } = {}) {
-      assertSignal4(signal);
+    async function applyQuickChoice(id, item, { signal, transitionToken = null, transitionSignal = null } = {}) {
+      assertSignal4(signal, transitionSignal);
       requireHost();
       if (!item || typeof item !== "object" || typeof item.value !== "string") throw fail4("\u8D44\u6E90\u9009\u9879\u683C\u5F0F\u65E0\u6548\u3002");
       if (id === "character") {
@@ -4353,8 +4724,14 @@
         if (select.value === value) return Object.freeze({ applied: false, id, value });
         select.value = value;
       }
+      if (id === "preset" && transitionToken !== null) {
+        ensurePresetEventListener();
+        if (!ensurePresetReasoningCoordinator().expectPresetChange(transitionToken, item)) {
+          throw fail4("\u89D2\u8272\u65B9\u6848\u7684\u9884\u8BBE\u5207\u6362\u4E8B\u52A1\u5DF2\u5931\u6548\uFF0C\u5DF2\u963B\u6B62\u8FC7\u671F\u5207\u6362\u3002");
+        }
+      }
       select.dispatchEvent(new hostWindow2.Event("change", { bubbles: true }));
-      assertSignal4(signal);
+      assertSignal4(signal, transitionSignal);
       return Object.freeze({ applied: true, id, value });
     }
     return Object.freeze({
@@ -4395,9 +4772,10 @@
             assertActive();
             return scanWorldInfoBindings({ ...options2, signal });
           },
-          apply(id2, item) {
+          apply(id2, item, extra = {}) {
             assertActive();
-            return applyQuickChoice(String(id2 || ""), item, { signal });
+            const options2 = extra && typeof extra.aborted === "boolean" ? { signal: extra } : extra && typeof extra === "object" ? extra : {};
+            return applyQuickChoice(String(id2 || ""), item, { signal, ...options2 });
           },
           listModules() {
             assertActive();
@@ -4473,6 +4851,68 @@
             assertActive();
             return readReasoningFormat();
           },
+          getPresetBindings() {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u7ED1\u5B9A\u3002");
+            return readPresetBindings();
+          },
+          getPresetBinding(preset) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u7ED1\u5B9A\u3002");
+            return readPresetBinding(preset);
+          },
+          setPresetBinding(preset, reasoning) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FEE\u6539\u9884\u8BBE\u7ED1\u5B9A\u3002");
+            return savePresetBinding(preset, reasoning, signal);
+          },
+          activatePresetBindings() {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u542F\u7528\u9884\u8BBE\u7ED1\u5B9A\u76D1\u542C\u3002");
+            ensurePresetEventListener();
+            presetBindingsEnabled++;
+            let active = true;
+            const cleanup = () => {
+              if (!active) return false;
+              active = false;
+              presetBindingsEnabled = Math.max(0, presetBindingsEnabled - 1);
+              if (presetBindingsEnabled === 0) ensurePresetReasoningCoordinator().manualOverride();
+              releasePresetEventListener();
+              return true;
+            };
+            signal.addEventListener("abort", cleanup, { once: true });
+            return () => {
+              signal.removeEventListener("abort", cleanup);
+              return cleanup();
+            };
+          },
+          beginRoleTransition(fields, handlers = {}) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5F00\u59CB\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
+            return ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
+          },
+          getRoleTransitionSignal(token) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u4FE1\u53F7\u3002");
+            return ensurePresetReasoningCoordinator().getRoleSignal(token);
+          },
+          finishRoleTransition(token, options2 = {}) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5B8C\u6210\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
+            return ensurePresetReasoningCoordinator().finishRoleTransition(token, currentPresetDescriptor(), options2).finally(releasePresetEventListener);
+          },
+          cancelRoleTransition(token) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u53D6\u6D88\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
+            const result = ensurePresetReasoningCoordinator().cancelRoleTransition(token);
+            releasePresetEventListener();
+            return result;
+          },
+          isRoleTransitionCurrent(token) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u68C0\u67E5\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
+            return ensurePresetReasoningCoordinator().isRoleTransitionCurrent(token);
+          },
           destroy() {
             if (viewDestroyed) return false;
             viewDestroyed = true;
@@ -4486,6 +4926,16 @@
       destroy() {
         if (destroyed) return false;
         destroyed = true;
+        try {
+          presetReasoningCoordinator?.destroy();
+        } catch {
+        }
+        try {
+          presetEventCleanup?.();
+        } catch {
+        }
+        presetEventCleanup = null;
+        presetBindingsEnabled = 0;
         return true;
       }
     });
@@ -7436,8 +7886,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const snapshot = getSnapshot();
       const visiblePages = getVisiblePages();
       const blockingState = getBlockingSurfaceState();
-      const available = Boolean(snapshot && visiblePages.length);
-      const hidden = !enabled || !available || blockingState.blocking;
+      const available2 = Boolean(snapshot && visiblePages.length);
+      const hidden = !enabled || !available2 || blockingState.blocking;
       const visibilityReason = !enabled ? "disabled" : !snapshot ? "no-chat-context" : !visiblePages.length ? "no-visible-pages" : blockingState.reason || "";
       lastVisibilityState = Object.freeze({
         visibilityReason: visibilityReason || "visible",
@@ -9986,13 +10436,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const informationState = informationApi?.getSettings?.() || null;
       for (const [id, controls] of informationSettingRows) {
         const setting = informationState?.[id];
-        const available = Boolean(informationApi && setting);
+        const available2 = Boolean(informationApi && setting);
         controls.visible.checked = setting?.visible !== false;
         controls.quick.checked = setting?.quick === true;
         controls.jump.checked = setting?.jump === true;
-        controls.visible.disabled = !available;
-        controls.quick.disabled = !available || id === "character-world-book";
-        controls.jump.disabled = !available;
+        controls.visible.disabled = !available2;
+        controls.quick.disabled = !available2 || id === "character-world-book";
+        controls.jump.disabled = !available2;
       }
       streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
       streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== "function";
