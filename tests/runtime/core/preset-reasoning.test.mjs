@@ -54,6 +54,7 @@ test('role plan defaults to following preset; explicit legacy role formats remai
   assert.equal(roleReasoningMode({}).mode, 'followPreset');
   assert.equal(roleReasoningMode({ reasoning: y }).mode, 'fixed');
   assert.equal(resolveReasoning(state(a, y)).status, 'apply');
+  assert.equal(resolveReasoning({ raw: null, preset: null, presets: [], formats: [], roleFields: { __tlePresetIntent: false }, comparePreset: false }).status, 'unbound');
   assert.equal(resolveReasoning(state(b, y, setBinding(null, b, y, presets, formats))).target.value, 'format-y');
   assert.equal(resolveReasoning(state(a, y, setBinding(null, a, null, presets, formats), { roleFields: { reasoning: y } })).source, 'role');
 });
