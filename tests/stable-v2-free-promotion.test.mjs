@@ -164,13 +164,23 @@ test('free release advances beyond an unpromoted signed candidate reserved in hi
   assert.equal(nextChecksums.loader.version, '2.0.2');
 });
 
-test('free release rejects reusing the reserved Loader version or bundle revision', async () => {
-  const previousHistory = { loader: '2.0.1', version: '0.3.473', revision: 12, trust: history.trust };
+test('free release rejects reusing the reserved Loader version', async () => {
   const value = input();
-  value.previousHistory = previousHistory;
+  value.previousHistory = { loader: '2.0.1', version: '0.3.473', revision: 12, trust: history.trust };
   value.checksums = {
     ...value.checksums,
     loader: { ...value.checksums.loader, version: '2.0.1' },
   };
   await assert.rejects(validateFreeArtifacts(value), /补丁版本必须按签名历史连续递增/);
+});
+
+test('free release rejects reusing a reserved bundle revision', async () => {
+  const value = input();
+  value.previousHistory = { loader: '2.0.1', version: '0.3.473', revision: 12, trust: history.trust };
+  value.checksums = {
+    ...value.checksums,
+    loader: { ...value.checksums.loader, version: '2.0.2' },
+  };
+  value.history = { ...history, loader: '2.0.2' };
+  await assert.rejects(validateFreeArtifacts(value), /整包修订号必须按已签名发行历史单调递增/);
 });
