@@ -3,7 +3,7 @@
 import { createTLECoreRuntime } from './index.js';
 import { resolveHostAdapter } from './host-adapter.js';
 import { createPackageCache, createPackageUpdater, validateManifest } from './package-updater.js';
-import { startTLECore } from './startup.js';
+import { startTLECore, recordCoreStartupRegistration, recordCoreStartupError } from './startup.js';
 
 const hostWindow = tleHostWindow || document.defaultView || window;
 const version = __TLE_CORE_VERSION__;
@@ -77,9 +77,13 @@ function createBundledUpdater(options) {
   };
 }
 
-startTLECore({
+const startupHandle = startTLECore({
   hostWindow, hostDocument: hostWindow.document, scriptWindow: tleScriptWindow, version,
   requiredPackageIds: ids, resolveHostAdapter, createCore: createTLECoreRuntime,
   createPackageUpdater: createBundledUpdater, resolvePackageFeed: () => ({ channel: 'stable' }),
-  onError: error => hostWindow.console?.error?.('[TLE Stable]', error),
+  onError: error => {
+    recordCoreStartupError(hostWindow, error);
+    hostWindow.console?.error?.('[TLE Stable]', error);
+  },
 });
+recordCoreStartupRegistration(hostWindow, startupHandle);
