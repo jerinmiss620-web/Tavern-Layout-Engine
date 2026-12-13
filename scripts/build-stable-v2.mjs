@@ -59,7 +59,16 @@ export async function buildStable({ key, origins, revision, initialOrigins, free
       'Candidate Core must be newer than the immutable Stable baseline');
     assert.ok(!production, 'A newer unpromoted Core candidate cannot be production-signed before device acceptance');
   }
-  const feed = validateManifest(json('runtime/packages/latest.json'));
+  const publishedFeed = validateManifest(json('runtime/packages/latest.json'));
+  let feed = publishedFeed;
+  if (feed.version !== base.version) {
+    assert.ok(compareCoreVersion(base.version, feed.version) > 0,
+      'Runtime package feed cannot be newer than the Core being built');
+    assert.ok(!production, 'Production signing requires the package feed to be staged at the exact Core version');
+    const history = free?.history ?? json('loader/stable-v2/free-history.json');
+    const nextRevision = Math.max(feed.revision, (history?.revision ?? -1) + 1);
+    feed = { ...feed, version: base.version, revision: nextRevision };
+  }
   assert.equal(feed.version, base.version);
   assert.equal(feed.channel, 'stable');
   assert.deepEqual(feed.packages.map(p => p.id), base.requiredPackageIds);
