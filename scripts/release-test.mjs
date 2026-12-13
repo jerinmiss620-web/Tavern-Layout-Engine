@@ -244,7 +244,7 @@ export function assertApprovedTestReleaseBase({
   mainAheadCount = null,
 } = {}) {
   if (mainIsAncestor) return 'main';
-  assert.match(branch || '', /^rebuild\\/issue-[1-9]\\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  assert.match(branch || '', /^rebuild\/issue-[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
     'Test release must run from a canonical issue branch.');
   assert.equal(checkpoint?.repository, REPO,
     'Rebuild checkpoint belongs to a different repository.');
