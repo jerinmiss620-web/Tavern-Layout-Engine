@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inspectCoreHealth, sameHostDocument, sameInstance } from '../loader/stable-v2/identity.js';
+import { inspectCoreHealth, sameHostDocument } from '../loader/stable-v2/identity.js';
 
 function documentWrapper(id) {
   const root = {
