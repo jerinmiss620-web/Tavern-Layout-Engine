@@ -100,7 +100,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           node scripts/stage-stable-core-v3.mjs stage
-          git add releases release-plan.json
+          git add releases release-plan.json development/core/TLE-v3.js
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): stage immutable Core API v3 artifact"
           fi
@@ -178,7 +178,7 @@ jobs:
       - name: Build and pin the immutable package bytes
         run: |
           node scripts/stage-stable-core-v3.mjs stage
-          git add releases release-plan.json
+          git add releases release-plan.json development/core/TLE-v3.js
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): stage immutable Core API v3 artifact"
           fi
