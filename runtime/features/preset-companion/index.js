@@ -1,6 +1,4 @@
 const PAGE_ID = 'preset.companion';
-const PRESET_ID = 'settings_preset_openai';
-
 export function createPresetCompanionModule(context) {
   const signal = context.signal;
   const services = context.services;
