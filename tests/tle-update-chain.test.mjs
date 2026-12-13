@@ -579,6 +579,13 @@ try {
   assert.deepEqual(errors, [], 'legacy baseline adoption and update must not throw');
   console.log('PASS unbacked official Core v0.3.304 seeds a pinned, read-back-verified LKG before updating to current Stable Core');
   close();
+  // Return to the current Stable API v3 artifacts after the legacy v2 fault matrix.
+  Object.assign(plan, JSON.parse(read('release-plan.json')));
+  loaderSource = read('loader/runtime/v' + plan.loader + '/TLE-Remote-Loader.js');
+  coreSource = read('releases/v' + plan.core + '/TLE.js');
+  CV.forEach((_, i) => { CV[i] = increment(plan.core, i); });
+  LV.forEach((_, i) => { LV[i] = increment(plan.loader, i); });
+
   // A recently published official Stable Core must also be adoptable when an older
   // installation has no Loader-managed LKG. Use the exact immutable 0.3.468 artifact.
   offline = false;
