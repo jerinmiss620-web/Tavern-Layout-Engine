@@ -3404,6 +3404,7 @@
       if (presetTarget && roleKey !== bound) return { status: "conflict", roleTarget: target, presetTarget };
       return { status: "apply", source: "role", target };
     }
+    if (!comparePreset) return { status: "unbound", source: "preset" };
     if (!validPreset) return { status: "unavailable", source: "preset" };
     if (!bound) return { status: "unbound", source: "preset" };
     return presetTarget ? { status: "apply", source: "preset", target: presetTarget } : { status: "unavailable", source: "preset" };
