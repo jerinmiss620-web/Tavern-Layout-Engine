@@ -1,0 +1,20 @@
+{
+  "loader": {
+    "version": "2.0.0",
+    "sha256": "07a9ab3519f2947e027be524bfd3c0ab1a54ab343432cefdb46bc41ccbf10185",
+    "size_bytes": 388450
+  },
+  "publicKey": null,
+  "header": {
+    "format": "tle-stable-v2",
+    "version": "0.3.473",
+    "revision": 11,
+    "sha256": "095ac44777ed1caf07a53083f5fa8a0f1b4d1ea75d2109201482d90d198cb7d5",
+    "size_bytes": 2220259,
+    "origins": [
+      "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@stable-loader-v2-candidate/distribution/stable/",
+      "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@stable-loader-v2-candidate/distribution/stable/",
+      "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/stable-loader-v2-candidate/distribution/stable/"
+    ]
+  }
+}

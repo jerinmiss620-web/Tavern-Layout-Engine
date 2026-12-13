@@ -240,3 +240,48 @@ ctx = await boot(true);
 ctx.healthy();
 await ctx.close();
 console.log('PASS TT mobile ABI 2 first install');
+
+// A simulated mirror cannot promote candidates without evidence, or publish
+// the mutable pointer before a complete content-addressed file is readable.
+const { publish, checks } = await import('../scripts/publish-stable-v2.mjs');
+const evidence = { bundle: header.sha256, loader: hash(loader), checks: Object.fromEntries(checks.map(id =>
+  [id, { pass: true, report: 'fixture', device: 'fixture', proxy: false, realDevice: true }])) };
+const files = new Map([
+  ['checksums.json', JSON.stringify({ header, loader: { sha256: hash(loader) }, publicKey: release.config.publicKey })],
+  ['TLE-Remote-Loader.js', loader], ['distribution/stable/latest.json', JSON.stringify(release.proof)],
+  ['distribution/stable/' + header.sha256 + '.json', release.source],
+]);
+const uploaded = new Map();
+const opts = { evidence, publicKey: release.config.publicKey, origin: origins[0],
+  read: path => files.get(path), upload: (name, path) => uploaded.set(name, files.get(path)),
+  download: name => uploaded.get(name) ?? null };
+await assert.rejects(publish({ ...opts, evidence: { ...evidence, checks: {} } }), /缺少验收/);
+assert.equal(uploaded.size, 0);
+await assert.rejects(publish({ ...opts, download: name => name === 'latest.json' ? null : 'bad' }), /远端整包/);
+assert.equal(uploaded.has('latest.json'), false);
+await publish(opts);
+assert.equal(uploaded.get('latest.json'), JSON.stringify(release.proof));
+console.log('PASS release gate and immutable-first distribution with simulated mirror');
+
+reset();
+ctx = await boot();
+ctx.healthy();
+await ctx.host[C].setPackageEnabled('chat.fade', false);
+ctx.host[L].setAutoUpdateEnabled(false);
+await ctx.close();
+remote = next;
+storage.delete('tle.loader.stable.startupCheck.v2');
+ctx = await boot();
+assert.equal(ctx.host[C].getStatus('chat.fade').enabled, false);
+assert.equal(ctx.host[L].getInfo().revision, header.revision);
+assert.equal(ctx.host[L].getInfo().updateAvailable, true);
+assert.equal(ctx.host[L].getInfo().autoUpdateEnabled, false);
+ctx.frame.confirm = () => true;
+assert.ok(await ctx.host[L].loadRemote());
+assert.equal(ctx.host[C].getStatus('chat.fade').enabled, false);
+assert.equal(ctx.host[L].getInfo().revision, next.header.revision);
+assert.ok(await ctx.host[L].rollback());
+assert.equal(ctx.host[L].getInfo().revision, header.revision);
+assert.equal(ctx.host[C].getStatus('chat.fade').enabled, false);
+await ctx.close();
+console.log('PASS opt-out, disabled package preference, manual update and rollback');
