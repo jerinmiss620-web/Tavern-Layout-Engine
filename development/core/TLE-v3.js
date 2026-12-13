@@ -15863,7 +15863,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/host-adapter.js
-  // TT ABI 1 exposes the verified base host surface; ABI 2 adds extension APIs.
   var SUPPORTED_TT_ABI_VERSIONS = Object.freeze([1, 2]);
   function assertWindow(hostWindow2, hostDocument2) {
     if (!hostWindow2 || !hostDocument2?.documentElement) {
@@ -16347,8 +16346,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       throw new Error("[TLE Host Adapter] TT \u539F\u751F\u8FD0\u884C\u65F6\u5728\u542F\u52A8\u671F\u95F4\u6D88\u5931\u3002");
     }
     if (!SUPPORTED_TT_ABI_VERSIONS.includes(tt.abiVersion)) {
-      throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion) +
-        "\uFF08\u5F53\u524D\u517C\u5BB9 ABI 1/2\uFF09\u3002");
+      throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion) + "\uFF08\u5F53\u524D\u517C\u5BB9 ABI 1/2\uFF09\u3002");
     }
     const hostKind = hostWindow2.__TAURITAVERN_HOST__?.kind;
     if (!["desktop", "mobile"].includes(hostKind)) {

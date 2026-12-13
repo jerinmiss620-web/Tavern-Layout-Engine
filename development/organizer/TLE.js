@@ -15863,7 +15863,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/host-adapter.js
-  var TT_ABI_VERSION = 2;
+  var SUPPORTED_TT_ABI_VERSIONS = Object.freeze([1, 2]);
   function assertWindow(hostWindow2, hostDocument2) {
     if (!hostWindow2 || !hostDocument2?.documentElement) {
       throw new Error("[TLE Host Adapter] \u5BBF\u4E3B window/document \u4E0D\u53EF\u7528\u3002");
@@ -16332,13 +16332,21 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return createAdapter("st", hostWindow2, hostDocument2, { runtimeAbi: null, hostKind: "web" });
   }
   async function createTauriTavernAdapter(hostWindow2, hostDocument2 = hostWindow2?.document) {
-    const tt = hostWindow2?.__TAURITAVERN__;
-    if (!tt || typeof tt !== "object") {
+    const initialRuntime = hostWindow2?.__TAURITAVERN__;
+    if (!initialRuntime || typeof initialRuntime !== "object") {
       throw new Error("[TLE Host Adapter] TT \u539F\u751F\u8FD0\u884C\u65F6\u672A\u5C31\u7EEA\u3002");
     }
-    await tt.ready;
-    if (tt.abiVersion !== TT_ABI_VERSION) {
-      throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion));
+    const ready = initialRuntime.ready ?? hostWindow2.__TAURITAVERN_MAIN_READY__;
+    if (!ready || typeof ready.then !== "function") {
+      throw new Error("[TLE Host Adapter] TT \u4E3B\u5E94\u7528\u5C31\u7EEA\u4FE1\u53F7\u4E0D\u53EF\u7528\uFF1B\u505C\u6B62\u542F\u52A8\u3002");
+    }
+    await ready;
+    const tt = hostWindow2.__TAURITAVERN__;
+    if (!tt || typeof tt !== "object") {
+      throw new Error("[TLE Host Adapter] TT \u539F\u751F\u8FD0\u884C\u65F6\u5728\u542F\u52A8\u671F\u95F4\u6D88\u5931\u3002");
+    }
+    if (!SUPPORTED_TT_ABI_VERSIONS.includes(tt.abiVersion)) {
+      throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion) + "\uFF08\u5F53\u524D\u517C\u5BB9 ABI 1/2\uFF09\u3002");
     }
     const hostKind = hostWindow2.__TAURITAVERN_HOST__?.kind;
     if (!["desktop", "mobile"].includes(hostKind)) {
@@ -17932,7 +17940,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.473";
+  var version = "0.3.474";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
