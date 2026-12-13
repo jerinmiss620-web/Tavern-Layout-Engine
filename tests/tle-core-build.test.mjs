@@ -225,15 +225,15 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
     'Core API v3 candidate must not embed the legacy API v2 Module Kernel or Module Loader');
   assert.doesNotMatch(testCore, /main\/modules\/(?:test|stable-v2)\.json/,
     'Core API v3 candidate must not route through API v2 module manifests');
-  const packageIdsMatch = testCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
-  assert.ok(packageIdsMatch, 'Core API v3 candidate must declare its required independent Runtime packages');
+  const packageIdsMatch = developmentCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
+  assert.ok(packageIdsMatch, 'Development Core API v3 must declare its required independent Runtime packages');
   const requiredPackageIds = [
     'host.workspaces', 'navigation', 'information-station', 'organizer', 'preset.companion',
     'session.companion', 'session.floor', 'session.shortcuts', 'session.mask',
     'gallery.home', 'chat.fade', 'chat.scroll-bottom',
   ];
   assert.deepEqual(JSON.parse(packageIdsMatch[1]), requiredPackageIds,
-    'Core API v3 must require all migrated independent Runtime packages');
+    'Development Core API v3 must require all migrated independent Runtime packages');
   const runtimeBuildManifest = JSON.parse(read('runtime/packages.json'));
   const workingCoreVersion = runtimeBuildManifest.packages.find(item => item.id === 'core')?.version;
   const versionParts = value => String(value || '').split('.').map(part => Number.parseInt(part, 10) || 0);
