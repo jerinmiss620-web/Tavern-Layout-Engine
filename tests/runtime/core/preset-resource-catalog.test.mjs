@@ -134,6 +134,55 @@ test('resource catalog shares one preset coordinator across manual switches and 
   host.dom.window.close();
 });
 
+test('manual reasoning selection aborts an open role arbitration before it can overwrite the user', async () => {
+  const host = makeHost();
+  const presetController = new host.window.AbortController();
+  const roleController = new host.window.AbortController();
+  const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
+  const roleView = host.service.createModuleView({ id: 'session.companion', signal: roleController.signal });
+  const deactivate = presetView.activatePresetBindings();
+  const presets = await presetView.list('preset', { mount: true });
+  const formats = await presetView.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatX = formats.find(item => item.value === 'format-x');
+  const formatY = formats.find(item => item.value === 'format-y');
+  await presetView.setPresetBinding(presetA, formatX);
+
+  let promptSignal = null;
+  let resolvePromptReady;
+  const promptReady = new Promise(resolve => { resolvePromptReady = resolve; });
+  const token = roleView.beginRoleTransition(
+    { preset: presetA, reasoning: formatY },
+    {
+      chooseConflict: ({ signal }) => {
+        promptSignal = signal;
+        resolvePromptReady();
+        return new Promise(resolve => {
+          if (signal.aborted) resolve(null);
+          else signal.addEventListener('abort', () => resolve(null), { once: true });
+        });
+      },
+      saveRoleReasoning: async () => { throw new Error('manual override must prevent a role save'); },
+    },
+  );
+  const finishing = roleView.finishRoleTransition(token, { comparePreset: true });
+  await promptReady;
+  assert.equal(promptSignal?.aborted, false);
+
+  host.reasoningSelect.value = 'format-x';
+  host.reasoningSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  const result = await finishing;
+  assert.equal(promptSignal.aborted, true);
+  assert.equal(result.status, 'superseded');
+  assert.equal(host.reasoningSelect.value, 'format-x');
+
+  deactivate();
+  roleController.abort();
+  presetController.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
 test('preset rename and delete events migrate or remove only the matching binding', async () => {
   const host = makeHost();
   const controller = new host.window.AbortController();
