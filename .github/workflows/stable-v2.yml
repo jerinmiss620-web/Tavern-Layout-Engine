@@ -19,6 +19,7 @@ on:
       - 'loader/latest.json'
       - 'loader/runtime/v*/**'
       - 'loader/stable-v2/**'
+      - 'loader/bootstrap/**'
       - 'distribution/stable/**'
       - 'scripts/*stable-v2*.mjs'
       - 'runtime/core/stable-entry.js'
