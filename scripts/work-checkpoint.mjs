@@ -67,6 +67,36 @@ export function validateWorkCheckpoint(checkpoint) {
   return checkpoint;
 }
 
+export function assertApprovedCheckpointBase({
+  branch,
+  checkpoint,
+  workCheckpoint,
+  mergeBase,
+  mainAheadCount,
+} = {}) {
+  assert.match(branch || '', /^rebuild\\/issue-[1-9]\\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Checkpoint must be written from a canonical issue branch.');
+  assert.equal(checkpoint?.repository, REPOSITORY,
+    'Rebuild checkpoint belongs to a different repository.');
+  assert.equal(workCheckpoint?.repository, REPOSITORY,
+    'Work checkpoint belongs to a different repository.');
+  assert.equal(checkpoint?.branch, branch,
+    'Rebuild checkpoint branch does not match the current branch.');
+  assert.equal(workCheckpoint?.branch, branch,
+    'Work checkpoint branch does not match the current branch.');
+  assert.ok(['rebuild/tle-runtime-20261206', 'integration/phase-3.6.3-scroll-bottom-20261130'].includes(checkpoint?.base_branch),
+    'Issue branch does not record an approved TLE rebuild/Test integration base.');
+  assert.match(checkpoint?.base_commit || '', SHA_RE,
+    'Issue branch must record a full approved base commit SHA.');
+  assert.equal(workCheckpoint?.base_commit, checkpoint.base_commit,
+    'Work and rebuild checkpoints disagree on the approved base commit.');
+  assert.equal(mergeBase, checkpoint.base_commit,
+    'Issue branch must share exactly its recorded approved base with current main.');
+  assert.ok(Number.isSafeInteger(mainAheadCount) && mainAheadCount >= 0 && mainAheadCount <= 10,
+    'Issue branch is more than 10 commits behind current main; refresh before writing a checkpoint.');
+  return checkpoint.base_commit;
+}
+
 export function assertResumeCompatible(checkpoint, current, isAncestor) {
   validateWorkCheckpoint(checkpoint);
   assert.equal(current.branch, checkpoint.branch,
@@ -99,7 +129,7 @@ function normalizeRemote(value) {
     .replace(/\/$/, '');
 }
 
-function assertProjectBranch({ requireCurrentMainAncestor = true } = {}) {
+function assertProjectBranch({ requireCurrentMainAncestor = true, allowApprovedRebuildBase = false } = {}) {
   const branch = git('branch', '--show-current');
   assert.ok(branch && branch !== 'main', 'Checkpoint commits are allowed only on a feature/work branch, never main.');
   const remote = normalizeRemote(git('remote', 'get-url', 'origin'));
@@ -107,7 +137,22 @@ function assertProjectBranch({ requireCurrentMainAncestor = true } = {}) {
     'Unexpected origin remote. Refusing to write a checkpoint to another repository.');
   const mainRef = gitTry('rev-parse', '--verify', 'refs/remotes/origin/main');
   assert.ok(mainRef, 'origin/main is unavailable. Run git fetch origin main before saving a checkpoint.');
-  if (requireCurrentMainAncestor) git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  let mainIsAncestor = true;
+  try { git('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); }
+  catch { mainIsAncestor = false; }
+  if (requireCurrentMainAncestor && !mainIsAncestor && !allowApprovedRebuildBase) {
+    git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  }
+  if (!mainIsAncestor && allowApprovedRebuildBase) {
+    const checkpoint = JSON.parse(readFileSync(join(ROOT, REBUILD_CHECKPOINT_PATH), 'utf8'));
+    const workCheckpoint = JSON.parse(readFileSync(join(ROOT, CHECKPOINT_PATH), 'utf8'));
+    const mergeBase = git('merge-base', 'origin/main', 'HEAD');
+    const mainAheadCount = Number(git('rev-list', '--count', checkpoint.base_commit + '..origin/main'));
+    const baseCommit = assertApprovedCheckpointBase({
+      branch, checkpoint, workCheckpoint, mergeBase, mainAheadCount,
+    });
+    return { branch, baseCommit };
+  }
   const baseCommit = git('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
   assert.match(baseCommit, SHA_RE, 'origin/main must resolve to a full Git commit SHA.');
   return { branch, baseCommit };
@@ -170,6 +215,10 @@ function parseOptions(argv) {
       options.replace = true;
       continue;
     }
+    if (token === '--allow-approved-rebuild-base') {
+      options.allowApprovedRebuildBase = true;
+      continue;
+    }
     assert.ok(token.startsWith('--'), 'Unexpected argument: ' + token);
     const key = token.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
     assert.ok(index + 1 < argv.length && !argv[index + 1].startsWith('--'),
@@ -201,7 +250,7 @@ function formatResume(checkpoint, currentHead, pendingPush) {
 
 function save(options) {
   assertCleanTree();
-  const { branch, baseCommit } = assertProjectBranch();
+  const { branch, baseCommit } = assertProjectBranch({ allowApprovedRebuildBase: Boolean(options.allowApprovedRebuildBase) });
   let old = null;
   if (existsSync(join(ROOT, CHECKPOINT_PATH))) {
     try {
@@ -280,7 +329,7 @@ function pushCheckpoint() {
   assertCleanTree();
   const checkpoint = readCheckpoint();
   validateRebuildCheckpointMirror(checkpoint);
-  const { branch } = assertProjectBranch();
+  const { branch } = assertProjectBranch({ allowApprovedRebuildBase: true });
   assert.equal(branch, checkpoint.branch,
     'Current branch differs from the saved checkpoint. Refusing to push another branch.');
   git('push', '-u', 'origin', 'HEAD');
