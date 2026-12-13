@@ -226,7 +226,7 @@ await ctx.close();
 console.log('PASS embedded emergency Core when all package sources fail');
 
 reset();
-const previousLoader = JSON.parse(read('loader/latest.json')).release;
+const previousLoader = JSON.parse(read('tests/fixtures/loader-0.3.13-manifest.json')).release;
 await slot('last', { ...previousLoader, source: read(previousLoader.source_path) }, 'TLE_Remote_Bootstrap_Cache');
 await slot('lkg', { ...old, source: read(old.source_path) });
 storage.set('tle.loader.test.autoRestore.v1', 'true');
