@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
-  "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
+  "task_id": "issue-186-gallery-home-return-home",
+  "task": "Issue #186 · Gallery Home returns blank after closing chat",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-138-theme-script-companion-20261213",
-  "base_branch": "rebuild/tle-runtime-20261206",
+  "branch": "rebuild/issue-186-gallery-home-return-home-20261213",
+  "base_branch": "rebuild/issue-138-theme-script-companion-20261213",
   "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-  "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
+  "phase": "test-package-1.0.6-published-awaiting-real-host-validation",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,7 +19,7 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.463 · published and remotely verified; ST/TT real-host acceptance pending",
+    "test_core_candidate": "0.3.472 · unchanged",
     "organizer_pr": 152,
     "test_release_workflow_run": 48874448699,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
@@ -192,9 +192,9 @@
     "runtime_package_feed_version": "0.3.463",
     "navigation_package_version": "1.0.19",
     "session_shortcuts_package_version": "1.0.1",
-    "latest_feature_pr": 148,
-    "latest_feature_branch": "rebuild/organizer-background-rename-20261211",
-    "latest_feature_source_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
+    "latest_feature_pr": 187,
+    "latest_feature_branch": "rebuild/issue-186-gallery-home-return-home-20261213",
+    "latest_feature_source_commit": "2c78079c3ef5633f1b80f67c894b88e9802b6134",
     "test_release_regression_run": 48619207526,
     "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
     "diagnostics_pr": "154 merged",
@@ -339,7 +339,10 @@
     "latest_test_loader_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "latest_test_loader_size_bytes": 54161,
     "latest_startup_loader_bottleneck_ms": 900,
-    "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained"
+    "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained",
+    "gallery_home_package_candidate": "1.0.6 · published and remotely verified",
+    "gallery_home_test_run": "49067751744 · 6/6 PASS",
+    "gallery_home_package_release_run": "49067751744 · PASS"
   },
   "completed": [
     "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
@@ -964,37 +967,41 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T03:55:04.994Z",
+  "updated_at": "2026-12-13T04:45:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T03:55:04.994Z",
+    "updated_at": "2026-12-13T04:45:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.472",
-    "task": "Test Core v0.3.472 release",
-    "branch": "rebuild/issue-138-theme-script-companion-20261213",
+    "task_id": "issue-186-gallery-home-return-home",
+    "task": "Issue #186 · Gallery Home returns blank after closing chat",
+    "branch": "rebuild/issue-186-gallery-home-return-home-20261213",
     "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
-    "recorded_at_commit": "489d4ede1eef563173689b016cbc5ce3149fe91b",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 49063841540",
+    "recorded_at_commit": "2c78079c3ef5633f1b80f67c894b88e9802b6134",
+    "phase": "test-package-1.0.6-published-awaiting-real-host-validation",
+    "status": "in-progress",
+    "pr": "#187",
+    "ci": "GitHub Actions run 49067751744 · Gallery Home runtime tests 6/6 PASS · independent Test package publication PASS",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "故障现场确认：API 167 条、58 个角色组全部匹配，原生回退 13 组，但 TLE 网格为 0",
+      "修复重叠生命周期刷新，避免 CHAT_CHANGED 互相取消活动请求",
+      "增加当前首页有效时的有界 AbortError 补偿刷新",
+      "增加空网格恢复、单卡片异常隔离和可见错误状态",
+      "增加只读 Gallery Home 运行诊断 API",
+      "Gallery Home runtime tests 6/6 PASS",
+      "Gallery Home 1.0.6 独立 Test 包发布并远程验证"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "ST Windows：关闭聊天返回首页，确认记录预览卡片正常恢复",
+      "TT iPhone：关闭聊天返回首页，确认记录预览卡片正常恢复"
+    ],
+    "next_step": "安装 Test Gallery Home 1.0.6，在 ST Windows 与 TT iPhone 分别验证关闭聊天返回首页的记录预览恢复；如仍失败，使用 getDiagnostics() 读取内部页面、请求和渲染状态。",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "No Core version bump",
+      "No permanent polling or broad MutationObserver expansion"
     ]
   },
   "self_audit": {
