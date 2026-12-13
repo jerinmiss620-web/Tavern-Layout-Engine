@@ -4005,7 +4005,7 @@
           value: option.value,
           selectId: id,
           label,
-          ...identity ? { identity, selectValue: option.value } : {},
+          ...identity ? { identity, selectValue: option.value, legacyKey: JSON.stringify([id, option.value]) } : {},
           section: section || option.parentElement?.label || "",
           selected: option.selected,
           disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
