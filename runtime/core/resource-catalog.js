@@ -288,7 +288,8 @@ export function createResourceCatalogService(options = {}) {
     }
     reasoningChangeSelect = select;
     reasoningChangeHandler = () => {
-      if (programmaticReasoningChangeDepth > 0) return;
+      if (programmaticReasoningChangeDepth > 0
+        || presetReasoningCoordinator?.isAwaitingPresetChange()) return;
       presetReasoningCoordinator?.manualOverride();
     };
     select.addEventListener('change', reasoningChangeHandler);
