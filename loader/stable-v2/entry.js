@@ -1,5 +1,5 @@
 import { createDistribution, compareRelease } from './distribution.js';
-import { inspectCoreHealth } from './identity.js';
+import { inspectCoreHealth, resolveHostContext } from './identity.js';
 (() => {
   'use strict';
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
@@ -13,10 +13,13 @@ import { inspectCoreHealth } from './identity.js';
   const SCRIPT_DOC = SCRIPT_WIN.document;
   let HOST_WIN;
   let HOST_DOC;
+  let HOST_CONTEXT_SOURCE = 'unresolved';
 
   try {
-    HOST_WIN = SCRIPT_WIN.parent;
-    HOST_DOC = HOST_WIN.document;
+    const hostContext = resolveHostContext(SCRIPT_WIN);
+    HOST_WIN = hostContext.hostWindow;
+    HOST_DOC = hostContext.hostDocument;
+    HOST_CONTEXT_SOURCE = hostContext.source;
     if (!HOST_DOC?.documentElement || !HOST_DOC.body) {
       throw new Error('无法访问酒馆宿主页面');
     }
@@ -98,6 +101,8 @@ import { inspectCoreHealth } from './identity.js';
     version: LOADER_VERSION,
     channel: CHANNEL,
     startedAt: new Date().toISOString(),
+    hostContext: { source: HOST_CONTEXT_SOURCE, defaultViewMatches: HOST_DOC.defaultView === HOST_WIN },
+    coreEntryHandshake: null,
     headless: true,
     uiMounted: false,
     scriptInjectionAvailable: false,
@@ -861,7 +866,14 @@ import { inspectCoreHealth } from './identity.js';
     const before = getActiveInstance();
     if (record.proof) await injectBundle(record);
     else await injectScriptRecord(record);
-    if (getActiveInstance() === before) throw new Error('Core 没有创建新实例');
+    if (getActiveInstance() === before) {
+      const handshake = diagnosticState.coreEntryHandshake;
+      const detail = handshake?.failure ||
+        (handshake?.started && handshake?.completed
+          ? 'Core 入口已执行，但宿主 Window 未观察到实例登记'
+          : '注入脚本未完成宿主 Window 握手');
+      throw new Error('Core 没有创建新实例：' + detail);
+    }
     const pending = getActiveInstance();
     if (pending?.version === record.version && typeof pending.ready?.then === 'function') {
       let timer;
@@ -893,23 +905,44 @@ import { inspectCoreHealth } from './identity.js';
     const { core, feed, sources } = await distribution.unpack(record);
     if (closed) throw new Error('Loader 已关闭');
     const key = '__tleStage_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-    // Run in the host realm just like original package scripts, but keep all
-    // exports private to this transaction. Never evaluate unverified bytes.
-    const bridge = 'window[' + JSON.stringify(key) + ']';
-    const source = 'try { (function(tleScriptWindow,tleReleaseFeed){\n' + sources.join('\n;\n') +
-      '\n;' + core.source + '\n})(' + bridge + '.frame,' + JSON.stringify(feed) + '); }' +
-      'catch (error) { ' + bridge + '.failure = String(error.message || error); }';
+    // Use document.defaultView rather than the injected script's bare window:
+    // embedded WebKit may expose distinct WindowProxy wrappers for one host.
+    // Pass the canonical host Window explicitly into Core startup so its global
+    // instance key is published on the exact object the Loader observes.
+    const bridge = '(document.defaultView || window)[' + JSON.stringify(key) + ']';
+    const source = '(function(){\n' +
+      '  const __tleBridge = ' + bridge + ';\n' +
+      '  try {\n' +
+      '    if (!__tleBridge) throw new Error("无法读取宿主 Window 握手对象");\n' +
+      '    __tleBridge.started = true;\n' +
+      '    (function(tleScriptWindow,tleReleaseFeed,tleHostWindow){\n' + sources.join('\n;\n') +
+      '\n;' + core.source + '\n})(' + '__tleBridge.frame,' + JSON.stringify(feed) + ',__tleBridge.host);\n' +
+      '    __tleBridge.completed = true;\n' +
+      '  } catch (error) {\n' +
+      '    if (__tleBridge) __tleBridge.failure = String(error && (error.message || error) || error);\n' +
+      '    else throw error;\n' +
+      '  }\n' +
+      '})();';
+    const stage = { frame: SCRIPT_WIN, host: HOST_WIN, started: false, completed: false, failure: null };
     const url = HOST_WIN.URL.createObjectURL(new HOST_WIN.Blob([source], { type: 'text/javascript;charset=utf-8' }));
-    HOST_WIN[key] = { frame: SCRIPT_WIN };
+    HOST_WIN[key] = stage;
     try {
       diagnosticState.lastLoadMethod = await appendClassicScript(url, null, 'verified-local-bundle', HOST_DOC);
-      if (HOST_WIN[key].failure) throw new Error(HOST_WIN[key].failure);
+      diagnosticState.coreEntryHandshake = {
+        started: stage.started,
+        completed: stage.completed,
+        failure: stage.failure,
+        hostContextSource: HOST_CONTEXT_SOURCE,
+        defaultViewMatches: HOST_DOC.defaultView === HOST_WIN,
+      };
+      if (!stage.started) throw new Error('宿主脚本已加载，但无法通过 document.defaultView 读取 Loader 握手对象');
+      if (stage.failure) throw new Error(stage.failure);
+      if (!stage.completed) throw new Error('宿主脚本执行中断，Core 入口未完成');
     } finally {
       delete HOST_WIN[key];
       HOST_WIN.URL.revokeObjectURL(url);
     }
   }
-
   async function injectScriptRecord(record) {
     await verifySource(record);
     if (closed) throw new Error('Loader 已关闭');

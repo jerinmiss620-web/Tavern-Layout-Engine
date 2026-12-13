@@ -5,7 +5,7 @@ import { resolveHostAdapter } from './host-adapter.js';
 import { createPackageCache, createPackageUpdater, validateManifest } from './package-updater.js';
 import { startTLECore } from './startup.js';
 
-const hostWindow = window;
+const hostWindow = tleHostWindow || document.defaultView || window;
 const version = __TLE_CORE_VERSION__;
 const ids = __TLE_REQUIRED_PACKAGE_IDS__;
 const manifest = validateManifest(tleReleaseFeed);
