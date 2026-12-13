@@ -101,6 +101,8 @@ test('resource catalog shares one preset coordinator across manual switches and 
   host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
   await host.eventQueue;
   assert.equal(host.reasoningSelect.value, 'format-x');
+  host.reasoningSelect.value = 'format-y';
+  host.reasoningSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
   const beforeRoleChanges = reasoningChanges;
   let saves = 0;
   const token = roleView.beginRoleTransition(
@@ -118,7 +120,7 @@ test('resource catalog shares one preset coordinator across manual switches and 
   assert.equal(result.status, 'applied');
   assert.equal(result.source, 'role');
   assert.equal(host.reasoningSelect.value, 'format-x');
-  assert.equal(reasoningChanges, beforeRoleChanges);
+  assert.equal(reasoningChanges, beforeRoleChanges + 1);
   assert.equal(saves, 0);
 
   await host.emit('PRESET_CHANGED', { apiId: 'openai', name: 'Preset B' });
