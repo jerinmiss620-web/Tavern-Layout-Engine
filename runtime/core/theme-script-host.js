@@ -4,16 +4,27 @@ const BOOTSTRAP = 'c7bfb244-aa82-4460-ab3b-8edda92b4c3d';
 export function createThemeScriptHostBridge({ win, adapter, signal, assertActive }) {
   function api() {
     assertActive();
-    const candidates = [win, win.TavernHelper];
-    try { candidates.push(win.parent, win.parent?.TavernHelper); } catch {}
-    for (const owner of candidates) {
-      if (typeof owner?.getScriptTrees === 'function' && typeof owner?.updateScriptTreesWith === 'function') {
-        return { read: owner.getScriptTrees.bind(owner), write: owner.updateScriptTreesWith.bind(owner) };
+    // Match the existing Optional Script Manager bridge: TavernHelper may
+    // expose these functions as script-scope lexical bindings, not window props.
+    let lexicalRead = null, lexicalWrite = null;
+    try { if (typeof getScriptTrees === 'function') lexicalRead = getScriptTrees; } catch {}
+    try { if (typeof updateScriptTreesWith === 'function') lexicalWrite = updateScriptTreesWith; } catch {}
+    let runtimeWindow = win;
+    try { if (win.parent && win.parent !== win) runtimeWindow = win.parent; } catch {}
+    const candidates = [win];
+    try { candidates.push(win.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper); } catch {}
+    for (const candidate of candidates) {
+      const read = lexicalRead || candidate?.getScriptTrees;
+      const write = lexicalWrite || candidate?.updateScriptTreesWith;
+      if (typeof read === 'function' && typeof write === 'function') {
+        const owner = lexicalRead || lexicalWrite ? win : candidate;
+        return { read: read.bind(owner), write: write.bind(owner) };
       }
     }
     throw new Error('当前宿主未提供酒馆助手全局脚本树读写接口。');
   }
   const excluded = new Set([BOOTSTRAP]);
+  try { if (typeof getScriptId === 'function') excluded.add(getScriptId()); } catch {}
   try { if (typeof win.getScriptId === 'function') excluded.add(win.getScriptId()); } catch {}
   function protectedScript(node) {
     return excluded.has(node.id) || /^(?:TLE(?:\s|[-·])|Tavern Layout Engine(?:\s|[-·]|$))/i.test(String(node.name || ''));
