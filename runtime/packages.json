@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.473",
+      "version": "0.3.474",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -108,7 +108,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -242,5 +242,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.473"
+  "version": "0.3.474"
 }
