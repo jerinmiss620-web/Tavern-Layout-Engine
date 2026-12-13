@@ -27,6 +27,7 @@ export function createMobileDebugger(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   const onReport = typeof options.onReport === 'function' ? options.onReport : null;
+  const onCapture = typeof options.onCapture === 'function' ? options.onCapture : null;
   if (!hostWindow || !hostDocument?.createElement) {
     throw new Error('[TLE Mobile Debugger] 缺少宿主 window/document。');
   }
@@ -148,6 +149,57 @@ export function createMobileDebugger(options = {}) {
     fullscreenListenersAttached = true;
   }
 
+  function captureIncidentSnapshot(trigger) {
+    if (!onCapture) return null;
+    const capturedAt = new Date().toISOString();
+    const debuggerPanelOpenAtCapture = Boolean(panel?.open);
+    try {
+      const report = onCapture({
+        trigger,
+        capturedAt,
+        debuggerPanelOpenAtCapture,
+        minimizedAtCapture: minimized,
+      });
+      if (!report || typeof report !== 'object') {
+        throw new Error('引擎诊断服务尚未就绪。');
+      }
+      return {
+        ...report,
+        incidentCapture: {
+          capturedAt,
+          trigger,
+          debuggerPanelOpenAtCapture,
+          minimizedAtCapture: minimized,
+          captureOrder: 'read-only snapshot before debugger restore or clipboard access',
+          clipboardUsed: false,
+        },
+      };
+    } catch (error) {
+      return {
+        incidentCapture: {
+          capturedAt,
+          trigger,
+          debuggerPanelOpenAtCapture,
+          minimizedAtCapture: minimized,
+          captureOrder: 'read-only snapshot before debugger restore or clipboard access',
+          clipboardUsed: false,
+        },
+        captureError: String(error?.message || error),
+      };
+    }
+  }
+
+  function renderIncidentSnapshot(snapshot) {
+    if (!snapshot || !panel) return false;
+    const output = panel.querySelector('[data-debug-output]');
+    if (!output) return false;
+    try { output.textContent = JSON.stringify(snapshot, null, 2); }
+    catch { output.textContent = String(snapshot); }
+    output.dataset.debugOutputKind = 'incident-snapshot';
+    output.scrollTop = 0;
+    return true;
+  }
+
   function restore() {
     if (destroyed || !panel) return null;
     minimized = false;
@@ -180,13 +232,18 @@ export function createMobileDebugger(options = {}) {
     button.id = RESTORE_BUTTON_ID;
     button.className = 'menu_button interactable tle-debug-restore';
     button.type = 'button';
-    button.setAttribute('aria-label', '展开 TLE 调试台');
-    button.title = '展开 TLE 调试台';
+    button.setAttribute('aria-label', '保存故障现场并展开 TLE 调试台');
+    button.title = '保存故障现场并展开 TLE 调试台';
+    button.dataset.tleIncidentCapture = 'before-restore';
     button.innerHTML = '<i class="fa-solid fa-code" aria-hidden="true"></i>';
     button.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
+      // Capture before opening the modal: opening the debugger must not become
+      // the overlay that explains away the missing chat-corner controls.
+      const snapshot = captureIncidentSnapshot('minimized-restore-handle');
       restore();
+      if (snapshot) renderIncidentSnapshot(snapshot);
     });
 
     const mount = getRestoreMount();
@@ -260,10 +317,11 @@ export function createMobileDebugger(options = {}) {
       '</div>',
       '</header>',
       '<div class="tle-debug-body">',
-      '<p class="tle-debug-hint">在宿主酒馆页面执行 JavaScript。可使用 window、document，以及 TLE 辅助查询对象。</p>',
+      '<p class="tle-debug-hint">在宿主酒馆页面执行 JavaScript。最小化后点击悬浮入口，会先保存故障现场，再打开调试台；采集不刷新页面、不改变被调查按钮状态，也不需要剪贴板。</p>',
       '<textarea class="text_pole interactable" data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// 示例：&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
       '<div class="tle-debug-actions">',
       '<button class="menu_button interactable" type="button" data-debug-action="run">运行 JS</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="capture">采集现场</button>',
       '<button class="menu_button interactable" type="button" data-debug-action="copy">复制结果</button>',
       '<button class="menu_button interactable" type="button" data-debug-action="clear">清空</button>',
       '<button class="menu_button interactable" type="button" data-debug-action="report">复制完整诊断</button>',
@@ -305,6 +363,13 @@ export function createMobileDebugger(options = {}) {
       }
       if (action === 'clear') {
         output.textContent = '';
+        delete output.dataset.debugOutputKind;
+        return;
+      }
+      if (action === 'capture') {
+        const snapshot = captureIncidentSnapshot('debugger-panel');
+        if (snapshot) renderIncidentSnapshot(snapshot);
+        else output.textContent = '现场采集服务尚未就绪。';
         return;
       }
       if (action === 'copy') {
