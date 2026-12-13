@@ -749,7 +749,7 @@ export function createSessionCompanionModule(context) {
     if (!targetPreset) throw new Error('角色专属条目没有记录所属预设，无法安全应用。');
     const explicitPreset = plan?.fields?.preset;
     if (explicitPreset) {
-      const explicitNames = [explicitPreset.label, explicitPreset.value]
+      const explicitNames = [explicitPreset.identity, explicitPreset.label, explicitPreset.value]
         .map(value => String(value ?? '').trim()).filter(Boolean);
       if (!explicitNames.includes(targetPreset)) {
         throw new Error('方案预设「' + (explicitPreset.label || explicitPreset.value || '未知')
@@ -774,15 +774,18 @@ export function createSessionCompanionModule(context) {
       error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
       throw error;
     }
-    const module = await companionPromptLoadModule();
-    try { await module?.getPresetApplicationPromise?.(); }
-    catch (error) { throw new Error('预设「' + targetPreset + '」切换尚未完成：' + (error?.message || error)); }
-    for (let attempt = 0; attempt < 20 && !signal.aborted; attempt++) {
-      current = await companionPromptManager(true);
-      if (current.presetName === targetPreset) return { changed: true, prepared: current };
-      if (attempt < 19) await new Promise(resolve => HOST_WIN.setTimeout(resolve, 50));
+    const presetWait = await resourceCatalog.waitForRolePreset(reasoningToken);
+    if (presetWait.status === 'superseded') {
+      const error = new Error('角色方案预设加载已被新的操作取代。');
+      error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+      throw error;
     }
-    throw new Error('已请求加载预设「' + targetPreset + '」，但酒馆尚未确认该预设及其条目列表加载完成。');
+    if (presetWait.status === 'preset-timeout') {
+      throw new Error('宿主未确认预设「' + targetPreset + '」加载完成；为避免应用错误格式，已停止后续推理格式操作。');
+    }
+    current = await companionPromptManager(true);
+    if (current.presetName === targetPreset) return { changed: true, prepared: current };
+    throw new Error('宿主已确认预设切换，但原生条目管理器当前读取到「' + (current.presetName || '未知预设') + '」，与目标「' + targetPreset + '」不一致。');
   }
 
   async function companionPromptPreflight(plan, role, prepared = null) {
@@ -1977,11 +1980,23 @@ export function createSessionCompanionModule(context) {
             presetReady = true;
             if (promptPresetResult.changed && !presetFieldApplied) finished++;
             const promptPreflight = await companionPromptPreflight(plan, role, promptPresetResult.prepared);
+            if (signal.aborted || companionCurrentRole()?.key !== role.key
+              || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
+              const error = new Error('角色方案事务已取消，停止应用旧预设条目。');
+              error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+              throw error;
+            }
             if (promptPreflight?.skippedReason) {
               skipped.push({ name: field.name, target: '角色专属条目', reason: promptPreflight.skippedReason });
               continue;
             }
             const result = await companionApplyPromptEntries(target, role, id, promptPreflight);
+            if (signal.aborted || companionCurrentRole()?.key !== role.key
+              || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
+              const error = new Error('角色方案事务已取消，停止应用旧预设条目。');
+              error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+              throw error;
+            }
             if (result.noRoleState) continue;
             if (result.applied.length) finished++;
             const details = [];
@@ -1992,7 +2007,12 @@ export function createSessionCompanionModule(context) {
           }
           if (field.id === 'worldInfo') {
             await resourceCatalog.list('worldInfo', { mount: false, signal });
-            if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止应用旧方案。');
+            if (signal.aborted || companionCurrentRole()?.key !== role.key
+              || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
+              const error = new Error('角色方案事务已取消，停止应用旧方案。');
+              error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+              throw error;
+            }
             const result = companionApplyWorldInfo(target);
             finished++;
             if (result.issues.length) {
@@ -2007,9 +2027,19 @@ export function createSessionCompanionModule(context) {
           // Read each field afresh: changing the API connection profile can rebuild
           // the model selector, so a cached API catalog would be stale for the next field.
           const catalog = await resourceCatalog.list(field.type, { mount: field.type === 'api' || field.type === 'preset', signal });
-          if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止应用旧方案。');
+          if (signal.aborted || companionCurrentRole()?.key !== role.key
+            || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
+            const error = new Error('角色方案事务已取消，停止应用旧方案。');
+            error.code = 'TLE_COMPANION_TRANSITION_SUPERSEDED';
+            throw error;
+          }
           const fresh = (Array.isArray(catalog) ? catalog : [])
-            .find(item => item.selectId === target.selectId && item.value === target.value && companionEntryId(field, item));
+            .find(item => item.selectId === target.selectId
+              && (field.id === 'preset'
+                ? (target.identity ? item.identity === target.identity
+                  : (item.label === target.label || item.value === target.value))
+                : item.value === target.value)
+              && companionEntryId(field, item));
           if (!fresh) throw new Error('');
           if (fresh.disabled) throw new Error('该选项当前被宿主控件禁用');
           if (field.id === 'preset') {
@@ -2025,7 +2055,9 @@ export function createSessionCompanionModule(context) {
           finished++;
         } catch (error) {
           // Role changes and teardown are cancellation, not a missing plan item.
-          if (signal.aborted || companionCurrentRole()?.key !== role.key) throw error;
+          if (signal.aborted || companionCurrentRole()?.key !== role.key
+            || error?.code === 'TLE_COMPANION_TRANSITION_SUPERSEDED'
+            || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) throw error;
           if (error?.code === 'TLE_PROMPT_BASELINE_RESTORE_FAILED') throw error;
           skipped.push({
             name: field.name,
