@@ -191,7 +191,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.6');
+  assert.equal(sessionCompanion.version, '1.0.7');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -255,7 +255,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.6');
+  assert.equal(sessionCompanion.version, '1.0.7');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   eventSource.emit('preset-renamed', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A2' });
   const migratedPresetPlan = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
