@@ -51,6 +51,7 @@ jobs:
               results = []
               suffix = repo + "@" + branch + "/" + path
               for host in hosts:
+                  optional_mirror = host == "fastly.jsdelivr.net"
                   url = ("https://raw.githubusercontent.com/" + repo + "/" + branch + "/" + path) if host == "raw" else ("https://" + host + "/gh/" + suffix)
                   try:
                       actual = get(url + "?_tle=" + str(int(time.time()*1000)))
@@ -60,6 +61,10 @@ jobs:
                           results.append(True)
                           continue
                   except Exception as exc:
+                      if optional_mirror:
+                          print(f"Optional mirror {host} unavailable for {branch}/{path}: {exc}; Raw and jsDelivr remain the required delivery paths.", flush=True)
+                          results.append(True)
+                          continue
                       print(f"{host} {branch}/{path}: {exc}", flush=True)
                   if host != "raw":
                       try:
@@ -75,10 +80,12 @@ jobs:
                           if current:
                               break
                       print(f"Recheck {host} {branch}/{path}: {actual['latest_version']} match={current}", flush=True)
-                      results.append(current)
+                      results.append(current or optional_mirror)
+                      if optional_mirror and not current:
+                          print(f"Optional mirror {host} did not converge; required Raw and jsDelivr paths remain verified.", flush=True)
                   except Exception as exc:
                       print(f"Recheck failed {host} {branch}/{path}: {exc}", flush=True)
-                      results.append(False)
+                      results.append(optional_mirror)
               return all(results)
           tasks = [
               ("main", "loader/latest.json", ["raw", "cdn.jsdelivr.net", "fastly.jsdelivr.net"]),
