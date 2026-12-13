@@ -18,7 +18,11 @@ const z = f('format-z');
 const presets = [a, b];
 const formats = [x, y, z];
 const state = (preset = a, currentReasoning = y, raw = setBinding(null, a, x, presets, formats), overrides = {}) => ({
-  raw, preset, presets, formats, currentReasoning, ...overrides,
+  raw, preset, presets, formats,
+  currentReasoning: typeof currentReasoning === 'string'
+    ? formats.find(item => item.value === currentReasoning) || null
+    : currentReasoning,
+  ...overrides,
 });
 
 test('preset identity remains stable when the native option index changes', () => {
@@ -35,8 +39,12 @@ test('one-to-one binding validates native identities and rename migration', () =
   assert.equal(resolveReasoning(state(a, y, both)).target.value, 'format-x');
   assert.throws(() => setBinding(both, a, y, [a, a], formats));
   assert.throws(() => setBinding(both, a, f('missing'), presets, formats));
-  const renamed = renamePresetBinding(both, a, aMoved, [aMoved, b]);
-  assert.equal(renamed.bindings[resourceIdentity(aMoved, PRESET)], resourceIdentity(x, REASONING));
+  const movedIndex = renamePresetBinding(both, a, aMoved, [aMoved, b]);
+  assert.equal(movedIndex.bindings[resourceIdentity(aMoved, PRESET)], resourceIdentity(x, REASONING));
+  assert.equal(Object.keys(movedIndex.bindings).length, 2);
+  const renamedPreset = p('4', 'Preset A Renamed');
+  const renamed = renamePresetBinding(both, a, renamedPreset, [renamedPreset, b]);
+  assert.equal(renamed.bindings[resourceIdentity(renamedPreset, PRESET)], resourceIdentity(x, REASONING));
   assert.equal(Object.hasOwn(renamed.bindings, resourceIdentity(a, PRESET)), false);
   assert.throws(() => renamePresetBinding(withSecond, a, b, [b]));
   assert.deepEqual(Object.keys(normalizeBindings({ schemaVersion: 1, bindings: { bad: 'bad' } }).bindings), []);
