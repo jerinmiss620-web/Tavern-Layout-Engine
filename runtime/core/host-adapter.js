@@ -1,4 +1,7 @@
-const TT_ABI_VERSION = 2;
+// TT ABI 1 exposes the verified base host surface (context, fetch, invoke and assets).
+// ABI 2 adds extension APIs such as the extension store. Keep those capabilities
+// separately gated; do not reject the entire TLE Core on an otherwise valid ABI 1 host.
+const SUPPORTED_TT_ABI_VERSIONS = Object.freeze([1, 2]);
 
 function assertWindow(hostWindow, hostDocument) {
   if (!hostWindow || !hostDocument?.documentElement) {
@@ -492,13 +495,32 @@ export function createSillyTavernAdapter(hostWindow, hostDocument = hostWindow?.
 }
 
 export async function createTauriTavernAdapter(hostWindow, hostDocument = hostWindow?.document) {
-  const tt = hostWindow?.__TAURITAVERN__;
-  if (!tt || typeof tt !== 'object') {
+  const initialRuntime = hostWindow?.__TAURITAVERN__;
+  if (!initialRuntime || typeof initialRuntime !== 'object') {
     throw new Error('[TLE Host Adapter] TT 原生运行时未就绪。');
   }
-  await tt.ready;
-  if (tt.abiVersion !== TT_ABI_VERSION) {
-    throw new Error('[TLE Host Adapter] 未验证的 TT ABI：' + String(tt.abiVersion));
+
+  // ABI 1 publishes ready after the composition root creates its host object.
+  // Use the public main-ready promise as a fallback when ready is still null.
+  const ready = initialRuntime.ready ?? hostWindow.__TAURITAVERN_MAIN_READY__;
+  if (!ready || typeof ready.then !== 'function') {
+    throw new Error('[TLE Host Adapter] TT 主应用就绪信号不可用；停止启动。');
+  }
+  await ready;
+
+  // Read the live object after readiness rather than trusting an early snapshot.
+  const tt = hostWindow.__TAURITAVERN__;
+  if (!tt || typeof tt !== 'object') {
+    throw new Error('[TLE Host Adapter] TT 原生运行时在启动期间消失。');
+  }
+  if (!SUPPORTED_TT_ABI_VERSIONS.includes(tt.abiVersion)) {
+    throw new Error('[TLE Host Adapter] 未验证的 TT ABI：' + String(tt.abiVersion) +
+      '（当前兼容 ABI 1/2）。');
+  }
+  // ABI 1's published contract includes the scoped native invoke bridge.
+  if (typeof tt.invoke?.safeInvoke !== 'function') {
+    throw new Error('[TLE Host Adapter] TT ABI ' + String(tt.abiVersion) +
+      ' 缺少已验证的 invoke.safeInvoke。');
   }
   const hostKind = hostWindow.__TAURITAVERN_HOST__?.kind;
   if (!['desktop', 'mobile'].includes(hostKind)) {
