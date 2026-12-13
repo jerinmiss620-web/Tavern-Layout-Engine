@@ -831,3 +831,27 @@ test('Organizer theme script bridge works through TT ABI v2 and preserves the Ta
   assert.throws(() => bridge.load(), /模块服务引用已失效/);
   dom.window.close();
 });
+
+
+test('Organizer content batch bridge remains disabled on TT ABI 1 while the base host adapter is available', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
+  const state = makeContext();
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 1,
+    ready: Promise.resolve(true),
+    invoke: { safeInvoke: async () => { throw new Error('ABI 2-only bridge must not be called'); } },
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  assert.equal(adapter.getInfo().runtimeAbi, 1);
+  assert.equal(adapter.getInfo().hostKind, 'mobile');
+  const service = createHostService(adapter);
+  const controller = new dom.window.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: controller.signal });
+  assert.equal(organizer.getHostKind(), 'mobile');
+  assert.throws(() => organizer.getOrganizerContentRuntime(), /TT ABI、宿主类型或运行时路径能力尚未验证/);
+  controller.abort();
+  dom.window.close();
+});
