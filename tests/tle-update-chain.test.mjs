@@ -627,6 +627,8 @@ try {
   sources.set(loaderManifest.release.source_url, loaderSource);
   await boot({ activeCoreVersion: '0.3.468' });
   const legacy468Instance = host.__tleTestInitialCore;
+  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true,
+    'Stable Core v0.3.473 fully initializes after adopting v0.3.468 as LKG');
   await versions(CV[0], LV[0]);
   assert.equal(legacy468Instance.state.destroyed, true, 'the 0.3.468 instance is retired only after the replacement starts');
   const previous468 = await readLoaderCache('previous');
