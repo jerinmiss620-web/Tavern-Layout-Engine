@@ -69,11 +69,13 @@ export function validateWorkCheckpoint(checkpoint) {
 
 export function assertApprovedCheckpointBase({
   branch,
+  mainIsAncestor = false,
   checkpoint,
   workCheckpoint,
   mergeBase,
   mainAheadCount,
 } = {}) {
+  if (mainIsAncestor) return 'main';
   assert.match(branch || '', /^rebuild\/issue-[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
     'Checkpoint must be written from a canonical issue branch.');
   assert.equal(checkpoint?.repository, REPOSITORY,
@@ -347,12 +349,12 @@ function help() {
     'TLE durable work checkpoints',
     '',
     '  npm run checkpoint -- save --task-id ID --task TEXT --phase NAME --status STATUS --next-step TEXT',
-    '      [--completed "item|item"] [--pending "item|item"] [--pr URL] [--ci RUN] [--guardrails "rule|rule"] [--replace]',
+      [--completed "item|item"] [--pending "item|item"] [--pr URL] [--ci RUN] [--guardrails "rule|rule"] [--replace] [--allow-approved-rebuild-base]',
     '  npm run checkpoint -- resume',
     '  npm run checkpoint -- show',
     '  npm run checkpoint -- push',
     '',
-    'Save requires a clean feature branch based on origin/main. It commits development/WORK-STATE.json and, when present, a synchronized latest_checkpoint mirror in development/REBUILD-STATE.json.',
+    'Save requires a clean feature branch. The guarded release path may pass --allow-approved-rebuild-base when both checkpoint files prove an approved, recent issue-branch base.',
     'Resume verifies branch identity and Git ancestry before reporting the exact next step.',
   ].join('\n') + '\n');
 }
