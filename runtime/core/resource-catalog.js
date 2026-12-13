@@ -1142,17 +1142,16 @@ export function createResourceCatalogService(options = {}) {
     if (!option || select.disabled || option.disabled || option.parentElement?.disabled) {
       throw fail('选项已变化或不可用，请刷新列表。');
     }
-    if (select.multiple) option.selected = !option.selected;
-    else {
-      if (select.value === value) return Object.freeze({ applied: false, id, value });
-      select.value = value;
-    }
+    if (!select.multiple && select.value === value) return Object.freeze({ applied: false, id, value });
+    assertSignal(signal, transitionSignal);
     if (id === 'preset' && transitionToken !== null) {
       ensurePresetEventListener();
       if (!ensurePresetReasoningCoordinator().expectPresetChange(transitionToken, item)) {
         throw fail('角色方案的预设切换事务已失效，已阻止过期切换。');
       }
     }
+    if (select.multiple) option.selected = !option.selected;
+    else select.value = value;
     select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
     assertSignal(signal, transitionSignal);
     return Object.freeze({ applied: true, id, value });
