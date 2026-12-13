@@ -16350,10 +16350,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion) +
         "\uFF08\u5F53\u524D\u517C\u5BB9 ABI 1/2\uFF09\u3002");
     }
-    if (typeof tt.invoke?.safeInvoke !== "function") {
-      throw new Error("[TLE Host Adapter] TT ABI " + String(tt.abiVersion) +
-        " \u7F3A\u5C11\u5DF2\u9A8C\u8BC1\u7684 invoke.safeInvoke\u3002");
-    }
     const hostKind = hostWindow2.__TAURITAVERN_HOST__?.kind;
     if (!["desktop", "mobile"].includes(hostKind)) {
       throw new Error("[TLE Host Adapter] \u65E0\u6CD5\u786E\u8BA4 TT \u5BBF\u4E3B\u7C7B\u578B\u3002");
