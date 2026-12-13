@@ -220,6 +220,10 @@ export function createResourceCatalogService(options = {}) {
         const preset = currentPresetDescriptor(eventData);
         if (!preset) return;
         return Promise.resolve(coordinator.presetLoaded(preset))
+          .then(result => {
+            if (result.status !== 'deferred' && !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
+            return result;
+          })
           .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
           .finally(releasePresetEventListener);
       }, true);
@@ -306,13 +310,14 @@ export function createResourceCatalogService(options = {}) {
       if (programmaticReasoningChangeDepth > 0
         || presetReasoningCoordinator?.isAwaitingPresetChange()) return;
       presetReasoningCoordinator?.manualOverride();
+      releaseReasoningChangeListener();
     };
     select.addEventListener('change', reasoningChangeHandler);
     return true;
   }
 
   function dispatchProgrammaticReasoningChange(select) {
-    ensureReasoningChangeListener(select);
+    if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
     programmaticReasoningChangeDepth++;
     try {
       select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
@@ -495,6 +500,7 @@ export function createResourceCatalogService(options = {}) {
         assertSignal(signal);
         select = quickSelect('reasoning_select');
         if (!select) return null;
+        if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
         const result = await action(select);
         assertSignal(signal);
         return result;
@@ -1160,7 +1166,7 @@ export function createResourceCatalogService(options = {}) {
     }
     if (id === 'reasoning') {
       const result = await withReasoningControl(select => {
-        ensureReasoningChangeListener(select);
+        if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
         const value = String(item.selectValue ?? item.value);
         const option = [...select.options].find(option => option.value === value);
         if (!option || select.disabled || option.disabled || option.parentElement?.disabled) {
@@ -1234,6 +1240,7 @@ export function createResourceCatalogService(options = {}) {
         if (ownerId === 'session.companion' && roleTransitionToken !== null) {
           try { presetReasoningCoordinator?.cancelRoleTransition(roleTransitionToken); } catch {}
           roleTransitionToken = null;
+          releaseReasoningChangeListener();
           releasePresetEventListener();
         }
       };
@@ -1346,6 +1353,7 @@ export function createResourceCatalogService(options = {}) {
             .finishRoleTransition(token, currentPresetDescriptor(), options)
             .finally(() => {
               if (roleTransitionToken === token) roleTransitionToken = null;
+              releaseReasoningChangeListener();
               releasePresetEventListener();
             });
         },
@@ -1354,6 +1362,7 @@ export function createResourceCatalogService(options = {}) {
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以取消角色推理事务。');
           const result = ensurePresetReasoningCoordinator().cancelRoleTransition(token);
           if (roleTransitionToken === token) roleTransitionToken = null;
+          releaseReasoningChangeListener();
           releasePresetEventListener();
           return result;
         },
