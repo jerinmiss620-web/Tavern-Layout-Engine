@@ -122,7 +122,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
   };
   const themeWallpaperGlobalVariables = {
     squirrel_theme_bg_bindings: {
-      'Cloudy Sky': 'sky.jpg|sky-alt.jpg',
+      'Cloudy': 'sky.jpg|sky-alt.jpg',
       'Dreamy Sweets': 'sky-alt.jpg',
       'Missing Theme': 'missing.jpg|other-folder/active.jpg',
     },
@@ -458,6 +458,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'the search input flexes into available toolbar space');
     assert.match(organizerStyle, /\.tle-search-heading-tools \.tle-quick-icon-action\s*\{[^}]*height:\s*28px;/,
       'all three header actions share the same height');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-resource-bindings\s*\{[^}]*flex-wrap:\s*wrap;[^}]*gap:\s*4px;/,
+      'theme and background binding markers wrap compactly without custom colors');
     assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,
       'resource totals and selection summary stay in the original footer status row');
 
@@ -467,10 +469,28 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(activeThemeRow.querySelector('input')?.disabled, true);
     assert.equal(activeThemeRow.getAttribute('aria-disabled'), 'true');
     assert.match(activeThemeRow.textContent, /正在使用/);
+    const activeScriptAction = activeThemeRow.querySelector('[data-action="edit-theme-scripts"]');
+    assert.ok(activeScriptAction);
+    assert.equal(activeScriptAction.querySelector('span')?.textContent, '脚本');
+    assert.ok(activeScriptAction.querySelector('.fa-link'));
+    assert.doesNotMatch(activeScriptAction.textContent, /绑定脚本|编辑配套/,
+      'the visible script action uses the short link-icon + 脚本 label');
+    assert.equal(activeScriptAction.getAttribute('aria-label'), '绑定主题脚本');
+    assert.equal(panel.querySelector('[data-group-id="theme-wallpaper-bound"] .tle-quick-filter-label')?.textContent, '已绑定背景');
+    const cloudyThemeRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.querySelector('.tle-quick-item-title')?.textContent === 'Cloudy');
+    assert.ok(cloudyThemeRow, 'the UI theme with a bound background remains visible');
+    const cloudyBackgroundBadge = cloudyThemeRow.querySelector('.tle-binding-status');
+    assert.equal(cloudyBackgroundBadge?.textContent, '背景');
+    assert.equal(cloudyBackgroundBadge?.title, '绑定背景：sky.jpg、sky-alt.jpg');
+    assert.equal(cloudyBackgroundBadge?.closest('button, a, [data-action], [tabindex]'), null,
+      'the background binding marker is informational, not a second management action');
     const themePanel = panel.querySelector('[data-role="theme-scripts"]');
     activeThemeRow.querySelector('[data-action="edit-theme-scripts"]').click();
     for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(themePanel.hidden, false);
+    assert.match(themePanel.querySelector('[data-role="theme-script-wallpapers"]').textContent, /^绑定背景（只读）：/);
+    assert.doesNotMatch(themePanel.querySelector('[data-role="theme-script-wallpapers"]').textContent, /壁纸/);
     assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, true);
     assert.ok(themePanel.querySelector('[data-theme-script-id="theme-test-script"]'));
     themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked = true;
@@ -756,6 +776,13 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const skyRow = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky.jpg'));
     assert.ok(skyRow);
+    const themeBadge = skyRow.querySelector('.tle-binding-status');
+    assert.equal(themeBadge?.textContent, '主题');
+    assert.equal(themeBadge?.title, '绑定主题：Cloudy');
+    assert.equal(themeBadge?.closest('button, a, [data-action], [tabindex]'), null,
+      'the background-row theme marker is read-only and never opens theme binding controls');
+    assert.equal(skyRow.querySelector('.tle-quick-item-detail'), null,
+      'a valid theme binding is represented by the short marker instead of a redundant text line');
     const skyPreview = skyRow.querySelector('.tle-quick-avatar img');
     assert.ok(skyPreview, 'background rows must show a preview from the native verified path.');
     assert.equal(skyPreview.src, 'https://tavern.test/backgrounds/sky.jpg');
@@ -1089,6 +1116,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'background grid cards omit the redundant background-type description');
     const backgroundActions = gridSkyRow.querySelector('.tle-quick-background-actions');
     assert.ok(backgroundActions, 'background grid cards render one shared action footer');
+    assert.equal(backgroundActions.querySelector('.tle-binding-status')?.textContent, '主题');
+    assert.equal(backgroundActions.querySelector('.tle-binding-status')?.closest('button, a, [data-action], [tabindex]'), null);
     assert.equal(backgroundActions.querySelector('.tle-quick-group-tag')?.parentElement, backgroundActions,
       'the group tag stays inside the shared footer');
     assert.equal(backgroundActions.querySelector('[data-action="rename-background"]')?.parentElement, backgroundActions,
