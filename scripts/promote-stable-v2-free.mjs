@@ -124,7 +124,7 @@ async function stageRelease() {
   sameFile(runtimeDir + '/TLE-Remote-Loader.js', loader);
   sameFile('distribution/stable/offline/' + offlineName, JSON.stringify(offline));
   sameFile(runtimeDir + '/CHANGELOG.md', [
-    '# Stable Loader ' + version,
+    '# Stable Loader v' + version,
     '',
     '- First free signed Stable Loader distribution built for the existing immutable Bootstrap 1.0.6.',
     '- Delivers the complete Stable Core and required modules as one SHA-256 verified package.',
