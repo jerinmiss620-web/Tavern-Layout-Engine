@@ -1,6 +1,6 @@
 (() => {
   // <define:__TLE_REQUIRED_PACKAGE_IDS__>
-  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom"];
+  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "preset.companion", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom"];
 
   // runtime/core/storage-migrations.js
   var ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -4831,17 +4831,16 @@
       if (!option || select.disabled || option.disabled || option.parentElement?.disabled) {
         throw fail4("\u9009\u9879\u5DF2\u53D8\u5316\u6216\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u3002");
       }
-      if (select.multiple) option.selected = !option.selected;
-      else {
-        if (select.value === value) return Object.freeze({ applied: false, id, value });
-        select.value = value;
-      }
+      if (!select.multiple && select.value === value) return Object.freeze({ applied: false, id, value });
+      assertSignal4(signal, transitionSignal);
       if (id === "preset" && transitionToken !== null) {
         ensurePresetEventListener();
         if (!ensurePresetReasoningCoordinator().expectPresetChange(transitionToken, item)) {
           throw fail4("\u89D2\u8272\u65B9\u6848\u7684\u9884\u8BBE\u5207\u6362\u4E8B\u52A1\u5DF2\u5931\u6548\uFF0C\u5DF2\u963B\u6B62\u8FC7\u671F\u5207\u6362\u3002");
         }
       }
+      if (select.multiple) option.selected = !option.selected;
+      else select.value = value;
       select.dispatchEvent(new hostWindow2.Event("change", { bubbles: true }));
       assertSignal4(signal, transitionSignal);
       return Object.freeze({ applied: true, id, value });
@@ -18651,7 +18650,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.474";
+  var version = "0.3.475";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
