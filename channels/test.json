@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.474",
+  "latest_version": "0.3.475",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.474",
-    "source_path": "test-releases/v0.3.474/TLE.js",
-    "source_commit": "14c0ef99126647ffa924321671559f107833cc1a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/14c0ef99126647ffa924321671559f107833cc1a/test-releases/v0.3.474/TLE.js",
-    "changelog_path": "test-releases/v0.3.474/CHANGELOG.md",
-    "sha256": "3d782bbb747f84b4a4842a90bf2edb28e7a53c76ad1cc4eb58c132c015045456",
-    "size_bytes": 880808
+    "version": "0.3.475",
+    "source_path": "test-releases/v0.3.475/TLE.js",
+    "source_commit": "5dc66548d031a0e80c835c5167087b332dfad268",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5dc66548d031a0e80c835c5167087b332dfad268/test-releases/v0.3.475/TLE.js",
+    "changelog_path": "test-releases/v0.3.475/CHANGELOG.md",
+    "sha256": "00a47efa6d276d74de66e66e466617f3ecd135bb6fbb4a988074b07dd96e1a44",
+    "size_bytes": 914172
   },
-  "status": "TEST Core v0.3.474 · # Core v0.3.474 — iPhone WebCrypto compatibility ## Fixes - Retain SHA-256 integrity verification wh",
+  "status": "TEST Core v0.3.475 · # TLE Test Core v0.3.475 — Preset Companion and preset transition arbitration ## Features - Add the ",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "f0fbdd8337ddeafbd268698adb160721a5abc035",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f0fbdd8337ddeafbd268698adb160721a5abc035/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "63db75f197b0da3389830e53a47b4087e3ce832b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/63db75f197b0da3389830e53a47b4087e3ce832b/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "f0fbdd8337ddeafbd268698adb160721a5abc035",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f0fbdd8337ddeafbd268698adb160721a5abc035/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "63db75f197b0da3389830e53a47b4087e3ce832b",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/63db75f197b0da3389830e53a47b4087e3ce832b/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.474：# Core v0.3.474 — iPhone WebCrypto compatibility ## Fixes - Retain SHA-256 integrity verification when WebCrypto SubtleCrypto is unavailable or its digest operation fails. - Add the same deterministic pure-JavaScript SHA-256 fallback already used by the permanent Stable Loader. - Preserve exact byte-length and SHA-256 checks against immutable package manifest pins; no integrity bypass. - Include per-package cache-res Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.475：# TLE Test Core v0.3.475 — Preset Companion and preset transition arbitration ## Features - Add the independent `preset.companion` package. Each chat-completion preset can store its own reasoning-format binding. - Apply a preset's bound reasoning format when the user switches presets. Use the host's native preset-change event when the optional `PRESET_CHANGED` event is unavailable, including SillyTavern compatibility Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.473"
 }
