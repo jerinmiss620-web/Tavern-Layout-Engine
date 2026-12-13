@@ -3,7 +3,7 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
-import { buildStable } from '../scripts/build-stable-v2.mjs';
+import { buildStable, nextFreeRevision } from '../scripts/build-stable-v2.mjs';
 
 const read = path => readFileSync(path, 'utf8');
 const hash = text => createHash('sha256').update(text).digest('hex');
@@ -315,8 +315,17 @@ const { createDistribution } = await import('../loader/stable-v2/distribution.js
 const first = await buildStable({ free: {}, origins });
 const second = await buildStable({ free: { history: {
   loader: first.config.version, version: first.header.version, revision: first.header.revision, trust: first.config.trust,
-} }, revision: first.header.revision + 1, origins });
+} }, origins });
 assert.equal(second.config.version, '2.0.1');
+assert.equal(second.header.revision, first.header.revision + 1);
+const staged = await buildStable({ origins, revision: nextFreeRevision(first.header, first.header) });
+assert.equal(staged.source, second.source, 'unsigned staging and signed retry must pin identical bundle bytes');
+assert.equal(staged.header.sha256, second.header.sha256);
+assert.equal(nextFreeRevision({ version: '0.3.473', revision: 11 }, { version: '0.3.473', revision: 11 }), 12);
+assert.equal(nextFreeRevision({ version: '0.3.473', revision: 11 }, { version: '0.3.473', revision: 12 }), 13);
+assert.equal(nextFreeRevision({ version: '0.3.473', revision: 15 }, { version: '0.3.473', revision: 12 }), 15);
+assert.equal(nextFreeRevision({ version: '0.3.474', revision: 1 }, { version: '0.3.473', revision: 12 }), 1);
+assert.throws(() => nextFreeRevision({ version: '0.3.472', revision: 99 }, { version: '0.3.473', revision: 12 }), /禁止降级/);
 const client = createDistribution({
   config: second.config, diagnostics: {}, hash, encode: text => new TextEncoder().encode(text),
   win: { AbortController, setTimeout, clearTimeout, fetch: async url => {
