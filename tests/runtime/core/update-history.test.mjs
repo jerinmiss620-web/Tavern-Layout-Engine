@@ -5,12 +5,24 @@ import { readFileSync } from 'node:fs';
 
 const actual = JSON.parse(readFileSync(new URL('../../../channels/test-update-history.json', import.meta.url), 'utf8'));
 
-test('published Test history includes independent updates without changing the Core version', () => {
+test('published Test history keeps independent package updates separate from Core releases', () => {
   const entries = normalizeUpdateHistory(actual, 'test');
   assert.equal(entries.length, 5);
-  assert.equal(entries[0].id, 'information-station@1.0.26');
-  assert.equal(entries[1].id, 'navigation@1.0.31');
-  assert.equal(entries[3].id, 'core@0.3.438');
+  assert.deepEqual(entries.map(entry => entry.id), [
+    'core@0.3.474',
+    'gallery.home@1.0.6',
+    'core@0.3.472',
+    'core@0.3.471',
+    'core@0.3.470',
+  ]);
+  const latestCore = entries.find(entry => entry.id === 'core@0.3.474');
+  const independentPackage = entries.find(entry => entry.id === 'gallery.home@1.0.6');
+  const precedingCore = entries.slice(entries.indexOf(independentPackage) + 1)
+    .find(entry => entry.id.startsWith('core@'));
+  assert.ok(latestCore && independentPackage && precedingCore);
+  assert.equal(precedingCore.id, 'core@0.3.472');
+  assert.ok(Date.parse(precedingCore.publishedAt) < Date.parse(independentPackage.publishedAt));
+  assert.ok(Date.parse(independentPackage.publishedAt) < Date.parse(latestCore.publishedAt));
   assert.throws(() => normalizeUpdateHistory(actual, 'stable'), /通道/);
   const reversed = { ...actual, releases: [...actual.releases].reverse().concat(actual.releases[0]) };
   assert.deepEqual(normalizeUpdateHistory(reversed, 'test'), entries);

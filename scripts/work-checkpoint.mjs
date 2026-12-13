@@ -99,11 +99,12 @@ function normalizeRemote(value) {
     .replace(/\/$/, '');
 }
 
-export function selectCheckpointBaseRef(candidates, isAncestor) {
-  const selected = candidates.find(candidate =>
-    SHA_RE.test(candidate.sha || '') && isAncestor(candidate.sha));
+export function selectCheckpointBaseRef(candidates) {
+  const selected = candidates
+    .filter(candidate => SHA_RE.test(candidate.mergeBase || '') && Number.isFinite(Number(candidate.timestamp)))
+    .sort((left, right) => Number(right.timestamp) - Number(left.timestamp))[0];
   assert.ok(selected,
-    'Feature branch must descend from origin/main or an approved TLE Test integration/rebuild baseline.');
+    'Feature branch must share an approved history with origin/main or an approved TLE Test integration/rebuild baseline.');
   return selected;
 }
 
@@ -116,26 +117,26 @@ function assertProjectBranch() {
   const baseCandidates = [
     {
       name: 'integration/phase-3.6.3-scroll-bottom-20261130',
-      sha: gitTry('rev-parse', '--verify', 'refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130^{commit}'),
+      ref: 'refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130',
     },
     {
       name: 'rebuild/tle-runtime-20261206',
-      sha: gitTry('rev-parse', '--verify', 'refs/remotes/origin/rebuild/tle-runtime-20261206^{commit}'),
+      ref: 'refs/remotes/origin/rebuild/tle-runtime-20261206',
     },
     {
       name: 'main',
-      sha: gitTry('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}'),
+      ref: 'refs/remotes/origin/main',
     },
-  ].filter(candidate => candidate.sha);
-  const selectedBase = selectCheckpointBaseRef(baseCandidates, sha => {
-    try {
-      git('merge-base', '--is-ancestor', sha, 'HEAD');
-      return true;
-    } catch {
-      return false;
-    }
-  });
-  const baseCommit = selectedBase.sha;
+  ].map(candidate => {
+    const sha = gitTry('rev-parse', '--verify', candidate.ref + '^{commit}');
+    if (!sha) return null;
+    const mergeBase = gitTry('merge-base', sha, 'HEAD');
+    if (!mergeBase) return null;
+    const timestamp = Number(gitTry('show', '-s', '--format=%ct', mergeBase));
+    return { name: candidate.name, sha, mergeBase, timestamp };
+  }).filter(Boolean);
+  const selectedBase = selectCheckpointBaseRef(baseCandidates);
+  const baseCommit = selectedBase.mergeBase;
   assert.match(baseCommit, SHA_RE, 'Selected checkpoint base must resolve to a full Git commit SHA.');
   return { branch, baseCommit };
 }
@@ -330,7 +331,7 @@ function help() {
     '  npm run checkpoint -- show',
     '  npm run checkpoint -- push',
     '',
-    'Save requires a clean feature branch based on origin/main or the active TLE Test integration/rebuild baseline. Fetch the approved base refs before saving. It commits development/WORK-STATE.json and, when present, a synchronized latest_checkpoint mirror in development/REBUILD-STATE.json.',
+    'Save requires a clean feature branch with a common ancestor on origin/main or an approved TLE Test integration/rebuild baseline. The checkpoint records the latest shared base commit. Fetch the approved base refs before saving.',
     'Resume verifies branch identity and Git ancestry before reporting the exact next step.',
   ].join('\n') + '\n');
 }

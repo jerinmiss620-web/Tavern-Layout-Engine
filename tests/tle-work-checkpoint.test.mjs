@@ -41,14 +41,13 @@ assert.deepEqual(checkpoint.pending, ['resource group persistence', 'parent Orga
 assert.deepEqual(parseCheckpointList('one||two|  |three'), ['one', 'two', 'three']);
 assert.deepEqual(parseCheckpointList(['one', '', 'two']), ['one', 'two']);
 const selectedIntegrationBase = selectCheckpointBaseRef([
-  { name: 'main', sha: baseCommit },
-  { name: 'integration/phase-3.6.3-scroll-bottom-20261130', sha: sourceCommit },
-], sha => sha === sourceCommit);
+  { name: 'main', mergeBase: baseCommit, timestamp: 100 },
+  { name: 'integration/phase-3.6.3-scroll-bottom-20261130', mergeBase: sourceCommit, timestamp: 200 },
+]);
 assert.equal(selectedIntegrationBase.name, 'integration/phase-3.6.3-scroll-bottom-20261130');
 assert.throws(() => selectCheckpointBaseRef([
-  { name: 'main', sha: baseCommit },
-  { name: 'integration/phase-3.6.3-scroll-bottom-20261130', sha: sourceCommit },
-], () => false), /approved TLE Test integration\/rebuild baseline/);
+  { name: 'main', mergeBase: null, timestamp: 0 },
+]), /approved TLE Test integration\/rebuild baseline/);
 assert.equal(validateWorkCheckpoint(checkpoint), checkpoint);
 
 assert.equal(assertResumeCompatible(

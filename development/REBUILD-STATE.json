@@ -5,7 +5,7 @@
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/issue-200-companion-manager-desktop-sizing-20261214",
   "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-  "base_commit": "9069131de80fdb6eec7362ba21bdbccfd827f89f",
+  "base_commit": "12b8a37ab8f6d6ab8d63916b77655d9d722e3c6e",
   "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
   "status": "in-progress",
   "bootstrap_contract": {
@@ -964,37 +964,37 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T19:54:19.792Z",
+  "updated_at": "2026-12-13T20:09:15.921Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T19:54:19.792Z",
+    "updated_at": "2026-12-13T20:09:15.921Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-200-companion-manager-desktop-sizing-20261214",
     "task": "Issue #200 · Session Companion 1.0.6 desktop plan manager",
     "branch": "rebuild/issue-200-companion-manager-desktop-sizing-20261214",
-    "base_commit": "9069131de80fdb6eec7362ba21bdbccfd827f89f",
-    "recorded_at_commit": "a9a5811f939444074a2c01648c18fd9b4ea980e9",
-    "phase": "integration-checkpoint-support",
+    "base_commit": "12b8a37ab8f6d6ab8d63916b77655d9d722e3c6e",
+    "recorded_at_commit": "0cd40f3722e785c4c4398b78a26906d24f1187ae",
+    "phase": "base-ci-recovery-for-issue-131",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/206",
-    "ci": "Test module manifest and Loader compatibility checks pass; clean-clone resume is being updated to recognize the active integration baseline.",
+    "ci": "Session Companion 1.0.6 is already published and contains the desktop sizing fix; current CI is being repaired for the stacked preset-reasoning work.",
     "completed": [
-      "Desktop plan-manager sizing and runtime regression committed.",
-      "Stable-catalog / newer-Test-Core package release baseline logic corrected.",
+      "Session Companion 1.0.6 Test artifact verified to contain the desktop 500px content-sized dialog and internal scrolling; Issue #200 is closed.",
+      "Independent Test package baseline check supports a Stable catalog while Test Core is newer.",
       "Test module manifest count and Organizer immutable pins synchronized."
     ],
     "pending": [
-      "Support clean-clone checkpoint resume from the active Test integration branch.",
-      "Complete full CI and guarded independent Test package release.",
-      "Verify ST/TT desktop sizing and mobile non-regression."
+      "Finish current Test history and module-verifier fixture alignment.",
+      "Complete clean-clone checkpoint resume against the integration merge-base.",
+      "Continue and validate Issue #131 preset reasoning binding implementation."
     ],
-    "next_step": "Complete integration-based checkpoint validation, then run the guarded Session Companion 1.0.6 Test package release.",
+    "next_step": "Complete base-branch CI corrections, then continue the preset reasoning bridge and persistence work in PR #207.",
     "guardrails": [
       "No Bootstrap or Loader implementation changes.",
       "Keep Stable Core 0.3.473 and Stable manifests unchanged.",
-      "Do not change plan schema, persistence, or behavior.",
-      "Keep mobile Quick UI sizing unchanged."
+      "Keep the already-published Session Companion 1.0.6 artifact unchanged.",
+      "Do not change preset schema semantics or existing role-level reasoning priority."
     ]
   },
   "self_audit": {
