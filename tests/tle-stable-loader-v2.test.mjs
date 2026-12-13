@@ -53,6 +53,18 @@ async function boot(tt = false, options = {}) {
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer"><button class="drawer-toggle"></button><div class="drawer-content" id="user-settings-block"></div></div></div><select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
     { url: 'http://tavern.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   const host = dom.window, frame = host.frames[0];
+  let previousCore = null;
+  if (options.existingCoreOnHost) {
+    previousCore = {
+      version: '0.3.369',
+      hostWindow: host,
+      hostDocument: host.document,
+      ready: Promise.resolve(true),
+      state: { destroyed: false, ready: true },
+      destroy() { this.state.destroyed = true; return true; },
+    };
+    host[C] = previousCore;
+  }
   if (options.distinctParentWindowWrapper) {
     const parentDocument = {
       documentElement: host.document.documentElement,
@@ -132,7 +144,7 @@ async function boot(tt = false, options = {}) {
     assert.equal(blobs.size, 0);
     assert.equal(host.document.querySelectorAll('[data-tle-offline-import]').length, 1);
   }
-  return { host, frame, requests, healthy, close, report };
+  return { host, frame, requests, healthy, close, report, previousCore };
 }
 
 function revision(n, mutate = () => {}) {
@@ -325,3 +337,12 @@ ctx.healthy();
 assert.equal(ctx.host.__TAVERN_LAYOUT_ENGINE_V02__, ctx.host.document.defaultView.__TAVERN_LAYOUT_ENGINE_V02__);
 await ctx.close();
 console.log('PASS TT ABI 2 distinct parent Window/Document wrappers use canonical document.defaultView');
+
+
+reset();
+ctx = await boot(true, { distinctParentWindowWrapper: true, existingCoreOnHost: true });
+ctx.healthy();
+assert.equal(ctx.previousCore.state.destroyed, true);
+assert.equal(ctx.host.__TAVERN_LAYOUT_ENGINE_V02__.version, header.version);
+await ctx.close();
+console.log('PASS TT ABI 2 canonical host Window adopts and retires the existing 0.3.369 Core');
