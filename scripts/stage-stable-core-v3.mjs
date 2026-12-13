@@ -81,8 +81,10 @@ function pin(commit) {
     size_bytes: Buffer.byteLength(source),
   };
   if (stable.latest_version === version) {
-    assert.deepEqual(stable.release, release, 'Pinned Core release is immutable');
-    process.stdout.write(JSON.stringify({ action: 'pin-core', version, commit, changed: false }) + '\n');
+    assert.equal(stable.release.source_path, sourcePath, 'Pinned Core source path is immutable');
+    assert.equal(stable.release.sha256, release.sha256, 'Pinned Core bytes are immutable');
+    assert.ok(/^[a-f0-9]{40}$/.test(stable.release.source_commit || ''), 'Pinned Core source commit is missing');
+    process.stdout.write(JSON.stringify({ action: 'pin-core', version, commit: stable.release.source_commit, changed: false }) + '\n');
     return;
   }
   assert.ok(compareVersion(version, stable.latest_version) > 0,
