@@ -133,8 +133,10 @@ test('role transaction defers the native preset event and applies the chosen pre
     saveRoleReasoning: async target => { saves.push(target.value); return true; },
   });
   assert.equal(coordinator.expectPresetChange(token, a), true);
+  assert.equal(coordinator.isAwaitingPresetChange(), true);
   const finishing = coordinator.finishRoleTransition(token, a);
   assert.equal((await coordinator.presetLoaded(a)).status, 'deferred');
+  assert.equal(coordinator.isAwaitingPresetChange(), false);
   const result = await finishing;
   assert.equal(result.status, 'applied');
   assert.equal(prompts, 1);
