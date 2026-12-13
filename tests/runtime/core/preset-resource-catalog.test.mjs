@@ -106,6 +106,8 @@ test('resource catalog shares one preset coordinator across manual switches and 
     presetView.setPresetBinding(presetA, formatX),
     presetView.setPresetBinding(presetB, formatY),
   ]);
+  assert.deepEqual(presetView.getPresetBinding(presetA), { selectId: 'reasoning_select', value: 'format-x' });
+  assert.deepEqual(presetView.getPresetBinding(presetB), { selectId: 'reasoning_select', value: 'format-y' });
 
   let reasoningChanges = 0;
   host.reasoningSelect.addEventListener('change', () => { reasoningChanges++; });
