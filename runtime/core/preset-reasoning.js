@@ -168,6 +168,7 @@ export function createTransitionCoordinator({ getState, apply, onError = () => {
         return {
           status: changed ? 'applied' : 'unchanged', source,
           presetKey: expected, reasoningKey: resourceIdentity(target, REASONING),
+          roleSaved: choice === 'preset',
         };
       } catch (error) {
         if (stopped || stamp !== epoch || abort.signal.aborted) return { status: 'superseded' };
