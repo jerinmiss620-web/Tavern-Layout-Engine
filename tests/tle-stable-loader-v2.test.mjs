@@ -46,13 +46,22 @@ async function slot(slot, record, database = name) {
   return read.result;
 }
 
-async function boot(tt = false) {
+async function boot(tt = false, options = {}) {
   const errors = [], requests = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer"><button class="drawer-toggle"></button><div class="drawer-content" id="user-settings-block"></div></div></div><select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
     { url: 'http://tavern.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   const host = dom.window, frame = host.frames[0];
+  if (options.distinctParentWindowWrapper) {
+    const parentDocument = new Proxy(host.document, {
+      get(target, key) { return key === 'defaultView' ? host : Reflect.get(target, key, target); },
+    });
+    const parentWindow = new Proxy(host, {
+      get(target, key) { return key === 'document' ? parentDocument : Reflect.get(target, key, target); },
+    });
+    Object.defineProperty(frame, 'parent', { configurable: true, get: () => parentWindow });
+  }
   for (const [k,v] of storage) host.localStorage.setItem(k,v);
   Object.defineProperty(host, 'indexedDB', { value: db });
   host.matchMedia = query => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
@@ -306,3 +315,11 @@ await client.unpack(original);
 assert.equal((await client.latest(original, true)).sha256, second.header.sha256);
 await assert.rejects(client.verify({ ...original, proof: { ...first.proof, signature: second.proof.signature } }), /签名/);
 console.log('PASS automatic free release rotation, previous offline trust and signature isolation');
+
+
+reset();
+ctx = await boot(true, { distinctParentWindowWrapper: true });
+ctx.healthy();
+assert.equal(ctx.host.__TAVERN_LAYOUT_ENGINE_V02__, ctx.host.document.defaultView.__TAVERN_LAYOUT_ENGINE_V02__);
+await ctx.close();
+console.log('PASS TT ABI 2 distinct parent Window/Document wrappers use canonical document.defaultView');
