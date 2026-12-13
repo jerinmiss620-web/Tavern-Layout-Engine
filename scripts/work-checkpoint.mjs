@@ -74,7 +74,7 @@ export function assertApprovedCheckpointBase({
   mergeBase,
   mainAheadCount,
 } = {}) {
-  assert.match(branch || '', /^rebuild\\/issue-[1-9]\\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  assert.match(branch || '', /^rebuild\/issue-[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
     'Checkpoint must be written from a canonical issue branch.');
   assert.equal(checkpoint?.repository, REPOSITORY,
     'Rebuild checkpoint belongs to a different repository.');
