@@ -93,6 +93,9 @@ export function createResourceCatalogService(options = {}) {
   let presetBindingsEnabled = 0;
   let presetEventCleanup = null;
   let presetReasoningCoordinator = null;
+  let reasoningChangeSelect = null;
+  let reasoningChangeHandler = null;
+  let programmaticReasoningChangeDepth = 0;
 
   function assertAlive() {
     if (destroyed) throw fail('Service 已销毁。');
@@ -167,6 +170,7 @@ export function createResourceCatalogService(options = {}) {
     const cleanup = presetEventCleanup;
     presetEventCleanup = null;
     try { cleanup(); } catch {}
+    releaseReasoningChangeListener();
     return true;
   }
 
@@ -274,6 +278,38 @@ export function createResourceCatalogService(options = {}) {
     if (/model/i.test(id) && !hostDocument.querySelector('#rm_api_block')?.contains(select)) return null;
     return select;
   }
+  function ensureReasoningChangeListener(select = quickSelect('reasoning_select')) {
+    if (!select) return false;
+    if (reasoningChangeSelect === select) return true;
+    if (reasoningChangeSelect && reasoningChangeHandler) {
+      reasoningChangeSelect.removeEventListener('change', reasoningChangeHandler);
+    }
+    reasoningChangeSelect = select;
+    reasoningChangeHandler = () => {
+      if (programmaticReasoningChangeDepth > 0) return;
+      presetReasoningCoordinator?.manualOverride();
+    };
+    select.addEventListener('change', reasoningChangeHandler);
+    return true;
+  }
+
+  function dispatchProgrammaticReasoningChange(select) {
+    ensureReasoningChangeListener(select);
+    programmaticReasoningChangeDepth++;
+    try {
+      select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
+    } finally {
+      programmaticReasoningChangeDepth = Math.max(0, programmaticReasoningChangeDepth - 1);
+    }
+  }
+
+  function releaseReasoningChangeListener() {
+    if (!reasoningChangeSelect || !reasoningChangeHandler) return false;
+    reasoningChangeSelect.removeEventListener('change', reasoningChangeHandler);
+    reasoningChangeSelect = null;
+    reasoningChangeHandler = null;
+    return true;
+  }
   function quickSelectItems(id, section = '') {
     const select = quickSelect(id);
     if (!select) return [];
@@ -368,6 +404,7 @@ export function createResourceCatalogService(options = {}) {
   function quickReasoningItems() {
     const select = quickSelect('reasoning_select');
     if (!select) return [];
+    if (presetBindingsEnabled > 0 || presetReasoningCoordinator) ensureReasoningChangeListener(select);
     const active = currentReasoningName();
     return [...select.options].filter(option => Boolean(option.value)).map(option => ({
       key: JSON.stringify(['reasoning_select', option.value]),
@@ -1105,6 +1142,7 @@ export function createResourceCatalogService(options = {}) {
     }
     if (id === 'reasoning') {
       const result = await withReasoningControl(select => {
+        ensureReasoningChangeListener(select);
         const value = String(item.selectValue ?? item.value);
         const option = [...select.options].find(option => option.value === value);
         if (!option || select.disabled || option.disabled || option.parentElement?.disabled) {
@@ -1112,7 +1150,7 @@ export function createResourceCatalogService(options = {}) {
         }
         if (select.value !== value) {
           select.value = value;
-          select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
+          dispatchProgrammaticReasoningChange(select);
         }
         rememberReasoningFormat(option.textContent.trim() || option.value);
         return true;
@@ -1268,6 +1306,7 @@ export function createResourceCatalogService(options = {}) {
         beginRoleTransition(fields, handlers = {}) {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('只有配套侠可以开始角色推理事务。');
+          ensureReasoningChangeListener();
           roleTransitionToken = ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
           return roleTransitionToken;
         },
@@ -1321,6 +1360,7 @@ export function createResourceCatalogService(options = {}) {
       try { presetEventCleanup?.(); } catch {}
       presetEventCleanup = null;
       presetBindingsEnabled = 0;
+      releaseReasoningChangeListener();
       return true;
     },
   });
