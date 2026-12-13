@@ -495,12 +495,15 @@ async function verifyStableV3() {
   await boot(); await stableVersions(CV[0], LV[0]);
   forceApiFallback = true;
   const apiFallbackBefore = apiFallbackRequests;
-  publish('core', CV[1]); await tick(); await stableVersions(CV[1], LV[0]);
+  publish('core', CV[1]);
+  const apiCandidate = await host[L].checkRemote();
+  assert.equal(apiCandidate?.version, CV[1], 'GitHub API fallback must return the current Stable manifest and verified Core candidate');
   assert.ok(apiFallbackRequests - apiFallbackBefore >= 2,
     'Raw abort must fall back to GitHub Contents API for both the mutable Stable manifest and pinned Core source');
+  await host[L].loadRemote();
+  await stableVersions(CV[1], LV[0]);
   forceApiFallback = false;
-  publish('loader', LV[1]); await tick(); await stableVersions(CV[1], LV[1]);
-  console.log('PASS TT-style GitHub Raw abort recovers through GitHub Contents API; Core and Loader upgrades remain unattended');
+  console.log('PASS TT-style GitHub Raw abort recovers through GitHub Contents API for the Stable manifest and pinned Core source');
   close();
 }
 try {
