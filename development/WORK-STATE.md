@@ -1,3 +1,14 @@
+# Active checkpoint · Issue #138 theme-script companion · Test candidate Core 0.3.470 / Organizer 1.0.64
+
+- PR #180 remains Draft; branch `rebuild/issue-138-theme-script-companion-20261213`, based on current main `04ba2443810d79e8eb4da19c628a1110cdf9f106`.
+- Organizer 1.0.63 is now published and remotely verified on Test feed 0.3.468 revision 5; it includes Issue #175 directory truncation / compact counts and `.tle-worldbook-filter-bar { padding: 3px; }`.
+- Issue #138 candidate keeps Core 0.3.470 and advances Organizer to 1.0.64; Test release is not yet published.
+- Added TT ABI v2 global-script bridge regression coverage and tightened TavernHelper method-owner selection; folder metadata projection now tolerates missing child arrays.
+- Push CI run 49040416326 and 49046402748 failed only the durable checkpoint ancestry check on older pre-main-merge heads; the current PR branch descends from main. Run a fresh incremental regression before any Test Core release.
+- Stable Core 0.3.469, Stable Loader, permanent Bootstrap 1.0.6 and Stable pointers remain unchanged. Do not merge/promote Stable; keep PR #180 Draft until ST/TT acceptance.
+
+---
+
 # Active checkpoint · Organizer character directory three-view redesign · Test candidate 0.3.467 · 2026-12-12
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`

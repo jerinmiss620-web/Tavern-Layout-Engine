@@ -1,27 +1,29 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T23:30:15Z",
+  "updated_at": "2026-12-13T00:40:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-138-theme-script-companion-20261213",
   "task": "Issue #138 theme script companion",
   "branch": "rebuild/issue-138-theme-script-companion-20261213",
   "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
   "recorded_at_commit": "dca94aa1146b025281dfd3ec957b91e5f49d7ffe",
-  "phase": "host-ui-integrated-awaiting-regression",
+  "phase": "test-core-0.3.470-regression",
   "status": "in-progress",
-  "pr": null,
-  "ci": "49040416326: stopped at stale branch ancestry before feature regression",
+  "pr": 180,
+  "ci": "Organizer 1.0.63 independent Test release 49046402767 SUCCESS; incremental run 49046402748 only failed stale checkpoint ancestry (feature checks passed).",
   "completed": [
     "Theme script ownership coordinator and five test cases",
     "Restricted Organizer host bridge and theme companion UI",
-    "Integrated #129 wallpaper and published #175 directory fixes on latest Stable source baseline"
+    "Integrated #129 wallpaper and published #175 directory fixes on latest Stable source baseline",
+    "Published Organizer 1.0.63 with #175 fixes; Test feed revision 5 verified",
+    "Added TT ABI v2 theme-script bridge regression and tightened API owner resolution"
   ],
   "pending": [
-    "Run full affected-runtime and Core regression",
-    "Validate ST/TT host events and script changes",
-    "Guarded Test Core 0.3.470 release only after CI passes"
+    "Run affected-runtime and Core regression on current main-descended PR branch",
+    "Verify Test Core 0.3.470 and Organizer 1.0.64 artifacts and feed",
+    "ST / TT real-host theme switch, script enable/disable and unload acceptance"
   ],
-  "next_step": "Inspect affected-runtime CI; fix concrete failures and verify new Core/Organizer contract before Test release.",
+  "next_step": "Run push incremental regression; resolve any functional failures before Test-only Core 0.3.470 release.",
   "guardrails": [
     "Stable Core 0.3.469 unchanged",
     "Stable Loader 0.3.11 unchanged",

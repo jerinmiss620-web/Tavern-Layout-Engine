@@ -698,3 +698,77 @@ test('Organizer theme script bridge exposes metadata only and only updates globa
   assert.equal(events, 1);
   dom.window.close();
 });
+
+
+test('Organizer theme script bridge works through TT ABI v2 and preserves the TavernHelper receiver', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option value="Cloudy">Cloudy</option></select></body></html>', {
+    url: 'https://tt.test/',
+    pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const state = makeContext();
+  win.SillyTavern = { getContext: () => state.context };
+  win.fetch = async () => ({ ok: true });
+  win.__TAURITAVERN__ = {
+    abiVersion: 2,
+    ready: Promise.resolve(true),
+    api: { extension: { store: {
+      async tryGetJson() { return { found: false }; },
+      async getJson() { return null; },
+      async setJson() { return true; },
+      async listKeys() { return []; },
+      async getBlob() { return new Blob(); },
+      async setBlob() { return true; },
+    } } },
+  };
+  win.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  const trees = [
+    { type: 'script', id: 'tt-theme-script', name: 'TT theme script', enabled: false, content: 'private', data: { secret: true } },
+    { type: 'folder', id: 'tt-disabled-folder', name: 'Disabled folder', enabled: false,
+      scripts: [{ type: 'script', id: 'tt-blocked-script', name: 'Blocked', enabled: false, content: 'private too' }] },
+    { type: 'script', id: 'c7bfb244-aa82-4460-ab3b-8edda92b4c3d', name: 'TLE Bootstrap', enabled: true },
+  ];
+  const helper = {
+    getScriptTrees(options) {
+      assert.equal(this, helper, 'TT TavernHelper method receiver must be preserved');
+      assert.deepEqual(options, { type: 'global' });
+      return structuredClone(trees);
+    },
+    updateScriptTreesWith(updater, options) {
+      assert.equal(this, helper, 'TT TavernHelper writer receiver must be preserved');
+      assert.deepEqual(options, { type: 'global' });
+      const next = updater(structuredClone(trees));
+      trees.splice(0, trees.length, ...next);
+    },
+  };
+  win.TavernHelper = helper;
+  const adapter = await createTauriTavernAdapter(win, win.document);
+  const service = createHostService(adapter);
+  const controller = new win.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: controller.signal });
+  const other = service.createModuleView({ id: 'navigation', signal: controller.signal });
+  assert.equal(other.getThemeScriptBridge, undefined);
+  const bridge = organizer.getThemeScriptBridge();
+  const rows = await bridge.readTrees({ type: 'global' });
+  assert.equal(rows[0].content, undefined);
+  assert.equal(rows[0].data, undefined);
+  assert.equal(rows[2].excluded, true);
+  assert.deepEqual(rows[1].scripts[0], {
+    type: 'script', id: 'tt-blocked-script', name: 'Blocked', enabled: false, excluded: false,
+  });
+  await bridge.updateTrees(next => {
+    next[0].enabled = true;
+    next[0].content = 'must not overwrite';
+    return next;
+  }, { type: 'global' });
+  assert.equal(trees[0].enabled, true);
+  assert.equal(trees[0].content, 'private');
+  await assert.rejects(bridge.updateTrees(next => {
+    next[1].scripts[0].enabled = true;
+    return next;
+  }, { type: 'global' }), /不允许/);
+  assert.equal(trees[1].scripts[0].enabled, false);
+  controller.abort();
+  assert.throws(() => bridge.load(), /模块服务引用已失效/);
+  dom.window.close();
+});

@@ -6,19 +6,26 @@ export function createThemeScriptHostBridge({ win, adapter, signal, assertActive
     assertActive();
     // Match the existing Optional Script Manager bridge: TavernHelper may
     // expose these functions as script-scope lexical bindings, not window props.
-    let lexicalRead = null, lexicalWrite = null;
-    try { if (typeof getScriptTrees === 'function') lexicalRead = getScriptTrees; } catch {}
-    try { if (typeof updateScriptTreesWith === 'function') lexicalWrite = updateScriptTreesWith; } catch {}
+    // Prefer the complete lexical API pair. Never combine a reader and writer
+    // from different owners: both Tavern Helper functions may depend on `this`.
+    try {
+      if (typeof getScriptTrees === 'function' && typeof updateScriptTreesWith === 'function') {
+        return { read: getScriptTrees.bind(win), write: updateScriptTreesWith.bind(win) };
+      }
+    } catch {}
     let runtimeWindow = win;
     try { if (win.parent && win.parent !== win) runtimeWindow = win.parent; } catch {}
     const candidates = [win];
-    try { candidates.push(win.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper); } catch {}
+    try {
+      if (win.TavernHelper) candidates.push(win.TavernHelper);
+      if (runtimeWindow !== win) candidates.push(runtimeWindow);
+      if (runtimeWindow?.TavernHelper) candidates.push(runtimeWindow.TavernHelper);
+    } catch {}
     for (const candidate of candidates) {
-      const read = lexicalRead || candidate?.getScriptTrees;
-      const write = lexicalWrite || candidate?.updateScriptTreesWith;
+      const read = candidate?.getScriptTrees;
+      const write = candidate?.updateScriptTreesWith;
       if (typeof read === 'function' && typeof write === 'function') {
-        const owner = lexicalRead || lexicalWrite ? win : candidate;
-        return { read: read.bind(owner), write: write.bind(owner) };
+        return { read: read.bind(candidate), write: write.bind(candidate) };
       }
     }
     throw new Error('当前宿主未提供酒馆助手全局脚本树读写接口。');
@@ -33,7 +40,7 @@ export function createThemeScriptHostBridge({ win, adapter, signal, assertActive
     if (!Array.isArray(trees)) throw new Error('全局脚本目录无效。');
     return trees.map(node => {
       const common = { type: node.type, id: node.id, name: node.name, enabled: node.enabled };
-      if (node.type === 'folder') return { ...common, scripts: project(node.scripts) };
+      if (node.type === 'folder') return { ...common, scripts: project(Array.isArray(node.scripts) ? node.scripts : []) };
       if (node.type === 'script') return { ...common, excluded: protectedScript(node) };
       return { type: 'unsupported' };
     });
