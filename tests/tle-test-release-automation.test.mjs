@@ -136,6 +136,23 @@ assert.equal(findRecoverableArtifactCommit([candidateArtifact], {
   ...sourceCandidateCheckpoint,
   phase: 'artifacts-pushed',
 }), null, 'An already-checkpointed artifact release must not be recovered again.');
+const ordinaryIssueCheckpoint = {
+  task_id: 'issue-131-preset-reasoning-20261214',
+  phase: 'conflict-policy-user-choice',
+  branch: 'rebuild/issue-131-preset-reasoning-20261214',
+};
+assert.deepEqual(findRecoverableArtifactCommit(
+  [previousArtifact, candidateArtifact], ordinaryIssueCheckpoint, '0.3.422',
+), candidateArtifact,
+'An immutable artifact commit must be recoverable when a release was interrupted before its first release checkpoint.');
+assert.equal(findRecoverableArtifactCommit(
+  [previousArtifact, candidateArtifact], ordinaryIssueCheckpoint, null,
+), null, 'Recovery must not guess a candidate version without a newer development Core.');
+assert.equal(findRecoverableArtifactCommit(
+  [previousArtifact, candidateArtifact],
+  { ...sourceCandidateCheckpoint, phase: 'manifest-pushed' },
+  '0.3.422',
+), null, 'A release that already advanced beyond source-candidate must not re-enter artifact recovery.');
 assert.equal(findRecoverableArtifactCommit([previousArtifact], {
   task_id: 'test-release-v0.3.421',
   phase: 'remote-verified',
