@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { assertApprovedTestReleaseBase, assertCandidateVersion, buildTestManifest, createTestInstallerInfo, findRecoverableArtifactCommit, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
+import { assertApprovedTestReleaseBase, assertCandidateVersion, buildTestManifest, createTestInstallerInfo, findRecoverableArtifactCommit, isArtifactReleaseCheckpoint, listTestArtifactVersions, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 const channelVerifier = readFileSync(
   new URL('../loader/verify-test-channel.mjs', import.meta.url),
@@ -17,6 +17,8 @@ const nextTestVersion = [currentMajor, currentMinor, currentPatch + 1].join('.')
 const previousTestVersion = resolveTestVersionBaseline({
   candidateVersion: currentTestVersion,
   currentFeedVersion: currentTestVersion,
+  // Ignore a newer immutable artifact left by an interrupted, not-yet-pinned candidate.
+  artifactVersions: listTestArtifactVersions().filter(version => compareVersions(version, currentTestVersion) < 0),
 });
 
 
