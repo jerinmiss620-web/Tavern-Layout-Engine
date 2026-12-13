@@ -482,8 +482,12 @@ async function verifyStableV3() {
   // Exercise the new Stable Loader transport in the current Stable v3 plan,
   // before the remainder of this file switches to the legacy v2 compatibility matrix.
   db = new IDBFactory();
-  storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true']]);
-  await boot(); await versions(CV[0], LV[0]);
+  storage = new Map([['tle.diagnosticMode', 'true']]);
+  await boot();
+  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
+    host[L]?.version === LV[0] && host[L]?.getInfo().hasLastKnownGood,
+    'Stable v3 Raw-fallback test boot');
+  await settled(); assertSingle();
   forceApiFallback = true;
   const apiFallbackBefore = apiFallbackRequests;
   publish('core', CV[1]); await tick(); await versions(CV[1], LV[0]);
