@@ -34,9 +34,8 @@ export async function validateFreeArtifacts({ checksums, proof, source, loader, 
   assert.ok(nacl.sign.detached.verify(
     new TextEncoder().encode(proof.payload), bytes(proof.signature), bytes(checksums.publicKey)
   ), '免费发行签名验证失败');
-  assert.equal(sha256(proof.payload), Object.keys(history?.trust || {}).find(key => key === sha256(proof.payload)),
-    '免费发行历史未保留当前签名摘要');
-  assert.equal(history.trust[sha256(proof.payload)], checksums.publicKey, '免费发行历史公钥不匹配');
+  const proofDigest = sha256(proof.payload);
+  assert.equal(history?.trust?.[proofDigest], checksums.publicKey, '免费发行历史未保留当前签名公钥');
 
   const loaderBytes = Buffer.from(loader, 'utf8');
   assert.equal(loaderBytes.length, checksums.loader.size_bytes, 'Loader UTF-8 字节数不一致');
@@ -47,9 +46,8 @@ export async function validateFreeArtifacts({ checksums, proof, source, loader, 
   assert.equal(history.revision, header.revision, '免费发行历史修订号不匹配');
 
   const oldVersion = String(currentManifest.latest_version || '');
-  const expectedVersion = /^2\\.0\\.(\\d+)$/.test(oldVersion)
-    ? '2.0.' + (Number(oldVersion.match(/^2\\.0\\.(\\d+)$/)[1]) + 1)
-    : '2.0.0';
+  const previousPatch = oldVersion.match(/^2\.0\.(\d+)$/);
+  const expectedVersion = previousPatch ? '2.0.' + (Number(previousPatch[1]) + 1) : '2.0.0';
   assert.equal(checksums.loader.version, expectedVersion, 'Loader 补丁版本必须连续递增');
 
   const distribution = createDistribution({
@@ -69,7 +67,7 @@ export async function validateFreeArtifacts({ checksums, proof, source, loader, 
 export function createLoaderManifest({ currentManifest, checksums, artifactCommit }) {
   assert.match(artifactCommit || '', /^[a-f0-9]{40}$/, 'Loader 产物 Commit 无效');
   const version = checksums.loader.version;
-  assert.match(version, /^2\\.0\\.\\d+$/, '免费 Stable Loader 版本格式无效');
+  assert.match(version, /^2\.0\.\d+$/, '免费 Stable Loader 版本格式无效');
   assert.ok(compareVersion(version, currentManifest.latest_version) > 0, '禁止覆盖或降级现有 Loader');
   const sourcePath = 'loader/runtime/v' + version + '/TLE-Remote-Loader.js';
   return {
@@ -100,7 +98,7 @@ function prepareBundle() {
   assert.equal(Buffer.byteLength(source), header.size_bytes);
   assert.equal(sha256(source), header.sha256);
   const created = sameFile('distribution/stable/' + header.sha256 + '.json', source);
-  process.stdout.write(JSON.stringify({ action: 'stage-bundle', sha256: header.sha256, created }) + '\\n');
+  process.stdout.write(JSON.stringify({ action: 'stage-bundle', sha256: header.sha256, created }) + '\n');
 }
 
 async function stageRelease() {
@@ -121,7 +119,8 @@ async function stageRelease() {
   const version = checksums.loader.version;
   const runtimeDir = 'loader/runtime/v' + version;
   sameFile('distribution/stable/' + header.sha256 + '.json', source);
-  sameFile('distribution/stable/latest.json', JSON.stringify(proof));
+  mkdirSync('distribution/stable', { recursive: true });
+  writeFileSync('distribution/stable/latest.json', JSON.stringify(proof));
   sameFile(runtimeDir + '/TLE-Remote-Loader.js', loader);
   sameFile(runtimeDir + '/' + offlineName, JSON.stringify(offline));
   sameFile(runtimeDir + '/CHANGELOG.md', [
@@ -136,8 +135,9 @@ async function stageRelease() {
     '',
     'Core ' + header.version + ' · package revision ' + header.revision + '.',
     '',
-  ].join('\\n'));
-  sameFile('loader/stable-v2/free-history.json', JSON.stringify(history, null, 2) + '\\n');
+  ].join('\n'));
+  mkdirSync('loader/stable-v2', { recursive: true });
+  writeFileSync('loader/stable-v2/free-history.json', JSON.stringify(history, null, 2) + '\n');
   process.stdout.write(JSON.stringify({
     action: 'stage-release',
     loaderVersion: version,
@@ -145,7 +145,7 @@ async function stageRelease() {
     revision: header.revision,
     bundleSha256: header.sha256,
     loaderSha256: checksums.loader.sha256,
-  }) + '\\n');
+  }) + '\n');
 }
 
 function writeManifest(artifactCommit) {
@@ -160,14 +160,14 @@ function writeManifest(artifactCommit) {
 
   const currentManifest = json('loader/latest.json');
   const manifest = createLoaderManifest({ currentManifest, checksums, artifactCommit });
-  writeFileSync('loader/latest.json', JSON.stringify(manifest, null, 2) + '\\n');
+  writeFileSync('loader/latest.json', JSON.stringify(manifest, null, 2) + '\n');
 
   const plan = json('release-plan.json');
-  assert.equal(plan.core, JSON.parse(json('work/free-v2/checksums.json').header
-    ? read('work/free-v2/checksums.json') : '{}').header.version);
+  const header = json('work/free-v2/checksums.json').header;
+  assert.equal(plan.core, header.version, 'release-plan Core 与整包版本不一致');
   plan.loader = version;
-  writeFileSync('release-plan.json', JSON.stringify(plan, null, 2) + '\\n');
-  process.stdout.write(JSON.stringify({ action: 'write-manifest', loaderVersion: version, artifactCommit }) + '\\n');
+  writeFileSync('release-plan.json', JSON.stringify(plan, null, 2) + '\n');
+  process.stdout.write(JSON.stringify({ action: 'write-manifest', loaderVersion: version, artifactCommit }) + '\n');
 }
 
 const action = process.argv[2];
