@@ -93,7 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          existing="$(gh pr list --base main --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("release/stable-v2-free-"))] | length')"
+          existing="$(gh pr list --base main --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("release-stable-v2-free-"))] | length')"
           if [ "$existing" != "0" ]; then
             echo "已有未合并的 Stable Loader 免费发行 PR；先完成或关闭它，再创建下一次发行。"
             exit 1
@@ -101,7 +101,7 @@ jobs:
       - name: Create isolated release branch
         id: release-branch
         run: |
-          branch="release/stable-v2-free-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          branch="release-stable-v2-free-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$branch"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
