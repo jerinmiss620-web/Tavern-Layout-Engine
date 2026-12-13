@@ -340,6 +340,8 @@ console.log('PASS TT ABI 2 distinct parent Window/Document wrappers use canonica
 
 
 reset();
+await slot('lkg', { ...old, source: read(old.source_path) });
+storage.set('tle.loader.test.autoRestore.v1', 'true');
 ctx = await boot(true, { distinctParentWindowWrapper: true, existingCoreOnHost: true });
 ctx.healthy();
 assert.equal(ctx.previousCore.state.destroyed, true);
