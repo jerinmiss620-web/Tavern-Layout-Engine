@@ -45,7 +45,7 @@ function makeHarness(indexedDB, executeOptions = {}) {
   });
   const win = dom.window;
   Object.defineProperty(win, 'indexedDB', { configurable: true, value: indexedDB });
-  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: executeOptions.disableSubtle ? {} : webcrypto });
   win.TextEncoder = TextEncoder;
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, version: '0.3.377',
@@ -142,6 +142,24 @@ test('package updater rejects invalid manifests and hash mismatches before regis
   assert.equal(harness.core.getStatus('tampered'), null);
   await harness.core.destroy();
   harness.dom.window.close();
+});
+
+test('package updater retains SHA-256 integrity checks when WebCrypto subtle is unavailable', async () => {
+  const harness = makeHarness(new IDBFactory(), { disableSubtle: true });
+  const source = 'verified-package-over-insecure-origin';
+  const record = makeRecord('insecureorigin', '1.0.0', source);
+  addSource(harness, record, source);
+  try {
+    assert.equal(harness.win.crypto.subtle, undefined);
+    const result = await harness.core.updatePackages(makeManifest([record]));
+    assert.deepEqual(result.failed, []);
+    assert.deepEqual(result.updated, [{ id: 'insecureorigin', version: '1.0.0' }]);
+    assert.equal(harness.core.getStatus('insecureorigin')?.status, 'active');
+  } finally {
+    harness.updater.destroy();
+    await harness.core.destroy();
+    harness.dom.window.close();
+  }
 });
 
 test('unlisted installed packages are retained and reported, not silently removed', async () => {
