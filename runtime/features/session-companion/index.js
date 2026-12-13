@@ -2011,7 +2011,10 @@ export function createSessionCompanionModule(context) {
       const savedPromptState = plan.fields?.promptEntries?.byRole?.[role.key];
       const presetIntent = Boolean(plan.fields?.preset || savedPromptState?.presetName);
       let presetReady = false;
-      reasoningToken = resourceCatalog.beginRoleTransition(plan.fields, {
+      reasoningToken = resourceCatalog.beginRoleTransition({
+        ...plan.fields,
+        __tlePresetIntent: presetIntent,
+      }, {
         chooseConflict: companionChooseReasoningConflict,
         saveRoleReasoning: (target, meta) => companionSaveRoleReasoning(id, role.key, target, meta),
       });
