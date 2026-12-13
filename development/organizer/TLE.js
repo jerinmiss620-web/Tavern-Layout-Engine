@@ -3784,7 +3784,7 @@
           };
         },
         async apply(target, { signal }) {
-          const result = await applyQuickChoice("reasoning", target, { signal });
+          const result = await applyQuickChoice("reasoning", target, { signal, coordinatorApply: true });
           return result?.applied !== false;
         },
         onError: options.onError
@@ -4806,7 +4806,7 @@
       const meta = worldInfoCatalogMeta;
       return Object.freeze({ loaded, failed, remaining: meta.unloadedCount, meta, entries: Object.freeze([...entries]) });
     }
-    async function applyQuickChoice(id, item, { signal, transitionToken = null, transitionSignal = null } = {}) {
+    async function applyQuickChoice(id, item, { signal, transitionToken = null, transitionSignal = null, coordinatorApply = false } = {}) {
       assertSignal4(signal, transitionSignal);
       requireHost();
       if (!item || typeof item !== "object" || typeof item.value !== "string") throw fail4("\u8D44\u6E90\u9009\u9879\u683C\u5F0F\u65E0\u6548\u3002");
@@ -4841,7 +4841,8 @@
           }
           if (select2.value !== value2) {
             select2.value = value2;
-            dispatchProgrammaticReasoningChange(select2);
+            if (coordinatorApply) dispatchProgrammaticReasoningChange(select2);
+            else select2.dispatchEvent(new hostWindow2.Event("change", { bubbles: true }));
           }
           rememberReasoningFormat(option2.textContent.trim() || option2.value);
           return true;
