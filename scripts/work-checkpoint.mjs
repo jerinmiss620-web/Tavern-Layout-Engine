@@ -99,17 +99,44 @@ function normalizeRemote(value) {
     .replace(/\/$/, '');
 }
 
+export function selectCheckpointBaseRef(candidates, isAncestor) {
+  const selected = candidates.find(candidate =>
+    SHA_RE.test(candidate.sha || '') && isAncestor(candidate.sha));
+  assert.ok(selected,
+    'Feature branch must descend from origin/main or an approved TLE Test integration/rebuild baseline.');
+  return selected;
+}
+
 function assertProjectBranch() {
   const branch = git('branch', '--show-current');
   assert.ok(branch && branch !== 'main', 'Checkpoint commits are allowed only on a feature/work branch, never main.');
   const remote = normalizeRemote(git('remote', 'get-url', 'origin'));
   assert.equal(remote, 'https://github.com/' + REPOSITORY,
     'Unexpected origin remote. Refusing to write a checkpoint to another repository.');
-  const mainRef = gitTry('rev-parse', '--verify', 'refs/remotes/origin/main');
-  assert.ok(mainRef, 'origin/main is unavailable. Run git fetch origin main before saving a checkpoint.');
-  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
-  const baseCommit = git('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
-  assert.match(baseCommit, SHA_RE, 'origin/main must resolve to a full Git commit SHA.');
+  const baseCandidates = [
+    {
+      name: 'integration/phase-3.6.3-scroll-bottom-20261130',
+      sha: gitTry('rev-parse', '--verify', 'refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130^{commit}'),
+    },
+    {
+      name: 'rebuild/tle-runtime-20261206',
+      sha: gitTry('rev-parse', '--verify', 'refs/remotes/origin/rebuild/tle-runtime-20261206^{commit}'),
+    },
+    {
+      name: 'main',
+      sha: gitTry('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}'),
+    },
+  ].filter(candidate => candidate.sha);
+  const selectedBase = selectCheckpointBaseRef(baseCandidates, sha => {
+    try {
+      git('merge-base', '--is-ancestor', sha, 'HEAD');
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const baseCommit = selectedBase.sha;
+  assert.match(baseCommit, SHA_RE, 'Selected checkpoint base must resolve to a full Git commit SHA.');
   return { branch, baseCommit };
 }
 
@@ -303,7 +330,7 @@ function help() {
     '  npm run checkpoint -- show',
     '  npm run checkpoint -- push',
     '',
-    'Save requires a clean feature branch based on origin/main. It commits development/WORK-STATE.json and, when present, a synchronized latest_checkpoint mirror in development/REBUILD-STATE.json.',
+    'Save requires a clean feature branch based on origin/main or the active TLE Test integration/rebuild baseline. Fetch the approved base refs before saving. It commits development/WORK-STATE.json and, when present, a synchronized latest_checkpoint mirror in development/REBUILD-STATE.json.',
     'Resume verifies branch identity and Git ancestry before reporting the exact next step.',
   ].join('\n') + '\n');
 }

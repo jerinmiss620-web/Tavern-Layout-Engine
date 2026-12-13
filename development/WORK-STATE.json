@@ -1,29 +1,31 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T00:00:00Z",
+  "updated_at": "2026-12-13T19:54:19.792Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-200-companion-manager-desktop-sizing-20261214",
   "task": "Issue #200 · Session Companion 1.0.6 desktop plan manager",
   "branch": "rebuild/issue-200-companion-manager-desktop-sizing-20261214",
-  "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-  "recorded_at_commit": "8a9ec9e1d495570565152cfa4053b072e82c9b75",
-  "phase": "restore-release-fixtures-and-checkpoint",
+  "base_commit": "9069131de80fdb6eec7362ba21bdbccfd827f89f",
+  "recorded_at_commit": "a9a5811f939444074a2c01648c18fd9b4ea980e9",
+  "phase": "integration-checkpoint-support",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/206",
-  "ci": "Previous 49155422895 / 49155417330 failed on missing fixture and stale checkpoint.",
+  "ci": "Test module manifest and Loader compatibility checks pass; clean-clone resume is being updated to recognize the active integration baseline.",
   "completed": [
-    "Desktop manager source and regression committed.",
-    "Restore exact published Test 0.3.474 artifact blobs into task branch.",
-    "Integrate latest main changes unchanged to satisfy checkpoint ancestry."
+    "Desktop plan-manager sizing and runtime regression committed.",
+    "Stable-catalog / newer-Test-Core package release baseline logic corrected.",
+    "Test module manifest count and Organizer immutable pins synchronized."
   ],
   "pending": [
-    "Run CI and independent package release.",
-    "Verify remote 1.0.6 pin and ST/TT real-host acceptance."
+    "Support clean-clone checkpoint resume from the active Test integration branch.",
+    "Complete full CI and guarded independent Test package release.",
+    "Verify ST/TT desktop sizing and mobile non-regression."
   ],
-  "next_step": "Run affected tests and guarded independent Test release for session.companion only.",
+  "next_step": "Complete integration-based checkpoint validation, then run the guarded Session Companion 1.0.6 Test package release.",
   "guardrails": [
-    "No Stable pointer, Bootstrap or Loader implementation changes in this task.",
-    "No bypass of integrity or source ancestry checks.",
-    "Do not close #200 before real-host acceptance."
+    "No Bootstrap or Loader implementation changes.",
+    "Keep Stable Core 0.3.473 and Stable manifests unchanged.",
+    "Do not change plan schema, persistence, or behavior.",
+    "Keep mobile Quick UI sizing unchanged."
   ]
 }
