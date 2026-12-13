@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
-  "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
+  "task_id": "mobile-debugger-incident-capture-20261213",
+  "task": "TLE mobile debugger self-exclusion and one-tap incident capture",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/stable-package-feed-failover-20261213",
-  "base_branch": "rebuild/tle-runtime-20261206",
-  "base_commit": "2b63eda9aa8ca803513dfde49b0317a3d1484e8d",
-  "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
+  "branch": "rebuild/mobile-debugger-incident-capture-20261213",
+  "base_branch": "main",
+  "base_commit": "c35407f767a6e682054bed4a95671b01f406ab37",
+  "phase": "generated-core-0.3.474-awaiting-regression",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -964,40 +964,41 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T04:18:00+08:00",
+  "updated_at": "2026-12-13T16:43:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T04:18:00+08:00",
+    "updated_at": "2026-12-13T16:43:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "stable-package-feed-failover-20261213",
-    "task": "Stable Core 0.3.468 · Package manifest multi-origin failover and Gallery Home API v3 repair",
-    "branch": "rebuild/stable-package-feed-failover-20261213",
-    "base_commit": "2b63eda9aa8ca803513dfde49b0317a3d1484e8d",
-    "recorded_at_commit": "d48786fdaa3430607adfc9cb8fd8ef33d730dcc2",
-    "phase": "generated-core-0.3.468-awaiting-full-regression",
+    "task_id": "mobile-debugger-incident-capture-20261213",
+    "task": "TLE mobile debugger self-exclusion and one-tap incident capture",
+    "branch": "rebuild/mobile-debugger-incident-capture-20261213",
+    "base_commit": "c35407f767a6e682054bed4a95671b01f406ab37",
+    "recorded_at_commit": "9892a752874d528f1ab735beb09f133bb2fc906f",
+    "phase": "generated-core-0.3.474-awaiting-regression",
     "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 49025280217 · Core bundle generation passed; branch checkpoint mirror corrected in this commit",
+    "ci": "GitHub Actions run 49091337466: Core 0.3.474 bundle generation passed; incremental validation was blocked by inherited checkpoint metadata and will be rerun after this mirror correction.",
     "completed": [
-      "Core package manifest now tries jsDelivr, Fastly and GitHub Raw independently with per-route timeout and cancellation.",
-      "Gallery Home exposes the Core API v3 setEnabled control; package 1.0.4 artifact built and pinned in the hotfix branch.",
-      "Runtime catalog and release plan advanced to Core 0.3.468 without changing Bootstrap 1.0.6.",
-      "GitHub Actions generated development/core/TLE-v3.js and development/organizer/TLE.js at 0.3.468."
+      "Chat Tools now excludes the TLE mobile debugger dialog from its own modal-avoidance check.",
+      "The minimized debugger restore handle captures a synchronous incident snapshot before opening the debugger modal; the snapshot stays in the on-page output and does not use the clipboard.",
+      "Host diagnostics now records hamburger/session button DOM state, computed styles, ancestor chains, TLE body flags, overlay candidates and hit-test stacks without reading page text.",
+      "Added regression coverage for debugger self-exclusion, pre-open capture ordering and incident report privacy.",
+      "Core API v3 candidate advanced to 0.3.474 and GitHub Actions generated the matching Core and Organizer bundles."
     ],
     "pending": [
-      "Rerun affected Runtime tests after correcting the inherited checkpoint branch metadata.",
-      "Run full regression and remote verification.",
-      "Stage immutable releases/v0.3.468/TLE.js and its changelog from the generated Core bundle.",
-      "Pin Stable Runtime feed to 0.3.468 and Gallery Home 1.0.4.",
-      "Verify Stable manifests and remote immutable bytes, then merge the hotfix PR."
+      "Run the branch regression and full release-regression checks after correcting the inherited checkpoint metadata.",
+      "Review and resolve any failing tests before opening the PR.",
+      "Open a PR against main; do not publish the Test candidate until CI is green.",
+      "After the Test candidate is approved and published, validate the one-tap capture on iPhone ST/TT without switching apps during reproduction."
     ],
-    "next_step": "Re-run rebuild incremental CI with the branch-specific WORK-STATE and REBUILD-STATE checkpoint mirror, then complete package-feed and Stable artifact verification.",
+    "next_step": "Run the full regression workflow on the corrected branch, then open the PR only after all checks pass.",
     "guardrails": [
-      "Do not modify or re-import Permanent Bootstrap 1.0.6.",
-      "Do not overwrite immutable Core 0.3.467 or existing package artifacts.",
-      "Do not alter Test Loader or the Test compatibility feed.",
-      "Do not advance Stable pointers until Core 0.3.468 and Gallery Home 1.0.4 pass full and remote verification."
+      "Do not change Stable Core 0.3.473 or Stable publication pointers.",
+      "Do not modify Permanent Bootstrap 1.0.6 or Stable Loader.",
+      "Do not publish the 0.3.474 Test candidate without passing CI and explicit Test release approval.",
+      "Incident capture must remain read-only and must not refresh, repair, hide or otherwise mutate the buttons under investigation.",
+      "Do not require app switching, console paste commands or clipboard access to capture the incident."
     ]
   },
   "self_audit": {
