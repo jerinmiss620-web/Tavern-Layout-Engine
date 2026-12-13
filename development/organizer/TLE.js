@@ -1842,19 +1842,40 @@
   function createThemeScriptHostBridge({ win, adapter, signal, assertActive }) {
     function api() {
       assertActive();
-      const candidates = [win, win.TavernHelper];
+      let lexicalRead = null, lexicalWrite = null;
       try {
-        candidates.push(win.parent, win.parent?.TavernHelper);
+        if (typeof getScriptTrees === "function") lexicalRead = getScriptTrees;
       } catch {
       }
-      for (const owner of candidates) {
-        if (typeof owner?.getScriptTrees === "function" && typeof owner?.updateScriptTreesWith === "function") {
-          return { read: owner.getScriptTrees.bind(owner), write: owner.updateScriptTreesWith.bind(owner) };
+      try {
+        if (typeof updateScriptTreesWith === "function") lexicalWrite = updateScriptTreesWith;
+      } catch {
+      }
+      let runtimeWindow = win;
+      try {
+        if (win.parent && win.parent !== win) runtimeWindow = win.parent;
+      } catch {
+      }
+      const candidates = [win];
+      try {
+        candidates.push(win.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper);
+      } catch {
+      }
+      for (const candidate of candidates) {
+        const read = lexicalRead || candidate?.getScriptTrees;
+        const write = lexicalWrite || candidate?.updateScriptTreesWith;
+        if (typeof read === "function" && typeof write === "function") {
+          const owner = lexicalRead || lexicalWrite ? win : candidate;
+          return { read: read.bind(owner), write: write.bind(owner) };
         }
       }
       throw new Error("\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u9152\u9986\u52A9\u624B\u5168\u5C40\u811A\u672C\u6811\u8BFB\u5199\u63A5\u53E3\u3002");
     }
     const excluded = /* @__PURE__ */ new Set([BOOTSTRAP]);
+    try {
+      if (typeof getScriptId === "function") excluded.add(getScriptId());
+    } catch {
+    }
     try {
       if (typeof win.getScriptId === "function") excluded.add(win.getScriptId());
     } catch {
