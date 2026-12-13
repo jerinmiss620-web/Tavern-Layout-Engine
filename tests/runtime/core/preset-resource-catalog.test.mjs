@@ -187,6 +187,41 @@ test('manual reasoning selection aborts an open role arbitration before it can o
   host.dom.window.close();
 });
 
+test('duplicate preset names keep bindings inert and block ambiguous rename migration', async () => {
+  const host = makeHost();
+  const presetController = new host.window.AbortController();
+  const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
+  const deactivate = presetView.activatePresetBindings();
+  const presets = await presetView.list('preset', { mount: true });
+  const formats = await presetView.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatX = formats.find(item => item.value === 'format-x');
+  await presetView.setPresetBinding(presetA, formatX);
+
+  const originalA = [...host.presetSelect.options].find(option => option.textContent.trim() === 'Preset A');
+  originalA.textContent = 'Preset C';
+  host.presetSelect.add(new host.window.Option('Preset C', '2'));
+  await host.emit('PRESET_RENAMED', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset C' });
+  assert.equal(presetView.getPresetBinding(presetA)?.value, 'format-x',
+    'An ambiguous rename must preserve the old binding rather than migrate it to a duplicate name.');
+
+  host.presetSelect.add(new host.window.Option('Preset A', '3'));
+  host.presetSelect.add(new host.window.Option('Preset A', '4'));
+  let reasoningChanges = 0;
+  host.reasoningSelect.addEventListener('change', () => reasoningChanges++);
+  host.presetSelect.value = '3';
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await host.eventQueue;
+  assert.equal(host.reasoningSelect.value, 'format-y',
+    'A stored binding for a duplicate preset name must not be applied.');
+  assert.equal(reasoningChanges, 0);
+
+  deactivate();
+  presetController.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
 test('preset rename and delete events migrate or remove only the matching binding', async () => {
   const host = makeHost();
   const controller = new host.window.AbortController();
