@@ -3952,8 +3952,8 @@
         reasoningChangeSelect.removeEventListener("change", reasoningChangeHandler);
       }
       reasoningChangeSelect = select;
-      reasoningChangeHandler = () => {
-        if (programmaticReasoningChangeDepth > 0 || presetReasoningCoordinator?.isAwaitingPresetChange()) return;
+      reasoningChangeHandler = (event) => {
+        if (programmaticReasoningChangeDepth > 0 || event?.isTrusted === false && presetReasoningCoordinator?.isAwaitingPresetChange()) return;
         presetReasoningCoordinator?.manualOverride();
         releaseReasoningChangeListener();
       };
@@ -5075,7 +5075,8 @@
           beginRoleTransition(fields, handlers = {}) {
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5F00\u59CB\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
-            ensureReasoningChangeListener();
+            const needsReasoningTracking = fields?.reasoning != null || fields?.__tlePresetIntent === true || fields?.__tlePresetIntent !== false && Boolean(fields?.preset || fields?.promptEntries?.byRole);
+            if (needsReasoningTracking) ensureReasoningChangeListener();
             roleTransitionToken = ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
             return roleTransitionToken;
           },
@@ -5092,18 +5093,22 @@
           finishRoleTransition(token, options2 = {}) {
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5B8C\u6210\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
-            return ensurePresetReasoningCoordinator().finishRoleTransition(token, currentPresetDescriptor(), options2).finally(() => {
-              if (roleTransitionToken === token) roleTransitionToken = null;
-              releaseReasoningChangeListener();
+            const coordinator = ensurePresetReasoningCoordinator();
+            return coordinator.finishRoleTransition(token, currentPresetDescriptor(), options2).finally(() => {
+              const ownsToken = roleTransitionToken === token;
+              if (ownsToken) roleTransitionToken = null;
+              if (ownsToken || !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
               releasePresetEventListener();
             });
           },
           cancelRoleTransition(token) {
             assertActive();
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u53D6\u6D88\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
-            const result = ensurePresetReasoningCoordinator().cancelRoleTransition(token);
-            if (roleTransitionToken === token) roleTransitionToken = null;
-            releaseReasoningChangeListener();
+            const coordinator = ensurePresetReasoningCoordinator();
+            const result = coordinator.cancelRoleTransition(token);
+            const ownsToken = roleTransitionToken === token;
+            if (ownsToken) roleTransitionToken = null;
+            if (result) releaseReasoningChangeListener();
             releasePresetEventListener();
             return result;
           },
