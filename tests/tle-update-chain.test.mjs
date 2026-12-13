@@ -186,6 +186,11 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
       const apiUrl = new URL(requestedUrl);
       const path = decodeURIComponent(apiUrl.pathname.slice(apiUrl.pathname.indexOf('/contents/') + '/contents/'.length));
       const ref = apiUrl.searchParams.get('ref') || '';
+      // The legacy TT-rescue scenario models a complete Core-network outage.
+      // The dedicated forceApiFallback scenario below leaves this false and tests Raw-only failure.
+      if (blockCore && (path === 'channels/stable.json' || path.startsWith('releases/'))) {
+        return { ok: false, status: 503, text: async () => '' };
+      }
       const content = path === 'channels/stable.json' ? JSON.stringify(coreManifest) :
         path === 'loader/latest.json' ? JSON.stringify(loaderManifest) :
         sources.get(rootURL + ref + '/' + path);
