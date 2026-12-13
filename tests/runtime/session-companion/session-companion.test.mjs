@@ -190,7 +190,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.5');
+  assert.equal(sessionCompanion.version, '1.0.6');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -248,7 +248,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.5');
+  assert.equal(sessionCompanion.version, '1.0.6');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
 
   pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
@@ -268,6 +268,27 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.ok(page.querySelector('[data-companion-role]'));
   assert.match(page.querySelector('[data-companion-role]')?.textContent || '', /Test Role/);
   assert.equal(core.getStatus('session.companion').status, 'active');
+
+  // The plan manager uses a content-sized desktop surface without changing mobile sizing.
+  page.querySelector('[data-companion-action="manager"]').click();
+  const managerModal = dom.window.document.getElementById('tle-quick-picker');
+  assert.ok(managerModal, 'The Companion plan manager should open through Quick UI.');
+  assert.ok(managerModal.classList.contains('tle-companion-manager-modal'),
+    'The manager outer surface must carry its feature-scoped sizing identity.');
+  const managerSurface = managerModal.querySelector('.tle-quick-picker-surface');
+  assert.ok(managerSurface?.classList.contains('tle-companion-manager-surface'),
+    'The manager dialog surface must carry its feature-scoped sizing identity.');
+  const companionStyles = dom.window.document.getElementById('tle-session-companion-style')?.textContent || '';
+  assert.match(companionStyles,
+    /@media \(min-width: 701px\)[\s\S]*?width: min\(500px, calc\(100vw - 32px\)\);[\s\S]*?height: auto;[\s\S]*?min-height: 0;/,
+    'Desktop manager sizing must be compact, content-height based, and constrained to the viewport.');
+  assert.match(companionStyles,
+    /\.tle-companion-editor, \.tle-companion-manager \{[^}]*min-height: 0;[^}]*overflow-y: auto;/,
+    'The manager content must be allowed to shrink and scroll internally.');
+  managerModal.querySelector('.tle-quick-close').click();
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+  assert.equal(dom.window.document.getElementById('tle-quick-picker'), null,
+    'Closing the manager must clean up the feature-scoped modal.');
 
   // Count only the temporary document-level listeners owned by the modal
   // and fallback picker, so teardown is asserted rather than inferred.
