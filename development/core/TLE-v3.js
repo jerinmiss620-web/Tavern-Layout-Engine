@@ -15903,6 +15903,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         });
       },
       getActiveTheme() {
+        let selected = "";
+        try {
+          selected = adapter.withThemeControl((select) => String(select?.value || "").trim());
+        } catch {
+        }
+        if (selected) return selected;
         const context = adapter.getContext();
         const candidates = [
           hostWindow2.power_user?.theme,
@@ -15910,8 +15916,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           context.powerUserSettings?.theme
         ];
         const active = candidates.find((value) => typeof value === "string" && value.trim());
-        if (active) return active.trim();
-        return adapter.withThemeControl((select) => String(select?.value || "").trim());
+        return active ? active.trim() : "";
       },
       getPowerUserSettings() {
         const context = adapter.getContext();
@@ -17655,7 +17660,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.470";
+  var version = "0.3.472";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
