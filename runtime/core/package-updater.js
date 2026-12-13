@@ -350,7 +350,9 @@ export function createPackageUpdater(options = {}) {
     if (destroyed) throw new Error('[TLE Package Updater] Updater 已销毁。');
   }
   function assertSignal(signal) {
-    if (signal?.aborted) {
+    // destroy() is also a cancellation boundary, even if a host AbortController
+    // does not propagate its event to an in-flight adapter consistently.
+    if (signal?.aborted || destroyed) {
       const error = new Error('Package update 已取消。');
       error.name = 'AbortError';
       throw error;
