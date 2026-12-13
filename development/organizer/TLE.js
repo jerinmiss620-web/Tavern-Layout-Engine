@@ -3415,12 +3415,14 @@
   } }) {
     if (typeof getState !== "function" || typeof apply !== "function") throw new TypeError("Missing host operations");
     let epoch = 0, role = null, stopped = false, controller = null;
+    let activeRoleToken = null;
     let tail = Promise.resolve();
     let suppressedPresetEvent = null;
     function invalidate() {
       epoch++;
       controller?.abort();
       controller = null;
+      activeRoleToken = null;
       const previous = role;
       role = null;
       previous?.roleController?.abort();
@@ -3483,7 +3485,8 @@
             status: changed ? "applied" : "unchanged",
             source,
             presetKey: expected,
-            reasoningKey: resourceIdentity(target, REASONING)
+            reasoningKey: resourceIdentity(target, REASONING),
+            roleSaved: choice === "preset"
           };
         } catch (error) {
           if (stopped || stamp !== epoch || abort.signal.aborted) return { status: "superseded" };
@@ -3491,6 +3494,7 @@
           return { status: "failed", error };
         } finally {
           if (controller === abort) controller = null;
+          if (activeRoleToken === stamp) activeRoleToken = null;
         }
       });
       tail = task.catch(() => {
@@ -3591,6 +3595,7 @@
         const activePreset = preset || wait.preset || current.presetItem;
         const key = resourceIdentity(activePreset, PRESET);
         if (!key) return { status: "ignored" };
+        activeRoleToken = token;
         suppressedPresetEvent = { presetKey: key, reasoningKey: null, pending: true };
         const result = await enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
         if (result.status === "applied" || result.status === "unchanged") {
@@ -3601,7 +3606,7 @@
         return result;
       },
       cancelRoleTransition(token) {
-        if (stopped || token !== epoch) return false;
+        if (stopped || token !== epoch || role?.token !== token && activeRoleToken !== token) return false;
         invalidate();
         return true;
       },
@@ -3612,7 +3617,7 @@
         return !stopped && token === epoch;
       },
       hasRoleTransition() {
-        return Boolean(role);
+        return Boolean(role || activeRoleToken !== null);
       },
       destroy() {
         stopped = true;
@@ -3802,16 +3807,22 @@
     function ensurePresetEventListener() {
       if (presetEventCleanup) return;
       requireHost();
-      if (typeof hostAdapter.subscribe !== "function") {
-        const error = fail4("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u9884\u8BBE\u53D8\u66F4\u4E8B\u4EF6\uFF0C\u5DF2\u505C\u6B62\u63A8\u7406\u683C\u5F0F\u8054\u52A8\u3002");
-        error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
-        error.capability = "event:PRESET_CHANGED";
-        throw error;
-      }
       const coordinator = ensurePresetReasoningCoordinator();
       const cleanups = [];
+      const subscribeEvent = (key, handler, required = false) => {
+        if (!required && typeof hostAdapter.supportsEvent === "function" && !hostAdapter.supportsEvent(key)) return;
+        try {
+          cleanups.push(hostAdapter.subscribe(key, handler));
+        } catch (error) {
+          if (required) throw error;
+          try {
+            options.onError?.(error, { type: "preset-reasoning-optional-event", event: key });
+          } catch {
+          }
+        }
+      };
       try {
-        cleanups.push(hostAdapter.subscribe("PRESET_CHANGED", (eventData) => {
+        subscribeEvent("PRESET_CHANGED", (eventData) => {
           if (eventData?.apiId && eventData.apiId !== "openai") return;
           if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
             releasePresetEventListener();
@@ -3825,53 +3836,47 @@
             } catch {
             }
           }).finally(releasePresetEventListener);
-        }));
-        try {
-          cleanups.push(hostAdapter.subscribe("PRESET_RENAMED", async (eventData) => {
-            if (eventData?.apiId && eventData.apiId !== "openai") return;
-            const oldName = String(eventData?.oldName || "").trim();
-            const newName = String(eventData?.newName || "").trim();
-            if (!oldName || !newName || oldName === newName) return;
+        }, true);
+        subscribeEvent("PRESET_RENAMED", async (eventData) => {
+          if (eventData?.apiId && eventData.apiId !== "openai") return;
+          const oldName = String(eventData?.oldName || "").trim();
+          const newName = String(eventData?.newName || "").trim();
+          if (!oldName || !newName || oldName === newName) return;
+          try {
+            const presets = await quickCatalog("preset", { mount: false });
+            const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+            const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+            const next = renamePresetBinding(
+              readPresetBindings(),
+              before,
+              after,
+              presets.length ? presets : [after]
+            );
+            persistPresetBindings(next);
+          } catch (error) {
             try {
-              const presets = await quickCatalog("preset", { mount: false });
-              const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-              const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-              const next = renamePresetBinding(
-                readPresetBindings(),
-                before,
-                after,
-                presets.length ? presets : [after]
-              );
-              persistPresetBindings(next);
-            } catch (error) {
-              try {
-                options.onError?.(error, { type: "preset-reasoning-rename" });
-              } catch {
-              }
+              options.onError?.(error, { type: "preset-reasoning-rename" });
+            } catch {
             }
-          }));
-        } catch {
-        }
-        try {
-          cleanups.push(hostAdapter.subscribe("PRESET_DELETED", (eventData) => {
-            if (eventData?.apiId && eventData.apiId !== "openai") return;
-            const name = String(eventData?.name || "").trim();
-            if (!name) return;
-            const next = readPresetBindings();
-            const key = JSON.stringify([PRESET_SELECT_ID, name]);
-            if (!Object.hasOwn(next.bindings, key)) return;
-            delete next.bindings[key];
+          }
+        });
+        subscribeEvent("PRESET_DELETED", (eventData) => {
+          if (eventData?.apiId && eventData.apiId !== "openai") return;
+          const name = String(eventData?.name || "").trim();
+          if (!name) return;
+          const next = readPresetBindings();
+          const key = JSON.stringify([PRESET_SELECT_ID, name]);
+          if (!Object.hasOwn(next.bindings, key)) return;
+          delete next.bindings[key];
+          try {
+            persistPresetBindings(next);
+          } catch (error) {
             try {
-              persistPresetBindings(next);
-            } catch (error) {
-              try {
-                options.onError?.(error, { type: "preset-reasoning-delete" });
-              } catch {
-              }
+              options.onError?.(error, { type: "preset-reasoning-delete" });
+            } catch {
             }
-          }));
-        } catch {
-        }
+          }
+        });
       } catch (error) {
         for (const cleanup of cleanups.splice(0)) {
           try {
