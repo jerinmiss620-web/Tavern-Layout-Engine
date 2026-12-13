@@ -129,7 +129,8 @@ export function createResourceCatalogService(options = {}) {
     const option = options.find(item => item.textContent.trim() === selectedName || item.value === selectedName)
       || select?.selectedOptions?.[0] || null;
     if (!selectedName && option && !String(option.value || '').trim()) return null;
-    const label = String(option?.textContent || selectedName || '').trim();
+    const eventName = eventData?.apiId === 'openai' ? String(eventData?.name || '').trim() : '';
+    const label = eventName || String(option?.textContent || selectedName || '').trim();
     const identity = label && label !== '（未选择）' ? label : selectedName;
     if (!identity) return null;
     const value = String(option?.value ?? selectedName ?? identity);
@@ -215,11 +216,9 @@ export function createResourceCatalogService(options = {}) {
         const newName = String(eventData?.newName || '').trim();
         if (!oldName || !newName || oldName === newName) return;
         try {
-          const presets = await quickCatalog('preset', { mount: false });
           const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
           const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-          const next = renamePresetBinding(readPresetBindings(), before, after,
-            presets.length ? presets : [after]);
+          const next = renamePresetBinding(readPresetBindings(), before, after, [after]);
           persistPresetBindings(next);
         } catch (error) {
           try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
