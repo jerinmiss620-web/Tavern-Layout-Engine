@@ -315,6 +315,11 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       });
     },
     getActiveTheme() {
+      // The native select reflects the user's just-selected theme immediately;
+      // settings snapshots may still contain the previous theme during async apply.
+      let selected = '';
+      try { selected = adapter.withThemeControl(select => String(select?.value || '').trim()); } catch {}
+      if (selected) return selected;
       const context = adapter.getContext();
       const candidates = [
         hostWindow.power_user?.theme,
@@ -322,8 +327,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         context.powerUserSettings?.theme,
       ];
       const active = candidates.find(value => typeof value === 'string' && value.trim());
-      if (active) return active.trim();
-      return adapter.withThemeControl(select => String(select?.value || '').trim());
+      return active ? active.trim() : '';
     },
     getPowerUserSettings() {
       const context = adapter.getContext();
