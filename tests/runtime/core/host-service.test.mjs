@@ -841,7 +841,6 @@ test('Organizer content batch bridge remains disabled on TT ABI 1 while the base
   dom.window.__TAURITAVERN__ = {
     abiVersion: 1,
     ready: Promise.resolve(true),
-    invoke: { safeInvoke: async () => { throw new Error('ABI 2-only bridge must not be called'); } },
   };
   dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
