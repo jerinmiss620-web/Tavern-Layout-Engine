@@ -351,7 +351,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
     assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/,
-      'desktop and mobile use the same single-row toolbar order');
+      'desktop and mobile use the same wrapping toolbar order');
     assert.match(organizerStyle, /\[data-role="move-targets"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0, 42%\) minmax\(0, 1fr\)/,
       'the second move row reserves a compact selector and status message');
     assert.doesNotMatch(organizerStyle, /\.tle-content-heading\s*\{[^}]*display:\s*block/,
@@ -421,7 +421,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.ok(panel.querySelector('[data-action="refresh"]')?.closest('.tle-quick-operations'),
       'refresh remains in the resource operations group');
     assert.ok(operations.closest('.tle-quick-toolbar'),
-      'operation buttons, assign-group select and background view switch share one toolbar');
+      'operation buttons, search and resource view controls share one responsive toolbar');
     const resourceSearchRow = panel.querySelector('[data-role="search"]')?.closest('.tle-organizer-resource-search-row');
     assert.ok(resourceSearchRow?.parentElement?.classList.contains('tle-quick-toolbar'),
       'resource search is integrated into the compact resource toolbar');
@@ -453,7 +453,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar\s*\{[^}]*display:\s*grid;[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
       'mobile groups use a single horizontal CSS Grid row with horizontal scrolling');
     assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/,
-      'resource toolbar uses one compact grid row at every width');
+      'resource toolbar wraps naturally without reserving a separate selection column');
     assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*flex:\s*1 1 220px;[^}]*min-width:\s*160px;/,
       'the search input flexes into available toolbar space');
     assert.match(organizerStyle, /\.tle-search-heading-tools \.tle-quick-icon-action\s*\{[^}]*height:\s*28px;/,
