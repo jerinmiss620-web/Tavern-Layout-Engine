@@ -3416,6 +3416,7 @@
     if (typeof getState !== "function" || typeof apply !== "function") throw new TypeError("Missing host operations");
     let epoch = 0, role = null, stopped = false, controller = null;
     let tail = Promise.resolve();
+    let suppressedPresetEvent = null;
     function invalidate() {
       epoch++;
       controller?.abort();
@@ -3424,6 +3425,7 @@
       role = null;
       previous?.roleController?.abort();
       previous?.resolvePresetEvent?.({ status: "superseded" });
+      suppressedPresetEvent = null;
       return epoch;
     }
     function enqueue(expected, fields, stamp, comparePreset = true, handlers = {}) {
@@ -3477,7 +3479,12 @@
             if (saved === false) throw new Error("\u5DF2\u5207\u6362\u63A8\u7406\u683C\u5F0F\uFF0C\u4F46\u672A\u80FD\u4FDD\u5B58\u89D2\u8272\u65B9\u6848\uFF1B\u8BF7\u68C0\u67E5\u914D\u5957\u65B9\u6848\u5B58\u50A8\u3002");
             if (stopped || stamp !== epoch || abort.signal.aborted) return { status: "superseded" };
           }
-          return { status: changed ? "applied" : "unchanged", source };
+          return {
+            status: changed ? "applied" : "unchanged",
+            source,
+            presetKey: expected,
+            reasoningKey: resourceIdentity(target, REASONING)
+          };
         } catch (error) {
           if (stopped || stamp !== epoch || abort.signal.aborted) return { status: "superseded" };
           onError(error);
@@ -3525,20 +3532,30 @@
         });
         return true;
       },
-      presetLoaded(preset) {
-        if (stopped) return Promise.resolve({ status: "ignored" });
+      async presetLoaded(preset) {
+        if (stopped) return { status: "ignored" };
         const key = resourceIdentity(preset, PRESET);
-        if (!key) return Promise.resolve({ status: "ignored" });
+        if (!key) return { status: "ignored" };
         if (role) {
           if (role.expectPresetEvent && role.expectedPreset === key) {
             role.preset = key;
             role.presetItem = preset;
             role.presetLoaded = true;
             role.resolvePresetEvent?.({ status: "loaded", preset });
-            return Promise.resolve({ status: "deferred" });
+            return { status: "deferred" };
           }
-          const stamp = invalidate();
-          return enqueue(key, null, stamp, true);
+          return enqueue(key, null, invalidate(), true);
+        }
+        if (suppressedPresetEvent?.presetKey === key) {
+          if (suppressedPresetEvent.pending) return { status: "duplicate-suppressed" };
+          try {
+            const state = await getState(void 0, null);
+            if (resourceIdentity(state.currentReasoning, REASONING) === suppressedPresetEvent.reasoningKey) {
+              return { status: "duplicate-suppressed" };
+            }
+          } catch (error) {
+            onError(error);
+          }
         }
         return enqueue(key, null, invalidate(), true);
       },
@@ -3573,7 +3590,14 @@
         const activePreset = preset || wait.preset || current.presetItem;
         const key = resourceIdentity(activePreset, PRESET);
         if (!key) return { status: "ignored" };
-        return enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
+        suppressedPresetEvent = { presetKey: key, reasoningKey: null, pending: true };
+        const result = await enqueue(key, current.fields, token, options.comparePreset !== false, current.handlers);
+        if (result.status === "applied" || result.status === "unchanged") {
+          suppressedPresetEvent = { presetKey: key, reasoningKey: result.reasoningKey, pending: false };
+        } else if (suppressedPresetEvent?.presetKey === key) {
+          suppressedPresetEvent = null;
+        }
+        return result;
       },
       cancelRoleTransition(token) {
         if (stopped || token !== epoch) return false;
