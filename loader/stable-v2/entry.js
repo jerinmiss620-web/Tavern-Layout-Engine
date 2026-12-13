@@ -868,10 +868,21 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     else await injectScriptRecord(record);
     if (getActiveInstance() === before) {
       const handshake = diagnosticState.coreEntryHandshake;
+      const registration = diagnosticState.coreRegistration;
+      const startupError = diagnosticState.coreStartupError?.message || handshake?.startupError || '';
+      const hostContext = [
+        handshake?.hostContextSource || '',
+        handshake?.defaultViewMatches === true ? 'defaultView 匹配' :
+          handshake?.defaultViewMatches === false ? 'defaultView 不匹配' : '',
+      ].filter(Boolean).join(' / ');
       const detail = handshake?.failure ||
-        (handshake?.started && handshake?.completed
-          ? 'Core 入口已执行，但宿主 Window 未观察到实例登记'
-          : '注入脚本未完成宿主 Window 握手');
+        (startupError
+          ? 'Core 启动失败，已保留原实例：' + startupError
+          : registration?.observed === false
+            ? 'Core 未在 Loader 指定的宿主 Window 登记实例' + (hostContext ? '（' + hostContext + '）' : '')
+            : (handshake?.started && handshake?.completed
+              ? 'Core 入口已执行，但宿主 Window 未观察到实例登记' + (hostContext ? '（' + hostContext + '）' : '')
+              : '注入脚本未完成宿主 Window 握手'));
       throw new Error('Core 没有创建新实例：' + detail);
     }
     const pending = getActiveInstance();
@@ -923,6 +934,9 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       '    else throw error;\n' +
       '  }\n' +
       '})();';
+    diagnosticState.coreRegistration = null;
+    diagnosticState.coreStartupError = null;
+    diagnosticState.coreEntryHandshake = null;
     const stage = { frame: SCRIPT_WIN, host: HOST_WIN, started: false, completed: false, failure: null };
     const url = HOST_WIN.URL.createObjectURL(new HOST_WIN.Blob([source], { type: 'text/javascript;charset=utf-8' }));
     HOST_WIN[key] = stage;
@@ -934,6 +948,9 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
         failure: stage.failure,
         hostContextSource: HOST_CONTEXT_SOURCE,
         defaultViewMatches: HOST_DOC.defaultView === HOST_WIN,
+        registrationObserved: diagnosticState.coreRegistration?.observed ?? null,
+        registeredVersion: diagnosticState.coreRegistration?.registeredVersion || null,
+        startupError: diagnosticState.coreStartupError?.message || null,
       };
       if (!stage.started) throw new Error('宿主脚本已加载，但无法通过 document.defaultView 读取 Loader 握手对象');
       if (stage.failure) throw new Error(stage.failure);
