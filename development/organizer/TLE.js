@@ -3715,6 +3715,7 @@
     let presetBindingsEnabled = 0;
     let presetEventCleanup = null;
     let presetReasoningCoordinator = null;
+    let presetBindingQueue = Promise.resolve();
     let reasoningChangeSelect = null;
     let reasoningChangeHandler = null;
     let programmaticReasoningChangeDepth = 0;
@@ -3806,6 +3807,15 @@
       releaseReasoningChangeListener();
       return true;
     }
+    function enqueuePresetBindingWrite(work) {
+      const task = presetBindingQueue.then(() => {
+        assertAlive();
+        return work();
+      });
+      presetBindingQueue = task.catch(() => {
+      });
+      return task;
+    }
     function persistPresetBindings(next) {
       const before = readPresetBindings();
       if (JSON.stringify(before) === JSON.stringify(next)) return false;
@@ -3838,46 +3848,49 @@
           }
           const preset = currentPresetDescriptor(eventData);
           if (!preset) return;
-          return Promise.resolve(coordinator.presetLoaded(preset)).catch((error) => {
+          return Promise.resolve(coordinator.presetLoaded(preset)).then((result) => {
+            if (result.status !== "deferred" && !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
+            return result;
+          }).catch((error) => {
             try {
               options.onError?.(error, { type: "preset-reasoning-event" });
             } catch {
             }
           }).finally(releasePresetEventListener);
         }, true);
-        subscribeEvent("PRESET_RENAMED", async (eventData) => {
+        subscribeEvent("PRESET_RENAMED", (eventData) => {
           if (eventData?.apiId && eventData.apiId !== "openai") return;
           const oldName = String(eventData?.oldName || "").trim();
           const newName = String(eventData?.newName || "").trim();
           if (!oldName || !newName || oldName === newName) return;
-          try {
+          return enqueuePresetBindingWrite(() => {
             const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
             const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
             const next = renamePresetBinding(readPresetBindings(), before, after, [after]);
             persistPresetBindings(next);
-          } catch (error) {
+          }).catch((error) => {
             try {
               options.onError?.(error, { type: "preset-reasoning-rename" });
             } catch {
             }
-          }
+          });
         });
         subscribeEvent("PRESET_DELETED", (eventData) => {
           if (eventData?.apiId && eventData.apiId !== "openai") return;
           const name = String(eventData?.name || "").trim();
           if (!name) return;
-          const next = readPresetBindings();
-          const key = JSON.stringify([PRESET_SELECT_ID, name]);
-          if (!Object.hasOwn(next.bindings, key)) return;
-          delete next.bindings[key];
-          try {
-            persistPresetBindings(next);
-          } catch (error) {
+          return enqueuePresetBindingWrite(() => {
+            const next = readPresetBindings();
+            const key = JSON.stringify([PRESET_SELECT_ID, name]);
+            if (!Object.hasOwn(next.bindings, key)) return false;
+            delete next.bindings[key];
+            return persistPresetBindings(next);
+          }).catch((error) => {
             try {
               options.onError?.(error, { type: "preset-reasoning-delete" });
             } catch {
             }
-          }
+          });
         });
       } catch (error) {
         for (const cleanup of cleanups.splice(0)) {
@@ -3897,20 +3910,22 @@
         }
       };
     }
-    async function savePresetBinding(preset, reasoning, signal) {
-      assertSignal4(signal);
-      const presets = await quickCatalog("preset", { mount: true, signal });
-      const formats = reasoning === null ? [] : await quickCatalog("reasoning", { mount: true, signal });
-      assertSignal4(signal);
-      const before = readPresetBindings();
-      const after = setBinding(before, preset, reasoning, presets, formats);
-      if (JSON.stringify(before) === JSON.stringify(after)) return { changed: false, bindings: after };
-      try {
-        hostWindow2.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(after));
-      } catch (error) {
-        throw fail4("\u9884\u8BBE\u63A8\u7406\u683C\u5F0F\u7ED1\u5B9A\u4FDD\u5B58\u5931\u8D25\uFF1A" + (error?.message || error));
-      }
-      return { changed: true, bindings: after };
+    function savePresetBinding(preset, reasoning, signal) {
+      return enqueuePresetBindingWrite(async () => {
+        assertSignal4(signal);
+        const presets = await quickCatalog("preset", { mount: true, signal });
+        const formats = reasoning === null ? [] : await quickCatalog("reasoning", { mount: true, signal });
+        assertSignal4(signal);
+        const before = readPresetBindings();
+        const after = setBinding(before, preset, reasoning, presets, formats);
+        if (JSON.stringify(before) === JSON.stringify(after)) return { changed: false, bindings: after };
+        try {
+          hostWindow2.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(after));
+        } catch (error) {
+          throw fail4("\u9884\u8BBE\u63A8\u7406\u683C\u5F0F\u7ED1\u5B9A\u4FDD\u5B58\u5931\u8D25\uFF1A" + (error?.message || error));
+        }
+        return { changed: true, bindings: after };
+      });
     }
     function readPresetBinding(preset) {
       const key = resourceIdentity(preset, PRESET_SELECT_ID);
@@ -3940,12 +3955,13 @@
       reasoningChangeHandler = () => {
         if (programmaticReasoningChangeDepth > 0 || presetReasoningCoordinator?.isAwaitingPresetChange()) return;
         presetReasoningCoordinator?.manualOverride();
+        releaseReasoningChangeListener();
       };
       select.addEventListener("change", reasoningChangeHandler);
       return true;
     }
     function dispatchProgrammaticReasoningChange(select) {
-      ensureReasoningChangeListener(select);
+      if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
       programmaticReasoningChangeDepth++;
       try {
         select.dispatchEvent(new hostWindow2.Event("change", { bubbles: true }));
@@ -4141,6 +4157,7 @@
           assertSignal4(signal);
           select = quickSelect("reasoning_select");
           if (!select) return null;
+          if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
           const result = await action(select);
           assertSignal4(signal);
           return result;
@@ -4836,7 +4853,7 @@
       }
       if (id === "reasoning") {
         const result = await withReasoningControl((select2) => {
-          ensureReasoningChangeListener(select2);
+          if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select2);
           const value2 = String(item.selectValue ?? item.value);
           const option2 = [...select2.options].find((option3) => option3.value === value2);
           if (!option2 || select2.disabled || option2.disabled || option2.parentElement?.disabled) {
@@ -4911,6 +4928,7 @@
             } catch {
             }
             roleTransitionToken = null;
+            releaseReasoningChangeListener();
             releasePresetEventListener();
           }
         };
@@ -5076,6 +5094,7 @@
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u5B8C\u6210\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
             return ensurePresetReasoningCoordinator().finishRoleTransition(token, currentPresetDescriptor(), options2).finally(() => {
               if (roleTransitionToken === token) roleTransitionToken = null;
+              releaseReasoningChangeListener();
               releasePresetEventListener();
             });
           },
@@ -5084,6 +5103,7 @@
             if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u53D6\u6D88\u89D2\u8272\u63A8\u7406\u4E8B\u52A1\u3002");
             const result = ensurePresetReasoningCoordinator().cancelRoleTransition(token);
             if (roleTransitionToken === token) roleTransitionToken = null;
+            releaseReasoningChangeListener();
             releasePresetEventListener();
             return result;
           },
