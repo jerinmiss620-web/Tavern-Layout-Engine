@@ -110,14 +110,16 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   assertFeedIsMonotonic(localFeed, remoteFeed);
 
   const catalogCore = catalog.packages.find(item => item.id === 'core');
-  const stableCandidate = Boolean(stableCoreVersion && stableFeed?.channel === 'stable' &&
+  // The shared package catalog may intentionally remain pinned to Stable Core
+  // while the Test Core advances independently. Accept either verified baseline;
+  // never require Test Core to be older than Stable Core.
+  const catalogUsesStableBaseline = Boolean(stableCoreVersion && stableFeed?.channel === 'stable' &&
     stableFeed.version === stableCoreVersion && catalog.version === stableCoreVersion &&
-    catalogCore?.version === stableCoreVersion && compareVersions(stableCoreVersion, localCore.latest_version) > 0);
-  const expectedCatalogVersion = stableCandidate ? stableCoreVersion : localCore.latest_version;
-  assert.equal(catalog.version, expectedCatalogVersion,
-    'Local package catalog must match the active Core source baseline');
-  assert.equal(catalogCore?.version, expectedCatalogVersion,
-    'Local Core catalog entry must match the active Core source baseline');
+    catalogCore?.version === stableCoreVersion);
+  const catalogUsesTestBaseline = catalog.version === localCore.latest_version &&
+    catalogCore?.version === localCore.latest_version;
+  assert.ok(catalogUsesStableBaseline || catalogUsesTestBaseline,
+    'Local package catalog must match either the verified Stable Core baseline or the local Test Core baseline');
   const managed = catalog.packages.filter(item => item.api_version === 3 && typeof item.globalName === 'string');
   assert.deepEqual(managed.map(item => item.id), remoteFeed.packages.map(item => item.id),
     'Local package catalog must retain the published package IDs and order');
@@ -125,7 +127,7 @@ export function assertIndependentReleaseBaseline({ localCore, remoteCore, localF
   assert.ok(target, 'Unknown independent release package in local catalog: ' + packageId);
   for (const item of managed) {
     const record = remoteFeed.packages.find(entry => entry.id === item.id);
-    const stableRecord = stableCandidate
+    const stableRecord = catalogUsesStableBaseline
       ? stableFeed.packages.find(entry => entry.id === item.id) : null;
     const stableOnlyUpgrade = item.id !== packageId && stableRecord &&
       stableRecord.version === item.version && compareVersions(item.version, record.version) > 0;

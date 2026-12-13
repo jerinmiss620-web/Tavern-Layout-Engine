@@ -35,6 +35,7 @@ const sessionCompanionSource = await pinnedSource('modules/src/session-companion
 const sessionShortcutsSource = await pinnedSource('modules/src/session-shortcuts.js');
 const organizerContentSource = await pinnedSource('modules/src/organizer-content.js');
 const organizerResourcesSource = await pinnedSource('modules/src/organizer-resources.js');
+const organizerSource = await pinnedSource('modules/src/organizer.js');
 const galleryHomeSource = await pinnedSource('modules/src/gallery-home.js');
 const chatFadeSource = await pinnedSource('modules/src/chat-fade.js');
 const chatScrollBottomSource = await pinnedSource('modules/src/chat-scroll-bottom.js');
@@ -53,7 +54,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 12, 'Test manifest must contain the existing eleven modules plus Organizer Resources.');
+assert.equal(test.modules.length, 13, 'Test manifest must include all pinned modules, including the Organizer parent and Resources package.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -151,6 +152,21 @@ assert.equal(organizerResources.sha256, createHash('sha256').update(organizerRes
 assert.equal(organizerResources.size_bytes, Buffer.byteLength(organizerResourcesSource, 'utf8'));
 assert.doesNotMatch(organizerResourcesSource, /^\\s*import\\s/m,
   'The verified remote Organizer Resources module must be self-contained.');
+
+const organizer = test.modules.find(module => module.id === 'organizer');
+assert.ok(organizer);
+assert.equal(organizer.version, '1.0.0');
+assert.equal(organizer.api_version, 2);
+assert.equal(organizer.settings_schema_version, 1);
+assert.equal(organizer.parent_id, null);
+assert.deepEqual(organizer.dependencies, ['organizer.resources', 'organizer.content']);
+assert.deepEqual(organizer.permissions, []);
+assert.equal(organizer.enabled_by_default, true);
+assert.equal(organizer.source_commit, 'e483209fea233b72f7752a3e840247e9e8413b4c');
+assert.equal(organizer.source_path, 'modules/src/organizer.js');
+assert.equal(organizer.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + organizer.source_commit + '/' + organizer.source_path);
+assert.equal(organizer.sha256, createHash('sha256').update(organizerSource, 'utf8').digest('hex'));
+assert.equal(organizer.size_bytes, Buffer.byteLength(organizerSource, 'utf8'));
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
