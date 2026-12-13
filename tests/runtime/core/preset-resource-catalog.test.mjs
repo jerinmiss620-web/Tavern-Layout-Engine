@@ -98,6 +98,8 @@ test('resource catalog shares one preset coordinator across manual switches and 
     'stable preset identities must continue resolving legacy value-key resource groups');
   assert.equal(presetView.assignmentFor(legacyGroups, 'preset', presetB.key, presetB.legacyKey), 'desserts',
     'legacy group assignment fallback must work for every preset, not only the active one');
+  assert.equal(presetView.assignmentFor(legacyGroups, 'preset', presetA.key), '',
+    'legacy value-key fallback is opt-in and cannot guess a group from an unstable identity');
 
   await Promise.all([
     presetView.setPresetBinding(presetA, formatX),
