@@ -63,6 +63,7 @@ function makeHost() {
   });
   return {
     dom, window, document, context, hostAdapter, service, emit, subscriptions,
+    activeSubscriptions() { return [...listeners.values()].reduce((total, set) => total + set.size, 0); },
     presetSelect, reasoningSelect,
     get eventQueue() { return eventQueue; },
     setPresetName(name) { currentPresetName = name; context.chatCompletionSettings.preset_settings_openai = name; },
@@ -157,6 +158,13 @@ test('resource catalog shares one preset coordinator across manual switches and 
   assert.equal(reasoningChanges, beforeRoleChanges + 1);
 
   deactivate();
+  assert.equal(host.activeSubscriptions(), 0, 'deactivating preset bindings must remove optional host event listeners');
+  const reasoningAfterDeactivate = host.reasoningSelect.value;
+  host.presetSelect.value = '1';
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(host.reasoningSelect.value, reasoningAfterDeactivate,
+    'deactivated preset bindings must stop reacting to native preset changes');
   roleController.abort();
   presetController.abort();
   host.service.destroy();
