@@ -58,7 +58,7 @@ const B = '__TLE_REMOTE_BOOTSTRAP_V1__', L = '__TLE_REMOTE_LOADER_STABLE_V1__', 
 const AUTO = 'tle.loader.stable.autoUpdate.v1';
 const rootURL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 const sources = new Map();
-let compatManifest, blockCore = false;
+let compatManifest, blockCore = false, forceApiFallback = false, apiFallbackRequests = 0;
 let loaderManifest, coreManifest, offline = false, corrupt = false;
 const stableModuleManifest = {
   schema_version: 1,
@@ -151,7 +151,7 @@ function assertSingle() {
   assert.ok(host.document.querySelector('#tle-diagnostic-float'), 'diagnostic button retained');
 }
 async function boot({ empty = false, transient = null, activeCoreVersion = null } = {}) {
-  errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0;
+  errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0; forceApiFallback = false; apiFallbackRequests = 0;
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
   dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer"><button class="drawer-toggle"></button><div class="drawer-content" id="user-settings-block"></div></div></div><select id="themes"><option value="Default">Default</option></select><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
@@ -172,7 +172,7 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   let timerID = 100000;
   frame.setTimeout = (fn, ms, ...args) => {
     if (ms === 21600000 || ms === 60000) { const id = ++timerID; timers.set(id, { fn, ms }); return id; }
-    if (blockCore && [3500, 5500, 5000, 8000, 12000].includes(ms)) return nativeTimeout(fn, 10, ...args);
+    if ((blockCore || forceApiFallback) && [3500, 5500, 5000, 8000, 12000, 20000].includes(ms)) return nativeTimeout(fn, 10, ...args);
     return nativeTimeout(fn, [250, 500, 900, 1000].includes(ms) ? 0 : [8000, 20000].includes(ms) && transient?.type === 'timeout' ? 15 : ms, ...args);
   };
   frame.clearTimeout = id => { timers.delete(id); nativeClear(id); };
@@ -180,9 +180,33 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   let targetedRequests = 0;
   frame.fetch = async (url, options) => {
     const requestedUrl = String(url);
+    const apiPrefix = 'https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/';
+    if (requestedUrl.startsWith(apiPrefix)) {
+      apiFallbackRequests++;
+      const apiUrl = new URL(requestedUrl);
+      const path = decodeURIComponent(apiUrl.pathname.slice(apiUrl.pathname.indexOf('/contents/') + '/contents/'.length));
+      const ref = apiUrl.searchParams.get('ref') || '';
+      const content = path === 'channels/stable.json' ? JSON.stringify(coreManifest) :
+        path === 'loader/latest.json' ? JSON.stringify(loaderManifest) :
+        sources.get(rootURL + ref + '/' + path);
+      if (typeof content !== 'string') return { ok: false, status: 404, text: async () => '' };
+      return {
+        ok: true,
+        text: async () => JSON.stringify({
+          path, encoding: 'base64', content: Buffer.from(content, 'utf8').toString('base64')
+        })
+      };
+    }
     if (/^https:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/jerinmiss620-web\/Tavern-Layout-Engine@main\/(?:latest|channels\/stable)\.json(?:\?|$)/.test(requestedUrl)) {
       staleCoreCdnRequests++;
       return { ok: true, text: async () => JSON.stringify(staleStableManifest) };
+    }
+    if (forceApiFallback) {
+      const normalized = canonicalUrl(requestedUrl).split('?')[0];
+      if (normalized.includes('/main/channels/stable.json') || normalized.includes('/releases/v')) {
+        return await new Promise((_, reject) => options.signal.addEventListener('abort',
+          () => reject(new frame.DOMException('Fetch is aborted', 'AbortError')), { once: true }));
+      }
     }
     url = canonicalUrl(url);
     const target = transient?.resource === 'source' ? String(url).includes('/loader/runtime/') : String(url).includes('/main/loader/latest.json');
@@ -500,9 +524,14 @@ try {
   frame.fetch = healthyFetch;
   console.log('PASS three HTTP 503 responses preserve actual healthy Loader/Core and all durable Bootstrap cache slots');
 
+  forceApiFallback = true;
+  const apiFallbackBefore = apiFallbackRequests;
   publish('core', CV[1]); await tick(); await versions(CV[1], LV[0]);
+  assert.ok(apiFallbackRequests - apiFallbackBefore >= 2,
+    'Raw abort must fall back to GitHub Contents API for both the mutable Stable manifest and pinned Core source');
+  forceApiFallback = false;
   publish('loader', LV[1]); await tick(); await versions(CV[1], LV[1]);
-  console.log('PASS periodic unattended Core and Loader upgrade, without reimport or API installation calls');
+  console.log('PASS TT-style GitHub Raw abort recovers through GitHub Contents API; periodic Core and Loader upgrades remain unattended');
 
   host[L].setAutoUpdateEnabled(false);
   publish('core', CV[2]); publish('loader', LV[2]);
@@ -619,17 +648,17 @@ try {
   });
 
   publish('core', CV[0]);
-  // The Bootstrap must see the real immutable 0.3.12 publication pointer,
+  // The Bootstrap must see the real immutable 0.3.13 publication pointer,
   // not the legacy 0.3.9 manifest left by the preceding v2 compatibility matrix.
   loaderManifest = JSON.parse(read('loader/latest.json'));
-  assert.equal(loaderManifest.latest_version, '0.3.12');
+  assert.equal(loaderManifest.latest_version, '0.3.13');
   assert.equal(loaderManifest.release.version, plan.loader);
   sources.set(loaderManifest.release.source_url, loaderSource);
   await boot({ activeCoreVersion: '0.3.468' });
   const legacy468Instance = host.__tleTestInitialCore;
   await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
     host[L]?.version === LV[0],
-    'Stable Loader v0.3.12 adopts Core v0.3.468 and activates Core v0.3.473');
+    'Stable Loader v0.3.13 adopts Core v0.3.468 and activates Core v0.3.473');
   await settled();
   assert.equal(host[C].state.destroyed, false);
   assert.equal(host[L].diagnostics.destroyed, false);
