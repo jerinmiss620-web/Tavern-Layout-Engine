@@ -150,7 +150,7 @@ function assertSingle() {
   assert.ok(nativeToggle.querySelector('[data-tle-update-alert]'), 'green update state remains in the header');
   assert.ok(host.document.querySelector('#tle-diagnostic-float'), 'diagnostic button retained');
 }
-async function boot({ empty = false, transient = null, activeCoreSource = null } = {}) {
+async function boot({ empty = false, transient = null, activeCoreVersion = null, activeCoreSource = null } = {}) {
   errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0;
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
@@ -263,6 +263,21 @@ async function boot({ empty = false, transient = null, activeCoreSource = null }
     });
     return node;
   };
+  if (activeCoreVersion) {
+    const legacyCore = {
+      version: activeCoreVersion,
+      ready: true,
+      state: { destroyed: false },
+      hostWindow: host,
+      hostDocument: host.document,
+      destroy() {
+        this.state.destroyed = true;
+        if (host[C] === this) delete host[C];
+      },
+    };
+    host[C] = legacyCore;
+    host.__tleTestInitialCore = legacyCore;
+  }
   if (activeCoreSource) {
     // Run the actual historical Core in the Tavern Helper iframe before Bootstrap
     // starts, so this migration test exercises real DOM, host references and teardown.
