@@ -1842,13 +1842,10 @@
   function createThemeScriptHostBridge({ win, adapter, signal, assertActive }) {
     function api() {
       assertActive();
-      let lexicalRead = null, lexicalWrite = null;
       try {
-        if (typeof getScriptTrees === "function") lexicalRead = getScriptTrees;
-      } catch {
-      }
-      try {
-        if (typeof updateScriptTreesWith === "function") lexicalWrite = updateScriptTreesWith;
+        if (typeof getScriptTrees === "function" && typeof updateScriptTreesWith === "function") {
+          return { read: getScriptTrees.bind(win), write: updateScriptTreesWith.bind(win) };
+        }
       } catch {
       }
       let runtimeWindow = win;
@@ -1858,15 +1855,16 @@
       }
       const candidates = [win];
       try {
-        candidates.push(win.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper);
+        if (win.TavernHelper) candidates.push(win.TavernHelper);
+        if (runtimeWindow !== win) candidates.push(runtimeWindow);
+        if (runtimeWindow?.TavernHelper) candidates.push(runtimeWindow.TavernHelper);
       } catch {
       }
       for (const candidate of candidates) {
-        const read = lexicalRead || candidate?.getScriptTrees;
-        const write = lexicalWrite || candidate?.updateScriptTreesWith;
+        const read = candidate?.getScriptTrees;
+        const write = candidate?.updateScriptTreesWith;
         if (typeof read === "function" && typeof write === "function") {
-          const owner = lexicalRead || lexicalWrite ? win : candidate;
-          return { read: read.bind(owner), write: write.bind(owner) };
+          return { read: read.bind(candidate), write: write.bind(candidate) };
         }
       }
       throw new Error("\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u9152\u9986\u52A9\u624B\u5168\u5C40\u811A\u672C\u6811\u8BFB\u5199\u63A5\u53E3\u3002");
@@ -1887,7 +1885,7 @@
       if (!Array.isArray(trees)) throw new Error("\u5168\u5C40\u811A\u672C\u76EE\u5F55\u65E0\u6548\u3002");
       return trees.map((node) => {
         const common = { type: node.type, id: node.id, name: node.name, enabled: node.enabled };
-        if (node.type === "folder") return { ...common, scripts: project(node.scripts) };
+        if (node.type === "folder") return { ...common, scripts: project(Array.isArray(node.scripts) ? node.scripts : []) };
         if (node.type === "script") return { ...common, excluded: protectedScript(node) };
         return { type: "unsupported" };
       });
