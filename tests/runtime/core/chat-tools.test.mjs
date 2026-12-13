@@ -519,3 +519,134 @@ test('Chat Tools opens the configured default tab and safely falls back when it 
     win.close();
   }
 });
+
+
+test('Chat Tools restores both corner controls after nested fullscreen surfaces are minimized or removed', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const doc = win.document;
+  const sessionPages = {
+    list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
+    register: () => () => true,
+    mountUI: () => ({ setActive: () => true, destroy: () => true }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getActive: () => ({ chatKey: 'chat-1', characterId: 0 }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  const ui = createChatToolsUI({
+    hostWindow: win,
+    hostDocument: doc,
+    sessionPages,
+    chatContextService,
+    getActiveSurfaceOwner: () => null,
+  });
+  const settle = () => new Promise(resolve => win.setTimeout(resolve, 36));
+  try {
+    const appRoot = doc.createElement('section');
+    appRoot.id = 'external-app-root';
+    const fullscreenSurface = doc.createElement('div');
+    fullscreenSurface.className = 'companion-surface';
+    fullscreenSurface.style.cssText = 'position: fixed; inset: 0; visibility: visible; opacity: 1;';
+    fullscreenSurface.getBoundingClientRect = () => ({
+      width: win.innerWidth, height: win.innerHeight,
+      left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight,
+    });
+    doc.head.insertAdjacentHTML('beforeend',
+      '<style>.companion-surface.minimized { visibility: hidden !important; }</style>');
+    appRoot.append(fullscreenSurface);
+    doc.body.append(appRoot);
+
+    let surfaceVisible = true;
+    doc.elementsFromPoint = () => surfaceVisible ? [ui.button, fullscreenSurface] : [ui.button];
+    await settle(); // Allow the existing body observer to attach to this app root.
+    ui.refresh();
+    assert.equal(ui.button.hidden, true, 'an active nested fullscreen surface hides the session button');
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), true);
+
+    // The extension keeps its body-level root mounted and minimizes only the
+    // nested fullscreen surface by changing that child's class.
+    surfaceVisible = false;
+    fullscreenSurface.classList.add('minimized');
+    await settle();
+    assert.equal(ui.button.hidden, false,
+      'a nested class change that exits fullscreen restores the session button');
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), false,
+      'the stale shared fullscreen marker is cleared after nested minimize');
+    assert.equal(doc.body.hasAttribute('data-tle-chat-tools-blocked'), false,
+      'the shared chat-corner blocking marker is cleared too');
+
+    // Re-enter fullscreen, then close by removing only the nested surface.
+    fullscreenSurface.classList.remove('minimized');
+    surfaceVisible = true;
+    ui.refresh();
+    assert.equal(ui.button.hidden, true, 'the re-opened fullscreen surface is detected again');
+    fullscreenSurface.remove();
+    surfaceVisible = false;
+    await settle();
+    assert.equal(ui.button.hidden, false,
+      'removing a nested fullscreen surface restores the session button without removing its app root');
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), false);
+    assert.equal(doc.body.hasAttribute('data-tle-chat-tools-blocked'), false);
+  } finally {
+    ui.destroy();
+    win.close();
+  }
+});
+
+test('Chat Tools refreshes the fullscreen gate when body-level companion state changes', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const doc = win.document;
+  const sessionPages = {
+    list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
+    register: () => () => true,
+    mountUI: () => ({ setActive: () => true, destroy: () => true }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getActive: () => ({ chatKey: 'chat-1', characterId: 0 }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  const ui = createChatToolsUI({
+    hostWindow: win, hostDocument: doc, sessionPages, chatContextService,
+    getActiveSurfaceOwner: () => null,
+  });
+  const settle = () => new Promise(resolve => win.setTimeout(resolve, 36));
+  try {
+    const surface = doc.createElement('div');
+    surface.style.cssText = 'position: fixed; inset: 0; visibility: visible; opacity: 1;';
+    surface.getBoundingClientRect = () => ({
+      width: win.innerWidth, height: win.innerHeight,
+      left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight,
+    });
+    let visible = true;
+    doc.elementsFromPoint = () => visible ? [ui.button, surface] : [ui.button];
+    doc.body.append(surface);
+    await settle();
+    ui.refresh();
+    assert.equal(ui.button.hidden, true);
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), true);
+
+    visible = false;
+    doc.body.classList.add('companion-minimized');
+    await settle();
+    assert.equal(ui.button.hidden, false,
+      'body-level minimize signals restore the session button even when the fullscreen root remains mounted');
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), false);
+  } finally {
+    ui.destroy();
+    win.close();
+  }
+});
