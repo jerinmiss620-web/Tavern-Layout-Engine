@@ -54,12 +54,16 @@ async function boot(tt = false, options = {}) {
     { url: 'http://tavern.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   const host = dom.window, frame = host.frames[0];
   if (options.distinctParentWindowWrapper) {
-    const parentDocument = new Proxy(host.document, {
-      get(target, key) { return key === 'defaultView' ? host : Reflect.get(target, key, target); },
-    });
-    const parentWindow = new Proxy(host, {
-      get(target, key) { return key === 'document' ? parentDocument : Reflect.get(target, key, target); },
-    });
+    const parentDocument = {
+      documentElement: host.document.documentElement,
+      body: host.document.body,
+      defaultView: host,
+    };
+    const parentWindow = Object.create(host);
+    Object.defineProperty(parentWindow, 'document', { configurable: true, value: parentDocument });
+    for (const method of ['addEventListener', 'removeEventListener', 'dispatchEvent']) {
+      Object.defineProperty(parentWindow, method, { configurable: true, value: host[method].bind(host) });
+    }
     Object.defineProperty(frame, 'parent', { configurable: true, get: () => parentWindow });
   }
   for (const [k,v] of storage) host.localStorage.setItem(k,v);
