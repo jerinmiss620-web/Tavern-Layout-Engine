@@ -481,20 +481,25 @@ async function verifyStableV3() {
 
   // Exercise the new Stable Loader transport in the current Stable v3 plan,
   // before the remainder of this file switches to the legacy v2 compatibility matrix.
+  const stableVersions = async (coreVersion, loaderVersion) => {
+    await waitFor(() => host[C]?.version === coreVersion && host[C]?.state?.ready === true &&
+      host[L]?.version === loaderVersion && host[L]?.getInfo().hasLastKnownGood,
+      'Stable v3 running ' + coreVersion + '/' + loaderVersion);
+    await settled();
+    assert.equal(host[C].state.destroyed, false);
+    assert.equal(host[L].diagnostics.destroyed, false);
+    assert.equal(host.document.querySelectorAll('#tle-control-panel').length, 1);
+  };
   db = new IDBFactory();
   storage = new Map([['tle.diagnosticMode', 'true']]);
-  await boot();
-  await waitFor(() => host[C]?.version === CV[0] && host[C]?.state?.ready === true &&
-    host[L]?.version === LV[0] && host[L]?.getInfo().hasLastKnownGood,
-    'Stable v3 Raw-fallback test boot');
-  await settled(); assertSingle();
+  await boot(); await stableVersions(CV[0], LV[0]);
   forceApiFallback = true;
   const apiFallbackBefore = apiFallbackRequests;
-  publish('core', CV[1]); await tick(); await versions(CV[1], LV[0]);
+  publish('core', CV[1]); await tick(); await stableVersions(CV[1], LV[0]);
   assert.ok(apiFallbackRequests - apiFallbackBefore >= 2,
     'Raw abort must fall back to GitHub Contents API for both the mutable Stable manifest and pinned Core source');
   forceApiFallback = false;
-  publish('loader', LV[1]); await tick(); await versions(CV[1], LV[1]);
+  publish('loader', LV[1]); await tick(); await stableVersions(CV[1], LV[1]);
   console.log('PASS TT-style GitHub Raw abort recovers through GitHub Contents API; Core and Loader upgrades remain unattended');
   close();
 }
