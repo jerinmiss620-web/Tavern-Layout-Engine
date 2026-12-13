@@ -1,42 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T02:17:00Z",
+  "updated_at": "2026-12-13T02:20:47.176Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "issue-182-chat-companion-buttons-20261213",
-  "task": "Issue #182 · Restore TLE navigation and session controls after external companion minimize / close",
+  "task_id": "test-release-v0.3.471",
+  "task": "Test Core v0.3.471 release",
   "branch": "rebuild/issue-182-chat-companion-buttons-20261213",
-  "base_commit": "6f21b7049448f3f6c98e4eda32a8d8d545ca0ca3",
-  "recorded_at_commit": "6a0b05c5692db9f01b88c20d3728bfa047b20d2f",
-  "phase": "test-core-0.3.471-release-running",
+  "base_commit": "04ba2443810d79e8eb4da19c628a1110cdf9f106",
+  "recorded_at_commit": "219af93f774cca1c6ff15be636961123e4d255a1",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
-  "pr": "183",
-  "ci": "PR incremental run 49055240133 SUCCESS: affected Chat Tools tests 4/4, 34-file Core scope, full npm regression, Core bundle generation, classic-script artifact, Loader compatibility and clean-clone checkpoint validation all passed.",
+  "pr": null,
+  "ci": "GitHub Actions run 49055823092",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed",
-    "Identified shared visibility gate: Navigation hamburger CSS and Chat Tools session button both depend on body[data-tle-external-surface].",
-    "Found body-level MutationObserver did not observe body class/style/hidden/inert/aria-hidden changes, allowing a stale external-surface marker if an external companion changes its state on body while its root remains mounted.",
-    "Expanded the existing body-level observer attribute filter; no new Observer, timer, polling, subtree scan or button CSS change.",
-    "Added regression for external companion minimize/close signaled by a body class change; generated Core bundle sync succeeded.",
-    "PR #183 incremental CI 49055240133 PASS; full Core regression PASS; Chat Tools test file 4/4 PASS including body-class minimize/close regression.",
-    "Updated Core development package version to 0.3.471 for the guarded Test-only release; Stable manifest remains 0.3.469."
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Guarded Test Core 0.3.471 publication and remote SHA-256 / byte-length / Runtime feed verification.",
-    "ST Windows and TT iPhone real-host reproduction: external companion visible → minimize → close → reopen; verify hamburger and Session Tools button recovery, plus chat changes."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Publish Test Core 0.3.471 from this branch, verify all remote artifacts and Test feed, then request ST / TT real-host acceptance.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 219af93f774cca1c6ff15be636961123e4d255a1.",
   "guardrails": [
-    "Do not claim the external companion's exact body-class behavior is confirmed until host reproduction.",
-    "Do not add polling, recurring timers, global subtree observers or full DOM scans.",
-    "Do not change button positions, styles, click behavior, or full-screen avoidance thresholds.",
-    "Stable Core 0.3.469 and Stable Loader 0.3.9 remain unchanged; Permanent Bootstrap 1.0.6 remains immutable.",
-    "Do not merge to Stable before ST / TT acceptance."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
