@@ -35,10 +35,23 @@ async function until(predicate) {
     await new Promise(resolve => setTimeout(resolve, 10));
   }
 }
-function fixture() {
+function fixture({ worker = false } = {}) {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url:'https://tavern.test/', pretendToBeVisual:true });
   const win = dom.window, doc = win.document;
-  let key = 'a', reads = 0, lifecycle, closed = 0;
+  let key = 'a', reads = 0, lifecycle, closed = 0, workerCreations = 0, workerTerminations = 0, objectUrlRevocations = 0;
+  if (worker) {
+    Object.defineProperty(win.URL, 'createObjectURL', { configurable:true, value:() => 'blob:tle-chat-search-test' });
+    Object.defineProperty(win.URL, 'revokeObjectURL', { configurable:true, value:() => { objectUrlRevocations++; } });
+    Object.defineProperty(win, 'Worker', { configurable:true, value:class {
+      constructor() { workerCreations++; this.processor = createSearchProcessor(); this.terminated = false; }
+      postMessage(message) {
+        win.setTimeout(() => {
+          if (!this.terminated) this.onmessage?.({ data:{ id:message.id, rows:this.processor(message.payload) } });
+        }, 0);
+      }
+      terminate() { if (!this.terminated) { this.terminated = true; workerTerminations++; } }
+    } });
+  }
   const chat = Array.from({length:1800}, (_, id) => ({
     name:'角色',
     mes: id < 31 || id === 1799 || id === 100 ? '关键字 ' + '长文本'.repeat(100) : 'other',
@@ -58,7 +71,9 @@ function fixture() {
   function submit(value) { input.value=value; input.closest('form').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true})); }
   const rows=()=>[...doc.querySelectorAll('[data-tle-chat-search-results] article')];
   const button=(root,label)=>[...root.querySelectorAll('button')].find(b=>b.textContent===label);
-  return {dom,doc,win,chat,session,calls,submit,rows,button,input,reads:()=>reads,closed:()=>closed,
+  const status=()=>doc.querySelector('[role=status]')?.textContent || '';
+  return {dom,doc,win,chat,session,calls,submit,rows,button,input,status,reads:()=>reads,closed:()=>closed,
+    workerCreations:()=>workerCreations,workerTerminations:()=>workerTerminations,objectUrlRevocations:()=>objectUrlRevocations,
     switchChat:()=>{key='b'; lifecycle({chatKey:key,type:'chat-changed'});},
     destroy:()=>{session.close();quickUIService.destroy();win.close();}};
 }
@@ -81,6 +96,22 @@ test('search is lazy, supports 1800 messages, pagination, full preview and nativ
     assert.deepEqual(f.calls,[['/chat-jump 1799','a']]);
     assert.equal(f.doc.querySelector('#tle-quick-picker'),null);
   } finally {f.destroy();}
+});
+test('search worker is lazy, reused across queries, and released with the popup', async () => {
+  const f=fixture({worker:true});
+  try {
+    assert.equal(f.workerCreations(),0);
+    f.submit('关键字');
+    await until(()=>f.rows().length===30 && f.status().startsWith('匹配'));
+    assert.equal(f.workerCreations(),1);
+    assert.equal(f.objectUrlRevocations(),0);
+    f.submit('长文本');
+    await until(()=>f.rows().length===30 && f.status().startsWith('匹配'));
+    assert.equal(f.workerCreations(),1, 'repeated searches must reuse the same Worker and its bounded text cache');
+    assert.equal(f.workerTerminations(),0);
+  } finally { f.destroy(); }
+  assert.equal(f.workerTerminations(),1);
+  assert.equal(f.objectUrlRevocations(),1);
 });
 test('search rejects stale results, cancels on chat switch, and does not search during IME composition', async () => {
   const f=fixture();
