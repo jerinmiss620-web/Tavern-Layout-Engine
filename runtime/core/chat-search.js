@@ -288,7 +288,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
     if (ranges.length) previewRange.value = String(previewPage);
   }
   function render() {
-    if (signal.aborted) return;
+    if (signal.aborted || activeTab !== 'search') return;
     const token = revision;
     results.replaceChildren(); pager.replaceChildren(); results.scrollTop = 0;
     const count = Math.ceil(hits.length / PAGE_SIZE);
@@ -354,12 +354,13 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
     }
   }
   async function search() {
-    if (signal.aborted || composing || jumping) return;
+    if (signal.aborted || activeTab !== 'search' || composing || jumping) return;
     clearResults('输入关键词搜索当前聊天');
     needle = input.value.trim();
     if (!needle) return;
     const token = revision;
     const query = needle;
+    searchRunning = true;
     try {
       const current = hostAdapter.getChatSnapshot();
       if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) { close(); return; }
@@ -386,16 +387,157 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
       if (!valid(token)) return;
       hits = found; page = 0; render();
     } catch (error) { if (valid(token)) status.textContent = error.message || '搜索失败。'; }
+    finally { if (token === revision) searchRunning = false; }
   }
   function queueSearch() {
-    if (jumping || signal.aborted) return;
+    if (activeTab !== 'search' || jumping || signal.aborted) return;
     clearResults('输入关键词搜索当前聊天');
     if (!composing && input.value.trim()) timer = win.setTimeout(() => void search(), 200);
   }
+  function renderPreview(rows, token, current, range) {
+    if (!validPreview(token)) return;
+    previewResults.replaceChildren();
+    previewResults.scrollTop = 0;
+    for (const hit of rows) {
+      const row = el('article'); row.dataset.messageId = String(hit.id);
+      const head = el('header');
+      const title = el('strong', '', '#' + hit.id + ' · ' + (hit.name || '未命名'));
+      const actions = el('div', 'tle-chat-search-actions');
+      const content = el('p');
+      const excerpt = hit.excerpt || '（此楼没有可显示的正文；折叠小剧场及不可显示内容已省略）';
+      const showExcerpt = () => { content.replaceChildren(); content.textContent = excerpt; };
+      showExcerpt();
+      let expanded = false, expandRevision = 0;
+      const expand = btn('展开', async () => {
+        expanded = !expanded;
+        const serial = ++expandRevision;
+        expand.textContent = expanded ? '收起' : '展开';
+        expand.setAttribute('aria-expanded', String(expanded));
+        if (!expanded) { showExcerpt(); return; }
+        content.textContent = '正在展开…';
+        try {
+          checkCurrent(hit.id, current);
+          const [full] = await getRunner()({ kind:'page-full', entries:[entryFrom(current, hit.id)] });
+          if (!validPreview(token) || !row.isConnected || serial !== expandRevision) return;
+          content.replaceChildren();
+          for (let at = 0; at < full.text.length && validPreview(token) && row.isConnected && serial === expandRevision;) {
+            let end = Math.min(full.text.length, at + 8192);
+            if (end < full.text.length && /[\uDC00-\uDFFF]/.test(full.text[end])) end++;
+            appendHighlighted(doc, content, full.text.slice(at, end), '');
+            at = end;
+            if (at < full.text.length) await pause();
+          }
+        } catch (error) {
+          if (validPreview(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
+        }
+      }, actions);
+      expand.hidden = !hit.truncated;
+      expand.setAttribute('aria-expanded', 'false');
+      const go = btn('跳转', async () => {
+        if (jumping || !validPreview(token)) return;
+        jumping = true; go.disabled = true; previewReload.disabled = true;
+        try {
+          checkCurrent(hit.id, current);
+          previewStatus.textContent = '正在定位第 ' + hit.id + ' 楼…';
+          const reply = await hostAdapter.executeSlashCommand('/chat-jump ' + hit.id, expectedChatKey, { signal });
+          if (!validPreview(token)) return;
+          if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || '楼层跳转失败。');
+          checkCurrent(hit.id, current);
+          close();
+        } catch (error) {
+          if (!signal.aborted) previewStatus.textContent = error.message || '楼层跳转失败。';
+        } finally { jumping = false; go.disabled = false; previewReload.disabled = false; }
+      }, actions);
+      head.append(title, actions); row.append(head, content); previewResults.append(row);
+    }
+    previewStatus.textContent = '共 ' + current.chat.length + ' 楼 · 当前 ' + range.start + '–' + range.end + ' 楼';
+  }
+  async function loadPreviewPage({ refresh = false } = {}) {
+    if (activeTab !== 'preview' || signal.aborted) return;
+    const token = ++previewRevision;
+    previewResults.replaceChildren();
+    previewStatus.textContent = '正在读取当前聊天……';
+    try {
+      let current = refresh ? null : previewSnapshot;
+      if (!current) {
+        current = hostAdapter.getChatSnapshot();
+        if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) throw new Error('当前聊天已变化，无法读取楼层。');
+        previewSnapshot = current;
+      }
+      const ranges = previewRanges(current.chat.length);
+      if (!ranges.length) {
+        updatePreviewRanges([]);
+        previewPrevious.disabled = true; previewNext.disabled = true; previewReload.disabled = true;
+        previewStatus.textContent = '当前聊天还没有消息。';
+        return;
+      }
+      previewPage = Math.max(0, Math.min(previewPage, ranges.length - 1));
+      updatePreviewRanges(ranges);
+      const range = ranges[previewPage];
+      previewRange.value = String(previewPage);
+      previewPrevious.disabled = previewPage === 0;
+      previewNext.disabled = previewPage >= ranges.length - 1;
+      previewReload.disabled = false;
+      const entries = [];
+      for (let id = range.start; id <= range.end; id++) {
+        const message = current.chat[id];
+        if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) continue;
+        entries.push(entryFrom(current, id));
+      }
+      if (!entries.length) {
+        previewStatus.textContent = '共 ' + current.chat.length + ' 楼 · 当前区间没有可预览的消息。';
+        return;
+      }
+      const processBatch = getRunner();
+      const rows = [];
+      previewStatus.textContent = '正在脱水 ' + range.start + '–' + range.end + ' 楼…';
+      for (let offset = 0; offset < entries.length && validPreview(token);) {
+        const batch = []; let bytes = 0;
+        while (offset < entries.length && batch.length < 10 && bytes < 250_000) {
+          const item = entries[offset++]; batch.push(item); bytes += item.raw.length;
+        }
+        rows.push(...await processBatch({ kind:'page', entries:batch }));
+        if (!validPreview(token)) return;
+        previewStatus.textContent = '正在脱水 ' + range.start + '–' + range.end + ' 楼 · ' + rows.length + ' / ' + entries.length;
+        await pause();
+      }
+      if (!validPreview(token)) return;
+      renderPreview(rows, token, current, range);
+    } catch (error) {
+      if (validPreview(token)) previewStatus.textContent = error.message || '楼层预览失败。';
+    }
+  }
+  function switchTab(next) {
+    if (signal.aborted || next === activeTab) return;
+    if (next === 'preview') {
+      searchInterrupted = searchRunning || timer !== 0;
+      revision++; win.clearTimeout(timer); timer = 0; searchRunning = false;
+      activeTab = 'preview'; updateTabs();
+      void loadPreviewPage();
+      return;
+    }
+    previewRevision++;
+    previewResults.replaceChildren();
+    previewSnapshot = null;
+    previewRange.replaceChildren();
+    previewRange.disabled = true;
+    previewPrevious.disabled = true; previewNext.disabled = true; previewReload.disabled = true;
+    previewStatus.textContent = '切回搜索后，楼层预览 DOM 与缓存会释放。';
+    clearPageCache();
+    activeTab = 'search'; updateTabs();
+    if (searchInterrupted && input.value.trim()) { searchInterrupted = false; void search(); }
+  }
+
   form.addEventListener('submit', event => { event.preventDefault(); if (!composing) void search(); }, opts);
   input.addEventListener('compositionstart', () => { composing = true; clearResults('正在输入…'); }, opts);
   input.addEventListener('compositionend', () => { composing = false; queueSearch(); }, opts);
   input.addEventListener('input', queueSearch, opts);
+  tabs.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    switchTab(event.key === 'Home' || event.key === 'ArrowLeft' ? 'search' : 'preview');
+    (activeTab === 'search' ? searchTab : previewTab).focus();
+  }, opts);
   // Subscribe only while the modal is open, via the existing multiplexed
   // service. Same-chat DOM root changes alone do not invalidate results.
   try {
@@ -403,11 +545,18 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
       if (event.chatKey !== expectedChatKey || event.type === 'chat-changed'
         || event.type === 'chat-root-changed' || (event.type === 'chat-loaded' && !jumping)) close();
     });
-    const invalidate = () => clearResults('聊天内容已变化，请重新搜索。');
+    const invalidate = () => {
+      clearResults('聊天内容已变化，请重新搜索。');
+      previewRevision++; previewSnapshot = null; previewResults.replaceChildren(); previewRange.replaceChildren(); previewRange.disabled = true;
+      previewPrevious.disabled = true; previewNext.disabled = true; previewReload.disabled = true;
+      previewStatus.textContent = '聊天内容已变化，请重新读取楼层预览。';
+      clearPageCache();
+    };
     for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED','MORE_MESSAGES_LOADED','GENERATION_ENDED','GENERATION_STOPPED']) {
       if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
     }
     if (hostAdapter.supportsEvent?.('CHAT_DELETED')) context.subscribeEvents(['CHAT_DELETED'], close);
   } catch (error) { close(); throw error; }
+  updateTabs();
   return { close };
 }
