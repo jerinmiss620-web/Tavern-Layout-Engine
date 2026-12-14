@@ -70,6 +70,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Regenerate Core API v3 development bundles before release regression
+        run: |
+          node scripts/build-core.mjs
+          node scripts/build-core.mjs --output development/organizer/TLE.js
       - run: npm test
       - run: node --test tests/runtime/*/*.test.mjs
       - run: npm run test:stable-v2

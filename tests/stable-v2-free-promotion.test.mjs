@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
+import { validateSigningHistoryAgainstFeed, createStagedRevisionFeed } from '../scripts/build-stable-v2.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const keyPair = generateKeyPairSync('ed25519');
@@ -114,22 +115,22 @@ test('Loader manifest pins the exact immutable artifact commit and Bootstrap flo
 });
 
 
-test('free release advances to a new Core version without reusing the failed signed candidate', async () => {
+test('free release advances beyond the reserved 2.0.3/r14 candidate without reusing its Core or revision', async () => {
   const previousHistory = {
-    loader: '2.0.2',
-    version: '0.3.473',
-    revision: 13,
+    loader: '2.0.3',
+    version: '0.3.474',
+    revision: 14,
     trust: { [hash(payload)]: publicKey },
   };
   const bundle = JSON.parse(source);
-  bundle.core.version = '0.3.474';
-  bundle.feed.version = '0.3.474';
-  bundle.feed.revision = 14;
+  bundle.core.version = '0.3.475';
+  bundle.feed.version = '0.3.475';
+  bundle.feed.revision = 15;
   const nextSource = JSON.stringify(bundle);
   const nextHeader = {
     ...header,
-    version: '0.3.474',
-    revision: 14,
+    version: '0.3.475',
+    revision: 15,
     sha256: hash(nextSource),
     size_bytes: Buffer.byteLength(nextSource),
   };
@@ -138,18 +139,18 @@ test('free release advances to a new Core version without reusing the failed sig
     payload: nextPayload,
     signature: sign(null, Buffer.from(nextPayload), keyPair.privateKey).toString('hex'),
   };
-  const nextLoader = '(() => { /* stable loader 2.0.3 */ })();';
+  const nextLoader = '(() => { /* stable loader 2.0.4 */ })();';
   const nextHistory = {
-    loader: '2.0.3',
-    version: '0.3.474',
-    revision: 14,
+    loader: '2.0.4',
+    version: '0.3.475',
+    revision: 15,
     trust: { ...previousHistory.trust, [hash(nextPayload)]: publicKey },
   };
   const nextChecksums = {
     header: nextHeader,
     publicKey,
     loader: {
-      version: '2.0.3',
+      version: '2.0.4',
       sha256: hash(nextLoader),
       size_bytes: Buffer.byteLength(nextLoader),
     },
@@ -163,9 +164,9 @@ test('free release advances to a new Core version without reusing the failed sig
     currentManifest: { latest_version: '2.0.0' },
     previousHistory,
   });
-  assert.equal(verified.version, '0.3.474');
-  assert.equal(verified.revision, 14);
-  assert.equal(nextChecksums.loader.version, '2.0.3');
+  assert.equal(verified.version, '0.3.475');
+  assert.equal(verified.revision, 15);
+  assert.equal(nextChecksums.loader.version, '2.0.4');
 });
 
 test('free release rejects reusing the reserved Loader version', async () => {
@@ -188,4 +189,42 @@ test('free release rejects reusing a reserved bundle revision', async () => {
   };
   value.history = { ...history, loader: '2.0.2' };
   await assert.rejects(validateFreeArtifacts(value), /整包修订号必须按已签名发行历史单调递增/);
+});
+
+test('build accepts a reserved signed Core candidate ahead of the production package feed', () => {
+  assert.equal(validateSigningHistoryAgainstFeed(
+    { version: '0.3.474', revision: 14 },
+    { version: '0.3.473', revision: 11 }
+  ), true);
+});
+
+test('build rejects signing history behind the production package feed', () => {
+  assert.throws(() => validateSigningHistoryAgainstFeed(
+    { version: '0.3.473', revision: 14 },
+    { version: '0.3.474', revision: 14 }
+  ), /签名历史 Core 版本不得落后/);
+});
+
+test('build requires matching-Core signing history revision not to trail the package feed', () => {
+  assert.throws(() => validateSigningHistoryAgainstFeed(
+    { version: '0.3.473', revision: 10 },
+    { version: '0.3.473', revision: 11 }
+  ), /签名历史整包修订号不得落后/);
+});
+
+test('unsigned staging derives revision from staged Core rather than the older production feed', () => {
+  const staged = createStagedRevisionFeed(
+    { version: '0.3.473', revision: 11, packages: [] },
+    '0.3.475',
+    { version: '0.3.474', revision: 14 }
+  );
+  assert.deepEqual(staged, { version: '0.3.475', revision: 15, packages: [] });
+});
+
+test('staging refuses to build a Core older than the reserved signed candidate', () => {
+  assert.throws(() => createStagedRevisionFeed(
+    { version: '0.3.473', revision: 11 },
+    '0.3.473',
+    { version: '0.3.474', revision: 14 }
+  ), /禁止降级正式整包 Core/);
 });
