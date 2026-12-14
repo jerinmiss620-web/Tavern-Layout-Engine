@@ -14,7 +14,7 @@ const releaseScript = readFileSync(
   'utf8',
 );
 
-test('Test release metadata requires personal Test Loader 0.3.15 while retaining legacy feed validation', () => {
+test('Test release metadata recommends personal Test Loader 0.3.15 while retaining legacy compatibility', () => {
   assertCandidateVersion('0.3.381', '0.3.372', '0.3.369', '0.3.380');
   const source = '/* Test Core artifact */';
   const commit = 'a'.repeat(40);
@@ -30,7 +30,7 @@ test('Test release metadata requires personal Test Loader 0.3.15 while retaining
   assert.equal(manifest.latest_version, '0.3.381');
   assert.equal(manifest.release.source_commit, commit);
   assert.equal(manifest.stable_baseline_version, '0.3.369');
-  assert.equal(manifest.minimum_loader_version, '0.3.15');
+  assert.equal(manifest.minimum_loader_version, '0.3.11');
   assert.equal(manifest.recommended_loader_version, '0.3.15');
   assert.equal(manifest.loader_release.version, '0.3.15');
   assert.equal(manifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.15.js');
