@@ -133,8 +133,8 @@ export function sameSearchMessage(a, b) {
 }
 
 export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, hostAdapter, chatContextService, quickUIService, expectedChatKey, onClose }) {
-  const initial = hostAdapter.getChatSnapshot();
-  if (!initial || initial.chatKey !== expectedChatKey || !Array.isArray(initial.chat)) throw new Error('当前聊天已切换或没有完整消息数据。');
+  const initial = hostAdapter.getChatIdentity?.() || hostAdapter.getChatSnapshot();
+  if (!initial || initial.chatKey !== expectedChatKey) throw new Error('当前聊天已切换或没有完整消息数据。');
   const lifetime = new win.AbortController();
   const quick = quickUIService.createModuleView({ id: 'core.chat-search', signal: lifetime.signal });
   const context = chatContextService.createModuleView({ id: 'core.chat-search', signal: lifetime.signal });
@@ -142,7 +142,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   try { popup = quick.makePanel('聊天搜索', null, 'chat-search'); }
   catch (error) { lifetime.abort(); throw error; }
   const signal = popup.abort.signal, opts = { signal };
-  let snapshot = initial, revision = 0, timer = 0, hits = [], page = 0, needle = '', composing = false, jumping = false;
+  let snapshot = null, revision = 0, timer = 0, hits = [], page = 0, needle = '', composing = false, jumping = false;
   let run = null, jobController = null;
   function cancelJob() { jobController?.abort(); jobController = null; run = null; }
   signal.addEventListener('abort', () => {
@@ -219,7 +219,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
       expand.hidden = !hit.truncated; expand.setAttribute('aria-expanded', 'false');
       const go = btn('跳转', async () => {
         if (jumping || !valid(token)) return;
-        jumping = true; go.disabled = true;
+        jumping = true; go.disabled = true; input.disabled = true;
         const jumpController = new win.AbortController();
         const abortJump = () => jumpController.abort();
         signal.addEventListener('abort', abortJump, { once: true });
@@ -233,7 +233,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
           if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || '楼层跳转失败。');
           checkCurrent(hit.id); close();
         } catch (error) { if (!signal.aborted) status.textContent = error.message || '楼层跳转失败。'; }
-        finally { signal.removeEventListener('abort', abortJump); jumping = false; go.disabled = false; }
+        finally { signal.removeEventListener('abort', abortJump); jumping = false; go.disabled = false; input.disabled = false; }
       }, actions);
       head.append(title, actions); row.append(head, content); results.append(row);
     }
@@ -274,6 +274,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
     } catch (error) { if (valid(token)) status.textContent = error.message || '搜索失败。'; }
   }
   function queueSearch() {
+    if (jumping || signal.aborted) return;
     clearResults('输入关键词搜索当前聊天');
     if (!composing && input.value.trim()) timer = win.setTimeout(() => void search(), 200);
   }
@@ -283,10 +284,14 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   input.addEventListener('input', queueSearch, opts);
   // Subscribe only while the modal is open, via the existing multiplexed
   // service. Same-chat DOM root changes alone do not invalidate results.
-  context.subscribeLifecycle(event => { if (event.chatKey !== expectedChatKey || event.type === 'chat-loaded' || event.type === 'chat-changed') close(); });
-  const invalidate = () => clearResults('聊天内容已变化，请重新搜索。');
-  for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED','GENERATION_ENDED','GENERATION_STOPPED']) {
-    if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
-  }
+  try {
+    context.subscribeLifecycle(event => {
+      if (event.chatKey !== expectedChatKey || event.type === 'chat-changed' || (event.type === 'chat-loaded' && !jumping)) close();
+    });
+    const invalidate = () => clearResults('聊天内容已变化，请重新搜索。');
+    for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED','GENERATION_ENDED','GENERATION_STOPPED']) {
+      if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
+    }
+  } catch (error) { close(); throw error; }
   return { close };
 }

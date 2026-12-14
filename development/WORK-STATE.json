@@ -1,29 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T02:55:37.845Z",
+  "updated_at": "2026-12-14T06:12:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.476",
-  "task": "Test Core v0.3.476 release",
-  "branch": "rebuild/issue-131-preset-reasoning-20261214",
-  "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-  "recorded_at_commit": "947761857fefeb998829c8f5b0529149138509b9",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 49201571774",
+  "task_id": "issue-222-chat-search",
+  "task": "Issue #222 current chat search",
+  "branch": "rebuild/issue-222-current-chat-search-20261214",
+  "base_commit": "1cd9281f8973e58803cd58977cac69cc655013b9",
+  "recorded_at_commit": "dc97b9317ed528a0d032e19714a386b6d2b8b29e",
+  "phase": "interaction-regression",
+  "status": "in-progress",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/231",
+  "ci": "49224779256",
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Search implementation",
+    "Generated Core bundle",
+    "Initial release regression passed"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Interaction regression",
+    "Synchronize published Organizer and regex grouping sources",
+    "Test release and real host validation"
+  ],
+  "next_step": "Verify interaction tests and preserve independent package versions before Test Core release.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable and Loader unchanged",
+    "Bootstrap 1.0.6 unchanged",
+    "No chat scans while search closed"
   ]
 }
