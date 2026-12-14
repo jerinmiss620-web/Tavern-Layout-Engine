@@ -166,3 +166,5 @@ release(package): request preset.companion 1.0.4 [release-package:preset.compani
 
 - The same validated Test Core 0.3.477 tree is now on canonical branch `rebuild/issue-194-mobile-debugger-incident-capture-20261214` so the guarded release workflow can verify its approved checkpoint ancestry.
 - This is a branch-governance correction only; no source changes were made after the successful regression runs.
+
+Checkpoint base reconciliation: the approved common ancestor with current main is `e32971f3e480982bf77c898d5f88023c1e400263`; the Test integration head remains a descendant on this issue branch.
