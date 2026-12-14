@@ -2,7 +2,7 @@ import { createPresetCompanionModule } from './index.js';
 
 export const definition = Object.freeze({
   id: 'preset.companion',
-  name: '推理',
+  name: '预设配套',
   version: '1.0.1',
   apiVersion: 3,
   settingsSchemaVersion: 1,
