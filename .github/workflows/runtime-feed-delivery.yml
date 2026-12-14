@@ -7,7 +7,7 @@ on:
       - 'runtime/packages/latest.json'
       - '.github/workflows/runtime-feed-delivery.yml'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: stable-runtime-feed-delivery
   cancel-in-progress: true
@@ -17,6 +17,36 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish immutable SemVer transport tag for this Runtime feed revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          core_version="$(node -e "const m=require('./runtime/packages/latest.json'); process.stdout.write(m.version)")"
+          revision="$(node -e "const m=require('./runtime/packages/latest.json'); process.stdout.write(String(m.revision))")"
+          if [[ ! "$core_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || [[ ! "$revision" =~ ^[0-9]+$ ]]; then
+            echo "Invalid Core version or Runtime feed revision." >&2
+            exit 1
+          fi
+          core_major="${BASH_REMATCH[1]}"
+          core_minor="${BASH_REMATCH[2]}"
+          transport_major="$((core_major + 1))"
+          tag="v${transport_major}.${core_minor}.${revision}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            git fetch origin "refs/tags/$tag:refs/tags/$tag"
+            if ! cmp -s <(git show "$tag:runtime/packages/latest.json") runtime/packages/latest.json; then
+              echo "Transport tag $tag already exists with different feed bytes; increment revision." >&2
+              exit 1
+            fi
+            echo "Reusing immutable Runtime feed transport tag $tag."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$tag" "$GITHUB_SHA" -m "TLE Runtime feed transport alias · Core $core_version · revision $revision"
+            git push origin "refs/tags/$tag"
+            echo "Published immutable Runtime feed transport tag $tag."
+          fi
       - name: Purge moving Runtime feed and verify package pins on every route
         shell: bash
         run: |
@@ -24,7 +54,7 @@ jobs:
           import concurrent.futures, json, pathlib, time, urllib.request, hashlib
           repo = "jerinmiss620-web/Tavern-Layout-Engine"
           path = "runtime/packages/latest.json"
-          suffix = repo + "@main/" + path
+          suffix = repo + "@latest/" + path
           expected = json.loads(pathlib.Path(path).read_text())
           def read(url):
               req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "TLE-Release-Verification/1"})
@@ -42,7 +72,7 @@ jobs:
               "jsdelivr": "https://cdn.jsdelivr.net/gh/" + suffix,
               "fastly": "https://fastly.jsdelivr.net/gh/" + suffix,
           }
-          # Purge the actual mutable package feed, not the legacy Core manifest.
+          # Purge the SemVer @latest alias. @main branch aliases are not reliably purgeable.
           try:
               print("Purge:", get("https://purge.jsdelivr.net/gh/" + suffix), flush=True)
           except Exception as exc:
