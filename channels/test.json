@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.481",
+  "latest_version": "0.3.482",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.481",
-    "source_path": "test-releases/v0.3.481/TLE.js",
-    "source_commit": "e1c0f7b1da6b800ddb04402c6a2d4c920a5646c7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e1c0f7b1da6b800ddb04402c6a2d4c920a5646c7/test-releases/v0.3.481/TLE.js",
-    "changelog_path": "test-releases/v0.3.481/CHANGELOG.md",
-    "sha256": "7a63b5e4995a6879e56a5399700cb176fbf7b89bf60e56e3e3081003ebbd9bdb",
-    "size_bytes": 976462
+    "version": "0.3.482",
+    "source_path": "test-releases/v0.3.482/TLE.js",
+    "source_commit": "9375f85822ade2a558a16b45738048472e8e7d38",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9375f85822ade2a558a16b45738048472e8e7d38/test-releases/v0.3.482/TLE.js",
+    "changelog_path": "test-releases/v0.3.482/CHANGELOG.md",
+    "sha256": "450245fc6de302f1eec2a6d8dccb8f074da33164ebb72e6f82424e11b074a0ae",
+    "size_bytes": 977215
   },
-  "status": "TEST Core v0.3.481 · # Test Core 0.3.481 — Search UI alignment (#222, #233) - Move the 搜索 and 楼层预览 tabs into the existing",
+  "status": "TEST Core v0.3.482 · # Test Core 0.3.482 — #182 外部全屏退出恢复 - 修复嵌套外部节点变化后，全屏命中已消失但旧避让状态不刷新的问题。 - 外部全屏阻断期间，监听已观察 App 的 CSS 过渡",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "4f10a9b6df8f9be7b923318c39fded652b585664",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4f10a9b6df8f9be7b923318c39fded652b585664/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "0d39404887962f2bd6ccf968c2ec9cdbbc16a7bb",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0d39404887962f2bd6ccf968c2ec9cdbbc16a7bb/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "4f10a9b6df8f9be7b923318c39fded652b585664",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/4f10a9b6df8f9be7b923318c39fded652b585664/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "0d39404887962f2bd6ccf968c2ec9cdbbc16a7bb",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0d39404887962f2bd6ccf968c2ec9cdbbc16a7bb/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.481：# Test Core 0.3.481 — Search UI alignment (#222, #233) - Move the 搜索 and 楼层预览 tabs into the existing chat-search modal header, beside the title and before the close button. - Use the shared host-themed native search input, with its built-in clear control; remove the separate 清空 and 搜索 buttons. Preserve automatic debounced input search, IME handling and Enter submission. - Navigation 1.0.37: remove the redundant globa Stable Core 0.3.475、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.482：# Test Core 0.3.482 — #182 外部全屏退出恢复 - 修复嵌套外部节点变化后，全屏命中已消失但旧避让状态不刷新的问题。 - 外部全屏阻断期间，监听已观察 App 的 CSS 过渡/动画结束或取消，复用原有 rAF 刷新；销毁时解绑。 - 保留全屏避让、按钮样式与行为，无新增轮询、MutationObserver 或全局 DOM 扫描。 - 回归：兄弟节点驱动最小化、重开、过渡及动画结束时清除共享阻断标记。 - 基于 Test Core 0.3.481 和 Organizer 1.0.71；其余功能包版本保持不变。Stable 与 Bootstrap 1.0.6 不变。 Stable Core 0.3.475、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.475"
 }
