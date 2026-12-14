@@ -391,6 +391,12 @@ test('Core resolves TT host identity from the Loader handshake and canonical doc
   assert.equal(adapter.getInfo().runtimeAbi, 1);
   assert.equal(adapter.getInfo().hostKind, 'mobile');
 
+  // Also verify the same canonical resolution if the lexical bridge argument
+  // is absent in a script-evaluation context.
+  const fallbackResolved = resolveCoreHostContext(helperDom.window, helperDom.window, null);
+  assert.equal(fallbackResolved.hostWindow, host);
+  assert.equal(fallbackResolved.hostDocument, host.document);
+
   helperDom.window.close();
   dom.window.close();
 });
