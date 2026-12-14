@@ -5,6 +5,7 @@ import {
   createSillyTavernAdapter,
   createTauriTavernAdapter,
   resolveHostAdapter,
+  resolveCoreHostContext,
 } from '../../../runtime/core/host-adapter.js';
 
 function makeContext() {
@@ -357,4 +358,39 @@ test('ST and TT adapters read only the Tavern Helper global-variable scope', asy
   assert.deepEqual(ttCalls, [{ type: 'global' }]);
   ttDom.window.close();
   stDom.window.close();
+});
+
+
+test('Core resolves TT host identity from the Loader handshake and canonical document.defaultView, not window.parent', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
+  const helperDom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://helper.test/' });
+  const host = dom.window;
+  const { context } = makeContext();
+  host.SillyTavern = { getContext: () => context };
+  host.fetch = async () => ({ ok: true });
+  host.__TAURITAVERN__ = { abiVersion: 1, ready: null };
+  host.__TAURITAVERN_MAIN_READY__ = Promise.resolve(true);
+  host.__TAURITAVERN_HOST__ = { platform: 'ios', kind: 'mobile' };
+
+  // Model the WebKit wrapper seen by the Loader: parent.document is valid,
+  // but the actual host identity is attached to document.defaultView.
+  const parentDocument = {
+    documentElement: host.document.documentElement,
+    body: host.document.body,
+    defaultView: host,
+  };
+  const parentWrapper = { document: parentDocument };
+  Object.defineProperty(host, 'parent', { configurable: true, get: () => parentWrapper });
+
+  const resolved = resolveCoreHostContext(host, helperDom.window, parentWrapper);
+  assert.equal(resolved.scriptWindow, helperDom.window);
+  assert.equal(resolved.hostWindow, host);
+  assert.equal(resolved.hostDocument, host.document);
+  const adapter = await resolveHostAdapter(resolved.hostWindow, resolved.hostDocument);
+  assert.equal(adapter.id, 'tt');
+  assert.equal(adapter.getInfo().runtimeAbi, 1);
+  assert.equal(adapter.getInfo().hostKind, 'mobile');
+
+  helperDom.window.close();
+  dom.window.close();
 });
