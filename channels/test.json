@@ -14,17 +14,17 @@
     "size_bytes": 958659
   },
   "status": "TEST Core v0.3.479 · # Test Core 0.3.479 — Current chat search (#222) - Add 搜索 alongside 新建 / 关闭 / 文件 in Session Tools. O",
-  "recommended_loader_version": "0.3.14",
+  "recommended_loader_version": "0.3.15",
   "loader_release": {
-    "version": "0.3.14",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "8547ee653025970cfb0fea4a1fd20cdc51130d72",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8547ee653025970cfb0fea4a1fd20cdc51130d72/loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
-    "size_bytes": 54161,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "8547ee653025970cfb0fea4a1fd20cdc51130d72",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8547ee653025970cfb0fea4a1fd20cdc51130d72/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "version": "0.3.15",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.15.js",
+    "source_commit": "f05774916ab75b7ee5021aabaaa361f554b5d878",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f05774916ab75b7ee5021aabaaa361f554b5d878/loader/TLE-Remote-Loader-Test-0.3.15.js",
+    "sha256": "006ce68a24ffa9c61a5912b23b2b71a31d4ed434a3a2d95aaa7c8ba36a23f301",
+    "size_bytes": 55693,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.15.json",
+    "installer_commit": "f05774916ab75b7ee5021aabaaa361f554b5d878",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f05774916ab75b7ee5021aabaaa361f554b5d878/loader/TLE-Remote-Loader-Test-0.3.15.json"
   },
   "notes": "Test Core v0.3.479：# Test Core 0.3.479 — Current chat search (#222) - Add 搜索 alongside 新建 / 关闭 / 文件 in Session Tools. Open an independent Quick UI popup. - Literal case-insensitive current-chat search, highlighted excerpts, full preview, 30 results per page and native floor jump. - Search-only work starts on demand; bounded serial batches, optional Worker, cooperative fallback, cancellation and chat identity checks. No renderer takeove Stable Core 0.3.475、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.475"
