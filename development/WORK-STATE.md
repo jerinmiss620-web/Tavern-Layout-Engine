@@ -36,3 +36,13 @@
 - Release only `preset.companion@1.0.1`; preserve the existing package identity and permission contract.
 - Keep Test Core, Test Loader, Stable Core, Stable Loader, and Bootstrap unchanged.
 - Run the guarded independent-package release workflow, which validates the release baseline, builds only the selected package, atomically advances the source branch and Test compatibility feed, and verifies remote SHA-256 / byte length.
+
+
+## Independent Test package publication complete · preset.companion 1.0.1
+
+- Guarded independent package release workflow **49187536909 — SUCCESS**.
+- Published only `preset.companion@1.0.1` to the Test compatibility feed; feed remains Core **0.3.475**, revision **1**.
+- Immutable artifact: `runtime/packages/preset.companion/v1.0.1/preset.companion.js`; SHA-256 `0da045fbeb66cf642f089302ac9c671fe9cd3f5f35b72e14b26bc6181d1bb1cc`; **22,024 bytes**.
+- The release workflow passed all 17 independent-release infrastructure tests, the Preset Companion scope test (1/1), isolated package build, atomic source/feed publication, and remote SHA-256 / byte-length verification.
+- Test Core 0.3.475 and Test Loader were not changed. Stable Core, Stable Loader, and Permanent Bootstrap 1.0.6 remain unchanged.
+- PR #207 remains Draft pending real-host acceptance on ST Windows, ST iPhone and TT iPhone. The visible preset-header action is **🧠 推理**; package identity remains `预设配套` to preserve the published feed contract.
