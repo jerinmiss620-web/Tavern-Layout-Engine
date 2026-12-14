@@ -79,7 +79,7 @@ jobs:
       - run: npm test
       - run: node --test tests/runtime/*/*.test.mjs
       - run: npm run test:stable-v2
-      - run: npm run build:stable-v2
+      - run: npm run build:stable-v2 -- --staged-free-rehearsal
       - run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
       - name: Rehearse free signed promotion and post-promotion release guards
         run: |
