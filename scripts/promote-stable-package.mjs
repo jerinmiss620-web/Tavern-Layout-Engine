@@ -105,12 +105,12 @@ async function main() {
   const promoted = createStablePackagePromotion({
     currentFeed, catalog, stableManifest, history, pending, artifact, sourceCommit,
   });
-  writeFileSync(FEED_PATH, JSON.stringify(promoted, null, 2) + '\\n');
+  writeFileSync(FEED_PATH, JSON.stringify(promoted, null, 2) + '\n');
   unlinkSync(PENDING_PATH);
   const record = promoted.packages.find(item => item.id === pending.package_id);
   process.stdout.write('PASS staged Stable package ' + record.id + '@' + record.version +
     ' · feed revision ' + promoted.revision + ' · Core ' + promoted.version +
-    ' · sha256 ' + record.sha256 + '\\n');
+    ' · sha256 ' + record.sha256 + '\n');
 }
 
 if (process.argv[1]?.endsWith('promote-stable-package.mjs')) {
