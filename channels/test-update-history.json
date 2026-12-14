@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "organizer@1.0.69",
+      "title": "整理侠",
+      "version": "1.0.69",
+      "published_at": "2026-12-14T09:27:32.489Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.481",
       "title": "TLE",
       "version": "0.3.481",
@@ -145,13 +152,6 @@
       "title": "TLE",
       "version": "0.3.474",
       "published_at": "2026-12-13T17:46:22.840Z",
-      "items": []
-    },
-    {
-      "id": "gallery.home@1.0.6",
-      "title": "记录预览",
-      "version": "1.0.6",
-      "published_at": "2026-12-13T04:40:27.299Z",
       "items": []
     }
   ]
