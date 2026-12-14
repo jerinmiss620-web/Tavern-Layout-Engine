@@ -8,6 +8,7 @@ export const definition = Object.freeze({
   settingsSchemaVersion: 1,
   enabledByDefault: true,
   permissions: [
+    'service:session-pages',
     'service:resource-catalog',
     'service:quick-ui',
   ],
