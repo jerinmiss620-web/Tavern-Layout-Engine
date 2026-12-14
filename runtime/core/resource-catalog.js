@@ -449,7 +449,7 @@ export function createResourceCatalogService(options = {}) {
   function quickReasoningItems() {
     const select = quickSelect('reasoning_select');
     if (!select) return [];
-    if (presetBindingsEnabled > 0 || presetReasoningCoordinator) ensureReasoningChangeListener(select);
+    if (presetBindingsEnabled > 0 || presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
     const active = currentReasoningName();
     return [...select.options].filter(option => Boolean(option.value)).map(option => ({
       key: JSON.stringify(['reasoning_select', option.value]),
@@ -1341,7 +1341,10 @@ export function createResourceCatalogService(options = {}) {
             if (!active) return false;
             active = false;
             presetBindingsEnabled = Math.max(0, presetBindingsEnabled - 1);
-            if (presetBindingsEnabled === 0) ensurePresetReasoningCoordinator().manualOverride();
+            if (presetBindingsEnabled === 0 && !presetReasoningCoordinator?.hasRoleTransition()) {
+              presetReasoningCoordinator?.manualOverride();
+              releaseReasoningChangeListener();
+            }
             releasePresetEventListener();
             return true;
           };
