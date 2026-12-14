@@ -161,14 +161,23 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
         quickUiSource,
         '.tle-quick-picker-surface {',
         'translate: 0 clamp(16px, 2.5dvh, 24px);',
-      ),
+      ).replace(/border-radius:\\s*12px;/g, ''),
       extractStablePickerRule(
         stableCoreSource,
         '.tle-quick-picker-surface {',
         'translate: 0 clamp(16px, 2.5dvh, 24px);',
-      ),
-      'mobile Quick Picker geometry remains identical to Stable 0.3.369',
+      ).replace(/border-radius:\\s*12px;/g, ''),
+      'mobile Quick Picker geometry remains identical to Stable 0.3.369 apart from the inherited native popup radius',
     );
+    const mobileQuickStyle = quickStyle.split('@media (max-width: 700px)')[1] || '';
+    const mobileSurfaceRule = mobileQuickStyle.match(/\\.tle-quick-surface\\s*\\{([^}]*)\\}/)?.[1] || '';
+    const mobilePickerSurfaceRule = mobileQuickStyle.match(/\\.tle-quick-picker-surface\\s*\\{([^}]*)\\}/)?.[1] || '';
+    assert.ok(mobileSurfaceRule, 'mobile Quick UI surface rule exists');
+    assert.ok(mobilePickerSurfaceRule, 'mobile Quick Picker surface rule exists');
+    assert.doesNotMatch(mobileSurfaceRule, /border-radius\\s*:/,
+      'group manager surface must inherit the Tavern popup radius');
+    assert.doesNotMatch(mobilePickerSurfaceRule, /border-radius\\s*:/,
+      'quick picker surface must inherit the Tavern popup radius');
     assert.equal(quickStyle.includes('#${ID.chatToolsPanel}'), false,
       'the CSS string must not leave an unresolved template placeholder');
     const second = quickUI.makePanel('Second panel', trigger, 'probe-manager');
