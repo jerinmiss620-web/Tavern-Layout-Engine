@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
-import { validateSigningHistoryAgainstFeed } from '../scripts/build-stable-v2.mjs';
+import { validateSigningHistoryAgainstFeed, createStagedRevisionFeed } from '../scripts/build-stable-v2.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const keyPair = generateKeyPairSync('ed25519');
@@ -210,4 +210,21 @@ test('build requires matching-Core signing history revision not to trail the pac
     { version: '0.3.473', revision: 10 },
     { version: '0.3.473', revision: 11 }
   ), /签名历史整包修订号不得落后/);
+});
+
+test('unsigned staging derives revision from staged Core rather than the older production feed', () => {
+  const staged = createStagedRevisionFeed(
+    { version: '0.3.473', revision: 11, packages: [] },
+    '0.3.475',
+    { version: '0.3.474', revision: 14 }
+  );
+  assert.deepEqual(staged, { version: '0.3.475', revision: 15, packages: [] });
+});
+
+test('staging refuses to build a Core older than the reserved signed candidate', () => {
+  assert.throws(() => createStagedRevisionFeed(
+    { version: '0.3.473', revision: 11 },
+    '0.3.473',
+    { version: '0.3.474', revision: 14 }
+  ), /禁止降级正式整包 Core/);
 });
