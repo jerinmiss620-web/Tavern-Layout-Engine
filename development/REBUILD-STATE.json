@@ -5,7 +5,7 @@
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/issue-182-fullscreen-exit-20261214",
   "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-  "base_commit": "11e206ec65fe3c5da1b17fcdacc2cb303964fb6d",
+  "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
   "phase": "test-candidate",
   "status": "source-committed-ci-pending",
   "bootstrap_contract": {
@@ -894,40 +894,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T09:32:00.000Z",
+  "updated_at": "2026-12-14T10:13:47.244Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T09:32:00.000Z",
+    "updated_at": "2026-12-14T10:13:47.244Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "issue-234-organizer-resource-badge-sizing",
-    "task": "Issue #234 Organizer resource badge sizing",
-    "branch": "rebuild/issue-234-organizer-resource-badge-sizing-20261214",
-    "base_commit": "aab6656813dab4e9eaf7ab05ccc3b9805e715bdc",
-    "recorded_at_commit": "5bd96a16996c81a9d24df64bbae286f424e79a4d",
-    "phase": "test-package-published",
-    "status": "ci-passed-awaiting-host-acceptance",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/235",
-    "ci": "49254304261; 49254304060",
+    "task_id": "test-release-v0.3.482",
+    "task": "Test Core v0.3.482 release",
+    "branch": "rebuild/issue-182-fullscreen-exit-20261214",
+    "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
+    "recorded_at_commit": "9375f85822ade2a558a16b45738048472e8e7d38",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
+    "pr": null,
+    "ci": "GitHub Actions run 49262631980",
     "completed": [
-      "Unified resource group, binding and state capsule sizing in Organizer CSS",
-      "Added regression assertions for shared 22px capsule geometry and binding icon spacing",
-      "Organizer 1.0.69 built and independently published to Test Runtime feed",
-      "Remote package SHA-256 and byte-length verification passed",
-      "Organizer runtime scope and incremental Runtime CI passed"
+      "Core source built",
+      "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "ST Windows visual acceptance",
-      "ST iPhone visual acceptance",
-      "TT iPhone visual acceptance",
-      "Retarget PR #235 to integration after PR #231 merges"
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Verify Test Organizer 1.0.69 visually on ST Windows, ST iPhone and TT iPhone; after PR #231 merges, retarget PR #235 to the integration branch.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 9375f85822ade2a558a16b45738048472e8e7d38.",
     "guardrails": [
-      "Stable Core 0.3.475 unchanged",
+      "Stable Core unchanged",
       "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "Do not promote Stable before real-host acceptance"
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
