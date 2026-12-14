@@ -5,7 +5,7 @@ import { createEngineDiagnosticsService } from '../runtime/core/engine-diagnosti
 
 test('Engine Diagnostics restores the full host snapshot without collecting private page content', () => {
   const dom = new JSDOM(
-    '<!doctype html><html><head></head><body class="tavern-body">' +
+    '<!doctype html><html><head></head><body class="tavern-body" data-tle-external-surface data-tle-chat-tools-blocked="true" data-tle-overlay="open">' +
       '<div id="chat"><div class="mes">PRIVATE CHAT CONTENT</div></div>' +
       '<form id="send_form"><textarea id="send_textarea">PRIVATE INPUT VALUE</textarea></form>' +
       '<nav id="top-settings-holder"></nav><aside id="left-nav-panel"></aside>' +
@@ -14,6 +14,9 @@ test('Engine Diagnostics restores the full host snapshot without collecting priv
         '<select id="reasoning_select"><option>Test</option></select></section>' +
       '<section id="tle-control-panel" class="drawer-content"></section>' +
       '<button id="tle-diagnostic-float"></button>' +
+      '<button id="tle-mobile-hamburger" hidden></button>' +
+      '<button id="tle-chat-tools-toggle" hidden data-tle-chat-tools-blocked="true" data-tle-chat-tools-visibility-reason="external-surface"></button>' +
+      '<div id="external-fullscreen-app" role="dialog" aria-modal="true" style="position:fixed;display:block;visibility:visible;opacity:1"></div>' +
       '<dialog id="tle-mobile-debugger" data-tle-minimized="true" data-tle-mount="body-fallback"></dialog>' +
       '<button id="tle-debugger-restore" data-tle-mount="body-fallback" data-tle-positioning="fixed-document-root-fallback"></button>' +
     '</body></html>',
@@ -31,6 +34,11 @@ test('Engine Diagnostics restores the full host snapshot without collecting priv
     },
   };
   window.__TAURITAVERN__ = { version: '2.3.4' };
+  const externalApp = window.document.getElementById('external-fullscreen-app');
+  externalApp.getBoundingClientRect = () => ({
+    x: 0, y: 0, top: 0, left: 0, right: 390, bottom: 844, width: 390, height: 844,
+  });
+  window.document.elementsFromPoint = () => [externalApp];
 
   const service = createEngineDiagnosticsService({
     hostWindow: window,
@@ -69,6 +77,17 @@ test('Engine Diagnostics restores the full host snapshot without collecting priv
     positioning: 'fixed-document-root-fallback',
   });
   assert.ok(report.keyElements.some(item => item.selector === '#tle-debugger-restore'));
+  assert.equal(report.chatCornerIncident.bodyFlags.externalSurface, true);
+  assert.equal(report.chatCornerIncident.bodyFlags.chatToolsBlocked, true);
+  assert.equal(report.chatCornerIncident.sessionButtonState.hidden, true);
+  assert.equal(report.chatCornerIncident.sessionButtonState.visibilityReason, 'external-surface');
+  assert.equal(report.chatCornerIncident.buttons.hamburger.hiddenAttribute, true);
+  assert.equal(report.chatCornerIncident.debuggerSelf.open, false);
+  assert.equal(report.chatCornerIncident.debuggerSelf.excludedFromExternalBlockerClassification, true);
+  assert.equal(report.chatCornerIncident.hitTests.sessionButton.topHit.id, 'external-fullscreen-app');
+  assert.ok(report.chatCornerIncident.overlayCandidates.some(item =>
+    item.id === 'external-fullscreen-app' && item.classification === 'host-or-third-party-overlay-candidate'
+  ));
   assert.ok(Array.isArray(report.drawers));
   assert.ok(report.drawers.some(item => item.id === 'AdvancedFormatting'));
   assert.ok(Array.isArray(report.keyElements));
@@ -82,6 +101,7 @@ test('Engine Diagnostics restores the full host snapshot without collecting priv
   const serialized = JSON.stringify(report);
   assert.ok(!serialized.includes('PRIVATE CHAT CONTENT'));
   assert.ok(!serialized.includes('PRIVATE INPUT VALUE'));
+  assert.ok(!serialized.includes('Visible control'));
   assert.ok(report.privacy.excluded.includes('input/textarea 内容、表单值、API Key、访问令牌、Cookie、密码'));
   assert.ok(!('value' in report.keyElements.find(item => item.selector === '#send_textarea')));
   service.destroy();
