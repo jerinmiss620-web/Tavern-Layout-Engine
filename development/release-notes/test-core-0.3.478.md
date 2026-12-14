@@ -12,3 +12,5 @@
 - ST and TT: both toggles unchecked by default, each can be independently enabled and disabled; no extra controls appear with both disabled.
 - Verify persisted groups, search, repeated enable/disable, original-script duplicate guard and native regex transactions.
 - Verify mobile debugger still captures the incident before restoration.
+
+The candidate includes both optional packages in the verified catalog; neither is required to activate Core.
