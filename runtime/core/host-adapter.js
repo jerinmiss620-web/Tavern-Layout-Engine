@@ -1,6 +1,6 @@
 // Core is injected into the host document by Stable Loader. Use the loader's
-// explicit host bridge and the document's canonical defaultView; never infer the
-// TT host from window.parent, which may be a wrapper or an outer WebView.
+// explicit host bridge and canonical document.defaultView; parent.document is
+// a fallback when the injected lexical bridge is unavailable in WebKit.
 export function resolveCoreHostContext(runtimeWindow, injectedScriptWindow = null, injectedHostWindow = null) {
   const scriptWindow = injectedScriptWindow || runtimeWindow;
   let parentWindow = null;
