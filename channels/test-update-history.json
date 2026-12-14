@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.grouping@1.0.1",
+      "title": "预设分组",
+      "version": "1.0.1",
+      "published_at": "2026-12-14T12:16:40.661Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.484",
       "title": "TLE",
       "version": "0.3.484",
@@ -155,55 +162,6 @@
       "title": "预设配套",
       "version": "1.0.4",
       "published_at": "2026-12-14T01:57:29.389Z",
-      "items": []
-    },
-    {
-      "id": "preset.companion@1.0.3",
-      "title": "预设配套",
-      "version": "1.0.3",
-      "published_at": "2026-12-14T01:42:14.994Z",
-      "items": []
-    },
-    {
-      "id": "preset.companion@1.0.2",
-      "title": "预设配套",
-      "version": "1.0.2",
-      "published_at": "2026-12-14T01:29:43.424Z",
-      "items": []
-    },
-    {
-      "id": "preset.companion@1.0.1",
-      "title": "预设配套",
-      "version": "1.0.1",
-      "published_at": "2026-12-14T00:49:25.105Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.475",
-      "title": "TLE",
-      "version": "0.3.475",
-      "published_at": "2026-12-13T23:15:21.609Z",
-      "items": []
-    },
-    {
-      "id": "session.companion@1.0.6",
-      "title": "配套侠",
-      "version": "1.0.6",
-      "published_at": "2026-12-13T19:52:45.489Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.474",
-      "title": "TLE",
-      "version": "0.3.474",
-      "published_at": "2026-12-13T17:46:22.840Z",
-      "items": []
-    },
-    {
-      "id": "gallery.home@1.0.6",
-      "title": "记录预览",
-      "version": "1.0.6",
-      "published_at": "2026-12-13T04:40:27.299Z",
       "items": []
     }
   ]
