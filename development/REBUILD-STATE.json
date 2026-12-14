@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "issue-158-startup-handoff-0.3.463-host-validation",
-  "task": "Issue #158 · Test Core 0.3.463 startup handoff and Test Loader 0.3.14 fast-restore validation",
+  "task_id": "mobile-debugger-incident-capture-test-20261214",
+  "task": "Mobile debugger incident capture and self-exclusion · Test Core 0.3.477",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-131-preset-reasoning-20261214",
-  "base_branch": "rebuild/tle-runtime-20261206",
-  "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-  "phase": "test-loader-0.3.14-published-awaiting-real-host-validation",
+  "branch": "rebuild/mobile-debugger-incident-capture-test-20261214",
+  "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+  "base_commit": "7d506c98f802e3ca1434b05485a088a1aab0d354",
+  "phase": "test-core-0.3.477-candidate-ci",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -17,13 +17,13 @@
     "immutable": true
   },
   "current_references": {
-    "stable_core": "0.3.369",
+    "stable_core": "0.3.473",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.463 · published and remotely verified; ST/TT real-host acceptance pending",
+    "test_core_candidate": "0.3.477 · mobile debugger incident capture; CI pending",
     "organizer_pr": 152,
     "test_release_workflow_run": 48874448699,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.463",
+    "test_runtime_package_feed_version": "0.3.476",
     "test_loader_candidate": "0.3.14 · published and remotely verified; real-host validation pending",
     "latest_release_regression_run": 48874448695,
     "skipped_test_release_workflow_run": 47708001981,
@@ -411,12 +411,17 @@
     "Changed Test-only activation handoff to prefer scheduler.yield(), then MessageChannel, retaining setTimeout(0) only as last fallback.",
     "Added regression coverage for scheduler and MessageChannel handoff paths and port cleanup.",
     "Test Core 0.3.463 and 11 immutable Runtime packages published and remotely verified in workflow 48874448699.",
-    "Full push regression 48873854422 passed; after pinning PR checks to event head SHA, push run 48875381744 and PR run 48875391901 passed."
+    "Full push regression 48873854422 passed; after pinning PR checks to event head SHA, push run 48875381744 and PR run 48875391901 passed.",
+    "Mobile debugger excludes itself from Chat Tools external-modal detection",
+    "Minimized restore handle captures read-only incident snapshot before opening debugger",
+    "Added explicit capture action and privacy-limited button/overlay/hit-test report",
+    "Added regression coverage for capture ordering, privacy and modal self-exclusion"
   ],
   "pending": [
-    "Collect five warm-start startupPerformance reports on ST Windows with Test Core 0.3.463.",
-    "Collect five warm-start startupPerformance reports on TT iPhone with Test Core 0.3.463.",
-    "Compare median/P95 and Long Task / Long Animation Frame maxima against the 0.3.462 baseline before deciding whether to adjust the 32 ms activation budget."
+    "Run affected-runtime tests and full Core regression",
+    "Build and verify Core API v3 classic-script artifact",
+    "Publish Test Core 0.3.477 only after guarded validation",
+    "Validate one-tap capture on iPhone ST/TT without leaving the incident page"
   ],
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
@@ -427,7 +432,7 @@
     "Keep immutable remote SRI fallback if verified Blob execution is blocked by host CSP",
     "Do not reopen completed Issues #127, #133, #136, #137, #141, #146 or #153 absent a new user-reported regression"
   ],
-  "next_step": "Real-host acceptance: update ST Windows and TT iPhone to Test Core 0.3.463, then upload the Engine Hub startup diagnostics. Keep this Test-only; do not promote Stable.",
+  "next_step": "Run incremental and full regression CI for Test Core 0.3.477; do not touch Stable or Bootstrap.",
   "latest_verified_commit": "d57143d8e51012ac48d87fe8c6e71d7475872c04",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -964,35 +969,39 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T02:55:37.845Z",
+  "updated_at": "2026-12-14T03:00:00Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T02:55:37.845Z",
+    "updated_at": "2026-12-14T03:00:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.476",
-    "task": "Test Core v0.3.476 release",
-    "branch": "rebuild/issue-131-preset-reasoning-20261214",
-    "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-    "recorded_at_commit": "947761857fefeb998829c8f5b0529149138509b9",
-    "phase": "remote-verified",
-    "status": "complete",
+    "task_id": "mobile-debugger-incident-capture-test-20261214",
+    "task": "Mobile debugger incident capture and self-exclusion · Test Core 0.3.477",
+    "branch": "rebuild/mobile-debugger-incident-capture-test-20261214",
+    "base_commit": "7d506c98f802e3ca1434b05485a088a1aab0d354",
+    "phase": "test-core-0.3.477-candidate-ci",
+    "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 49201571774",
+    "ci": "pending",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Mobile debugger excludes itself from Chat Tools external-modal detection",
+      "Minimized restore handle captures read-only incident snapshot before opening debugger",
+      "Added explicit capture action and privacy-limited button/overlay/hit-test report",
+      "Added regression coverage for capture ordering, privacy and modal self-exclusion"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Run affected-runtime tests and full Core regression",
+      "Build and verify Core API v3 classic-script artifact",
+      "Publish Test Core 0.3.477 only after guarded validation",
+      "Validate one-tap capture on iPhone ST/TT without leaving the incident page"
+    ],
+    "next_step": "Run incremental and full regression CI for Test Core 0.3.477; do not touch Stable or Bootstrap.",
     "guardrails": [
-      "Stable Core unchanged",
+      "Stable Core 0.3.473 unchanged",
       "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "Incident capture remains read-only; no page text or form values",
+      "Do not require app switching, console paste, or clipboard for capture"
     ]
   },
   "self_audit": {
