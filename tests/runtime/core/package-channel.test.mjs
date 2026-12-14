@@ -36,8 +36,8 @@ test('package feed URLs are distinct and resolve only from an active Test Loader
 
   const stableRoutes = getPackageManifestRoutes('stable', PACKAGE_MANIFEST_URLS.stable, 'test-token');
   assert.deepEqual(stableRoutes, [
-    'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@main/runtime/packages/latest.json?_tle=test-token',
-    'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@main/runtime/packages/latest.json?_tle=test-token',
+    'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@latest/runtime/packages/latest.json?_tle=test-token',
+    'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@latest/runtime/packages/latest.json?_tle=test-token',
     PACKAGE_MANIFEST_URLS.stable + '?_tle=test-token',
   ]);
   assert.deepEqual(
