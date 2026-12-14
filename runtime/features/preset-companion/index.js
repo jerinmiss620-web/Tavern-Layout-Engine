@@ -289,6 +289,7 @@ export function createPresetCompanionModule(context) {
       for (const preset of presets) {
         const row = quickUI.node('div', 'flex-container alignItemsCenter');
         const name = quickUI.node('span', 'flex1', preset.label || preset.identity || '未命名预设');
+        name.style.textAlign = 'left';
         const select = quickUI.node('select', 'text_pole flex1');
         select.setAttribute('aria-label',
           '预设「' + String(preset.label || preset.identity || '') + '」的推理格式');
@@ -352,19 +353,31 @@ export function createPresetCompanionModule(context) {
   async function openModal() {
     if (signal.aborted || destroyed || modalState) return;
     const root = quickUI.node('div', '');
+    const header = quickUI.node('div', 'flex-container alignItemsCenter');
+    header.dataset.tlePresetReasoningHeader = 'true';
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.justifyContent = 'center';
+    header.style.gap = '0.5rem';
+
     const heading = quickUI.node('h3', '', '预设推理格式');
+    heading.style.margin = '0';
     const description = quickUI.node('p', 'notes',
       '为每个对话补全预设独立绑定推理格式。切换预设时自动应用；未绑定时保留当前格式。');
+    description.style.textAlign = 'left';
     const note = quickUI.node('p', 'notes',
       '新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据。');
-    const toolbar = quickUI.node('div', 'flex-container alignItemsCenter');
+    note.style.textAlign = 'left';
     const status = quickUI.node('p', 'notes', '等待读取…');
+    status.style.textAlign = 'left';
     const list = quickUI.node('div', '');
+    list.style.textAlign = 'left';
+
     const state = { root, heading, status, list, refresh: null, popup: null, childPopup: null };
     const refresh = makeTextButton('刷新', () => void render(state));
     state.refresh = refresh;
-    toolbar.appendChild(refresh);
-    root.append(heading, description, note, toolbar, status, list);
+    header.append(heading, refresh);
+    root.append(header, description, note, status, list);
     modalState = state;
     entryButton?.setAttribute('aria-expanded', 'true');
 
