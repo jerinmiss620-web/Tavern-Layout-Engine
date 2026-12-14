@@ -50,3 +50,46 @@ test('preserves native prompt nodes and existing pfg-v1 data across repeat enabl
   }
   dom.window.close();
 });
+
+
+test('automatically recovers from a partial host redraw without leaving cloned prompts hidden', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const host = dom.window, doc = host.document, list = doc.querySelector('ul');
+  const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings,
+    getPresetManager: () => ({ getSelectedPresetName: () => 'Test' }),
+    accountStorage: { getItem: () => null, setItem: () => {} },
+    eventTypes: {}, eventSource: { on() {}, removeListener() {} },
+  }) };
+  const wait = ms => new Promise(resolve => host.setTimeout(resolve, ms));
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  await wait(130);
+  assert.equal(list.querySelectorAll('.pfg-heading').length, 1);
+  const original = [...list.querySelectorAll('li[data-pm-identifier]')];
+  assert.ok(original.every(node => node.classList.contains('pfg-hidden')));
+
+  // Simulate the host replacing its list with clones during an incomplete redraw.
+  const clones = original.map(node => node.cloneNode(true));
+  list.replaceChildren(clones[0], clones[1]);
+  await wait(160);
+
+  assert.equal(list.querySelectorAll('.pfg-heading').length, 0,
+    'stale group headings are removed while the host list is incomplete');
+  assert.ok([...list.querySelectorAll('li[data-pm-identifier]')].every(node =>
+    !node.classList.contains('pfg-hidden')),
+  'copied TLE hidden classes must never strand native prompts without their headings');
+
+  list.append(clones[2]);
+  await wait(180);
+  assert.equal(list.querySelectorAll('.pfg-heading').length, 1,
+    'the complete list is grouped again automatically without a manual rescan');
+  assert.equal(list.querySelectorAll('li[data-pm-identifier]').length, 3);
+  assert.ok([...list.querySelectorAll('li[data-pm-identifier]')].every(node =>
+    node.classList.contains('pfg-hidden')),
+  'the saved collapsed state is reapplied after recovery');
+
+  stop();
+  assert.equal(list.querySelectorAll('.pfg-hidden, .pfg-member, .pfg-heading').length, 0);
+  dom.window.close();
+});

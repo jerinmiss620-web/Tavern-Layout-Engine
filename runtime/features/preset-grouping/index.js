@@ -313,7 +313,8 @@ export function startPresetGrouping(host, signal) {
   if (signal?.aborted) throw new Error('预设分组已停用。');
   if (host[KEY] || doc.querySelector(`[${OWN}]`)) throw new Error('请先在酒馆助手中停用原「提示词自动分组折叠」脚本，再启用 TLE 预设分组。');
   let listLife = null;
-  let dead=false, timer=null, list=null, toolbar=null, observer=null;
+  let dead=false, timer=null, list=null, toolbar=null, observer=null, retryCount=0;
+  const MAX_REFRESH_RETRIES=8;
   let rows=[], nodes=[], groups=[], headings=new Map(), sortState=null, currentKey='', query='', mode=true;
   let preferences={ version:1, presets:{} }, lastError='', context=null;
   const unsub=[];
@@ -360,10 +361,19 @@ export function startPresetGrouping(host, signal) {
       sortState=null;
     }
   }
-  function clearDecoration() {
-    for(const node of nodes){node.classList.remove('pfg-hidden','pfg-member');node.style.removeProperty('--pfg-nesting');}
-    for(const node of headings.values())node.remove();
-    headings.clear();list?.classList.remove('pfg-grouped');unlockSort();
+  function clearDecoration(target=list) {
+    // The host may replace native prompt nodes with clones that copied TLE classes.
+    // Clean both retained references and the live list before rebuilding any headings.
+    const lists=new Set([list,target].filter(Boolean));
+    const nativeNodes=new Set(nodes);
+    for(const root of lists)for(const node of root.querySelectorAll('li[data-pm-identifier]'))nativeNodes.add(node);
+    for(const node of nativeNodes){node.classList.remove('pfg-hidden','pfg-member');node.style.removeProperty('--pfg-nesting');}
+    const ownedHeadings=new Set(headings.values());
+    for(const root of lists)for(const node of root.querySelectorAll('li.pfg-heading['+OWN+']'))ownedHeadings.add(node);
+    for(const node of ownedHeadings)node.remove();
+    headings.clear();
+    for(const root of lists)root.classList.remove('pfg-grouped');
+    unlockSort();
   }
   function pauseObserve(fn) {
     observer?.disconnect();
@@ -460,30 +470,86 @@ export function startPresetGrouping(host, signal) {
     const name=context.getPresetManager?.('openai')?.getSelectedPresetName?.() || '当前预设';
     return {native,data,key:JSON.stringify([name,String(profile.character_id)])};
   }
+  function bindList(target) {
+    if(target===list)return;
+    toolbar?.remove();toolbar=null;listLife?.abort();listLife=new host.AbortController();list=target;
+    // Even during asynchronous sortable re-initialization, block drag initiation.
+    for(const event of ['mousedown','touchstart','pointerdown'])listen(list,event,e=>{if(mode){lockSort();e.stopPropagation();}},{capture:true,passive:true,signal:listLife.signal});
+  }
+  function currentListIsIntact(target) {
+    if(target!==list || !nodes.length || headings.size!==groups.length)return false;
+    const current=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+    if(current.length!==nodes.length || current.some((node,index)=>node!==nodes[index]))return false;
+    return [...headings.values()].every(node=>node.isConnected && node.parentElement===target);
+  }
   function refresh() {
     timer=null;if(dead)return;
-    pauseObserve(()=>{
-      const target=doc.getElementById('completion_prompt_manager_list');
-      if(!target) {clearDecoration();listLife?.abort();toolbar?.remove();toolbar=null;list=null;return;}
-      const changed=target!==list;
-      clearDecoration();
-      if(changed){toolbar?.remove();toolbar=null;listLife?.abort();listLife=new host.AbortController();list=target;
-        // Even during asynchronous sortable re-initialization, block drag initiation.
-        for(const event of ['mousedown','touchstart','pointerdown'])listen(list,event,e=>{if(mode){lockSort();e.stopPropagation();}},{capture:true,passive:true,signal:listLife.signal});
+    const target=doc.getElementById('completion_prompt_manager_list');
+    if(!target) {
+      pauseObserve(()=>{
+        clearDecoration();listLife?.abort();toolbar?.remove();toolbar=null;list=null;
+        nodes=[];rows=[];groups=[];
+      });
+      retryCount=0;
+      return;
+    }
+
+    // Validate a complete host snapshot before touching the last working grouping.
+    let snapshot;
+    try {
+      snapshot=readRows(target);
+    } catch(error) {
+      lastError=error.message;
+      pauseObserve(()=>{
+        if(!currentListIsIntact(target)) {
+          // A redraw may have cloned hidden rows while removing their headings.
+          // Fail open: make every live native row visible until a complete snapshot exists.
+          clearDecoration(target);
+          bindList(target);
+          nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+          rows=[];groups=[];
+        }
+        buildToolbar();updateToolbar();
+        setStatus('预设列表正在更新，自动重新识别中……');
+      });
+      if(retryCount<MAX_REFRESH_RETRIES) {
+        retryCount++;
+        schedule(Math.min(80+retryCount*40,400),false);
+      } else {
+        setStatus('暂时无法确认完整预设列表；原生条目已保持可见。可点击「重新识别」重试。');
       }
+      return;
+    }
+
+    retryCount=0;
+    pauseObserve(()=>{
+      clearDecoration(target);
+      bindList(target);
+      if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
+      nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
+      groups=core.analyze(rows).groups;lastError='';
       try {
-        const snapshot=readRows(target);
-        if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
-        nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
-        groups=core.analyze(rows).groups;lastError='';
-        buildToolbar();toolbar.querySelector('input').value=query;mountHeadings();updateToolbar();applyVisibility();
+        buildToolbar();toolbar.querySelector('input').value=query;
+        mountHeadings();updateToolbar();applyVisibility();
       } catch(error) {
-        nodes=[];rows=[];groups=[];lastError=error.message;mode=false;
-        buildToolbar();updateToolbar();setStatus(lastError);
+        // Rendering is also transactional: never leave hidden prompts without headings.
+        clearDecoration(target);
+        nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+        rows=[];groups=[];lastError=error?.message||String(error);
+        buildToolbar();updateToolbar();
+        setStatus('分组界面重建失败，已恢复原生条目显示；正在重试。');
+        if(retryCount<MAX_REFRESH_RETRIES) {
+          retryCount++;
+          schedule(Math.min(80+retryCount*40,400),false);
+        }
       }
     });
   }
-  function schedule(delay=80){if(dead)return;host.clearTimeout(timer);timer=host.setTimeout(refresh,delay);}
+  function schedule(delay=100,resetRetries=true){
+    if(dead)return;
+    if(resetRetries)retryCount=0;
+    host.clearTimeout(timer);timer=host.setTimeout(refresh,delay);
+  }
   observer=new host.MutationObserver(records=>{
     const relevant=records.some(r=>{
       if(r.target.nodeType===1 && r.target.closest?.(`[${OWN}]`))return false;
