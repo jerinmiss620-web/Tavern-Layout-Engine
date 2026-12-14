@@ -105,7 +105,10 @@ test('independent package baseline accepts a Stable catalog while Test Core is n
   working.version = stableCore.latest_version;
   working.packages.find(item => item.id === 'core').version = stableCore.latest_version;
   for (const item of working.packages) {
-    const pin = stableFeed.packages.find(record => record.id === item.id);
+    // Packages not yet present in Stable must retain their published Test pin;
+    // otherwise a newer local Test candidate is misclassified as unrelated.
+    const pin = stableFeed.packages.find(record => record.id === item.id)
+      || current.packages.find(record => record.id === item.id);
     if (pin) { item.version = pin.version; item.permissions = [...pin.permissions]; }
   }
   const target = working.packages.find(item => item.id === 'session.companion');
