@@ -254,6 +254,28 @@ export const promptFoldCore = (function () {
     };
     families(outerTag,key=>/^(?:literary_style|writing_style)$/i.test(key)?'文风':`<${key}>`,'连续条目的相同正文起始标签',30);
     families(prefixOf,key=>key,'连续条目的相同名称前缀',25);
+    // Consecutive names starting with at least two identical Han characters.
+    // Keep earlier structural groups and do not jump across an unrelated row.
+    const hanStart=p=>Array.from(p.name.trim().match(/^\p{Script=Han}+/u)?.[0]||'');
+    const hanNames=rows.map(hanStart);
+    const hanOwners=rows.map((p,i)=>accepted.filter(g=>g.start<=i&&i<=g.end).sort((a,b)=>(a.end-a.start)-(b.end-b.start))[0]||null);
+    for(let i=0;i<rows.length;){
+      const first=hanNames[i], owner=hanOwners[i];
+      if(familyBlocked(rows[i],i)||first.length<2){i++;continue;}
+      let end=i, common=first.slice();
+      while(end+1<rows.length && !familyBlocked(rows[end+1],end+1) && hanOwners[end+1]===owner){
+        const next=hanNames[end+1];
+        if(next[0]!==first[0]||next[1]!==first[1])break;
+        let n=2;
+        while(n<common.length&&n<next.length&&common[n]===next[n])n++;
+        common=common.slice(0,n);
+        end++;
+      }
+      if(end>i && !accepted.some(g=>g.start===i&&g.end===end)){
+        accepted.push({start:i,end,title:common.join(''),evidence:'连续条目的相同起始汉字（至少两个）',rank:24});
+      }
+      i=end+1;
+    }
     // A leading grapheme is the author's visible category marker. Keep joined
     // emoji, skin tones and flags intact; presentation selectors don't split groups.
     const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
@@ -313,7 +335,8 @@ export function startPresetGrouping(host, signal) {
   if (signal?.aborted) throw new Error('预设分组已停用。');
   if (host[KEY] || doc.querySelector(`[${OWN}]`)) throw new Error('请先在酒馆助手中停用原「提示词自动分组折叠」脚本，再启用 TLE 预设分组。');
   let listLife = null;
-  let dead=false, timer=null, list=null, toolbar=null, observer=null;
+  let dead=false, timer=null, list=null, toolbar=null, observer=null, retryCount=0;
+  const MAX_REFRESH_RETRIES=8;
   let rows=[], nodes=[], groups=[], headings=new Map(), sortState=null, currentKey='', query='', mode=true;
   let preferences={ version:1, presets:{} }, lastError='', context=null;
   const unsub=[];
@@ -335,7 +358,19 @@ export function startPresetGrouping(host, signal) {
     .pfg-status{min-width:0;opacity:.8;overflow-wrap:anywhere}
     #completion_prompt_manager_list>.pfg-heading{display:block!important;padding:0!important;list-style:none;grid-column:1/-1}
     #completion_prompt_manager_list>.pfg-heading.pfg-hidden{display:none!important}
-    #top-settings-holder #left-nav-panel #completion_prompt_manager_list .pfg-toggle{height:auto!important;padding-block:0.1em!important;margin:5px auto!important}
+    #top-settings-holder #left-nav-panel #completion_prompt_manager_list .pfg-toggle{height:auto!important;padding-block:0.1em!important;margin:5px auto!important;min-height:32px;overflow:visible!important}
+    /* Allow theme-owned header pseudo-elements to extend beyond the header. Keep the native scroll container untouched. */
+    #completion_prompt_manager_list>.pfg-heading,
+    #completion_prompt_manager_list>.pfg-heading>.pfg-drawer{overflow:visible!important}
+    /* Hosts may apply content-visibility:auto + containment to every direct LI for large-preset rendering.
+       TLE headings are synthetic LI rows: paint containment clips theme artwork extending beyond them.
+       Opt out only these generated headings; native prompt rows retain the host's render optimization. */
+    #completion_prompt_manager_list>li.pfg-heading,
+    #completion_prompt_manager_list>li.pfg-heading *{
+      content-visibility:visible!important;
+      contain:none!important;
+      contain-intrinsic-size:none!important;
+    }
     #completion_prompt_manager_list.pfg-grouped>li.completion_prompt_manager_prompt.pfg-member{box-sizing:border-box;width:calc(100% - 5px - var(--pfg-nesting,0px))!important;margin-inline-start:auto!important;margin-inline-end:0!important}
     #completion_prompt_manager_list .pfg-label{display:flex;align-items:center;flex-wrap:nowrap;gap:.4em;flex:1 1 0%;min-width:0;overflow:hidden}
     #completion_prompt_manager_list .pfg-title{display:block;min-width:0;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
@@ -360,10 +395,19 @@ export function startPresetGrouping(host, signal) {
       sortState=null;
     }
   }
-  function clearDecoration() {
-    for(const node of nodes){node.classList.remove('pfg-hidden','pfg-member');node.style.removeProperty('--pfg-nesting');}
-    for(const node of headings.values())node.remove();
-    headings.clear();list?.classList.remove('pfg-grouped');unlockSort();
+  function clearDecoration(target=list) {
+    // The host may replace native prompt nodes with clones that copied TLE classes.
+    // Clean both retained references and the live list before rebuilding any headings.
+    const lists=new Set([list,target].filter(Boolean));
+    const nativeNodes=new Set(nodes);
+    for(const root of lists)for(const node of root.querySelectorAll('li[data-pm-identifier]'))nativeNodes.add(node);
+    for(const node of nativeNodes){node.classList.remove('pfg-hidden','pfg-member');node.style.removeProperty('--pfg-nesting');}
+    const ownedHeadings=new Set(headings.values());
+    for(const root of lists)for(const node of root.querySelectorAll('li.pfg-heading['+OWN+']'))ownedHeadings.add(node);
+    for(const node of ownedHeadings)node.remove();
+    headings.clear();
+    for(const root of lists)root.classList.remove('pfg-grouped');
+    unlockSort();
   }
   function pauseObserve(fn) {
     observer?.disconnect();
@@ -399,7 +443,7 @@ export function startPresetGrouping(host, signal) {
       const drawer=el('div',undefined,'inline-drawer pfg-drawer');
       if(g.depth)drawer.style.marginInlineStart=`${Math.min(g.depth,5)*12}px`;
       // Match native drawer markup, including theme selectors targeting b > span.
-      // Only the requested minimum height and margins override header styling.
+      // Keep native theme styling; only adjust minimum height, spacing and local overflow.
       const button=el('div',undefined,'inline-drawer-toggle inline-drawer-header userSettingsInnerExpandable pfg-toggle');
       button.setAttribute('role','button');button.tabIndex=0;
       button.title=`${g.title}；${g.evidence}；保留原始条目；折叠不改变启用状态`;
@@ -460,30 +504,86 @@ export function startPresetGrouping(host, signal) {
     const name=context.getPresetManager?.('openai')?.getSelectedPresetName?.() || '当前预设';
     return {native,data,key:JSON.stringify([name,String(profile.character_id)])};
   }
+  function bindList(target) {
+    if(target===list)return;
+    toolbar?.remove();toolbar=null;listLife?.abort();listLife=new host.AbortController();list=target;
+    // Even during asynchronous sortable re-initialization, block drag initiation.
+    for(const event of ['mousedown','touchstart','pointerdown'])listen(list,event,e=>{if(mode){lockSort();e.stopPropagation();}},{capture:true,passive:true,signal:listLife.signal});
+  }
+  function currentListIsIntact(target) {
+    if(target!==list || !nodes.length || headings.size!==groups.length)return false;
+    const current=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+    if(current.length!==nodes.length || current.some((node,index)=>node!==nodes[index]))return false;
+    return [...headings.values()].every(node=>node.isConnected && node.parentElement===target);
+  }
   function refresh() {
     timer=null;if(dead)return;
-    pauseObserve(()=>{
-      const target=doc.getElementById('completion_prompt_manager_list');
-      if(!target) {clearDecoration();listLife?.abort();toolbar?.remove();toolbar=null;list=null;return;}
-      const changed=target!==list;
-      clearDecoration();
-      if(changed){toolbar?.remove();toolbar=null;listLife?.abort();listLife=new host.AbortController();list=target;
-        // Even during asynchronous sortable re-initialization, block drag initiation.
-        for(const event of ['mousedown','touchstart','pointerdown'])listen(list,event,e=>{if(mode){lockSort();e.stopPropagation();}},{capture:true,passive:true,signal:listLife.signal});
+    const target=doc.getElementById('completion_prompt_manager_list');
+    if(!target) {
+      pauseObserve(()=>{
+        clearDecoration();listLife?.abort();toolbar?.remove();toolbar=null;list=null;
+        nodes=[];rows=[];groups=[];
+      });
+      retryCount=0;
+      return;
+    }
+
+    // Validate a complete host snapshot before touching the last working grouping.
+    let snapshot;
+    try {
+      snapshot=readRows(target);
+    } catch(error) {
+      lastError=error.message;
+      pauseObserve(()=>{
+        if(!currentListIsIntact(target)) {
+          // A redraw may have cloned hidden rows while removing their headings.
+          // Fail open: make every live native row visible until a complete snapshot exists.
+          clearDecoration(target);
+          bindList(target);
+          nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+          rows=[];groups=[];
+        }
+        buildToolbar();updateToolbar();
+        setStatus('预设列表正在更新，自动重新识别中……');
+      });
+      if(retryCount<MAX_REFRESH_RETRIES) {
+        retryCount++;
+        schedule(Math.min(80+retryCount*40,400),false);
+      } else {
+        setStatus('暂时无法确认完整预设列表；原生条目已保持可见。可点击「重新识别」重试。');
       }
+      return;
+    }
+
+    retryCount=0;
+    pauseObserve(()=>{
+      clearDecoration(target);
+      bindList(target);
+      if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
+      nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
+      groups=core.analyze(rows).groups;lastError='';
       try {
-        const snapshot=readRows(target);
-        if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
-        nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
-        groups=core.analyze(rows).groups;lastError='';
-        buildToolbar();toolbar.querySelector('input').value=query;mountHeadings();updateToolbar();applyVisibility();
+        buildToolbar();toolbar.querySelector('input').value=query;
+        mountHeadings();updateToolbar();applyVisibility();
       } catch(error) {
-        nodes=[];rows=[];groups=[];lastError=error.message;mode=false;
-        buildToolbar();updateToolbar();setStatus(lastError);
+        // Rendering is also transactional: never leave hidden prompts without headings.
+        clearDecoration(target);
+        nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+        rows=[];groups=[];lastError=error?.message||String(error);
+        buildToolbar();updateToolbar();
+        setStatus('分组界面重建失败，已恢复原生条目显示；正在重试。');
+        if(retryCount<MAX_REFRESH_RETRIES) {
+          retryCount++;
+          schedule(Math.min(80+retryCount*40,400),false);
+        }
       }
     });
   }
-  function schedule(delay=80){if(dead)return;host.clearTimeout(timer);timer=host.setTimeout(refresh,delay);}
+  function schedule(delay=100,resetRetries=true){
+    if(dead)return;
+    if(resetRetries)retryCount=0;
+    host.clearTimeout(timer);timer=host.setTimeout(refresh,delay);
+  }
   observer=new host.MutationObserver(records=>{
     const relevant=records.some(r=>{
       if(r.target.nodeType===1 && r.target.closest?.(`[${OWN}]`))return false;
