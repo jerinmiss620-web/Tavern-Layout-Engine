@@ -8,6 +8,7 @@ test('Runtime feed transport tags advance monotonically above Core SemVer tags',
   assert.equal(runtimeFeedTransportTag({ version: '0.3.486', revision: 22 }), 'v1.3.22');
   assert.equal(runtimeFeedTransportTag({ version: '0.4.0', revision: 22 }), 'v1.4.22');
   assert.equal(runtimeFeedTransportTag({ version: '1.0.0', revision: 23 }), 'v2.0.23');
+  assert.equal(runtimeFeedTransportTag({ version: '0.9.9', revision: 24 }), 'v1.9.24');
   assert.throws(() => runtimeFeedTransportTag({ version: 'latest', revision: 23 }), /valid Core SemVer/);
   assert.throws(() => runtimeFeedTransportTag({ version: '0.3.486', revision: -1 }), /non-negative safe integer/);
 });
