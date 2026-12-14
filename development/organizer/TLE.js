@@ -1848,16 +1848,16 @@
         }
       } catch {
       }
-      let runtimeWindow = win;
+      let runtimeWindow2 = win;
       try {
-        if (win.parent && win.parent !== win) runtimeWindow = win.parent;
+        if (win.parent && win.parent !== win) runtimeWindow2 = win.parent;
       } catch {
       }
       const candidates = [win];
       try {
         if (win.TavernHelper) candidates.push(win.TavernHelper);
-        if (runtimeWindow !== win) candidates.push(runtimeWindow);
-        if (runtimeWindow?.TavernHelper) candidates.push(runtimeWindow.TavernHelper);
+        if (runtimeWindow2 !== win) candidates.push(runtimeWindow2);
+        if (runtimeWindow2?.TavernHelper) candidates.push(runtimeWindow2.TavernHelper);
       } catch {
       }
       for (const candidate of candidates) {
@@ -10985,9 +10985,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
       description: "\u4E3A\u4E0D\u540C UI \u4E3B\u9898\u7ED1\u5B9A\u9152\u9986\u539F\u751F\u56FE\u5E93\u4E2D\u7684\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u4E3B\u9898\u65F6\u53EF\u81EA\u52A8\u5E94\u7528\u5BF9\u5E94\u58C1\u7EB8\u3002",
       removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300C\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\u300D\uFF1F\u4E0D\u4F1A\u5220\u9664\u539F\u751F\u56FE\u5E93\u56FE\u7247\uFF0C\u4E5F\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u4FDD\u5B58\u7684\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002",
-      cleanup(runtimeWindow) {
+      cleanup(runtimeWindow2) {
         try {
-          runtimeWindow["theme-bg-binder"]?.cleanup?.();
+          runtimeWindow2["theme-bg-binder"]?.cleanup?.();
         } catch {
         }
       }
@@ -11009,9 +11009,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
       description: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF0C\u53EF\u8C03\u6574\u804A\u5929\u6392\u7248\u3001\u5B57\u4F53\u3001\u6EDA\u52A8\u6761\u3001Gutter \u548C\u5934\u50CF\u5B9A\u4F4D\u3002",
       removeConfirm: "\u786E\u8BA4\u5378\u8F7D Freesia \u8986\u76D6\u4FA0\uFF1F\u5DF2\u4FDD\u5B58\u7684\u5B57\u4F53\u3001\u4E3B\u9898 CSS \u548C\u5E03\u5C40\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
-      cleanup(runtimeWindow) {
+      cleanup(runtimeWindow2) {
         try {
-          runtimeWindow.__FreesiaOverrideRuntime?.cleanup?.();
+          runtimeWindow2.__FreesiaOverrideRuntime?.cleanup?.();
         } catch {
         }
       }
@@ -11031,8 +11031,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
   }
   function utf8Bytes(text, hostWindow2) {
-    const runtimeWindow = runtimeWindowOf(hostWindow2);
-    const Encoder = hostWindow2?.TextEncoder || runtimeWindow?.TextEncoder || (typeof TextEncoder === "function" ? TextEncoder : null);
+    const runtimeWindow2 = runtimeWindowOf(hostWindow2);
+    const Encoder = hostWindow2?.TextEncoder || runtimeWindow2?.TextEncoder || (typeof TextEncoder === "function" ? TextEncoder : null);
     if (typeof Encoder === "function") return new Encoder().encode(text);
     const output = [];
     for (const character of text) {
@@ -11154,8 +11154,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return hash.map((value) => value.toString(16).padStart(8, "0")).join("");
   }
   async function sha256(bytes, hostWindow2) {
-    const runtimeWindow = runtimeWindowOf(hostWindow2);
-    const subtle = hostWindow2?.crypto?.subtle || runtimeWindow?.crypto?.subtle;
+    const runtimeWindow2 = runtimeWindowOf(hostWindow2);
+    const subtle = hostWindow2?.crypto?.subtle || runtimeWindow2?.crypto?.subtle;
     if (subtle) {
       try {
         const digest = await subtle.digest("SHA-256", bytes);
@@ -11263,10 +11263,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         if (typeof updateScriptTreesWith === "function") lexicalWrite = updateScriptTreesWith;
       } catch {
       }
-      const runtimeWindow = getRuntimeWindow();
+      const runtimeWindow2 = getRuntimeWindow();
       let candidates = [hostWindow2];
       try {
-        candidates.push(hostWindow2.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper);
+        candidates.push(hostWindow2.TavernHelper, runtimeWindow2, runtimeWindow2?.TavernHelper);
       } catch {
       }
       for (const candidate of candidates) {
@@ -11339,9 +11339,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return getStatus();
     }
     function getFetchContext() {
-      const runtimeWindow = getRuntimeWindow();
+      const runtimeWindow2 = getRuntimeWindow();
       if (typeof hostWindow2?.fetch === "function") return { fetcher: hostWindow2.fetch.bind(hostWindow2), window: hostWindow2 };
-      if (typeof runtimeWindow?.fetch === "function") return { fetcher: runtimeWindow.fetch.bind(runtimeWindow), window: runtimeWindow };
+      if (typeof runtimeWindow2?.fetch === "function") return { fetcher: runtimeWindow2.fetch.bind(runtimeWindow2), window: runtimeWindow2 };
       return null;
     }
     async function trySources(sources, validate) {
@@ -15863,7 +15863,25 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/host-adapter.js
-  var TT_ABI_VERSION = 2;
+  function resolveCoreHostContext(runtimeWindow2, injectedScriptWindow2 = null, injectedHostWindow2 = null) {
+    const scriptWindow2 = injectedScriptWindow2 || runtimeWindow2;
+    const fallbackDocument = injectedHostWindow2?.document || runtimeWindow2?.document || scriptWindow2?.document || null;
+    const defaultView = fallbackDocument?.defaultView || null;
+    let canonicalWindow = null;
+    try {
+      const defaultDocument = defaultView?.document;
+      const sameDocument = defaultDocument === fallbackDocument || Boolean(defaultDocument?.documentElement && fallbackDocument?.documentElement && (defaultDocument.documentElement === fallbackDocument.documentElement || defaultDocument.documentElement.isSameNode?.(fallbackDocument.documentElement) === true));
+      if (sameDocument) canonicalWindow = defaultView;
+    } catch {
+    }
+    const hostWindow2 = canonicalWindow || injectedHostWindow2 || runtimeWindow2 || scriptWindow2;
+    const hostDocument2 = hostWindow2?.document || fallbackDocument;
+    if (!hostWindow2 || !hostDocument2?.documentElement) {
+      throw new Error("[TLE Core] \u65E0\u6CD5\u4ECE Loader \u63E1\u624B\u786E\u8BA4\u5BBF\u4E3B Window/Document\u3002");
+    }
+    return Object.freeze({ scriptWindow: scriptWindow2, hostWindow: hostWindow2, hostDocument: hostDocument2 });
+  }
+  var SUPPORTED_TT_ABI_VERSIONS = Object.freeze([1, 2]);
   function assertWindow(hostWindow2, hostDocument2) {
     if (!hostWindow2 || !hostDocument2?.documentElement) {
       throw new Error("[TLE Host Adapter] \u5BBF\u4E3B window/document \u4E0D\u53EF\u7528\u3002");
@@ -15941,8 +15959,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return headers;
       },
       getGlobalVariables() {
-        const runtimeWindow = typeof window === "object" ? window : null;
-        const owner = [hostWindow2, hostWindow2.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper].find((candidate) => typeof candidate?.getVariables === "function");
+        const runtimeWindow2 = typeof window === "object" ? window : null;
+        const owner = [hostWindow2, hostWindow2.TavernHelper, runtimeWindow2, runtimeWindow2?.TavernHelper].find((candidate) => typeof candidate?.getVariables === "function");
         const reader = owner?.getVariables;
         if (typeof reader !== "function") {
           const error = new Error("[TLE Host Adapter " + id + "] Tavern Helper getVariables \u5168\u5C40\u53D8\u91CF\u8BFB\u53D6\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
@@ -16332,13 +16350,21 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return createAdapter("st", hostWindow2, hostDocument2, { runtimeAbi: null, hostKind: "web" });
   }
   async function createTauriTavernAdapter(hostWindow2, hostDocument2 = hostWindow2?.document) {
-    const tt = hostWindow2?.__TAURITAVERN__;
-    if (!tt || typeof tt !== "object") {
+    const initialRuntime = hostWindow2?.__TAURITAVERN__;
+    if (!initialRuntime || typeof initialRuntime !== "object") {
       throw new Error("[TLE Host Adapter] TT \u539F\u751F\u8FD0\u884C\u65F6\u672A\u5C31\u7EEA\u3002");
     }
-    await tt.ready;
-    if (tt.abiVersion !== TT_ABI_VERSION) {
-      throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion));
+    const ready = initialRuntime.ready ?? hostWindow2.__TAURITAVERN_MAIN_READY__;
+    if (!ready || typeof ready.then !== "function") {
+      throw new Error("[TLE Host Adapter] TT \u4E3B\u5E94\u7528\u5C31\u7EEA\u4FE1\u53F7\u4E0D\u53EF\u7528\uFF1B\u505C\u6B62\u542F\u52A8\u3002");
+    }
+    await ready;
+    const tt = hostWindow2.__TAURITAVERN__;
+    if (!tt || typeof tt !== "object") {
+      throw new Error("[TLE Host Adapter] TT \u539F\u751F\u8FD0\u884C\u65F6\u5728\u542F\u52A8\u671F\u95F4\u6D88\u5931\u3002");
+    }
+    if (!SUPPORTED_TT_ABI_VERSIONS.includes(tt.abiVersion)) {
+      throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion) + "\uFF08\u5F53\u524D\u517C\u5BB9 ABI 1/2\uFF09\u3002");
     }
     const hostKind = hostWindow2.__TAURITAVERN_HOST__?.kind;
     if (!["desktop", "mobile"].includes(hostKind)) {
@@ -17929,10 +17955,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/entry.js
-  var scriptWindow = window;
-  var hostWindow = scriptWindow.parent || scriptWindow;
-  var hostDocument = hostWindow.document;
-  var version = "0.3.473";
+  var runtimeWindow = window;
+  var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
+  var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
+  var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
+  var version = "0.3.475";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
