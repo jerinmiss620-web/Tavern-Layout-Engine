@@ -5,7 +5,7 @@
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/issue-222-current-chat-search-20261214",
   "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-  "base_commit": "1cd9281f8973e58803cd58977cac69cc655013b9",
+  "base_commit": "aab6656813dab4e9eaf7ab05ccc3b9805e715bdc",
   "phase": "interaction-regression",
   "status": "in-progress",
   "bootstrap_contract": {
@@ -964,36 +964,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T06:12:00Z",
+  "updated_at": "2026-12-14T06:22:10.030Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T06:12:00Z",
+    "updated_at": "2026-12-14T06:22:10.030Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "issue-222-chat-search",
-    "task": "Issue #222 current chat search",
+    "task_id": "test-release-v0.3.479",
+    "task": "Test Core v0.3.479 release",
     "branch": "rebuild/issue-222-current-chat-search-20261214",
-    "base_commit": "1cd9281f8973e58803cd58977cac69cc655013b9",
-    "recorded_at_commit": "dc97b9317ed528a0d032e19714a386b6d2b8b29e",
-    "phase": "interaction-regression",
+    "base_commit": "aab6656813dab4e9eaf7ab05ccc3b9805e715bdc",
+    "recorded_at_commit": "66f3e371ed280998b37f3b54f9d020855c6c97d5",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/231",
-    "ci": "49224779256",
+    "pr": null,
+    "ci": "GitHub Actions run 49226383383",
     "completed": [
-      "Search implementation",
-      "Generated Core bundle",
-      "Initial release regression passed"
+      "Core source built",
+      "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Interaction regression",
-      "Synchronize published Organizer and regex grouping sources",
-      "Test release and real host validation"
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Verify interaction tests and preserve independent package versions before Test Core release.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 66f3e371ed280998b37f3b54f9d020855c6c97d5.",
     "guardrails": [
-      "Stable and Loader unchanged",
-      "Bootstrap 1.0.6 unchanged",
-      "No chat scans while search closed"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
