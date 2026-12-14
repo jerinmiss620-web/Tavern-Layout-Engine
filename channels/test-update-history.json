@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.companion@1.0.5",
+      "title": "预设配套",
+      "version": "1.0.5",
+      "published_at": "2026-12-14T02:07:15.239Z",
+      "items": []
+    },
+    {
       "id": "preset.companion@1.0.4",
       "title": "预设配套",
       "version": "1.0.4",
@@ -151,15 +158,6 @@
       "published_at": "2026-12-12T19:05:38.524Z",
       "items": [
         "优化 · 移动端资源列表和网格切换按钮恢复酒馆主题的默认间距。"
-      ]
-    },
-    {
-      "id": "organizer@1.0.57",
-      "title": "整理侠",
-      "version": "1.0.57",
-      "published_at": "2026-12-12T19:04:47.990Z",
-      "items": [
-        "优化 · 手机端角色目录的三个切换入口保留少量左右间距。"
       ]
     }
   ]
