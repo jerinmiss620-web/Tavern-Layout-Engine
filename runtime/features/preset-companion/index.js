@@ -427,6 +427,7 @@ export function createPresetCompanionModule(context) {
     for (const close of [...activePopupClosers]) close();
     modalState?.root?.remove();
     modalState = null;
+    entryButton?.setAttribute('aria-expanded', 'false');
     entryButton?.remove();
     entryButton = null;
     try { deactivateBindings?.(); } catch {}
