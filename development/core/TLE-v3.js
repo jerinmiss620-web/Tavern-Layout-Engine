@@ -7798,6 +7798,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   transition: color .16s ease, background-color .16s ease, transform .16s ease;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
+/* Keep both floating boxes laid out during external fullscreen only. The
+   regular hidden rules still own disabled, drawer and no-chat states. */
+body[data-tle-external-surface] #tle-mobile-hamburger.tle-v3-floating-hamburger:not([hidden]),
+body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-reason="external-surface"] {
+  display: grid !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: none !important;
+}
 #${BUTTON_ID}:hover,
 #${BUTTON_ID}:focus-visible,
 #${BUTTON_ID}[aria-expanded="true"] {
@@ -8556,7 +8566,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         const root = node.getRootNode?.();
         if (root?.host) {
           activeExternalSurfaceMutationTargets.add(root);
-          observeHitShadowRoot(root);
+          if (!shellRoots.has(root) || node.parentNode !== root) observeHitShadowRoot(root);
           node = root.host;
           continue;
         }
@@ -8590,7 +8600,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       ].filter((element) => element?.isConnected);
       const inspectHit = (hit) => {
         if (!hit) return false;
-        const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
+        const shadowHit = hit.shadowRoot?.elementFromPoint?.(x, y);
+        const surface = shadowHit && shadowHit !== hit && findExternalFullscreenSurface(shadowHit, viewportWidth, viewportHeight) || findExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
         if (!surface) return false;
         detectedExternalSurface = surface;
         rememberExternalSurfaceMutationPath(surface);
@@ -9058,6 +9069,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let externalObserver = null;
     let externalRoots = /* @__PURE__ */ new Set();
     let hitShadowRoots = /* @__PURE__ */ new WeakSet();
+    let shellRoots = /* @__PURE__ */ new WeakSet();
     const externalMutationOptions = {
       childList: true,
       subtree: true,
@@ -9068,6 +9080,18 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       if (!externalObserver || hitShadowRoots.has(root)) return;
       externalObserver.observe(root, externalMutationOptions);
       hitShadowRoots.add(root);
+    }
+    function observeShadowShell(root) {
+      if (!root || hitShadowRoots.has(root)) return;
+      shellRoots.add(root);
+      externalObserver.observe(root, { childList: true });
+      for (const child of root.children) {
+        if (child.matches("style, script, link")) continue;
+        externalObserver.observe(child, {
+          attributes: true,
+          attributeFilter: externalMutationOptions.attributeFilter
+        });
+      }
     }
     function observeExternalRoots() {
       if (!externalObserver) return;
@@ -9080,10 +9104,14 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       externalObserver.disconnect();
       const previousShadowRoots = hitShadowRoots;
       hitShadowRoots = /* @__PURE__ */ new WeakSet();
+      shellRoots = /* @__PURE__ */ new WeakSet();
       externalRoots = nextRoots;
       for (const root of externalRoots) {
         externalObserver.observe(root, externalMutationOptions);
         if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
+        else if (root.shadowRoot && hostWindow2.getComputedStyle(root).position === "fixed") {
+          observeShadowShell(root.shadowRoot);
+        }
       }
     }
     function isWithinExternalRoot(target) {
@@ -9095,7 +9123,23 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       return false;
     }
     function observeExternalMutations(records) {
-      let relevant = false;
+      let shellChanged = false;
+      for (const { target } of records) {
+        if (target?.host) {
+          observeShadowShell(target);
+          shellChanged = true;
+        } else if (target?.parentNode?.host) {
+          shellChanged = true;
+        }
+      }
+      if (shellChanged && trackedSurface && !destroyed && !signal.aborted) {
+        hasExternalFullscreenSurfaceAtChatToolsButton();
+        if (trackedSurface !== detectedExternalSurface) {
+          refreshNow();
+          return;
+        }
+      }
+      let relevant = shellChanged;
       let needsSurfaceHitTest = false;
       for (const record of records) {
         const target = record.target?.nodeType === 1 ? record.target : record.target?.host || record.target?.parentElement;
@@ -9157,6 +9201,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     }
     function onExternalInteraction() {
       if (!trackedSurface) return;
+      hostWindow2.queueMicrotask?.(recheckExternalSurface);
       if (exitTimer) hostWindow2.clearTimeout(exitTimer);
       exitTimer = hostWindow2.setTimeout(() => {
         exitTimer = 0;
@@ -20045,7 +20090,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.483";
+  var version = "0.3.484";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

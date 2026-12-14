@@ -3,11 +3,11 @@
   "task_id": "issue-182-fullscreen-exit",
   "task": "Issue #182 external fullscreen exit recovery",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-182-tt-recheck-20261214",
+  "branch": "rebuild/issue-182-corner-paint-20261214",
   "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-  "phase": "test-published",
-  "status": "test-published-awaiting-real-host-acceptance",
+  "phase": "test-candidate",
+  "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -342,15 +342,11 @@
     "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained"
   },
   "completed": [
-    "Test 0.3.482 still reproduced the TT incident signature on silent Web Animations, delayed pointer pass-through and shadow-only exits in WebKit.",
-    "Test 0.3.483 restored both controls and kept replacement layers blocked in WebKit and Chromium at 402 x 778.",
-    "Chat Tools regression tests passed. Both Core API v3 bundles synchronized.",
-    "Published Test Core 0.3.483. Verified remote feed, immutable bytes, release CI and runtime checks. WebKit and Chromium also passed at 1440 x 900."
+    "Test 0.3.483 restored controls with a visible delay on TT iPhone.",
+    "Fixed shell child visibility changes, retained both corner layout boxes and added a pre-paint regression."
   ],
   "pending": [
-    "TT iPhone: verify the original communicator visible → minimize → close → reopen sequence on Test Core 0.3.483",
-    "ST Windows: verify hamburger and Session Tools remain visible after fullscreen app minimize/close",
-    "ST iPhone: verify hamburger and Session Tools remain visible after fullscreen app minimize/close"
+    "Verify Test 0.3.484, integrate the fourteen packages and stage signed Stable."
   ],
   "guardrails": [
     "Stable Core unchanged",
@@ -358,7 +354,7 @@
     "Permanent Bootstrap 1.0.6 unchanged",
     "No polling or additional MutationObserver"
   ],
-  "next_step": "Repeat fullscreen minimize, reopen and close on Test 0.3.483 in TT iPhone and ST. Leave #182 open until real-host acceptance.",
+  "next_step": "Verify the new Test bytes before preparing the Stable distribution.",
   "latest_verified_commit": "a8ade0975744b54dbc84618dcbac9f4887c777c4",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -895,37 +891,34 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T11:13:00.517Z",
+  "updated_at": "2026-12-14T11:33:08.090Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T11:13:00.517Z",
+    "updated_at": "2026-12-14T11:33:08.090Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.483",
-    "task": "Test Core v0.3.483 release",
-    "branch": "rebuild/issue-182-tt-recheck-20261214",
+    "task_id": "issue-182-fullscreen-exit",
+    "task": "Issue #182 external fullscreen exit recovery",
+    "branch": "rebuild/issue-182-corner-paint-20261214",
     "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-    "recorded_at_commit": "90f24758fa92b5b3ab7784ca56e22200752c9916",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "6a8d34f05147794731c17acc4eebb1a939fe8656",
+    "phase": "source-candidate",
+    "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 49272865409",
+    "ci": null,
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Test 0.3.483 restored controls with a visible delay on TT iPhone.",
+      "Fixed shell child visibility changes, retained both corner layout boxes and added a pre-paint regression."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Verify Test 0.3.484, integrate the fourteen packages and stage signed Stable."
+    ],
+    "next_step": "Verify the new Test bytes before preparing the Stable distribution.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "No polling or additional MutationObserver"
     ]
   },
   "self_audit": {

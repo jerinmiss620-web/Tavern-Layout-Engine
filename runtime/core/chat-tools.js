@@ -55,6 +55,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   transition: color .16s ease, background-color .16s ease, transform .16s ease;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
+/* Keep both floating boxes laid out during external fullscreen only. The
+   regular hidden rules still own disabled, drawer and no-chat states. */
+body[data-tle-external-surface] #tle-mobile-hamburger.tle-v3-floating-hamburger:not([hidden]),
+body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-reason="external-surface"] {
+  display: grid !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: none !important;
+}
 #${BUTTON_ID}:hover,
 #${BUTTON_ID}:focus-visible,
 #${BUTTON_ID}[aria-expanded="true"] {
@@ -871,7 +881,7 @@ export function createChatToolsUI(options = {}) {
       if (root?.host) {
         activeExternalSurfaceMutationTargets.add(root);
         // A subtree observer on the host cannot see inside its shadow tree.
-        observeHitShadowRoot(root);
+        if (!shellRoots.has(root) || node.parentNode !== root) observeHitShadowRoot(root);
         node = root.host;
         continue;
       }
@@ -909,7 +919,12 @@ export function createChatToolsUI(options = {}) {
     ].filter(element => element?.isConnected);
     const inspectHit = hit => {
       if (!hit) return false;
-      const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight)
+      // A permanent fixed shell can own both a fullscreen window and a small
+      // restore bubble. Follow the actual hit path before testing its host.
+      const shadowHit = hit.shadowRoot?.elementFromPoint?.(x, y);
+      const surface = (shadowHit && shadowHit !== hit
+        && findExternalFullscreenSurface(shadowHit, viewportWidth, viewportHeight))
+        || findExternalFullscreenSurface(hit, viewportWidth, viewportHeight)
         || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
       if (!surface) return false;
       detectedExternalSurface = surface;
@@ -1366,6 +1381,7 @@ export function createChatToolsUI(options = {}) {
   let externalObserver = null;
   let externalRoots = new Set();
   let hitShadowRoots = new WeakSet();
+  let shellRoots = new WeakSet();
   const externalMutationOptions = {
     childList: true, subtree: true, attributes: true,
     attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden'],
@@ -1374,6 +1390,19 @@ export function createChatToolsUI(options = {}) {
     if (!externalObserver || hitShadowRoots.has(root)) return;
     externalObserver.observe(root, externalMutationOptions);
     hitShadowRoots.add(root);
+  }
+  // Watch only the immediate window controls of a fixed shadow host. Its
+  // outer geometry may never change, even when the window closes.
+  function observeShadowShell(root) {
+    if (!root || hitShadowRoots.has(root)) return;
+    shellRoots.add(root);
+    externalObserver.observe(root, { childList: true });
+    for (const child of root.children) {
+      if (child.matches('style, script, link')) continue;
+      externalObserver.observe(child, {
+        attributes: true, attributeFilter: externalMutationOptions.attributeFilter,
+      });
+    }
   }
   function observeExternalRoots() {
     if (!externalObserver) return;
@@ -1388,10 +1417,14 @@ export function createChatToolsUI(options = {}) {
     externalObserver.disconnect();
     const previousShadowRoots = hitShadowRoots;
     hitShadowRoots = new WeakSet();
+    shellRoots = new WeakSet();
     externalRoots = nextRoots;
     for (const root of externalRoots) {
       externalObserver.observe(root, externalMutationOptions);
       if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
+      else if (root.shadowRoot && hostWindow.getComputedStyle(root).position === 'fixed') {
+        observeShadowShell(root.shadowRoot);
+      }
     }
   }
   function isWithinExternalRoot(target) {
@@ -1404,7 +1437,26 @@ export function createChatToolsUI(options = {}) {
   }
 
   function observeExternalMutations(records) {
-    let relevant = false;
+    // A direct window state change can occur inside a requestAnimationFrame.
+    // Clear stale blocking in its mutation microtask, before this frame paints.
+    // Refresh the full UI only if the covering element really changed.
+    let shellChanged = false;
+    for (const { target } of records) {
+      if (target?.host) {
+        observeShadowShell(target);
+        shellChanged = true;
+      } else if (target?.parentNode?.host) {
+        shellChanged = true;
+      }
+    }
+    if (shellChanged && trackedSurface && !destroyed && !signal.aborted) {
+      hasExternalFullscreenSurfaceAtChatToolsButton();
+      if (trackedSurface !== detectedExternalSurface) {
+        refreshNow();
+        return;
+      }
+    }
+    let relevant = shellChanged;
     let needsSurfaceHitTest = false;
     for (const record of records) {
       const target = record.target?.nodeType === 1
@@ -1490,6 +1542,9 @@ export function createChatToolsUI(options = {}) {
   // the handler returns. One trailing check covers delayed hit-test changes.
   function onExternalInteraction() {
     if (!trackedSurface) return;
+    // The app handler runs after this capture listener. Check immediately
+    // after dispatch as well as keeping the delayed fallback for animations.
+    hostWindow.queueMicrotask?.(recheckExternalSurface);
     if (exitTimer) hostWindow.clearTimeout(exitTimer);
     exitTimer = hostWindow.setTimeout(() => {
       exitTimer = 0;

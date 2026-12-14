@@ -756,6 +756,10 @@ test('TT corner recovery follows the live surface through silent exits, shadow c
     return layer;
   };
   const first = make(), second = make();
+  // A pointer-transparent, permanently fixed host also contains a restore bubble.
+  host.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:visible';
+  host.getBoundingClientRect = first.getBoundingClientRect;
+  shadow.elementFromPoint = () => first;
   shadow.append(first);
   doc.body.append(second);
   let hit = host;
@@ -783,6 +787,9 @@ test('TT corner recovery follows the live surface through silent exits, shadow c
     await expectLayer(first);
     hit = chat;
     first.hidden = true;
+    await Promise.resolve();
+    assert.equal(ui.button.hidden, false, 'the close mutation restores the corners before the next paint');
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), false);
     await expectLayer(null);
     hit = host;
     first.hidden = false;

@@ -1,31 +1,28 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T11:13:00.517Z",
+  "updated_at": "2026-12-14T11:33:08.090Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.483",
-  "task": "Test Core v0.3.483 release",
-  "branch": "rebuild/issue-182-tt-recheck-20261214",
+  "task_id": "issue-182-fullscreen-exit",
+  "task": "Issue #182 external fullscreen exit recovery",
+  "branch": "rebuild/issue-182-corner-paint-20261214",
   "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-  "recorded_at_commit": "90f24758fa92b5b3ab7784ca56e22200752c9916",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "6a8d34f05147794731c17acc4eebb1a939fe8656",
+  "phase": "source-candidate",
+  "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 49272865409",
+  "ci": null,
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Test 0.3.483 restored controls with a visible delay on TT iPhone.",
+    "Fixed shell child visibility changes, retained both corner layout boxes and added a pre-paint regression."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Verify Test 0.3.484, integrate the fourteen packages and stage signed Stable."
+  ],
+  "next_step": "Verify the new Test bytes before preparing the Stable distribution.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "No polling or additional MutationObserver"
   ]
 }
