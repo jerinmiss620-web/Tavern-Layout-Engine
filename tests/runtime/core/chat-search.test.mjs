@@ -35,7 +35,7 @@ async function until(predicate) {
     await new Promise(resolve => setTimeout(resolve, 10));
   }
 }
-function fixture({ worker = false } = {}) {
+function fixture({ worker = false, workerDelay = 0, chatLength = 1800 } = {}) {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url:'https://tavern.test/', pretendToBeVisual:true });
   const win = dom.window, doc = win.document;
   let key = 'a', reads = 0, lifecycle, closed = 0, workerCreations = 0, workerTerminations = 0, objectUrlRevocations = 0;
@@ -47,12 +47,12 @@ function fixture({ worker = false } = {}) {
       postMessage(message) {
         win.setTimeout(() => {
           if (!this.terminated) this.onmessage?.({ data:{ id:message.id, rows:this.processor(message.payload) } });
-        }, 0);
+        }, workerDelay);
       }
       terminate() { if (!this.terminated) { this.terminated = true; workerTerminations++; } }
     } });
   }
-  const chat = Array.from({length:1800}, (_, id) => ({
+  const chat = Array.from({length:chatLength}, (_, id) => ({
     name:'角色',
     mes: id < 31 || id === 1799 || id === 100 ? '关键字 ' + '长文本'.repeat(100) : 'other',
     is_system: id === 100,
@@ -189,5 +189,37 @@ test('floor preview safely expands dehydrated text and jumps through the native 
     f.button(first,'跳转').click();
     await until(()=>f.closed()===1);
     assert.deepEqual(f.calls,[['/chat-jump 0','a']]);
+  } finally {f.destroy();}
+});
+
+test('preview handles an empty chat and a single opening floor', async () => {
+  const empty = fixture({chatLength:0});
+  try {
+    empty.button(empty.doc,'楼层预览').click();
+    await until(()=>empty.previewStatus().includes('还没有消息'));
+    assert.equal(empty.previewRows().length,0);
+    assert.equal(empty.previewRange().disabled,true);
+  } finally {empty.destroy();}
+  const firstFloor = fixture({chatLength:1});
+  try {
+    firstFloor.button(firstFloor.doc,'楼层预览').click();
+    await until(()=>firstFloor.previewRows().length===1);
+    assert.equal(firstFloor.previewRows()[0].dataset.messageId,'0');
+    assert.equal(firstFloor.previewStatus().includes('当前 0–0'),true);
+    assert.equal(firstFloor.previewRange().disabled,true);
+  } finally {firstFloor.destroy();}
+});
+test('switching back to search cancels an in-flight preview batch and reuses its worker', async () => {
+  const f=fixture({worker:true,workerDelay:100,chatLength:31});
+  try {
+    f.button(f.doc,'楼层预览').click();
+    assert.equal(f.workerCreations(),1);
+    f.button(f.doc,'搜索').click();
+    assert.equal(f.previewRows().length,0);
+    assert.equal(f.doc.querySelector('#tle-chat-search-panel-preview').hidden,true);
+    f.submit('关键字');
+    await until(()=>f.rows().length===30 && f.status().startsWith('匹配'));
+    assert.equal(f.workerCreations(),1);
+    assert.equal(f.previewRows().length,0);
   } finally {f.destroy();}
 });
