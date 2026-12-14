@@ -223,7 +223,9 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "chore(runtime): stage Stable package feed for signed release"
           fi
-          npm run build:stable-v2
+          # The staged package feed can be one revision ahead of signing history.
+          # Rehearse the exact same-Core promotion before creating the signed bundle.
+          node scripts/build-stable-v2.mjs --staged-free-rehearsal
           node scripts/promote-stable-v2-free.mjs stage-bundle
           git add distribution/stable
           if ! git diff --cached --quiet; then
