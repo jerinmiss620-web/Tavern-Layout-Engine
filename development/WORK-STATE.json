@@ -1,35 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T03:00:00Z",
+  "updated_at": "2026-12-14T04:42:41.143Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "mobile-debugger-incident-capture-test-20261214",
-  "task": "Mobile debugger incident capture and self-exclusion · Test Core 0.3.477",
+  "task_id": "test-release-v0.3.477",
+  "task": "Test Core v0.3.477 release",
   "branch": "rebuild/issue-194-mobile-debugger-incident-capture-20261214",
-  "base_commit": "e32971f3e480982bf77c898d5f88023c1e400263",
-  "phase": "test-core-0.3.477-candidate-ci",
-  "status": "ready-for-test-release",
+  "base_commit": "7d506c98f802e3ca1434b05485a088a1aab0d354",
+  "recorded_at_commit": "57ef748e0da3ddb8ad821f9365eb526b5bd63c45",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
   "pr": null,
-  "ci": "SUCCESS: TLE release regression 49213241712; Stable Loader v2 verify 49213241627 (Stable-specific suite correctly skipped for Test-only Core)",
+  "ci": "GitHub Actions run 49214172549",
   "completed": [
-    "Mobile debugger excludes itself from Chat Tools external-modal detection",
-    "Minimized restore handle captures read-only incident snapshot before opening debugger",
-    "Added explicit capture action and privacy-limited button/overlay/hit-test report",
-    "Added regression coverage for capture ordering, privacy and modal self-exclusion",
-    "TLE release regression checks passed",
-    "Stable Loader v2 workflow passed; Stable-only build suite skipped because Test Core 0.3.477 is not the pinned Stable Core"
+    "Core source built",
+    "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Run affected-runtime tests and full Core regression",
-    "Build and verify Core API v3 classic-script artifact",
-    "Publish Test Core 0.3.477 only after guarded validation",
-    "Validate one-tap capture on iPhone ST/TT without leaving the incident page"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Run guarded Test Core 0.3.477 publication and verify the immutable remote artifact; then request iPhone ST/TT acceptance.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 57ef748e0da3ddb8ad821f9365eb526b5bd63c45.",
   "guardrails": [
-    "Stable Core 0.3.473 unchanged",
+    "Stable Core unchanged",
     "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged",
-    "Read-only incident capture; exclude page text, form values and secrets"
-  ],
-  "recorded_at_commit": "c2818120c6b8022bab27367b26f9b1b87bf34200"
+    "Permanent Bootstrap 1.0.6 unchanged"
+  ]
 }
