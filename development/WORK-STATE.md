@@ -28,3 +28,11 @@
 - Local package catalog and entry are pinned to `preset.companion 1.0.1`; the already-published Test Runtime Feed 0.3.475 remains unchanged at `preset.companion 1.0.0`. No new package release was published by this change.
 - Incremental runtime CI **49184451738** passed: Preset Companion scope 1/1, isolated package build 21,981 bytes.
 - Remaining: real-host acceptance on ST Windows, ST iPhone, and TT iPhone. Keep PR #207 Draft; do not promote Stable. Stable Core, Stable Loader, and Permanent Bootstrap 1.0.6 remain unchanged.
+
+
+## Independent Test package release request · preset.companion 1.0.1
+
+- User approved publishing the selected feature package to Test.
+- Release only `preset.companion@1.0.1`; preserve the existing package identity and permission contract.
+- Keep Test Core, Test Loader, Stable Core, Stable Loader, and Bootstrap unchanged.
+- Run the guarded independent-package release workflow, which validates the release baseline, builds only the selected package, atomically advances the source branch and Test compatibility feed, and verifies remote SHA-256 / byte length.
