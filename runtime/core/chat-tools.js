@@ -1001,7 +1001,10 @@ export function createChatToolsUI(options = {}) {
   }
   function hasOpenModal() {
     for (const element of hostDocument.querySelectorAll(MODAL_SELECTOR)) {
-      if (element.closest?.('#' + PANEL_ID) || element.matches?.(NATIVE_DRAWER_SELECTOR)) continue;
+      // The mobile debugger is a TLE-owned diagnostic surface, not an external app.
+      if (element.closest?.('#' + PANEL_ID)
+        || element.closest?.('#tle-mobile-debugger')
+        || element.matches?.(NATIVE_DRAWER_SELECTOR)) continue;
       try { if (isActuallyVisible(element)) return true; } catch {}
     }
     return false;

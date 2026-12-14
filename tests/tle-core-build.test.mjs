@@ -230,7 +230,7 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
   const requiredPackageIds = [
     'host.workspaces', 'navigation', 'information-station', 'organizer', 'preset.companion',
     'session.companion', 'session.floor', 'session.shortcuts', 'session.mask',
-    'gallery.home', 'chat.fade', 'chat.scroll-bottom',
+    'gallery.home', 'chat.fade', 'chat.scroll-bottom', 'regex.grouping', 'preset.grouping',
   ];
   assert.deepEqual(JSON.parse(packageIdsMatch[1]), requiredPackageIds,
     'Development Core API v3 must require all migrated independent Runtime packages');
@@ -261,7 +261,7 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
     'Stable Core API v2 promotion must remain blocked during the v3 rebuild');
   assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
     'The Stable release path must not build a new API v2 Core');
-  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, twelve development packages, immutable Test-feed parity, no legacy API v2 runtime, and frozen Stable release boundary.');
+  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, fourteen development packages, immutable Test-feed parity, no legacy API v2 runtime, and frozen Stable release boundary.');
   process.exit(0);
 }
 

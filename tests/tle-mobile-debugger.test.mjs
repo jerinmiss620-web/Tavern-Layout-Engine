@@ -100,6 +100,57 @@ test('mobile debugger executes in the host window, captures console and exposes 
   dom.window.close();
 });
 
+test('minimized debugger captures the incident before opening its own modal', () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/',
+    pretendToBeVisual: true,
+    runScripts: 'outside-only',
+  });
+  const { window } = dom;
+  let captureCalls = 0;
+  let debuggerOpenDuringCapture = null;
+  let reportCalls = 0;
+  const service = createMobileDebugger({
+    hostWindow: window,
+    hostDocument: window.document,
+    onCapture(metadata) {
+      captureCalls++;
+      debuggerOpenDuringCapture = window.document.getElementById('tle-mobile-debugger')?.open;
+      return {
+        reportType: 'incident-test',
+        chatCornerIncident: { sessionButtonState: { hidden: true, visibilityReason: 'external-surface' } },
+        captureMetadataReceived: metadata,
+      };
+    },
+    async onReport() { reportCalls++; return true; },
+  });
+  const dialog = service.open();
+  dialog.querySelector('[data-debug-action="minimize"]').click();
+  assert.equal(dialog.open, false);
+  const handle = window.document.getElementById('tle-debugger-restore');
+  assert.ok(handle);
+  assert.equal(handle.dataset.tleIncidentCapture, 'before-restore');
+
+  handle.click();
+
+  assert.equal(captureCalls, 1);
+  assert.equal(debuggerOpenDuringCapture, false,
+    'the snapshot must be collected before the debugger modal is opened');
+  assert.equal(dialog.open, true, 'the same debugger panel is restored after capture');
+  assert.equal(service.isMinimized, false);
+  assert.equal(reportCalls, 0, 'incident capture must not depend on clipboard/report copy');
+  const output = dialog.querySelector('[data-debug-output]');
+  assert.equal(output.dataset.debugOutputKind, 'incident-snapshot');
+  assert.match(output.textContent, /incident-test/);
+  assert.match(output.textContent, /external-surface/);
+  assert.match(output.textContent, /minimized-restore-handle/);
+  assert.match(output.textContent, /"debuggerPanelOpenAtCapture": false/);
+  assert.match(output.textContent, /"clipboardUsed": false/);
+
+  service.destroy();
+  dom.window.close();
+});
+
 test('mobile debugger can be minimized and restored without losing the investigation session', () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
     url: 'https://tavern.test/',
@@ -129,7 +180,7 @@ test('mobile debugger can be minimized and restored without losing the investiga
   assert.ok(restoreButton, 'a compact restore handle remains available');
   assert.equal(restoreButton.parentElement, window.document.body);
   assert.equal(restoreButton.dataset.tlePositioning, 'fixed-document-root-fallback');
-  assert.equal(restoreButton.getAttribute('aria-label'), '展开 TLE 调试台');
+  assert.equal(restoreButton.getAttribute('aria-label'), '保存故障现场并展开 TLE 调试台');
 
   restoreButton.click();
   assert.equal(dialog.hasAttribute('open'), true, 'the restore handle reopens the same dialog');
