@@ -47,11 +47,12 @@ jobs:
             git push origin "refs/tags/$tag"
             echo "Published immutable Runtime feed transport tag $tag."
           fi
+          echo "TLE_RUNTIME_TRANSPORT_TAG=$tag" >> "$GITHUB_ENV"
       - name: Purge moving Runtime feed and verify package pins on every route
         shell: bash
         run: |
           python3 - <<'PY'
-          import concurrent.futures, json, pathlib, time, urllib.request, hashlib
+          import concurrent.futures, json, os, pathlib, time, urllib.request
           repo = "jerinmiss620-web/Tavern-Layout-Engine"
           path = "runtime/packages/latest.json"
           suffix = repo + "@latest/" + path
@@ -63,20 +64,26 @@ jobs:
           def get(url):
               return json.loads(read(url))
           def identity(doc):
-              return (doc["channel"], doc["version"], doc.get("revision"), sorted((p["id"],p["version"],p["source_commit"],p["sha256"],p["size_bytes"]) for p in doc["packages"]))
+              return json.dumps(doc, sort_keys=True, separators=(",", ":"))
           def report(host, doc):
               gallery = next(p["version"] for p in doc["packages"] if p["id"] == "gallery.home")
               print(f"{host}: Core {doc['version']} revision {doc.get('revision')} Gallery {gallery}; expected revision {expected.get('revision')}; match={identity(doc)==identity(expected)}", flush=True)
+          tag = os.environ["TLE_RUNTIME_TRANSPORT_TAG"]
           urls = {
               "raw": "https://raw.githubusercontent.com/" + repo + "/main/" + path,
-              "jsdelivr": "https://cdn.jsdelivr.net/gh/" + suffix,
-              "fastly": "https://fastly.jsdelivr.net/gh/" + suffix,
+              "jsdelivr-latest": "https://cdn.jsdelivr.net/gh/" + suffix,
+              "fastly-latest": "https://fastly.jsdelivr.net/gh/" + suffix,
+              "jsdelivr-tag": "https://cdn.jsdelivr.net/gh/" + repo + "@" + tag + "/" + path,
+              "fastly-tag": "https://fastly.jsdelivr.net/gh/" + repo + "@" + tag + "/" + path,
           }
-          # Purge the SemVer @latest alias. @main branch aliases are not reliably purgeable.
-          try:
-              print("Purge:", get("https://purge.jsdelivr.net/gh/" + suffix), flush=True)
-          except Exception as exc:
-              print("Purge request failed:", exc, flush=True)
+          # Purge only a SemVer @latest alias. @main branch aliases are not reliably purgeable.
+          purge = get("https://purge.jsdelivr.net/gh/" + suffix)
+          purge_path = "/gh/" + suffix
+          purge_result = purge.get("paths", {}).get(purge_path, {})
+          providers = purge_result.get("providers", {})
+          if purge.get("status") != "finished" or purge_result.get("throttled") is True or not all(providers.get(name) is True for name in ("CF", "FY")):
+              raise SystemExit("Runtime @latest purge did not confirm both Cloudflare and Fastly: " + json.dumps(purge, ensure_ascii=False))
+          print("Purge confirmed for Cloudflare and Fastly:", purge, flush=True)
           def verify(pair):
               host, url = pair
               for pause in (0, 2, 6, 12, 25):
