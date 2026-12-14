@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.companion@1.0.3",
+      "title": "预设配套",
+      "version": "1.0.3",
+      "published_at": "2026-12-14T01:42:14.994Z",
+      "items": []
+    },
+    {
       "id": "preset.companion@1.0.2",
       "title": "预设配套",
       "version": "1.0.2",
@@ -155,15 +162,6 @@
       "published_at": "2026-12-12T19:04:05.803Z",
       "items": [
         "优化 · 调整脚本分组箭头的大小和对齐方式。"
-      ]
-    },
-    {
-      "id": "organizer@1.0.56",
-      "title": "整理侠",
-      "version": "1.0.56",
-      "published_at": "2026-12-12T18:55:51.594Z",
-      "items": [
-        "优化 · 手机端的标签、分组、世界书与目录标题同行显示。"
       ]
     }
   ]
