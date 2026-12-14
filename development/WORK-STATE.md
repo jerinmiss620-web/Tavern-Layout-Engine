@@ -161,3 +161,8 @@ release(package): request preset.companion 1.0.4 [release-package:preset.compani
 - Runtime catalog top-level version and Core package version both equal **0.3.477**.
 - Ready for guarded Test Core publication only. Stable Core 0.3.473, Stable Loader, and Permanent Bootstrap 1.0.6 remain unchanged.
 - Real iPhone ST/TT acceptance remains required after publication.
+
+## Canonical Test release retry
+
+- The same validated Test Core 0.3.477 tree is now on canonical branch `rebuild/issue-194-mobile-debugger-incident-capture-20261214` so the guarded release workflow can verify its approved checkpoint ancestry.
+- This is a branch-governance correction only; no source changes were made after the successful regression runs.
