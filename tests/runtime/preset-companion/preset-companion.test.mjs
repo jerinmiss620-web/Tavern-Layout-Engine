@@ -274,10 +274,14 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.deepEqual(reasoningChanges, [],
     'Creating a bound format must not dispatch a global reasoning change event.');
 
-  managerPopup.complete(nativeContext.POPUP_RESULT.CANCELLED);
-  await waitFor(() => entry.getAttribute('aria-expanded') === 'false',
-    'Closing the manager popup should restore the entry state.');
+  createButton.click();
+  await waitFor(() => popupInstances.length === 3 && popupInstances[2].wrapper,
+    'A second nested editor should open before the module is stopped.');
+  const pendingChildPopup = popupInstances[2];
   destroy();
+  await waitFor(() => managerPopup.resolved && pendingChildPopup.resolved,
+    'Stopping the module should close both the manager and its nested native editor.');
+  assert.equal(entry.getAttribute('aria-expanded'), 'false');
   assert.equal(activationCount, 0);
   assert.equal(entry.isConnected, false);
   controller.abort();
