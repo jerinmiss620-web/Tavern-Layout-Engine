@@ -15,3 +15,16 @@
 - Stable Loader **2.0.0** is unchanged (SHA-256 `43506ddac9d7682adcf7614e8824ed0f684f7e87f546418682163f9afef724fa`).
 - Permanent Bootstrap **1.0.6** is unchanged.
 - ST Windows, ST iPhone, and TT iPhone real-host acceptance remains pending. Keep PR #207 Draft and do not promote this candidate to Stable until that acceptance is complete.
+
+
+## Issue #131 UI refinement · preset.companion 1.0.1 · CI passed
+
+- PR #207 head: `d26d3f42fbb1b34050bb4df61a45facb13ba6635`; PR remains Draft and stacked on PR #206.
+- The preset-level entry is now **🧠 推理**, inserted in the native Chat Completion Presets header immediately before the API-connection binding control.
+- The independent manager is a SillyTavern native Popup using native Tavern controls and theme styling; the former Session Pages entry was removed.
+- Each preset row supports bind/unbind and inline creation of a native reasoning format.
+- Inline creation copies the selected/bound format (or current active format) into editable name/prefix/suffix/separator fields, saves through the native Reasoning PresetManager with `skipUpdate: true`, registers the option without firing a global reasoning change, and binds it to the selected preset.
+- Popup lifecycle is guarded: nested dialogs close on module stop, and stale actions cannot continue binding after the manager closes.
+- Local package catalog and entry are pinned to `preset.companion 1.0.1`; the already-published Test Runtime Feed 0.3.475 remains unchanged at `preset.companion 1.0.0`. No new package release was published by this change.
+- Incremental runtime CI **49184451738** passed: Preset Companion scope 1/1, isolated package build 21,981 bytes.
+- Remaining: real-host acceptance on ST Windows, ST iPhone, and TT iPhone. Keep PR #207 Draft; do not promote Stable. Stable Core, Stable Loader, and Permanent Bootstrap 1.0.6 remain unchanged.
