@@ -152,3 +152,12 @@ release(package): request preset.companion 1.0.4 [release-package:preset.compani
 - New-format popup explains reasoning-block marking, prefix/suffix matching and the Advanced Formatting `自动解析` requirement; clarifies it cannot force or reveal hidden thoughts; explains the separator's position between reasoning and normal reply in assembled conversation context.
 - Prefix/suffix/separator field labels and contextual help are now rendered inside the native Tavern popup.
 - PR #207 remains Draft pending real-host acceptance.
+
+## Test Core 0.3.477 release gate — passed
+
+- Release regression run **49213241712 — SUCCESS**.
+- Stable Loader 2 distribution workflow **49213241627 — SUCCESS**. It correctly ran general npm/runtime tests and skipped Stable-only distribution build/promotion checks because working Core 0.3.477 differs from pinned Stable Core 0.3.473.
+- Generated Core API v3 and Organizer bundles were rebuilt from the candidate source; both generated files carry the current candidate build.
+- Runtime catalog top-level version and Core package version both equal **0.3.477**.
+- Ready for guarded Test Core publication only. Stable Core 0.3.473, Stable Loader, and Permanent Bootstrap 1.0.6 remain unchanged.
+- Real iPhone ST/TT acceptance remains required after publication.
