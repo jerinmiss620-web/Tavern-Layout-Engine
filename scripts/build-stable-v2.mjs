@@ -60,6 +60,10 @@ export function createStagedRevisionFeed(publishedFeed, coreVersion, history) {
   };
   assert.ok(compareCoreVersion(coreVersion, publishedFeed.version) >= 0,
     'Staged Core must not be older than the published package feed');
+  if (history) {
+    assert.ok(compareCoreVersion(coreVersion, history.version) >= 0,
+      '禁止降级正式整包 Core');
+  }
   const revision = coreVersion === publishedFeed.version
     ? publishedFeed.revision
     : Math.max(publishedFeed.revision, (history?.revision ?? -1) + 1);
