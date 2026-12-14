@@ -1,23 +1,64 @@
-const PAGE_ID = 'preset.companion';
+const ENTRY_SELECTOR = '[data-tle-preset-reasoning-entry]';
+
 export function createPresetCompanionModule(context) {
   const signal = context.signal;
   const services = context.services;
   const resourceCatalog = services.get('resource-catalog');
-  const registry = services.get('session-pages');
   const quickUI = services.get('quick-ui');
   if (!signal || signal.aborted || !resourceCatalog?.list || !resourceCatalog?.getPresetBinding
     || !resourceCatalog?.setPresetBinding || !resourceCatalog?.activatePresetBindings
-    || !registry?.register || !quickUI?.node || !quickUI?.button) {
+    || !quickUI?.node || !quickUI?.button || !quickUI?.select || !quickUI?.importScript) {
     throw new Error('Preset Companion requires Core API v3 preset-binding services.');
   }
-  let unregisterPage = null;
+
+  let entryButton = null;
   let deactivateBindings = null;
-  let pageState = null;
+  let modalState = null;
   let renderSequence = 0;
   let destroyed = false;
+  let utilsPromise = null;
+
+  function assertActive() {
+    if (destroyed || signal.aborted) throw new Error('推理配套模块已停用。');
+  }
+
+  function nativeContext() {
+    const anchor = quickUI.select('settings_preset_openai') || quickUI.select('reasoning_select');
+    const hostWindow = anchor?.ownerDocument?.defaultView;
+    const getter = hostWindow?.SillyTavern?.getContext;
+    if (typeof getter !== 'function') {
+      throw new Error('当前酒馆没有提供已验证的原生上下文，无法打开原生弹窗。');
+    }
+    const native = getter.call(hostWindow.SillyTavern);
+    if (!native?.Popup || !native?.POPUP_TYPE || !native?.POPUP_RESULT ||
+        typeof native.getPresetManager !== 'function') {
+      throw new Error('当前酒馆没有提供完整的原生弹窗或推理格式管理接口。');
+    }
+    return native;
+  }
+
+  function openNativePopup(content, type, options = {}) {
+    assertActive();
+    const native = nativeContext();
+    const popupType = native.POPUP_TYPE[type];
+    if (popupType == null) throw new Error('酒馆原生弹窗类型不可用：' + type);
+    const popup = new native.Popup(content, popupType, '', options);
+    const onAbort = () => {
+      try { void popup.completeCancelled?.(); } catch {}
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    const promise = Promise.resolve(popup.show()).finally(() => {
+      signal.removeEventListener('abort', onAbort);
+    });
+    return {
+      popup,
+      promise,
+      affirmative: native.POPUP_RESULT.AFFIRMATIVE,
+    };
+  }
 
   function setStatus(state, message) {
-    if (pageState !== state || signal.aborted) return;
+    if (modalState !== state || signal.aborted) return;
     state.status.textContent = String(message || '');
   }
 
@@ -27,39 +68,196 @@ export function createPresetCompanionModule(context) {
     return button;
   }
 
+  function normalizeName(value) {
+    return String(value || '').trim().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  }
+
+  async function getUtils() {
+    if (!utilsPromise) utilsPromise = quickUI.importScript('/scripts/utils.js');
+    return await utilsPromise;
+  }
+
+  async function getFormatDefaults(sourceFormat) {
+    assertActive();
+    const native = nativeContext();
+    const manager = native.getPresetManager('reasoning');
+    const sourceName = String(sourceFormat?.label || sourceFormat?.value || '').trim();
+    let source = null;
+    if (sourceName && typeof manager?.getCompletionPresetByName === 'function') {
+      source = manager.getCompletionPresetByName(sourceName);
+    }
+    const fallback = native.powerUserSettings?.reasoning || {};
+    const value = source && typeof source === 'object' ? source : fallback;
+    return {
+      sourceName,
+      prefix: String(value.prefix ?? ''),
+      suffix: String(value.suffix ?? ''),
+      separator: String(value.separator ?? ''),
+    };
+  }
+
+  async function createReasoningFormat(values) {
+    assertActive();
+    const native = nativeContext();
+    const manager = native.getPresetManager('reasoning');
+    const select = quickUI.select('reasoning_select');
+    if (!manager || typeof manager.savePreset !== 'function' ||
+        typeof manager.getPresetList !== 'function' || !select) {
+      throw new Error('高级格式化的原生推理格式管理器尚未就绪。请稍后重试。');
+    }
+
+    const utils = await getUtils();
+    assertActive();
+    if (typeof utils?.getSanitizedFilename !== 'function') {
+      throw new Error('酒馆原生文件名校验接口不可用。');
+    }
+    const name = String(await utils.getSanitizedFilename(String(values.name || '').trim()) || '').trim();
+    if (!name) throw new Error('推理格式名称不能为空。');
+    if (normalizeName(name) === 'gui') throw new Error('GUI 是酒馆保留名称，请换一个名称。');
+
+    const currentList = manager.getPresetList('reasoning');
+    const presets = currentList?.presets;
+    const names = Array.isArray(currentList?.preset_names)
+      ? currentList.preset_names
+      : Array.isArray(presets) ? presets.map(item => item?.name).filter(Boolean) : [];
+    if (!Array.isArray(presets)) throw new Error('无法读取酒馆原生推理格式列表。');
+    if (names.some(existing => normalizeName(existing) === normalizeName(name))) {
+      throw new Error('推理格式「' + name + '」已经存在，请使用其他名称。');
+    }
+
+    const template = {
+      name,
+      prefix: String(values.prefix ?? ''),
+      suffix: String(values.suffix ?? ''),
+      separator: String(values.separator ?? ''),
+    };
+
+    // Save through the native PresetManager without updateList(): its default
+    // update path selects the new format and fires a global reasoning change.
+    // A companion binding must not alter the currently active global format.
+    await manager.savePreset(name, template, { skipUpdate: true });
+    assertActive();
+
+    const refreshed = manager.getPresetList('reasoning');
+    if (!refreshed?.presets?.some(item => normalizeName(item?.name) === normalizeName(name))) {
+      refreshed.presets.push(template);
+    }
+    let option = [...select.options].find(item =>
+      item.value === name || item.textContent.trim() === name);
+    if (!option) {
+      option = select.ownerDocument.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    }
+
+    return Object.freeze({
+      selectId: 'reasoning_select',
+      value: name,
+      label: name,
+      selected: false,
+      disabled: false,
+      multiple: false,
+    });
+  }
+
+  function createField(label, fieldName, value, multiline = false) {
+    const wrapper = quickUI.node('label', 'text_label');
+    const caption = quickUI.node('span', '', label);
+    const input = quickUI.node(multiline ? 'textarea' : 'input', 'text_pole');
+    if (multiline) {
+      input.rows = 2;
+    } else {
+      input.type = 'text';
+      input.autocomplete = 'off';
+      if (fieldName === 'name') input.autofocus = true;
+    }
+    input.value = String(value ?? '');
+    input.dataset.tleReasoningField = fieldName;
+    wrapper.append(caption, input);
+    return input;
+  }
+
+  async function createAndBindFormat(preset, state, formats, select, button) {
+    if (signal.aborted || modalState !== state) return;
+    button.disabled = true;
+    let created = null;
+    try {
+      const sourceFormat = formats.find(item => String(item.value) === String(select.value))
+        || formats.find(item => item.selected)
+        || null;
+      const defaults = await getFormatDefaults(sourceFormat);
+      if (signal.aborted || modalState !== state) return;
+
+      const content = quickUI.node('div', '');
+      const note = quickUI.node('p', 'notes',
+        '新格式会保存到高级格式化的原生推理格式列表，并自动绑定到当前预设。创建过程不会切换当前全局推理格式。');
+      const fields = quickUI.node('div', 'popup-inputs');
+      const defaultName = defaults.sourceName ? defaults.sourceName + ' 副本' : '新建推理格式';
+      const nameInput = createField('格式名称', 'name', defaultName);
+      const prefixInput = createField('前缀', 'prefix', defaults.prefix, true);
+      const suffixInput = createField('后缀', 'suffix', defaults.suffix, true);
+      const separatorInput = createField('分隔符', 'separator', defaults.separator, true);
+      fields.append(nameInput, prefixInput, suffixInput, separatorInput);
+      content.append(note, fields);
+
+      const dialog = openNativePopup(content, 'CONFIRM', {
+        okButton: '创建并绑定',
+        cancelButton: '取消',
+        wide: true,
+        allowVerticalScrolling: true,
+      });
+      const result = await dialog.promise;
+      if (result !== dialog.affirmative || signal.aborted || modalState !== state) return;
+
+      created = await createReasoningFormat({
+        name: nameInput.value,
+        prefix: prefixInput.value,
+        suffix: suffixInput.value,
+        separator: separatorInput.value,
+      });
+      if (signal.aborted || modalState !== state) return;
+
+      await resourceCatalog.setPresetBinding(preset, created);
+      if (signal.aborted || modalState !== state) return;
+      await render(state);
+      setStatus(state, '已创建推理格式「' + created.label + '」，并绑定到预设「' +
+        String(preset.label || preset.identity || '当前预设') + '」。当前全局推理格式未改变。');
+    } catch (error) {
+      if (created) {
+        setStatus(state, '格式「' + created.label + '」已创建，但绑定失败：' +
+          (error?.message || String(error)));
+      } else {
+        setStatus(state, '新建失败：' + (error?.message || String(error)));
+      }
+    } finally {
+      if (modalState === state && !signal.aborted) button.disabled = false;
+    }
+  }
+
   async function render(state) {
-    if (!state || pageState !== state || signal.aborted || destroyed) return;
+    if (!state || modalState !== state || signal.aborted || destroyed) return;
     const sequence = ++renderSequence;
     state.refresh.disabled = true;
     setStatus(state, '正在读取预设和推理格式…');
     try {
       const presets = await resourceCatalog.list('preset', { mount: true });
       const formats = await resourceCatalog.list('reasoning', { mount: true });
-      if (sequence !== renderSequence || pageState !== state || signal.aborted) return;
+      if (sequence !== renderSequence || modalState !== state || signal.aborted) return;
       state.list.replaceChildren();
       if (!presets.length) {
         setStatus(state, '当前无法读取对话补全预设。请打开酒馆预设设置后刷新。');
         return;
       }
+
       const usableFormats = formats.filter(item => !item.disabled);
       for (const preset of presets) {
-        const row = quickUI.node('div', 'tle-preset-companion-row');
-        row.style.display = 'flex';
-        row.style.flexWrap = 'wrap';
-        row.style.alignItems = 'center';
-        row.style.gap = '8px';
-        row.style.padding = '7px 0';
-        row.style.borderBottom = '1px solid var(--SmartThemeBorderColor, currentColor)';
-
-        const name = quickUI.node('span', 'tle-preset-companion-name', preset.label || preset.identity || '未命名预设');
-        name.style.flex = '1 1 140px';
-        name.style.minWidth = '0';
-        name.style.overflowWrap = 'anywhere';
-
-        const select = quickUI.node('select', 'text_pole');
-        select.style.flex = '1 1 180px';
-        select.style.minWidth = '0';
-        select.setAttribute('aria-label', '预设「' + String(preset.label || preset.identity || '') + '」的推理格式绑定');
+        const row = quickUI.node('div', 'flex-container alignItemsCenter');
+        const name = quickUI.node('span', 'flex1', preset.label || preset.identity || '未命名预设');
+        const select = quickUI.node('select', 'text_pole flex1');
+        select.setAttribute('aria-label',
+          '预设「' + String(preset.label || preset.identity || '') + '」的推理格式');
 
         const unbound = quickUI.node('option', '', '不绑定（由角色方案决定）');
         unbound.value = '';
@@ -77,16 +275,18 @@ export function createPresetCompanionModule(context) {
           stale.disabled = true;
           select.appendChild(stale);
         }
-        select.value = binding?.value == null ? '' : String(binding.value);
-        select.disabled = Boolean(preset.disabled);
 
+        let currentValue = binding?.value == null ? '' : String(binding.value);
+        select.value = currentValue;
+        select.disabled = Boolean(preset.disabled);
         select.addEventListener('change', async () => {
           const selected = usableFormats.find(item => String(item.value) === String(select.value)) || null;
-          const previousValue = binding?.value == null ? '' : String(binding.value);
+          const previousValue = currentValue;
           select.disabled = true;
           try {
             const result = await resourceCatalog.setPresetBinding(preset, selected);
-            if (pageState === state && !signal.aborted) {
+            currentValue = selected?.value == null ? '' : String(selected.value);
+            if (modalState === state && !signal.aborted) {
               state.status.textContent = result.changed
                 ? '已保存「' + String(preset.label || preset.identity || '当前预设') + '」的推理格式绑定。'
                 : '绑定没有变化，无需写入。';
@@ -95,71 +295,115 @@ export function createPresetCompanionModule(context) {
             select.value = previousValue;
             setStatus(state, '保存失败：' + (error?.message || String(error)));
           } finally {
-            if (pageState === state && !signal.aborted) select.disabled = Boolean(preset.disabled);
+            if (modalState === state && !signal.aborted) select.disabled = Boolean(preset.disabled);
           }
         }, { signal });
 
-        row.append(name, select);
+        const createButton = makeTextButton('新建', () =>
+          void createAndBindFormat(preset, state, usableFormats, select, createButton));
+        createButton.disabled = Boolean(preset.disabled);
+        row.append(name, select, createButton);
         state.list.appendChild(row);
       }
       setStatus(state, '已读取 ' + presets.length + ' 个预设、' + usableFormats.length + ' 个可用推理格式。');
     } catch (error) {
       setStatus(state, '读取失败：' + (error?.message || String(error)));
     } finally {
-      if (pageState === state && sequence === renderSequence && !signal.aborted) {
+      if (modalState === state && sequence === renderSequence && !signal.aborted) {
         state.refresh.disabled = false;
       }
     }
   }
 
-  function mountPage(container) {
-    const root = quickUI.node('div', 'tle-preset-companion');
+  async function openModal() {
+    if (signal.aborted || destroyed || modalState) return;
+    const root = quickUI.node('div', '');
+    const heading = quickUI.node('h3', '', '预设推理格式');
     const description = quickUI.node('p', 'notes',
-      '为每个对话补全预设独立绑定推理格式。手动切换预设时生效；通过配套侠应用角色方案时，由统一事务仲裁，不会重复切换。');
+      '为每个对话补全预设独立绑定推理格式。切换预设时自动应用；未绑定时保留当前格式。');
+    const note = quickUI.node('p', 'notes',
+      '新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据。');
     const toolbar = quickUI.node('div', 'flex-container alignItemsCenter');
     const status = quickUI.node('p', 'notes', '等待读取…');
-    const list = quickUI.node('div', 'tle-preset-companion-list');
-    const state = { root, status, list, refresh: null };
-    const refresh = makeTextButton('刷新预设与格式', () => void render(state));
+    const list = quickUI.node('div', '');
+    const state = { root, heading, status, list, refresh: null, popup: null };
+    const refresh = makeTextButton('刷新', () => void render(state));
     state.refresh = refresh;
     toolbar.appendChild(refresh);
-    root.append(description, toolbar, status, list);
-    container.replaceChildren(root);
-    pageState = state;
-    void render(state);
-    return () => {
-      if (pageState === state) {
-        pageState = null;
+    root.append(heading, description, note, toolbar, status, list);
+    modalState = state;
+    entryButton?.setAttribute('aria-expanded', 'true');
+
+    try {
+      const dialog = openNativePopup(root, 'TEXT', {
+        okButton: false,
+        cancelButton: '关闭',
+        wide: true,
+        large: true,
+        allowVerticalScrolling: true,
+      });
+      state.popup = dialog.popup;
+      void render(state);
+      await dialog.promise;
+    } catch (error) {
+      console.error('[推理] 无法打开酒馆原生弹窗：', error);
+    } finally {
+      if (modalState === state) {
+        modalState = null;
         renderSequence++;
       }
       root.remove();
-    };
+      entryButton?.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function mountEntryButton() {
+    const presetSelect = quickUI.select('settings_preset_openai');
+    const section = presetSelect?.closest('#openai_api-presets');
+    const actions = section?.querySelector('.standoutHeader > .flex-container.gap3px');
+    if (!actions) return false;
+
+    const stale = actions.querySelector(ENTRY_SELECTOR);
+    if (stale) stale.remove();
+
+    const button = quickUI.button('推理', () => { void openModal(); }, 'margin0 menu_button');
+    button.type = 'button';
+    button.dataset.tlePresetReasoningEntry = 'true';
+    button.title = '管理对话补全预设的推理格式绑定';
+    button.setAttribute('aria-label', '推理');
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-expanded', 'false');
+
+    const icon = quickUI.node('i', 'fa-solid fa-brain');
+    icon.setAttribute('aria-hidden', 'true');
+    const label = quickUI.node('span', '', '推理');
+    button.replaceChildren(icon, label);
+
+    const connectionBinding = actions.querySelector('#bind_preset_to_connection')?.closest('label');
+    actions.insertBefore(button, connectionBinding || actions.firstChild);
+    entryButton = button;
+    return true;
   }
 
   function destroy() {
     if (destroyed) return false;
     destroyed = true;
     renderSequence++;
+    try { modalState?.popup?.completeCancelled?.(); } catch {}
+    modalState?.root?.remove();
+    modalState = null;
+    entryButton?.remove();
+    entryButton = null;
     try { deactivateBindings?.(); } catch {}
     deactivateBindings = null;
-    try { unregisterPage?.(); } catch {}
-    unregisterPage = null;
-    pageState?.root?.remove();
-    pageState = null;
     return true;
   }
 
   try {
     deactivateBindings = resourceCatalog.activatePresetBindings();
-    unregisterPage = registry.register({
-      id: PAGE_ID,
-      label: '预设配套',
-      order: 34,
-      mount: mountPage,
-      onActivate() {
-        if (pageState) void render(pageState);
-      },
-    });
+    if (!mountEntryButton()) {
+      console.warn('[推理] 未找到对话补全预设标题栏，未注入推理入口。');
+    }
   } catch (error) {
     destroy();
     throw error;
