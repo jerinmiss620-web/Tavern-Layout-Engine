@@ -4098,7 +4098,7 @@
     function quickReasoningItems() {
       const select = quickSelect("reasoning_select");
       if (!select) return [];
-      if (presetBindingsEnabled > 0 || presetReasoningCoordinator) ensureReasoningChangeListener(select);
+      if (presetBindingsEnabled > 0 || presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
       const active = currentReasoningName();
       return [...select.options].filter((option) => Boolean(option.value)).map((option) => ({
         key: JSON.stringify(["reasoning_select", option.value]),
@@ -5080,7 +5080,10 @@
               if (!active) return false;
               active = false;
               presetBindingsEnabled = Math.max(0, presetBindingsEnabled - 1);
-              if (presetBindingsEnabled === 0) ensurePresetReasoningCoordinator().manualOverride();
+              if (presetBindingsEnabled === 0 && !presetReasoningCoordinator?.hasRoleTransition()) {
+                presetReasoningCoordinator?.manualOverride();
+                releaseReasoningChangeListener();
+              }
               releasePresetEventListener();
               return true;
             };
@@ -9886,6 +9889,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     });
     const optionalSection = makeNode(hostDocument2, "section", "tle-section");
+    const presetReasoningSetting = makeSetting("preset-reasoning-enabled", "\u9884\u8BBE\u63A8\u7406\u914D\u5957", "10px 0 0");
+    const presetReasoningHint = makeNode(
+      hostDocument2,
+      "p",
+      "tle-muted",
+      "\u9ED8\u8BA4\u5F00\u542F\u3002\u4E3A\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u7ED1\u5B9A\u63A8\u7406\u683C\u5F0F\uFF0C\u5207\u6362\u9884\u8BBE\u65F6\u81EA\u52A8\u5E94\u7528\uFF0C\u652F\u6301\u76F4\u63A5\u65B0\u5EFA\u539F\u751F\u63A8\u7406\u683C\u5F0F\u3002\u5173\u95ED\u540E\u505C\u6B62\u81EA\u52A8\u5E94\u7528\u5E76\u79FB\u9664\u5165\u53E3\uFF0C\u4FDD\u7559\u5DF2\u6709\u683C\u5F0F\u53CA\u7ED1\u5B9A\u3002"
+    );
+    optionalSection.append(presetReasoningSetting.label, presetReasoningHint);
     const optionalHint = makeNode(
       hostDocument2,
       "p",
@@ -10368,6 +10379,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     let destroyed = false;
     let busy = false;
+    let presetReasoningBusy = false;
     let lease = null;
     const unmount = uiRoot.mountToBody(panel);
     const unregisterSurface = surfaces.register("engine-hub", panel);
@@ -10596,7 +10608,31 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return false;
       }
     }
+    function refreshPresetReasoningSetting() {
+      const module = (options.getModuleStatus?.() || []).find((item) => item.id === "preset.companion");
+      presetReasoningSetting.input.checked = module?.enabled ?? module?.enabledByDefault ?? true;
+      presetReasoningSetting.input.disabled = presetReasoningBusy || !module || typeof options.setPackageEnabled !== "function" || ["starting", "stopping"].includes(module.status) || options.getCoreState?.()?.paused === true;
+    }
+    async function setPresetReasoningEnabled(enabled) {
+      if (presetReasoningBusy || destroyed) return;
+      presetReasoningBusy = true;
+      presetReasoningSetting.input.disabled = true;
+      try {
+        const result = await options.setPackageEnabled("preset.companion", enabled);
+        if (result?.enabled !== enabled) throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
+        if (!destroyed) status.textContent = enabled ? "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u5DF2\u542F\u7528\u3002" : "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u683C\u5F0F\u548C\u7ED1\u5B9A\u4FDD\u7559\u3002";
+      } catch (error) {
+        if (!destroyed) status.textContent = "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error);
+      } finally {
+        presetReasoningBusy = false;
+        if (!destroyed) {
+          refreshPresetReasoningSetting();
+          renderModules();
+        }
+      }
+    }
     function refreshSettings() {
+      refreshPresetReasoningSetting();
       const navigationState = options.getModuleAPI?.("navigation")?.getStatus?.();
       pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === "boolean" ? navigationState.pcHamburgerEnabled : readLegacyBoolean("tle.pcHamburgerEnabled", false);
       globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === "boolean" ? navigationState.globalSearchEnabled : readLegacyBoolean("tle.globalSearch.enabled", true);
@@ -10937,6 +10973,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (!input || input.type !== "checkbox") return;
       const enabled = Boolean(input.checked);
       const key = input.dataset.tleSetting;
+      if (key === "preset-reasoning-enabled") {
+        if (presetReasoningBusy || typeof options.setPackageEnabled !== "function") {
+          refreshPresetReasoningSetting();
+          return;
+        }
+        void setPresetReasoningEnabled(enabled);
+        return;
+      }
       if (key === "record-preview-enabled") {
         const api = options.getModuleAPI?.("gallery.home");
         if (typeof api?.setEnabled !== "function") {
@@ -16422,7 +16466,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       resumeCore,
       getCoreState,
       emergencyRestore: () => destroy(),
-      updatePackages: () => updatePackages()
+      updatePackages: () => updatePackages(),
+      setPackageEnabled
     });
     function activate() {
       if (closed || state.destroyed) throw new Error("[TLE Core] \u5DF2\u9500\u6BC1\u7684 Core \u4E0D\u80FD\u6FC0\u6D3B\u3002");
