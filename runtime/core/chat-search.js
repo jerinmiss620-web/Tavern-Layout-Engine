@@ -226,15 +226,15 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   // Existing Quick UI owns the modal, its scrim, close button and escape
   // lifecycle. Only content layout is added, using inherited theme tokens.
   const style = el('style');
-  style.textContent = '#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:min(680px,calc(100vw - 32px));height:min(700px,80dvh);min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] form,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-actions{display:flex;gap:5px;align-items:center;min-width:0;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] input{flex:1 1 auto;min-width:0;width:auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] article{padding:8px 0;border-bottom:1px solid var(--SmartThemeBorderColor);min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] article header{display:flex;align-items:center;justify-content:space-between;gap:5px}#tle-quick-picker[data-tle-quick-panel="chat-search"] article strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tle-quick-picker[data-tle-quick-panel="chat-search"] article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;user-select:text}#tle-quick-picker[data-tle-quick-panel="chat-search"] mark{color:var(--SmartThemeBodyColor);background:color-mix(in srgb,var(--SmartThemeQuoteColor) 30%,transparent);font-weight:700}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-page{justify-content:center} @media(max-width:700px){#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:calc(100vw - 16px);max-width:100%;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);translate:none}}';
+  style.textContent = '#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:min(680px,calc(100vw - 32px));height:min(700px,80dvh);min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] form,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-actions{display:flex;gap:5px;align-items:center;min-width:0;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] input{flex:1 1 auto;min-width:0;width:100%}#tle-quick-picker[data-tle-quick-panel="chat-search"] article{padding:8px 0;border-bottom:1px solid var(--SmartThemeBorderColor);min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] article header{display:flex;align-items:center;justify-content:space-between;gap:5px}#tle-quick-picker[data-tle-quick-panel="chat-search"] article strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tle-quick-picker[data-tle-quick-panel="chat-search"] article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;user-select:text}#tle-quick-picker[data-tle-quick-panel="chat-search"] mark{color:var(--SmartThemeBodyColor);background:color-mix(in srgb,var(--SmartThemeQuoteColor) 30%,transparent);font-weight:700}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-page{justify-content:center} @media(max-width:700px){#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:calc(100vw - 16px);max-width:100%;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);translate:none}}';
   style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tabs{display:flex;flex:0 0 auto;gap:6px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tab[aria-selected="true"]{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit))}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel[hidden]{display:none!important}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-results,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-results{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar{display:flex;flex:0 0 auto;align-items:center;gap:5px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar select{flex:1 1 auto;min-width:0}';
+  style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-heading{justify-content:flex-start;gap:8px}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-title{white-space:nowrap;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-close{margin-inline-start:auto}';
   popup.body.append(style);
   const form = el('form'), input = el('input', 'text_pole tle-search-field');
-  input.type = 'text'; input.inputMode = 'search'; input.enterKeyHint = 'search'; input.maxLength = 500;
+  input.type = 'search'; input.inputMode = 'search'; input.enterKeyHint = 'search'; input.maxLength = 500;
   input.placeholder = '搜索当前聊天内容'; input.setAttribute('aria-label', input.placeholder); input.autocomplete = 'off';
   form.append(input);
-  btn('清空', () => { input.value = ''; composing = false; void search(); input.focus(); }, form);
-  const submit = el('button', 'menu_button', '搜索'); submit.type = 'submit'; form.append(submit);
+
   const status = el('small', '', '输入关键词搜索当前聊天'); status.setAttribute('role', 'status');
   const results = el('div', 'scrollableInner tle-chat-search-results'); results.dataset.tleChatSearchResults = '';
   const pager = el('div', 'tle-chat-search-actions tle-chat-search-page');
@@ -255,7 +255,9 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   const previewStatus = el('small', '', '点击「楼层预览」后才会读取聊天内容。'); previewStatus.setAttribute('role', 'status');
   const previewResults = el('div', 'scrollableInner tle-chat-preview-results'); previewResults.dataset.tleChatPreviewResults = '';
   previewPanel.append(previewTitle, previewDescription, previewToolbar, previewStatus, previewResults);
-  popup.body.append(tabs, searchPanel, previewPanel);
+  popup.headingActions.append(tabs);
+  popup.headingActions.hidden = false;
+  popup.body.append(searchPanel, previewPanel);
   const entryFrom = (source, id) => ({ id, raw: messageText(source.chat[id]), name: String(source.chat[id]?.name || (source.chat[id]?.is_user ? '用户' : '角色')) });
   const entry = id => entryFrom(snapshot, id);
   const valid = token => !signal.aborted && activeTab === 'search' && token === revision;
@@ -533,6 +535,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   input.addEventListener('compositionstart', () => { composing = true; clearResults('正在输入…'); }, opts);
   input.addEventListener('compositionend', () => { composing = false; queueSearch(); }, opts);
   input.addEventListener('input', queueSearch, opts);
+  input.addEventListener('search', () => { if (!input.value) queueSearch(); }, opts);
   tabs.addEventListener('keydown', event => {
     if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault();
