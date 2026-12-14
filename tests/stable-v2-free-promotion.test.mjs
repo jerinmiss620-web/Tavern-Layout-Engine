@@ -115,22 +115,22 @@ test('Loader manifest pins the exact immutable artifact commit and Bootstrap flo
 });
 
 
-test('free release advances beyond the reserved 2.0.3/r14 candidate without reusing its Core or revision', async () => {
+test('free release advances beyond the consumed 2.0.4/r15 candidate without reusing its Core or revision', async () => {
   const previousHistory = {
-    loader: '2.0.3',
-    version: '0.3.474',
-    revision: 14,
+    loader: '2.0.4',
+    version: '0.3.475',
+    revision: 15,
     trust: { [hash(payload)]: publicKey },
   };
   const bundle = JSON.parse(source);
   bundle.core.version = '0.3.475';
   bundle.feed.version = '0.3.475';
-  bundle.feed.revision = 15;
+  bundle.feed.revision = 16;
   const nextSource = JSON.stringify(bundle);
   const nextHeader = {
     ...header,
     version: '0.3.475',
-    revision: 15,
+    revision: 16,
     sha256: hash(nextSource),
     size_bytes: Buffer.byteLength(nextSource),
   };
@@ -139,18 +139,18 @@ test('free release advances beyond the reserved 2.0.3/r14 candidate without reus
     payload: nextPayload,
     signature: sign(null, Buffer.from(nextPayload), keyPair.privateKey).toString('hex'),
   };
-  const nextLoader = '(() => { /* stable loader 2.0.4 */ })();';
+  const nextLoader = '(() => { /* stable loader 2.0.5 */ })();';
   const nextHistory = {
-    loader: '2.0.4',
+    loader: '2.0.5',
     version: '0.3.475',
-    revision: 15,
+    revision: 16,
     trust: { ...previousHistory.trust, [hash(nextPayload)]: publicKey },
   };
   const nextChecksums = {
     header: nextHeader,
     publicKey,
     loader: {
-      version: '2.0.4',
+      version: '2.0.5',
       sha256: hash(nextLoader),
       size_bytes: Buffer.byteLength(nextLoader),
     },
@@ -165,8 +165,8 @@ test('free release advances beyond the reserved 2.0.3/r14 candidate without reus
     previousHistory,
   });
   assert.equal(verified.version, '0.3.475');
-  assert.equal(verified.revision, 15);
-  assert.equal(nextChecksums.loader.version, '2.0.4');
+  assert.equal(verified.revision, 16);
+  assert.equal(nextChecksums.loader.version, '2.0.5');
 });
 
 test('free release rejects reusing the reserved Loader version', async () => {
