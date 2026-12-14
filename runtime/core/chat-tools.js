@@ -870,6 +870,8 @@ export function createChatToolsUI(options = {}) {
       const root = node.getRootNode?.();
       if (root?.host) {
         activeExternalSurfaceMutationTargets.add(root);
+        // A subtree observer on the host cannot see inside its shadow tree.
+        observeHitShadowRoot(root);
         node = root.host;
         continue;
       }
@@ -877,7 +879,9 @@ export function createChatToolsUI(options = {}) {
     }
   }
 
+  let detectedExternalSurface = null;
   function hasExternalFullscreenSurfaceAtChatToolsButton() {
+    detectedExternalSurface = null;
     activeExternalSurfaceMutationTargets = new WeakSet();
     if (!button?.isConnected) return false;
     const viewportWidth = hostDocument.documentElement.clientWidth || hostWindow.innerWidth;
@@ -908,6 +912,7 @@ export function createChatToolsUI(options = {}) {
       const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight)
         || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
       if (!surface) return false;
+      detectedExternalSurface = surface;
       rememberExternalSurfaceMutationPath(surface);
       return true;
     };
@@ -1210,6 +1215,7 @@ export function createChatToolsUI(options = {}) {
     const snapshot = getSnapshot();
     const visiblePages = getVisiblePages();
     const blockingState = getBlockingSurfaceState();
+    trackExternalSurface(detectedExternalSurface);
     const available = Boolean(snapshot && visiblePages.length);
     const hidden = !enabled || !available || blockingState.blocking;
     const visibilityReason = !enabled ? 'disabled'
@@ -1359,6 +1365,16 @@ export function createChatToolsUI(options = {}) {
   };
   let externalObserver = null;
   let externalRoots = new Set();
+  let hitShadowRoots = new WeakSet();
+  const externalMutationOptions = {
+    childList: true, subtree: true, attributes: true,
+    attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden'],
+  };
+  function observeHitShadowRoot(root) {
+    if (!externalObserver || hitShadowRoots.has(root)) return;
+    externalObserver.observe(root, externalMutationOptions);
+    hitShadowRoots.add(root);
+  }
   function observeExternalRoots() {
     if (!externalObserver) return;
     const nextRoots = new Set();
@@ -1370,16 +1386,17 @@ export function createChatToolsUI(options = {}) {
     }
     if (nextRoots.size === externalRoots.size && [...nextRoots].every(root => externalRoots.has(root))) return;
     externalObserver.disconnect();
+    const previousShadowRoots = hitShadowRoots;
+    hitShadowRoots = new WeakSet();
     externalRoots = nextRoots;
     for (const root of externalRoots) {
-      externalObserver.observe(root, {
-        childList: true, subtree: true, attributes: true,
-        attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden'],
-      });
+      externalObserver.observe(root, externalMutationOptions);
+      if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
     }
   }
   function isWithinExternalRoot(target) {
     if (!target) return false;
+    if (hitShadowRoots.has(target.getRootNode?.())) return true;
     for (const root of externalRoots) {
       if (root === target || root.contains?.(target)) return true;
     }
@@ -1433,6 +1450,59 @@ export function createChatToolsUI(options = {}) {
     }
     if (relevant) scheduleRefresh();
   }
+
+  // Web Animations and compositor-only exits need not emit a DOM mutation or
+  // transitionend. Watch just the surface that actually won the corner hit.
+  // An observer notification never clears either flag directly: a second
+  // fullscreen app may already have replaced the first.
+  let trackedSurface = null;
+  let intersectionObserver = null;
+  let sizeObserver = null;
+  let exitTimer = 0;
+  function trackExternalSurface(surface) {
+    if (trackedSurface === surface) return;
+    intersectionObserver?.disconnect();
+    sizeObserver?.disconnect();
+    if (exitTimer) hostWindow.clearTimeout(exitTimer);
+    exitTimer = 0;
+    trackedSurface = surface;
+    if (!surface) return;
+    if (typeof hostWindow.IntersectionObserver === 'function') {
+      intersectionObserver ??= new hostWindow.IntersectionObserver(recheckExternalSurface, {
+        threshold: [0, 0.9, 1],
+      });
+      intersectionObserver.observe(surface);
+    }
+    if (typeof hostWindow.ResizeObserver === 'function') {
+      sizeObserver ??= new hostWindow.ResizeObserver(recheckExternalSurface);
+      sizeObserver.observe(surface);
+    }
+  }
+
+  function recheckExternalSurface() {
+    if (!trackedSurface || destroyed || signal.aborted) return;
+    // Don't refresh chat context or scan dialogs while the same app still covers us.
+    hasExternalFullscreenSurfaceAtChatToolsButton();
+    if (detectedExternalSurface !== trackedSurface) scheduleRefresh();
+  }
+
+  // A tap can make a still-mounted layer stop receiving pointer events after
+  // the handler returns. One trailing check covers delayed hit-test changes.
+  function onExternalInteraction() {
+    if (!trackedSurface) return;
+    if (exitTimer) hostWindow.clearTimeout(exitTimer);
+    exitTimer = hostWindow.setTimeout(() => {
+      exitTimer = 0;
+      recheckExternalSurface();
+    }, 450);
+  }
+  for (const type of ['pointerup', 'click', 'keyup', 'pointercancel']) {
+    hostWindow.addEventListener(type, onExternalInteraction, { capture: true, passive: true, signal });
+  }
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange']) {
+    hostDocument.addEventListener(type, scheduleRefresh, { signal });
+  }
+  hostWindow.addEventListener('pageshow', scheduleRefresh, { signal });
 
   // CSS motion can finish after the mutation refresh, without a new mutation.
   // Restrict rechecks to the active external gate and observed app paths.
@@ -1521,6 +1591,8 @@ export function createChatToolsUI(options = {}) {
     hostDocument.removeEventListener('keydown', onEscape);
     overlayObserver?.disconnect();
     overlayObserver = null;
+    trackExternalSurface(null);
+    detectedExternalSurface = null;
     externalObserver?.disconnect();
     externalObserver = null;
     externalRoots.clear();

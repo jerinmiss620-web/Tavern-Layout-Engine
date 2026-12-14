@@ -8556,13 +8556,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         const root = node.getRootNode?.();
         if (root?.host) {
           activeExternalSurfaceMutationTargets.add(root);
+          observeHitShadowRoot(root);
           node = root.host;
           continue;
         }
         break;
       }
     }
+    let detectedExternalSurface = null;
     function hasExternalFullscreenSurfaceAtChatToolsButton() {
+      detectedExternalSurface = null;
       activeExternalSurfaceMutationTargets = /* @__PURE__ */ new WeakSet();
       if (!button?.isConnected) return false;
       const viewportWidth = hostDocument2.documentElement.clientWidth || hostWindow2.innerWidth;
@@ -8589,6 +8592,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         if (!hit) return false;
         const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
         if (!surface) return false;
+        detectedExternalSurface = surface;
         rememberExternalSurfaceMutationPath(surface);
         return true;
       };
@@ -8921,6 +8925,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const snapshot = getSnapshot();
       const visiblePages = getVisiblePages();
       const blockingState = getBlockingSurfaceState();
+      trackExternalSurface(detectedExternalSurface);
       const available2 = Boolean(snapshot && visiblePages.length);
       const hidden = !enabled || !available2 || blockingState.blocking;
       const visibilityReason = !enabled ? "disabled" : !snapshot ? "no-chat-context" : !visiblePages.length ? "no-visible-pages" : blockingState.reason || "";
@@ -9052,6 +9057,18 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     };
     let externalObserver = null;
     let externalRoots = /* @__PURE__ */ new Set();
+    let hitShadowRoots = /* @__PURE__ */ new WeakSet();
+    const externalMutationOptions = {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "style", "hidden", "inert", "open", "aria-hidden"]
+    };
+    function observeHitShadowRoot(root) {
+      if (!externalObserver || hitShadowRoots.has(root)) return;
+      externalObserver.observe(root, externalMutationOptions);
+      hitShadowRoots.add(root);
+    }
     function observeExternalRoots() {
       if (!externalObserver) return;
       const nextRoots = /* @__PURE__ */ new Set();
@@ -9061,18 +9078,17 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       }
       if (nextRoots.size === externalRoots.size && [...nextRoots].every((root) => externalRoots.has(root))) return;
       externalObserver.disconnect();
+      const previousShadowRoots = hitShadowRoots;
+      hitShadowRoots = /* @__PURE__ */ new WeakSet();
       externalRoots = nextRoots;
       for (const root of externalRoots) {
-        externalObserver.observe(root, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["class", "style", "hidden", "inert", "open", "aria-hidden"]
-        });
+        externalObserver.observe(root, externalMutationOptions);
+        if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
       }
     }
     function isWithinExternalRoot(target) {
       if (!target) return false;
+      if (hitShadowRoots.has(target.getRootNode?.())) return true;
       for (const root of externalRoots) {
         if (root === target || root.contains?.(target)) return true;
       }
@@ -9111,6 +9127,49 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       }
       if (relevant) scheduleRefresh();
     }
+    let trackedSurface = null;
+    let intersectionObserver = null;
+    let sizeObserver = null;
+    let exitTimer = 0;
+    function trackExternalSurface(surface) {
+      if (trackedSurface === surface) return;
+      intersectionObserver?.disconnect();
+      sizeObserver?.disconnect();
+      if (exitTimer) hostWindow2.clearTimeout(exitTimer);
+      exitTimer = 0;
+      trackedSurface = surface;
+      if (!surface) return;
+      if (typeof hostWindow2.IntersectionObserver === "function") {
+        intersectionObserver ??= new hostWindow2.IntersectionObserver(recheckExternalSurface, {
+          threshold: [0, 0.9, 1]
+        });
+        intersectionObserver.observe(surface);
+      }
+      if (typeof hostWindow2.ResizeObserver === "function") {
+        sizeObserver ??= new hostWindow2.ResizeObserver(recheckExternalSurface);
+        sizeObserver.observe(surface);
+      }
+    }
+    function recheckExternalSurface() {
+      if (!trackedSurface || destroyed || signal.aborted) return;
+      hasExternalFullscreenSurfaceAtChatToolsButton();
+      if (detectedExternalSurface !== trackedSurface) scheduleRefresh();
+    }
+    function onExternalInteraction() {
+      if (!trackedSurface) return;
+      if (exitTimer) hostWindow2.clearTimeout(exitTimer);
+      exitTimer = hostWindow2.setTimeout(() => {
+        exitTimer = 0;
+        recheckExternalSurface();
+      }, 450);
+    }
+    for (const type of ["pointerup", "click", "keyup", "pointercancel"]) {
+      hostWindow2.addEventListener(type, onExternalInteraction, { capture: true, passive: true, signal });
+    }
+    for (const type of ["fullscreenchange", "webkitfullscreenchange", "visibilitychange"]) {
+      hostDocument2.addEventListener(type, scheduleRefresh, { signal });
+    }
+    hostWindow2.addEventListener("pageshow", scheduleRefresh, { signal });
     function onExternalSurfaceMotionEnd(event) {
       if (!hostDocument2.body?.hasAttribute("data-tle-external-surface")) return;
       const target = event.target;
@@ -9226,6 +9285,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       hostDocument2.removeEventListener("keydown", onEscape);
       overlayObserver?.disconnect();
       overlayObserver = null;
+      trackExternalSurface(null);
+      detectedExternalSurface = null;
       externalObserver?.disconnect();
       externalObserver = null;
       externalRoots.clear();
@@ -19984,7 +20045,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.482";
+  var version = "0.3.483";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

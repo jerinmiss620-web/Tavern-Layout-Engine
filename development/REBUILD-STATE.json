@@ -3,11 +3,11 @@
   "task_id": "issue-182-fullscreen-exit",
   "task": "Issue #182 external fullscreen exit recovery",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-182-fullscreen-exit-20261214",
+  "branch": "rebuild/issue-182-tt-recheck-20261214",
   "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-  "phase": "test-published",
-  "status": "test-published-awaiting-real-host-acceptance",
+  "phase": "test-candidate",
+  "status": "awaiting-guarded-release",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -342,18 +342,12 @@
     "latest_startup_loader_bottleneck": "AUTO_RESTORE_DELAY removed from Test Loader 0.3.14 fast path; Stable chain guard retained"
   },
   "completed": [
-    "TT iPhone incident snapshot identifies stale external-surface gate",
-    "Fix nested mutation recovery and motion completion",
-    "Add automated regressions",
-    "Stack on current Test Core 0.3.481 + Organizer 1.0.71",
-    "Test Core 0.3.482 built and pinned as an immutable artifact",
-    "Test Core 0.3.482 published to the Test compatibility feed",
-    "Remote Core SHA-256 and UTF-8 byte length verified",
-    "Full npm regression, release regression and incremental Runtime CI passed",
-    "Both generated Core API v3 bundles synchronized"
+    "Test 0.3.482 still reproduced the TT incident signature on silent Web Animations, delayed pointer pass-through and shadow-only exits in WebKit.",
+    "Test 0.3.483 restored both controls and kept replacement layers blocked in WebKit and Chromium at 402 x 778.",
+    "Chat Tools regression tests passed. Both Core API v3 bundles synchronized."
   ],
   "pending": [
-    "TT iPhone: verify the original communicator visible → minimize → close → reopen sequence on Test Core 0.3.482",
+    "TT iPhone: verify the original communicator visible → minimize → close → reopen sequence on Test Core 0.3.483",
     "ST Windows: verify hamburger and Session Tools remain visible after fullscreen app minimize/close",
     "ST iPhone: verify hamburger and Session Tools remain visible after fullscreen app minimize/close"
   ],
@@ -363,7 +357,7 @@
     "Permanent Bootstrap 1.0.6 unchanged",
     "No polling or additional MutationObserver"
   ],
-  "next_step": "First update TT iPhone to Test Core 0.3.482 and repeat the exact incident sequence. After closing/minimizing the fullscreen app, confirm both buttons reappear and body data-tle-external-surface / data-tle-chat-tools-blocked are cleared. Then run ST Windows and ST iPhone regression. Keep Stable frozen until same-candidate host acceptance.",
+  "next_step": "Verify Test 0.3.483 delivery and repeat fullscreen minimize, reopen and close in TT iPhone and ST before any Stable promotion.",
   "latest_verified_commit": "3a9609aff1423dbf09d18ba3c64f45a8bcb4f1f9",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -900,35 +894,37 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T10:48:47.440Z",
+  "updated_at": "2026-12-14T11:11:09.639Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T10:48:47.440Z",
+    "updated_at": "2026-12-14T11:11:09.639Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.482",
-    "task": "Test Core v0.3.482 release",
-    "branch": "rebuild/issue-182-fullscreen-exit-20261214",
+    "task_id": "issue-182-fullscreen-exit",
+    "task": "Issue #182 external fullscreen exit recovery",
+    "branch": "rebuild/issue-182-tt-recheck-20261214",
     "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-    "recorded_at_commit": "13384b837f15ae93ecd133e9f78ce12655ef4020",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "9911497c04c1dc57e78590e1ddee7f43e88842a4",
+    "phase": "source-candidate",
+    "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 49268607381",
+    "ci": null,
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Test 0.3.482 still reproduced the TT incident signature on silent Web Animations, delayed pointer pass-through and shadow-only exits in WebKit.",
+      "Test 0.3.483 restored both controls and kept replacement layers blocked in WebKit and Chromium at 402 x 778.",
+      "Chat Tools regression tests passed. Both Core API v3 bundles synchronized."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "TT iPhone: verify the original communicator visible → minimize → close → reopen sequence on Test Core 0.3.483",
+      "ST Windows: verify hamburger and Session Tools remain visible after fullscreen app minimize/close",
+      "ST iPhone: verify hamburger and Session Tools remain visible after fullscreen app minimize/close"
+    ],
+    "next_step": "Verify Test 0.3.483 delivery and repeat fullscreen minimize, reopen and close in TT iPhone and ST before any Stable promotion.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "No polling or additional MutationObserver"
     ]
   },
   "self_audit": {
