@@ -113,3 +113,10 @@ release(package): request preset.companion 1.0.4 [release-package:preset.compani
 - The same package retains the mobile two-row preset layout: preset name on its own line, dropdown and Create button on the next line.
 - Regression tests cover the explanatory copy, field-level help, and mobile layout rules.
 - Publish only `preset.companion@1.0.5` to Test after the scoped CI passes.
+
+
+## Preset Companion 1.0.5 release retry
+
+- The first release attempt ran all 17 infrastructure tests successfully and built the package scope, but the feature test failed because the test queried a data-attribute helper selector instead of locating the helper inside its native label wrapper.
+- The implementation itself renders the prefix/suffix/separator helper nodes; the regression assertion now locates each helper through the corresponding field's native label.
+- Retry the guarded Test-only release for preset.companion@1.0.5; do not change Core, Loader, Stable, or Bootstrap.
