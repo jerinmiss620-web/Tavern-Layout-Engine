@@ -3,8 +3,14 @@
 // TT host from window.parent, which may be a wrapper or an outer WebView.
 export function resolveCoreHostContext(runtimeWindow, injectedScriptWindow = null, injectedHostWindow = null) {
   const scriptWindow = injectedScriptWindow || runtimeWindow;
+  let parentWindow = null;
+  let parentDocument = null;
+  try {
+    parentWindow = runtimeWindow?.parent || null;
+    parentDocument = parentWindow?.document || null;
+  } catch {}
   const fallbackDocument = injectedHostWindow?.document ||
-    runtimeWindow?.document || scriptWindow?.document || null;
+    parentDocument || runtimeWindow?.document || scriptWindow?.document || null;
   const defaultView = fallbackDocument?.defaultView || null;
   let canonicalWindow = null;
   try {
