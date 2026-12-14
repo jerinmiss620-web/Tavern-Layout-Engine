@@ -66,3 +66,13 @@
 - Artifact: `runtime/packages/preset.companion/v1.0.2/preset.companion.js`; SHA-256 `aff3b84b6a5304c31f8e59559211285b208dbe56f72865bcf5ded607f5e0412f`; **21,970 bytes**.
 - 17/17 release-infrastructure tests and 1/1 Preset Companion scope test passed; isolated build and remote artifact verification passed.
 - Stable Core, Stable Loader and Bootstrap 1.0.6 unchanged. PR #207 remains Draft pending real-host acceptance.
+
+
+## Preset Companion popup layout correction · Test 1.0.3
+
+- Screenshot annotations translated into implementation:
+  - Move the Refresh action from its own toolbar row into the title row, immediately beside the centered modal heading.
+  - Left-align both explanatory paragraphs, the loaded-count/status line, and each preset name; preserve Tavern theme colors and native controls.
+  - Keep the concise `未绑定` option from 1.0.2.
+- Regression test asserts title-row placement, all requested left alignment, and the short unbound option.
+- Publish only `preset.companion@1.0.3` to Test after scoped CI passes.
