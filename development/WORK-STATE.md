@@ -1,3 +1,15 @@
+# Active checkpoint · Mobile debugger incident capture · Test Core 0.3.477
+
+- Branch: `rebuild/mobile-debugger-incident-capture-test-20261214`; base: `integration/phase-3.6.3-scroll-bottom-20261130@7d506c98f802e3ca1434b05485a088a1aab0d354`.
+- Test baseline: Core 0.3.476; Test Runtime packages include `preset.companion 1.0.7` and `session.companion 1.0.7`.
+- Scope: capture a read-only incident snapshot before restoring the minimized mobile debugger; exclude the debugger itself from Chat Tools external-modal avoidance; provide a one-tap capture action.
+- Privacy: collect only TLE corner-button state, safe computed styles, ancestor geometry, overlay candidates and hit-test stacks. Do not collect page text, chat content, form values, API keys, cookies or storage contents.
+- Added regression tests for capture-before-open ordering, self-exclusion, and diagnostic privacy.
+- Next: incremental/full Core regression, classic-script artifact verification, then guarded Test Core 0.3.477 release. Real iPhone ST/TT acceptance remains required.
+- Guardrails: Stable Core 0.3.473, Stable Loader, and Permanent Bootstrap 1.0.6 unchanged.
+
+---
+
 # Active checkpoint · Issue #131 + Issue #200 · Test Core 0.3.475 published
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
