@@ -99,8 +99,8 @@ const sameCoreNewLoader = withLoader(older, '0.3.12', 'c', 'c');
 const sameCorePreviousLoader = withLoader(older, '0.3.13', 'b', 'b');
 assert.equal(validateTestManifest(sameCorePreviousLoader), sameCorePreviousLoader,
   'Test Loader 0.3.13 remains a supported historical pinned Test Loader.');
-const sameCorePreviousLoader = withLoader(older, '0.3.14', 'c', 'c');
-assert.equal(validateTestManifest(sameCorePreviousLoader), sameCorePreviousLoader,
+const sameCoreLoader14 = withLoader(older, '0.3.14', 'c', 'c');
+assert.equal(validateTestManifest(sameCoreLoader14), sameCoreLoader14,
   'Test Loader 0.3.14 remains a supported historical pinned Test Loader.');
 const sameCoreNextLoader = withLoader(older, '0.3.15', 'e', 'e', '0.3.15');
 assert.equal(validateTestManifest(sameCoreNextLoader), sameCoreNextLoader,
