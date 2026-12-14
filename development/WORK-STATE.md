@@ -76,3 +76,17 @@
   - Keep the concise `未绑定` option from 1.0.2.
 - Regression test asserts title-row placement, all requested left alignment, and the short unbound option.
 - Publish only `preset.companion@1.0.3` to Test after scoped CI passes.
+
+
+## Preset Companion popup visual corrections · Test 1.0.3 published
+
+- Screenshot annotations implemented:
+  - Refresh button moved to the title row, immediately beside the centered modal heading.
+  - Both top guidance paragraphs, loaded-count/status text, and every preset name are left-aligned.
+  - Unbound dropdown option remains `未绑定`; explanation stays in the top guidance.
+- Regression test verifies title-row placement and all specified left alignment, in addition to the short unbound option.
+- Guarded independent package release **49193419276 — SUCCESS**.
+- Published only `preset.companion@1.0.3`; Test Core remains **0.3.475**, feed revision **3**.
+- Immutable artifact `runtime/packages/preset.companion/v1.0.3/preset.companion.js`, SHA-256 `8b7978fda148c159fedb9905661a0659c732cb73a6a39e5ce224f8b39e24374c`, **22,410 bytes**.
+- Release infra tests 17/17; Preset Companion scope 1/1; isolated build and remote artifact verification passed.
+- Stable Core, Stable Loader, Bootstrap 1.0.6 unchanged. PR #207 remains Draft pending real-host acceptance.
