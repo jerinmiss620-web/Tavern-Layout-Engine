@@ -128,3 +128,15 @@ release(package): request preset.companion 1.0.4 [release-package:preset.compani
 - Corrected `createField()` to return both wrapper and input; the editor now appends the full native label wrappers, preserving the input values used by save/bind logic.
 - The existing regression test now verifies that the prefix, suffix and separator explanations are actually rendered inside their fields.
 - Retry only the guarded Test release for preset.companion@1.0.5.
+
+
+## Preset Companion 1.0.5 Test publication complete
+
+- Published `preset.companion@1.0.5` through guarded workflow **49196198844 — SUCCESS**.
+- Test Core remains **0.3.475**; Test package feed revision **5**. Stable Core, Stable Loader and Bootstrap 1.0.6 unchanged.
+- Immutable artifact: `runtime/packages/preset.companion/v1.0.5/preset.companion.js`; SHA-256 `025d325a9aad599be7bfd384f2a38bd0cae042bc48bb06f0c03eb3afcee7ab60`; **25,863 bytes**.
+- Validation: release infrastructure tests 17/17; Preset Companion scope 1/1; isolated package build and atomic Test-feed verification passed.
+- Mobile two-row preset list layout included: preset name on its own row; dropdown and Create button on the following row. Desktop layout unchanged.
+- New-format popup explains reasoning-block marking, prefix/suffix matching and the Advanced Formatting `自动解析` requirement; clarifies it cannot force or reveal hidden thoughts; explains the separator's position between reasoning and normal reply in assembled conversation context.
+- Prefix/suffix/separator field labels and contextual help are now rendered inside the native Tavern popup.
+- PR #207 remains Draft pending real-host acceptance.
