@@ -964,30 +964,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T02:55:37.845Z",
+  "updated_at": "2026-12-14T04:56:27.698Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T04:00:00.000Z",
+    "updated_at": "2026-12-14T04:56:27.698Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "issue-181-native-grouping-20261214",
-    "task": "Issue #181 · native regex and prompt grouping",
+    "task_id": "test-release-v0.3.478",
+    "task": "Test Core v0.3.478 release",
     "branch": "rebuild/issue-181-native-grouping-20261214",
     "base_commit": "a52496ba17d3801328443cac1549a0dfe45cf79a",
-    "recorded_at_commit": "62260fa7d2773a35d6a49f90bb973328fe987229",
-    "phase": "candidate-integration",
+    "recorded_at_commit": "cbc526f59086c61cbe1435caa57770d0439207f5",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
     "pr": null,
-    "ci": null,
+    "ci": "GitHub Actions run 49215750933",
     "completed": [
-      "Imported original regex v2.10 and prompt folding v0.5.2 source; retained existing persistence keys.",
-      "Added independent default-off package entries, Engine Hub controls and focused tests."
+      "Core source built",
+      "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Complete focused and full CI; verify optional package failure isolation and real-host lifecycle.",
-      "Publish Test candidate only after verified release gates."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Review candidate CI; fix failures before Test release.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit cbc526f59086c61cbe1435caa57770d0439207f5.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
