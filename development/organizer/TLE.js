@@ -18391,7 +18391,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const token = "_tle=" + encodeURIComponent(String(cacheBuster));
     const appendToken = (url) => url + (url.includes("?") ? "&" : "?") + token;
     if (channel === "stable" && manifestUrl === PACKAGE_MANIFEST_URLS.stable) {
-      const path = REPOSITORY2 + "@main/runtime/packages/latest.json";
+      const path = REPOSITORY2 + "@latest/runtime/packages/latest.json";
       return Object.freeze([
         appendToken("https://cdn.jsdelivr.net/gh/" + path),
         appendToken("https://fastly.jsdelivr.net/gh/" + path),
@@ -20089,7 +20089,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.485";
+  var version = "0.3.486";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
