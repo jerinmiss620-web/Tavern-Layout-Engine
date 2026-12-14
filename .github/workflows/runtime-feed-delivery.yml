@@ -9,7 +9,7 @@ permissions:
   contents: write
 concurrency:
   group: stable-runtime-feed-delivery
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   verify-delivery:
     if: github.ref == 'refs/heads/main'
