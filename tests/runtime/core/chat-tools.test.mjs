@@ -650,3 +650,85 @@ test('Chat Tools refreshes the fullscreen gate when body-level companion state c
     win.close();
   }
 });
+
+
+test('Chat Tools clears stale external fullscreen state after sibling changes and CSS motion ends', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="sheld"><div id="chat"></div></div></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const doc = win.document;
+  const sessionPages = {
+    list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
+    register: () => () => true,
+    mountUI: () => ({ setActive: () => true, destroy: () => true }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getActive: () => ({ chatKey: 'chat-1', characterId: 0 }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  const ui = createChatToolsUI({
+    hostWindow: win, hostDocument: doc, sessionPages, chatContextService,
+    getActiveSurfaceOwner: () => null,
+  });
+  const settle = () => new Promise(resolve => win.setTimeout(resolve, 65));
+  const assertBlocked = expected => {
+    assert.equal(ui.button.hidden, expected);
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), expected);
+    assert.equal(doc.body.hasAttribute('data-tle-chat-tools-blocked'), expected);
+  };
+  try {
+    const root = doc.createElement('section');
+    const controller = doc.createElement('div');
+    const surface = doc.createElement('div');
+    surface.style.cssText = 'position: fixed; inset: 0; visibility: visible; opacity: 1;';
+    surface.getBoundingClientRect = () => ({
+      width: win.innerWidth, height: win.innerHeight,
+      left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight,
+    });
+    root.append(controller, surface);
+    doc.body.append(root);
+    let covering = true;
+    const chat = doc.getElementById('chat');
+    doc.elementsFromPoint = () => covering ? [ui.button, surface, chat] : [ui.button, chat];
+    await settle();
+    assertBlocked(true);
+
+    // A sibling drives the CSS state, not the remembered fullscreen node.
+    // No manual refresh or chat switch is allowed to rescue the stale marker.
+    covering = false;
+    controller.classList.add('minimized');
+    await settle();
+    assertBlocked(false);
+
+    covering = true;
+    controller.classList.remove('minimized');
+    await settle();
+    assertBlocked(true);
+
+    // At the mutation refresh, the exiting surface still covers the corner.
+    controller.classList.add('closing');
+    await settle();
+    assertBlocked(true);
+    covering = false;
+    surface.dispatchEvent(new win.Event('transitionend', { bubbles: true }));
+    await settle();
+    assertBlocked(false);
+
+    covering = true;
+    controller.classList.remove('closing');
+    await settle();
+    assertBlocked(true);
+    covering = false;
+    surface.dispatchEvent(new win.Event('animationend', { bubbles: true }));
+    await settle();
+    assertBlocked(false);
+  } finally {
+    ui.destroy();
+    win.close();
+  }
+});

@@ -1404,9 +1404,29 @@ export function createChatToolsUI(options = {}) {
     }
 
     if (!relevant && needsSurfaceHitTest) {
-      relevant = hasExternalFullscreenSurfaceAtChatToolsButton();
+      // A nested change can remove fullscreen coverage without changing the
+      // previously detected surface itself (e.g. sibling-controlled CSS).
+      // While blocked, schedule recovery even when the next hit test is false.
+      relevant = hostDocument.body?.hasAttribute('data-tle-external-surface') === true
+        || hasExternalFullscreenSurfaceAtChatToolsButton();
     }
     if (relevant) scheduleRefresh();
+  }
+
+  // CSS transitions/animations can finish after the mutation-triggered
+  // refresh, without another DOM mutation. Only recheck while externally
+  // blocked and only for an observed app or the known surface path.
+  function onExternalSurfaceMotionEnd(event) {
+    if (!hostDocument.body?.hasAttribute('data-tle-external-surface')) return;
+    const target = event.target;
+    if (activeExternalSurfaceMutationTargets.has(target) || isWithinExternalRoot(target)) {
+      scheduleRefresh();
+    }
+  }
+
+  const externalMotionEvents = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'];
+  for (const type of externalMotionEvents) {
+    hostDocument.addEventListener(type, onExternalSurfaceMotionEnd, true);
   }
 
   if (typeof hostWindow.MutationObserver === 'function' && hostDocument.body) {
@@ -1497,6 +1517,9 @@ export function createChatToolsUI(options = {}) {
     hostDocument.removeEventListener('mousedown', onProtectedDrawerPress, true);
     hostDocument.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
     hostWindow.removeEventListener('resize', scheduleRefresh);
+    for (const type of externalMotionEvents) {
+      hostDocument.removeEventListener(type, onExternalSurfaceMotionEnd, true);
+    }
     returnButton.remove();
     button.remove();
     panel.remove();
