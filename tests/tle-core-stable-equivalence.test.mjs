@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { buildCoreV3 } from '../scripts/build-core.mjs';
 import { normalizeCoreSource } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -12,7 +14,29 @@ const developmentVersion = developmentCore.match(/Host Diagnostics 2[.]0 · v([0
 const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
 const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main' && candidateRef !== 'refs/heads/main';
 
-if (isNonMainCandidate) {
+const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+const runtimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+const compareVersion = (a, b) => {
+  const left = a.split('.').map(Number), right = b.split('.').map(Number);
+  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+};
+if (runtimeManifest.core_api_version === 3 && developmentCore.includes('// runtime/core/entry.js')) {
+  const built = await buildCoreV3();
+  assert.equal(built.version, runtimeCoreVersion);
+  assert.equal(developmentCore, built.source, 'Development Core must match the canonical API v3 build');
+  assert.equal(read('development/core/TLE-v3.js'), built.source, 'Both Development Core bundles must match');
+  assert.ok(compareVersion(built.version, stableManifest.release.version) >= 0, 'Core must not downgrade Stable');
+  for (const [manifest, source] of [[stableManifest, stableCore], [testManifest, testCore]]) {
+    assert.equal(createHash('sha256').update(source).digest('hex'), manifest.release.sha256, 'Published Core hash must remain intact');
+    assert.equal(Buffer.byteLength(source), manifest.release.size_bytes, 'Published Core size must remain intact');
+  }
+  if (built.version === stableManifest.release.version) assert.equal(built.source, stableCore, 'Published Stable Core is immutable');
+  if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
+    assert.equal(built.version, testManifest.release.version);
+    assert.equal(built.source, testCore, 'Explicit Test candidate must match immutable bytes');
+  }
+  console.log('PASS canonical API v3 Core build and immutable release integrity');
+} else if (isNonMainCandidate) {
   // Feature branches may intentionally modify Core while the published Stable
   // artifact remains immutable. Main retains the strict equivalence gate.
   console.log('TLE feature branch keeps the published Stable Core immutable; Core changes are validated by the branch regression suite.');
