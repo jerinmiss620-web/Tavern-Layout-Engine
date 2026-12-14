@@ -44,11 +44,16 @@ function git(args, options = {}) {
 
 function assertSemverTagsAreTransportAliases() {
   const refs = git(['ls-remote', '--tags', '--refs', 'origin']);
-  const tags = refs.split('\\n').map(line => line.split('\\t')[1] || '')
+  const tags = refs.split(String.fromCharCode(10))
+    .map(line => line.split(String.fromCharCode(9))[1] || '')
     .map(ref => ref.replace('refs/tags/', ''))
-    .filter(tag => /^v?\\d+\\.\\d+\\.\\d+$/.test(tag));
+    .filter(tag => {
+      const parts = (tag.startsWith('v') ? tag.slice(1) : tag).split('.');
+      return parts.length === 3 && parts.every(part =>
+        part.length > 0 && [...part].every(char => char >= '0' && char <= '9'));
+    });
   for (const tag of tags) {
-    git(['fetch', 'origin', 'refs/tags/' + tag + ':refs/tags/' + tag]);
+    git(['fetch', 'origin', '+refs/tags/' + tag + ':refs/tags/' + tag]);
     const taggedFeed = JSON.parse(execFileSync('git', ['show', tag + ':' + FEED_PATH], { encoding: 'utf8' }));
     assert.equal(runtimeFeedTransportTag(taggedFeed), tag,
       'SemVer tag ' + tag + ' is not a Runtime feed transport alias; keep Core/Loader tags outside SemVer.');
