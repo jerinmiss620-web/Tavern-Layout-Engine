@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.companion@1.0.2",
+      "title": "预设配套",
+      "version": "1.0.2",
+      "published_at": "2026-12-14T01:29:43.424Z",
+      "items": []
+    },
+    {
       "id": "preset.companion@1.0.1",
       "title": "预设配套",
       "version": "1.0.1",
@@ -157,15 +164,6 @@
       "published_at": "2026-12-12T18:55:51.594Z",
       "items": [
         "优化 · 手机端的标签、分组、世界书与目录标题同行显示。"
-      ]
-    },
-    {
-      "id": "session.shortcuts@1.0.7",
-      "title": "自定义快捷入口",
-      "version": "1.0.7",
-      "published_at": "2026-12-12T18:54:48.206Z",
-      "items": [
-        "优化 · 脚本开关和分组箭头可直接点击，也支持键盘操作。"
       ]
     }
   ]
