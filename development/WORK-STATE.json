@@ -1,26 +1,25 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T02:55:37.845Z",
+  "updated_at": "2026-12-14T07:38:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.476",
-  "task": "Test Core v0.3.476 release",
-  "branch": "rebuild/issue-131-preset-reasoning-20261214",
-  "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-  "recorded_at_commit": "947761857fefeb998829c8f5b0529149138509b9",
-  "phase": "remote-verified",
-  "status": "complete",
+  "task_id": "test-loader-v0.3.15",
+  "task": "Test Loader v0.3.15 personal fast track",
+  "branch": "rebuild/test-loader-fast-track-20261214",
+  "base_commit": "72b53dbb16687e16661c115e6e7dabcf78ecd541",
+  "recorded_at_commit": "72b53dbb16687e16661c115e6e7dabcf78ecd541",
+  "phase": "candidate-committed",
+  "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 49201571774",
+  "ci": null,
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Candidate source and installer committed; JavaScript syntax verified"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Full regression",
+    "Test feed publication",
+    "ST and TT acceptance"
+  ],
+  "next_step": "Run guarded Test Loader-only release and verify actual Test Core activation.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
