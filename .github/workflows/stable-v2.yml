@@ -223,6 +223,10 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "chore(runtime): stage Stable package feed for signed release"
           fi
+          # Make the candidate feed visible to Raw and publish its purgeable SemVer CDN alias
+          # before the preview Bootstrap is generated or handed to device acceptance.
+          git push --set-upstream origin "$(git branch --show-current)"
+          node scripts/publish-runtime-feed-alias.mjs
           # The staged package feed can be one revision ahead of signing history.
           # Rehearse the exact same-Core promotion before creating the signed bundle.
           node scripts/build-stable-v2.mjs --staged-free-rehearsal
