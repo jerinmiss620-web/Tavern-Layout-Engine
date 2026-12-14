@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createSearchProcessor, appendHighlighted, sameSearchMessage, openCurrentChatSearch } from '../../../runtime/core/chat-search.js';
+import { createSearchProcessor, appendHighlighted, sameSearchMessage, sameSearchMessageAt, openCurrentChatSearch } from '../../../runtime/core/chat-search.js';
 
 test('Codex-derived plain text search is literal, case-insensitive and ignores executable HTML', () => {
   const run = createSearchProcessor();
@@ -21,6 +21,9 @@ test('stale message identity is rejected', () => {
   assert.equal(sameSearchMessage(a,{...a}),true);
   assert.equal(sameSearchMessage(a,{...a, mes:'edited'}),false);
   assert.equal(sameSearchMessage(a,{...a, gen_id:'2'}),false);
+  const neighbor = {mes:'next', name:'B', gen_id:'2', send_date:'2', is_user:false};
+  assert.equal(sameSearchMessageAt([a,neighbor],[{...a}, {...neighbor}],0),true);
+  assert.equal(sameSearchMessageAt([a,{...neighbor,mes:'shifted'}],[{...a},neighbor],0),false);
 });
 
 import { createQuickUIService } from '../../../runtime/core/quick-ui.js';
@@ -36,7 +39,12 @@ function fixture() {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url:'https://tavern.test/', pretendToBeVisual:true });
   const win = dom.window, doc = win.document;
   let key = 'a', reads = 0, lifecycle, closed = 0;
-  const chat = Array.from({length:1800}, (_, id) => ({name:'角色', mes: id < 31 || id === 1799 ? '关键字 ' + '长文本'.repeat(100) : 'other', gen_id:String(id)}));
+  const chat = Array.from({length:1800}, (_, id) => ({
+    name:'角色',
+    mes: id < 31 || id === 1799 || id === 100 ? '关键字 ' + '长文本'.repeat(100) : 'other',
+    is_system: id === 100,
+    gen_id:String(id),
+  }));
   const calls = [];
   const adapter = {
     getChatIdentity: () => ({chatKey:key}),
@@ -63,6 +71,7 @@ test('search is lazy, supports 1800 messages, pagination, full preview and nativ
     assert.equal(f.rows()[0].querySelector('mark').textContent,'关键字');
     f.button(f.doc,'下一页').click();
     assert.deepEqual(f.rows().map(x=>x.dataset.messageId),['30','1799']);
+    assert.equal(f.rows().some(x=>x.dataset.messageId==='100'),false);
     const last=f.rows()[1];
     f.button(last,'展开').click();
     await until(()=>last.querySelector('p').textContent.length>280);

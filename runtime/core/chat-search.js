@@ -34,7 +34,10 @@ export function createSearchProcessor() {
   function pattern(query) { return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'); }
   return ({ kind, entries, query = '' }) => entries.flatMap(({ id, raw, name }) => {
     let record = cache.get(id);
-    if (!record || record.raw !== raw) {
+    if (record && record.raw === raw) {
+      cache.delete(id);
+      cache.set(id, record);
+    } else {
       if (record) { bytes -= record.bytes; cache.delete(id); }
       const text = plain(raw);
       record = { raw, text, bytes: (raw.length + text.length) * 2 };
@@ -73,12 +76,19 @@ export function appendHighlighted(doc, target, value, query) {
 // A Blob worker is optional: a blocked worker or failed request falls back
 // to the same pure processor, yielding between small serial batches.
 function createClient(win, signal) {
-  let worker = null, processor = null, pending = null, serial = 0;
-  const stopWorker = () => { worker?.terminate(); worker = null; };
+  let worker = null, processor = null, pending = null, serial = 0, objectUrl = null;
+  const stopWorker = () => {
+    try { worker?.terminate(); } catch {}
+    worker = null;
+    if (objectUrl) {
+      try { win.URL.revokeObjectURL(objectUrl); } catch {}
+      objectUrl = null;
+    }
+  };
   try {
     const js = 'const process = (' + createSearchProcessor.toString() + ')(); self.onmessage = e => { try { self.postMessage({ id:e.data.id, rows:process(e.data.payload) }); } catch (error) { self.postMessage({ id:e.data.id, error:String(error.message || error) }); } };';
-    const url = win.URL.createObjectURL(new win.Blob([js], { type: 'text/javascript' }));
-    try { worker = new win.Worker(url); } finally { win.URL.revokeObjectURL(url); }
+    objectUrl = win.URL.createObjectURL(new win.Blob([js], { type: 'text/javascript' }));
+    worker = new win.Worker(objectUrl);
   } catch { stopWorker(); }
   const runFallback = payload => new Promise((resolve, reject) => {
     win.setTimeout(() => {
@@ -127,9 +137,21 @@ const messageText = m => String(m?.mes ?? m?.message ?? '');
 export function sameSearchMessage(a, b) {
   return !!a && !!b && messageText(a) === messageText(b)
     && String(a.name ?? '') === String(b.name ?? '')
+    && String(a.name2 ?? '') === String(b.name2 ?? '')
     && String(a.gen_id ?? '') === String(b.gen_id ?? '')
     && String(a.send_date ?? '') === String(b.send_date ?? '')
-    && a.is_user === b.is_user;
+    && String(a.sendDate ?? '') === String(b.sendDate ?? '')
+    && a.is_user === b.is_user
+    && a.is_system === b.is_system;
+}
+export function sameSearchMessageAt(currentChat, expectedChat, id) {
+  if (!Array.isArray(currentChat) || !Array.isArray(expectedChat)
+    || currentChat.length !== expectedChat.length
+    || !Number.isSafeInteger(id) || id < 0 || id >= expectedChat.length) return false;
+  for (let index = Math.max(0, id - 1); index <= Math.min(expectedChat.length - 1, id + 1); index++) {
+    if (!sameSearchMessage(currentChat[index], expectedChat[index])) return false;
+  }
+  return true;
 }
 
 export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, hostAdapter, chatContextService, quickUIService, expectedChatKey, onClose }) {
@@ -144,6 +166,13 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   const signal = popup.abort.signal, opts = { signal };
   let snapshot = null, revision = 0, timer = 0, hits = [], page = 0, needle = '', composing = false, jumping = false;
   let run = null, jobController = null;
+  function getRunner() {
+    if (!run) {
+      jobController = new win.AbortController();
+      run = createClient(win, jobController.signal);
+    }
+    return run;
+  }
   function cancelJob() { jobController?.abort(); jobController = null; run = null; }
   signal.addEventListener('abort', () => {
     revision++; win.clearTimeout(timer); cancelJob(); hits = []; snapshot = null; lifetime.abort(); onClose?.();
@@ -170,11 +199,11 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   const valid = token => !signal.aborted && token === revision;
   const pause = () => new Promise(resolve => win.setTimeout(resolve, 0));
   function clearResults(message) {
-    revision++; win.clearTimeout(timer); cancelJob(); hits = []; results.replaceChildren(); pager.replaceChildren(); status.textContent = message;
+    revision++; win.clearTimeout(timer); hits = []; results.replaceChildren(); pager.replaceChildren(); status.textContent = message;
   }
   function checkCurrent(id) {
     const now = hostAdapter.getChatSnapshot();
-    if (!now || now.chatKey !== expectedChatKey || now.chat.length !== snapshot.chat.length || !sameSearchMessage(now.chat[id], snapshot.chat[id])) throw new Error('聊天内容已变化，请重新搜索。');
+    if (!now || now.chatKey !== expectedChatKey || !sameSearchMessageAt(now.chat, snapshot.chat, id)) throw new Error('聊天内容已变化，请重新搜索。');
     return now;
   }
   function render() {
@@ -198,7 +227,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
         content.textContent = '正在展开…';
         try {
           checkCurrent(hit.id);
-          const [full] = await run({ kind:'full', entries:[entry(hit.id)] });
+          const [full] = await getRunner()({ kind:'full', entries:[entry(hit.id)] });
           if (!valid(token) || !row.isConnected || serial !== expandRevision) return;
           content.replaceChildren();
           for (let at = 0; at < full.text.length && valid(token) && row.isConnected && serial === expandRevision;) {
@@ -254,18 +283,22 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
       const current = hostAdapter.getChatSnapshot();
       if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) { close(); return; }
       snapshot = current;
-      jobController = new win.AbortController();
-      run = createClient(win, jobController.signal);
+      const processBatch = getRunner();
       status.textContent = '搜索中… 0 / ' + snapshot.chat.length;
       const found = [];
       for (let id = 0; id < snapshot.chat.length && valid(token);) {
         const batch = []; let bytes = 0;
         while (id < snapshot.chat.length && batch.length < 20 && bytes < 500_000) {
-          const item = entry(id++); batch.push(item); bytes += item.raw.length;
+          const messageId = id++;
+          const message = snapshot.chat[messageId];
+          if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) continue;
+          const item = entry(messageId); batch.push(item); bytes += item.raw.length;
         }
-        const matches = await run({ kind:'search', entries:batch, query });
-        if (!valid(token)) return;
-        found.push(...matches);
+        if (batch.length) {
+          const matches = await processBatch({ kind:'search', entries:batch, query });
+          if (!valid(token)) return;
+          found.push(...matches);
+        }
         status.textContent = '搜索中… ' + id + ' / ' + snapshot.chat.length;
         await pause();
       }
@@ -286,12 +319,14 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   // service. Same-chat DOM root changes alone do not invalidate results.
   try {
     context.subscribeLifecycle(event => {
-      if (event.chatKey !== expectedChatKey || event.type === 'chat-changed' || (event.type === 'chat-loaded' && !jumping)) close();
+      if (event.chatKey !== expectedChatKey || event.type === 'chat-changed'
+        || event.type === 'chat-root-changed' || (event.type === 'chat-loaded' && !jumping)) close();
     });
     const invalidate = () => clearResults('聊天内容已变化，请重新搜索。');
-    for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED','GENERATION_ENDED','GENERATION_STOPPED']) {
+    for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED','MORE_MESSAGES_LOADED','GENERATION_ENDED','GENERATION_STOPPED']) {
       if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
     }
+    if (hostAdapter.supportsEvent?.('CHAT_DELETED')) context.subscribeEvents(['CHAT_DELETED'], close);
   } catch (error) { close(); throw error; }
   return { close };
 }
