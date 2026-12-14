@@ -1,3 +1,29 @@
+// Core is injected into the host document by Stable Loader. Use the loader's
+// explicit host bridge and the document's canonical defaultView; never infer the
+// TT host from window.parent, which may be a wrapper or an outer WebView.
+export function resolveCoreHostContext(runtimeWindow, injectedScriptWindow = null, injectedHostWindow = null) {
+  const scriptWindow = injectedScriptWindow || runtimeWindow;
+  const fallbackDocument = injectedHostWindow?.document ||
+    runtimeWindow?.document || scriptWindow?.document || null;
+  const defaultView = fallbackDocument?.defaultView || null;
+  let canonicalWindow = null;
+  try {
+    const defaultDocument = defaultView?.document;
+    const sameDocument = defaultDocument === fallbackDocument ||
+      Boolean(defaultDocument?.documentElement &&
+        fallbackDocument?.documentElement &&
+        (defaultDocument.documentElement === fallbackDocument.documentElement ||
+          defaultDocument.documentElement.isSameNode?.(fallbackDocument.documentElement) === true));
+    if (sameDocument) canonicalWindow = defaultView;
+  } catch {}
+  const hostWindow = canonicalWindow || injectedHostWindow || runtimeWindow || scriptWindow;
+  const hostDocument = hostWindow?.document || fallbackDocument;
+  if (!hostWindow || !hostDocument?.documentElement) {
+    throw new Error('[TLE Core] 无法从 Loader 握手确认宿主 Window/Document。');
+  }
+  return Object.freeze({ scriptWindow, hostWindow, hostDocument });
+}
+
 // TT ABI 1 exposes the verified base host surface (context, fetch, invoke and assets).
 // ABI 2 adds extension APIs such as the extension store. Keep those capabilities
 // separately gated; do not reject the entire TLE Core on an otherwise valid ABI 1 host.
