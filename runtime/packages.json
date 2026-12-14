@@ -120,6 +120,7 @@
       "settings_schema_version": 1,
       "enabled_by_default": true,
       "permissions": [
+        "service:session-pages",
         "service:resource-catalog",
         "service:quick-ui"
       ]
