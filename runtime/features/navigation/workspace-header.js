@@ -868,11 +868,6 @@ export function createWorkspaceHeader(options = {}) {
     searchLimit = 60;
     void renderSearchResults();
   }, { signal });
-  searchDialog.input.addEventListener('search', () => {
-    if (searchComposing || searchDialog.input.value) return;
-    searchLimit = 60;
-    void renderSearchResults();
-  }, { signal });
   searchDialog.results.addEventListener('click', event => {
     const more = event.target?.closest?.('.tle-search-more');
     if (more && searchDialog.results.contains(more)) {

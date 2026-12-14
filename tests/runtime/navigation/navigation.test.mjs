@@ -517,8 +517,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(searchDialog.querySelector('.tle-organizer-search-view #tle-search-results.tle-search-results[role="list"]'));
   const searchInput = searchOverlay.querySelector('input');
   const clearSearch = searchOverlay.querySelector('.tle-search-clear');
-  assert.ok(clearSearch, 'the original clear-search control is present');
-  assert.equal(clearSearch.hidden, true, 'clear-search stays hidden until text is entered');
+  assert.equal(clearSearch, null, 'only the native in-field search clear control is used');
+  assert.equal(searchInput.type, 'search');
   assert.equal(searchInput.getAttribute('role'), 'searchbox');
   assert.equal(searchInput.getAttribute('aria-controls'), 'tle-search-results');
   const organizerJump = searchOverlay.querySelector('[data-search-organizer-jump]');
@@ -534,7 +534,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   searchInput.value = '整理侠';
   searchInput.dispatchEvent(new win.Event('input', { bubbles: true }));
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  assert.equal(clearSearch.hidden, false, 'typing shows the clear-search control');
+  assert.equal(searchOverlay.querySelector('.tle-search-clear'), null);
   let searchResult = searchOverlay.querySelector('.tle-search-result');
   assert.ok(searchResult);
   assert.equal(searchResult.classList.contains('tle-v3-command-result'), false);
@@ -550,10 +550,10 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   searchDialog.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
   assert.equal(win.document.activeElement, searchResult, 'ArrowUp and ArrowDown move through result rows');
 
-  clearSearch.click();
+  searchInput.value = '';
+  searchInput.dispatchEvent(new win.Event('input', { bubbles: true }));
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(searchInput.value, '');
-  assert.equal(clearSearch.hidden, true, 'clearing search hides the clear-search control again');
   assert.match(searchOverlay.textContent, /输入关键词，搜索设置、角色、身份、预设和正则/);
 
   searchInput.value = '整理侠';

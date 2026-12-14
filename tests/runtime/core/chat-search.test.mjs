@@ -237,3 +237,22 @@ test('completed search results survive switching to preview and back', async () 
     assert.equal(f.previewRows().length,0);
   } finally {f.destroy();}
 });
+
+test('chat search uses header tabs and one native search field with input-driven search', async () => {
+  const f=fixture({chatLength:31});
+  try {
+    const heading=f.doc.querySelector('.tle-quick-heading');
+    assert.equal(heading.querySelectorAll('[role="tab"]').length,2);
+    assert.equal(heading.querySelector('[role="tab"][aria-selected="true"]').textContent,'搜索');
+    assert.equal(f.input.type,'search');
+    assert.equal(f.input.closest('form').querySelectorAll('button').length,0);
+    assert.equal(f.reads(),0);
+    f.input.value='关键字';
+    f.input.dispatchEvent(new f.win.Event('input',{bubbles:true}));
+    await until(()=>f.rows().length===30);
+    f.input.value='';
+    f.input.dispatchEvent(new f.win.Event('input',{bubbles:true}));
+    assert.equal(f.rows().length,0);
+    assert.equal(f.previewRows().length,0);
+  } finally {f.destroy();}
+});

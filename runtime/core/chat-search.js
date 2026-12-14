@@ -535,7 +535,6 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   input.addEventListener('compositionstart', () => { composing = true; clearResults('正在输入…'); }, opts);
   input.addEventListener('compositionend', () => { composing = false; queueSearch(); }, opts);
   input.addEventListener('input', queueSearch, opts);
-  input.addEventListener('search', () => { if (!input.value) queueSearch(); }, opts);
   tabs.addEventListener('keydown', event => {
     if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault();
