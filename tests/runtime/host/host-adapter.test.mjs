@@ -305,7 +305,7 @@ test('TT ABI 1 is accepted for the verified base host while ABI 2 extension stor
 test('TT adapter reads an explicit host identity from the top-level window when available', async () => {
   const { context } = makeContext();
   const topWindow = { __TAURITAVERN_HOST__: { platform: 'ios', kind: 'mobile' } };
-  const document = { documentElement: {} };
+  const document = { documentElement: {}, getElementById: () => null };
   const hostWindow = {
     __TAURITAVERN__: { abiVersion: 2, ready: Promise.resolve(true) },
     SillyTavern: { getContext: () => context },
