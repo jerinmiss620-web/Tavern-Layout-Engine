@@ -851,6 +851,7 @@ export function createTLECoreRuntime(options = {}) {
     mountTarget: uiRoot.getSlot('overlay'),
     sessionPages: sessionPages.core,
     chatContextService: chatContext,
+    getQuickUI: () => quickUI,
     hostAdapter: options.hostAdapter,
     surfaceRoot: uiRoot.root,
     getActiveSurfaceOwner: () => surfaces.getState().ownerId,

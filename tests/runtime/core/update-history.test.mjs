@@ -14,6 +14,9 @@ test('published Test history keeps independent package updates separate from Cor
   const manifest = JSON.parse(readFileSync(new URL('../../../channels/test.json', import.meta.url), 'utf8'));
   assert.equal(actual.releases.filter(entry => entry.id.startsWith('core@')).sort((a, b) =>
     Date.parse(b.published_at) - Date.parse(a.published_at))[0].version, manifest.latest_version);
+  const latestCore = entries.find(entry => entry.id === 'core@' + manifest.latest_version);
+  assert.ok(latestCore, 'The current Test Core must appear in the visible Test history window');
+  assert.ok(latestCore.items.length > 0, 'The current Test Core history entry must include user-facing release notes');
   assert.ok(actual.releases.some(entry => !entry.id.startsWith('core@')), 'Independent package releases remain in Test history');
   for (let index = 1; index < entries.length; index++) {
     assert.ok(Date.parse(entries[index].publishedAt) <= Date.parse(entries[index - 1].publishedAt));

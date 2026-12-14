@@ -1,3 +1,4 @@
+import { openCurrentChatSearch } from './chat-search.js';
 const STYLE_ID = 'tle-v3-chat-tools-style';
 const BUTTON_ID = 'tle-chat-tools-toggle';
 const PANEL_ID = 'tle-chat-tools-panel';
@@ -54,6 +55,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   transition: color .16s ease, background-color .16s ease, transform .16s ease;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
+/* Keep both floating boxes laid out during external fullscreen only. The
+   regular hidden rules still own disabled, drawer and no-chat states. */
+body[data-tle-external-surface] #tle-mobile-hamburger.tle-v3-floating-hamburger:not([hidden]),
+body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-reason="external-surface"] {
+  display: grid !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: none !important;
+}
 #${BUTTON_ID}:hover,
 #${BUTTON_ID}:focus-visible,
 #${BUTTON_ID}[aria-expanded="true"] {
@@ -262,6 +273,7 @@ export function createChatToolsUI(options = {}) {
     <header class="tle-chat-tools-header">
       <strong>会话侠</strong>
       <div class="tle-chat-tools-header-actions" data-chat-quick-actions hidden>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="search" title="搜索当前聊天" aria-label="搜索当前聊天"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>搜索</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="new" title="新建聊天" aria-label="新建聊天"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>新建</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="close" title="关闭当前聊天" aria-label="关闭当前聊天"><i class="fa-solid fa-times" aria-hidden="true"></i><span>关闭</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="files" title="管理聊天文件" aria-label="管理聊天文件"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span>文件</span></button>
@@ -316,6 +328,8 @@ export function createChatToolsUI(options = {}) {
     loading: false,
   };
   let destroyed = false;
+  let searchSession = null;
+  function closeSearch() { searchSession?.close(); searchSession = null; }
   let activePage = '';
   let activeChatKey = '';
   let refreshFrame = 0;
@@ -866,6 +880,8 @@ export function createChatToolsUI(options = {}) {
       const root = node.getRootNode?.();
       if (root?.host) {
         activeExternalSurfaceMutationTargets.add(root);
+        // A subtree observer on the host cannot see inside its shadow tree.
+        if (!shellRoots.has(root) || node.parentNode !== root) observeHitShadowRoot(root);
         node = root.host;
         continue;
       }
@@ -873,7 +889,9 @@ export function createChatToolsUI(options = {}) {
     }
   }
 
+  let detectedExternalSurface = null;
   function hasExternalFullscreenSurfaceAtChatToolsButton() {
+    detectedExternalSurface = null;
     activeExternalSurfaceMutationTargets = new WeakSet();
     if (!button?.isConnected) return false;
     const viewportWidth = hostDocument.documentElement.clientWidth || hostWindow.innerWidth;
@@ -901,9 +919,15 @@ export function createChatToolsUI(options = {}) {
     ].filter(element => element?.isConnected);
     const inspectHit = hit => {
       if (!hit) return false;
-      const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight)
+      // A permanent fixed shell can own both a fullscreen window and a small
+      // restore bubble. Follow the actual hit path before testing its host.
+      const shadowHit = hit.shadowRoot?.elementFromPoint?.(x, y);
+      const surface = (shadowHit && shadowHit !== hit
+        && findExternalFullscreenSurface(shadowHit, viewportWidth, viewportHeight))
+        || findExternalFullscreenSurface(hit, viewportWidth, viewportHeight)
         || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
       if (!surface) return false;
+      detectedExternalSurface = surface;
       rememberExternalSurfaceMutationPath(surface);
       return true;
     };
@@ -1091,13 +1115,14 @@ export function createChatToolsUI(options = {}) {
     if (destroyed) return false;
     enabled = Boolean(next);
     writeStoredBoolean('tle.chatTools.enabled', enabled);
-    if (!enabled) close(false);
+    if (!enabled) { closeSearch(); close(false); }
     refreshNow();
     return enabled;
   }
   function setQuickActionsEnabled(next) {
     if (destroyed) return false;
     quickActionsEnabled = Boolean(next);
+    if (!quickActionsEnabled) closeSearch();
     writeStoredBoolean('tle.chatQuickActions.enabled', quickActionsEnabled);
     if (quickActions) quickActions.hidden = !quickActionsEnabled;
     return quickActionsEnabled;
@@ -1113,6 +1138,23 @@ export function createChatToolsUI(options = {}) {
     const snapshot = getSnapshot();
     if (!snapshot?.chatKey) {
       notify('error', '请先进入一个角色或群聊。');
+      return;
+    }
+    if (actionId === 'search') {
+      if (typeof options.getQuickUI !== 'function') {
+        notify('error', '聊天搜索弹窗服务不可用。'); return;
+      }
+      closeSearch();
+      close(false);
+      try {
+        searchSession = openCurrentChatSearch({
+          hostWindow, hostDocument, hostAdapter, chatContextService,
+          quickUIService: options.getQuickUI(), expectedChatKey: snapshot.chatKey,
+          onClose: () => { searchSession = null; scheduleRefresh(); },
+        });
+      } catch (error) {
+        notify('error', error?.message || '无法打开聊天搜索。');
+      }
       return;
     }
     const nativeIds = { new: 'option_start_new_chat', close: 'option_close_chat', files: 'option_select_chat' };
@@ -1188,6 +1230,7 @@ export function createChatToolsUI(options = {}) {
     const snapshot = getSnapshot();
     const visiblePages = getVisiblePages();
     const blockingState = getBlockingSurfaceState();
+    trackExternalSurface(detectedExternalSurface);
     const available = Boolean(snapshot && visiblePages.length);
     const hidden = !enabled || !available || blockingState.blocking;
     const visibilityReason = !enabled ? 'disabled'
@@ -1337,6 +1380,30 @@ export function createChatToolsUI(options = {}) {
   };
   let externalObserver = null;
   let externalRoots = new Set();
+  let hitShadowRoots = new WeakSet();
+  let shellRoots = new WeakSet();
+  const externalMutationOptions = {
+    childList: true, subtree: true, attributes: true,
+    attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden'],
+  };
+  function observeHitShadowRoot(root) {
+    if (!externalObserver || hitShadowRoots.has(root)) return;
+    externalObserver.observe(root, externalMutationOptions);
+    hitShadowRoots.add(root);
+  }
+  // Watch only the immediate window controls of a fixed shadow host. Its
+  // outer geometry may never change, even when the window closes.
+  function observeShadowShell(root) {
+    if (!root || hitShadowRoots.has(root)) return;
+    shellRoots.add(root);
+    externalObserver.observe(root, { childList: true });
+    for (const child of root.children) {
+      if (child.matches('style, script, link')) continue;
+      externalObserver.observe(child, {
+        attributes: true, attributeFilter: externalMutationOptions.attributeFilter,
+      });
+    }
+  }
   function observeExternalRoots() {
     if (!externalObserver) return;
     const nextRoots = new Set();
@@ -1348,16 +1415,21 @@ export function createChatToolsUI(options = {}) {
     }
     if (nextRoots.size === externalRoots.size && [...nextRoots].every(root => externalRoots.has(root))) return;
     externalObserver.disconnect();
+    const previousShadowRoots = hitShadowRoots;
+    hitShadowRoots = new WeakSet();
+    shellRoots = new WeakSet();
     externalRoots = nextRoots;
     for (const root of externalRoots) {
-      externalObserver.observe(root, {
-        childList: true, subtree: true, attributes: true,
-        attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden'],
-      });
+      externalObserver.observe(root, externalMutationOptions);
+      if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
+      else if (root.shadowRoot && hostWindow.getComputedStyle(root).position === 'fixed') {
+        observeShadowShell(root.shadowRoot);
+      }
     }
   }
   function isWithinExternalRoot(target) {
     if (!target) return false;
+    if (hitShadowRoots.has(target.getRootNode?.())) return true;
     for (const root of externalRoots) {
       if (root === target || root.contains?.(target)) return true;
     }
@@ -1365,7 +1437,26 @@ export function createChatToolsUI(options = {}) {
   }
 
   function observeExternalMutations(records) {
-    let relevant = false;
+    // A direct window state change can occur inside a requestAnimationFrame.
+    // Clear stale blocking in its mutation microtask, before this frame paints.
+    // Refresh the full UI only if the covering element really changed.
+    let shellChanged = false;
+    for (const { target } of records) {
+      if (target?.host) {
+        observeShadowShell(target);
+        shellChanged = true;
+      } else if (target?.parentNode?.host) {
+        shellChanged = true;
+      }
+    }
+    if (shellChanged && trackedSurface && !destroyed && !signal.aborted) {
+      hasExternalFullscreenSurfaceAtChatToolsButton();
+      if (trackedSurface !== detectedExternalSurface) {
+        refreshNow();
+        return;
+      }
+    }
+    let relevant = shellChanged;
     let needsSurfaceHitTest = false;
     for (const record of records) {
       const target = record.target?.nodeType === 1
@@ -1404,9 +1495,83 @@ export function createChatToolsUI(options = {}) {
     }
 
     if (!relevant && needsSurfaceHitTest) {
-      relevant = hasExternalFullscreenSurfaceAtChatToolsButton();
+      // Nested changes may end fullscreen without touching the remembered surface.
+      // A negative hit test must not strand the previously published gate.
+      relevant = hostDocument.body?.hasAttribute('data-tle-external-surface') === true
+        || hasExternalFullscreenSurfaceAtChatToolsButton();
     }
     if (relevant) scheduleRefresh();
+  }
+
+  // Web Animations and compositor-only exits need not emit a DOM mutation or
+  // transitionend. Watch just the surface that actually won the corner hit.
+  // An observer notification never clears either flag directly: a second
+  // fullscreen app may already have replaced the first.
+  let trackedSurface = null;
+  let intersectionObserver = null;
+  let sizeObserver = null;
+  let exitTimer = 0;
+  function trackExternalSurface(surface) {
+    if (trackedSurface === surface) return;
+    intersectionObserver?.disconnect();
+    sizeObserver?.disconnect();
+    if (exitTimer) hostWindow.clearTimeout(exitTimer);
+    exitTimer = 0;
+    trackedSurface = surface;
+    if (!surface) return;
+    if (typeof hostWindow.IntersectionObserver === 'function') {
+      intersectionObserver ??= new hostWindow.IntersectionObserver(recheckExternalSurface, {
+        threshold: [0, 0.9, 1],
+      });
+      intersectionObserver.observe(surface);
+    }
+    if (typeof hostWindow.ResizeObserver === 'function') {
+      sizeObserver ??= new hostWindow.ResizeObserver(recheckExternalSurface);
+      sizeObserver.observe(surface);
+    }
+  }
+
+  function recheckExternalSurface() {
+    if (!trackedSurface || destroyed || signal.aborted) return;
+    // Don't refresh chat context or scan dialogs while the same app still covers us.
+    hasExternalFullscreenSurfaceAtChatToolsButton();
+    if (detectedExternalSurface !== trackedSurface) scheduleRefresh();
+  }
+
+  // A tap can make a still-mounted layer stop receiving pointer events after
+  // the handler returns. One trailing check covers delayed hit-test changes.
+  function onExternalInteraction() {
+    if (!trackedSurface) return;
+    // The app handler runs after this capture listener. Check immediately
+    // after dispatch as well as keeping the delayed fallback for animations.
+    hostWindow.queueMicrotask?.(recheckExternalSurface);
+    if (exitTimer) hostWindow.clearTimeout(exitTimer);
+    exitTimer = hostWindow.setTimeout(() => {
+      exitTimer = 0;
+      recheckExternalSurface();
+    }, 450);
+  }
+  for (const type of ['pointerup', 'click', 'keyup', 'pointercancel']) {
+    hostWindow.addEventListener(type, onExternalInteraction, { capture: true, passive: true, signal });
+  }
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange']) {
+    hostDocument.addEventListener(type, scheduleRefresh, { signal });
+  }
+  hostWindow.addEventListener('pageshow', scheduleRefresh, { signal });
+
+  // CSS motion can finish after the mutation refresh, without a new mutation.
+  // Restrict rechecks to the active external gate and observed app paths.
+  function onExternalSurfaceMotionEnd(event) {
+    if (!hostDocument.body?.hasAttribute('data-tle-external-surface')) return;
+    const target = event.target;
+    if (activeExternalSurfaceMutationTargets.has(target) || isWithinExternalRoot(target)) {
+      scheduleRefresh();
+    }
+  }
+
+  const externalMotionEvents = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'];
+  for (const type of externalMotionEvents) {
+    hostDocument.addEventListener(type, onExternalSurfaceMotionEnd, true);
   }
 
   if (typeof hostWindow.MutationObserver === 'function' && hostDocument.body) {
@@ -1458,6 +1623,7 @@ export function createChatToolsUI(options = {}) {
 
   function destroy() {
     if (destroyed) return false;
+    closeSearch();
     destroyed = true;
     close(false);
     if (refreshFrame && typeof hostWindow.cancelAnimationFrame === 'function') {
@@ -1480,6 +1646,8 @@ export function createChatToolsUI(options = {}) {
     hostDocument.removeEventListener('keydown', onEscape);
     overlayObserver?.disconnect();
     overlayObserver = null;
+    trackExternalSurface(null);
+    detectedExternalSurface = null;
     externalObserver?.disconnect();
     externalObserver = null;
     externalRoots.clear();
@@ -1497,6 +1665,9 @@ export function createChatToolsUI(options = {}) {
     hostDocument.removeEventListener('mousedown', onProtectedDrawerPress, true);
     hostDocument.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
     hostWindow.removeEventListener('resize', scheduleRefresh);
+    for (const type of externalMotionEvents) {
+      hostDocument.removeEventListener(type, onExternalSurfaceMotionEnd, true);
+    }
     returnButton.remove();
     button.remove();
     panel.remove();

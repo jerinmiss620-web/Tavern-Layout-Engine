@@ -142,7 +142,13 @@ async function boot(tt = false, options = {}) {
     assert.equal(host[C]?.version, header.version, report());
     assert.equal(host[C].state.ready, true, report());
     assert.equal(host[L].getInfo().revision, revision);
-    assert.equal(host[C].getStatus().filter(s => s.status === 'active').length, 11);
+    const statuses = host[C].getStatus();
+    assert.equal(statuses.length, 14);
+    assert.equal(statuses.filter(s => s.status === 'active').length, 12);
+    for (const id of ['regex.grouping', 'preset.grouping']) {
+      assert.equal(host[C].getStatus(id).enabled, false);
+      assert.equal(host[C].getStatus(id).status, 'inactive');
+    }
     assert.equal(host.document.querySelectorAll('#tle-control-panel').length, 1);
     assert.equal(requests.some(url => url.includes('/runtime/packages/')), false);
     assert.equal(blobs.size, 0);
@@ -368,5 +374,5 @@ ctx.healthy();
 assert.equal(ctx.host.__TAURITAVERN__.abiVersion, 1);
 assert.equal(ctx.host.__TAURITAVERN__.api?.extension?.store, undefined);
 await ctx.close();
-console.log('PASS TT ABI 1 starts all 11 Core packages while ABI 2-only extension storage stays unavailable');
+console.log('PASS TT ABI 1 starts all 12 default packages and registers 2 opt-in packages while ABI 2-only extension storage stays unavailable');
 

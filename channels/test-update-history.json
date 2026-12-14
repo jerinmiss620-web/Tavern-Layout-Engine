@@ -26,8 +26,12 @@
       "id": "core@0.3.482",
       "title": "TLE",
       "version": "0.3.482",
-      "published_at": "2026-12-14T10:48:43.470Z",
-      "items": []
+      "published_at": "2026-12-14T10:13:45.000Z",
+      "items": [
+        "修复 · 外部全屏最小化或关闭后，重新检测并清除残留的 external-surface 避让状态。",
+        "优化 · 外部全屏退出期间监听已观察界面的 CSS 过渡/动画结束或取消，复用 rAF 刷新，不增加轮询或全局扫描。",
+        "回归 · 覆盖兄弟节点驱动的最小化、重开、过渡及动画结束，确保汉堡与会话侠恢复显示。"
+      ]
     },
     {
       "id": "organizer@1.0.71",
@@ -158,6 +162,48 @@
       "title": "预设配套",
       "version": "1.0.3",
       "published_at": "2026-12-14T01:42:14.994Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.2",
+      "title": "预设配套",
+      "version": "1.0.2",
+      "published_at": "2026-12-14T01:29:43.424Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.1",
+      "title": "预设配套",
+      "version": "1.0.1",
+      "published_at": "2026-12-14T00:49:25.105Z",
+      "items": []
+    },
+    {
+      "id": "core@0.3.475",
+      "title": "TLE",
+      "version": "0.3.475",
+      "published_at": "2026-12-13T23:15:21.609Z",
+      "items": []
+    },
+    {
+      "id": "session.companion@1.0.6",
+      "title": "配套侠",
+      "version": "1.0.6",
+      "published_at": "2026-12-13T19:52:45.489Z",
+      "items": []
+    },
+    {
+      "id": "core@0.3.474",
+      "title": "TLE",
+      "version": "0.3.474",
+      "published_at": "2026-12-13T17:46:22.840Z",
+      "items": []
+    },
+    {
+      "id": "gallery.home@1.0.6",
+      "title": "记录预览",
+      "version": "1.0.6",
+      "published_at": "2026-12-13T04:40:27.299Z",
       "items": []
     }
   ]

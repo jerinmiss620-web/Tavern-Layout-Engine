@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
@@ -116,6 +117,8 @@ test('Loader manifest pins the exact immutable artifact commit and Bootstrap flo
 
 
 test('free release advances beyond the consumed 2.0.4/r15 candidate without reusing its Core or revision', async () => {
+  const feed = JSON.parse(readFileSync(new URL('../runtime/packages/latest.json', import.meta.url), 'utf8'));
+  const expectedRevision = Math.max(16, feed.revision);
   const previousHistory = {
     loader: '2.0.4',
     version: '0.3.475',
@@ -125,12 +128,12 @@ test('free release advances beyond the consumed 2.0.4/r15 candidate without reus
   const bundle = JSON.parse(source);
   bundle.core.version = '0.3.475';
   bundle.feed.version = '0.3.475';
-  bundle.feed.revision = 16;
+  bundle.feed.revision = expectedRevision;
   const nextSource = JSON.stringify(bundle);
   const nextHeader = {
     ...header,
     version: '0.3.475',
-    revision: 16,
+    revision: expectedRevision,
     sha256: hash(nextSource),
     size_bytes: Buffer.byteLength(nextSource),
   };
@@ -143,7 +146,7 @@ test('free release advances beyond the consumed 2.0.4/r15 candidate without reus
   const nextHistory = {
     loader: '2.0.5',
     version: '0.3.475',
-    revision: 16,
+    revision: expectedRevision,
     trust: { ...previousHistory.trust, [hash(nextPayload)]: publicKey },
   };
   const nextChecksums = {
@@ -165,7 +168,8 @@ test('free release advances beyond the consumed 2.0.4/r15 candidate without reus
     previousHistory,
   });
   assert.equal(verified.version, '0.3.475');
-  assert.equal(verified.revision, 16);
+  assert.equal(verified.revision, expectedRevision);
+  assert.ok(verified.revision > previousHistory.revision);
   assert.equal(nextChecksums.loader.version, '2.0.5');
 });
 

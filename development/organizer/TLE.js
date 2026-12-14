@@ -6968,6 +6968,780 @@
     });
   }
 
+  // runtime/core/chat-search.js
+  function createSearchProcessor() {
+    const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ensp: " ", emsp: " ", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026", laquo: "\xAB", raquo: "\xBB", copy: "\xA9" };
+    const cache = /* @__PURE__ */ new Map();
+    let bytes = 0;
+    function plain(raw, stripDetails = false) {
+      let source = String(raw ?? "").replace(
+        /(^|\n)[ \t]*(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)(?:\n[ \t]*\2[ \t]*(?=\n|$)|$)/g,
+        (_, before, fence, language, body) => /^(?:js|javascript|ts|typescript|css|scss|sass|less)\b/i.test(language.trim()) ? before : before + body
+      );
+      const parts = [], excluded = /* @__PURE__ */ new Set(["script", "style", "head", "iframe", "object", "svg", "canvas"]);
+      const blocks = /* @__PURE__ */ new Set(["br", "hr", "p", "div", "section", "article", "header", "footer", "main", "aside", "nav", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "table", "pre", "blockquote", "details", "summary"]);
+      const tags = /<!--[\s\S]*?(?:-->|$)|<![^>]*>|<\/?([a-z][\w:-]*)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+      let at = 0, match;
+      while (match = tags.exec(source)) {
+        parts.push(source.slice(at, match.index));
+        const tag = match[1]?.toLowerCase();
+        if (stripDetails && tag === "details" && !match[0].startsWith("</") && !/\/\s*>$/.test(match[0])) {
+          const detailTags = /<\/?details\b[^>]*>/gi;
+          detailTags.lastIndex = tags.lastIndex;
+          let depth = 1, nested;
+          while (nested = detailTags.exec(source)) {
+            if (nested[0].startsWith("</")) depth--;
+            else if (!/\/\s*>$/.test(nested[0])) depth++;
+            if (depth === 0) break;
+          }
+          if (depth === 0) {
+            parts.push("\n");
+            tags.lastIndex = detailTags.lastIndex;
+            at = tags.lastIndex;
+            continue;
+          }
+        }
+        if (tag && excluded.has(tag) && !match[0].startsWith("</") && !match[0].endsWith("/>")) {
+          const close = new RegExp("</" + tag + "\\s*>", "gi");
+          close.lastIndex = tags.lastIndex;
+          tags.lastIndex = close.exec(source) ? close.lastIndex : source.length;
+        }
+        if (blocks.has(tag)) parts.push("\n");
+        else if (tag === "td" || tag === "th") parts.push("	");
+        at = tags.lastIndex;
+      }
+      parts.push(source.slice(at));
+      return parts.join("").replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, value) => {
+        if (value[0] !== "#") return entities[value.toLowerCase()] ?? whole;
+        const n = value[1].toLowerCase() === "x" ? parseInt(value.slice(2), 16) : Number(value.slice(1));
+        return n > 0 && n <= 1114111 && !(n >= 55296 && n <= 57343) ? String.fromCodePoint(n) : "\uFFFD";
+      }).replace(/!\[([^\]]*)\]\([^\n)]*\)/g, "$1").replace(/\[([^\]]+)\]\([^\n)]*\)/g, "$1").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/\*\*([^*\n]+)\*\*|__([^_\n]+)__/g, "$1$2").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    }
+    function pattern2(query) {
+      return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+    }
+    return ({ kind, entries = [], query = "" }) => {
+      if (kind === "clear-page-cache") {
+        for (const [key, record] of cache) {
+          if (!String(key).startsWith("page:")) continue;
+          bytes -= record.bytes;
+          cache.delete(key);
+        }
+        return [];
+      }
+      return entries.flatMap(({ id, raw, name }) => {
+        const pageMode = kind === "page" || kind === "page-full";
+        const cacheKey = (pageMode ? "page:" : "search:") + String(id);
+        let record = cache.get(cacheKey);
+        if (record && record.raw === raw) {
+          cache.delete(cacheKey);
+          cache.set(cacheKey, record);
+        } else {
+          if (record) {
+            bytes -= record.bytes;
+            cache.delete(cacheKey);
+          }
+          const text = plain(raw, pageMode);
+          record = { raw, text, bytes: (raw.length + text.length) * 2 };
+          if (record.bytes <= 8e6) {
+            while (bytes + record.bytes > 8e6 && cache.size) {
+              const first = cache.keys().next().value;
+              bytes -= cache.get(first).bytes;
+              cache.delete(first);
+            }
+            cache.set(cacheKey, record);
+            bytes += record.bytes;
+          }
+        }
+        if (kind === "full" || kind === "page-full") return [{ id, text: record.text }];
+        if (kind === "page") {
+          let end2 = Math.min(record.text.length, 240);
+          if (end2 < record.text.length && /[\uD800-\uDBFF]/.test(record.text[end2 - 1])) end2++;
+          return [{ id, name, excerpt: record.text.slice(0, end2) + (end2 < record.text.length ? "\u2026" : ""), truncated: end2 < record.text.length }];
+        }
+        const match = query && pattern2(query).exec(record.text);
+        if (!match) return [];
+        let start = Math.max(0, match.index - 60);
+        if (start && /[\uDC00-\uDFFF]/.test(record.text[start])) start--;
+        const budget = Math.max(200, match.index - start + query.length);
+        let end = Math.min(record.text.length, start + budget);
+        if (end < record.text.length && /[\uDC00-\uDFFF]/.test(record.text[end])) end++;
+        return [{ id, name, excerpt: (start ? "\u2026" : "") + record.text.slice(start, end) + (end < record.text.length ? "\u2026" : ""), truncated: start > 0 || end < record.text.length }];
+      });
+    };
+  }
+  function pattern(query) {
+    return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+  }
+  function appendHighlighted(doc, target, value, query) {
+    const text = String(value ?? "");
+    const fragment = doc.createDocumentFragment();
+    let at = 0;
+    if (query) for (const match of text.matchAll(pattern(query))) {
+      fragment.append(doc.createTextNode(text.slice(at, match.index)));
+      const mark = doc.createElement("mark");
+      mark.textContent = match[0];
+      fragment.append(mark);
+      at = match.index + match[0].length;
+    }
+    fragment.append(doc.createTextNode(text.slice(at)));
+    target.append(fragment);
+  }
+  function createClient(win, signal) {
+    let worker = null, processor = null, pending = null, serial = 0, objectUrl = null;
+    const stopWorker = () => {
+      try {
+        worker?.terminate();
+      } catch {
+      }
+      worker = null;
+      if (objectUrl) {
+        try {
+          win.URL.revokeObjectURL(objectUrl);
+        } catch {
+        }
+        objectUrl = null;
+      }
+    };
+    try {
+      const js = "const process = (" + createSearchProcessor.toString() + ")(); self.onmessage = e => { try { self.postMessage({ id:e.data.id, rows:process(e.data.payload) }); } catch (error) { self.postMessage({ id:e.data.id, error:String(error.message || error) }); } };";
+      objectUrl = win.URL.createObjectURL(new win.Blob([js], { type: "text/javascript" }));
+      worker = new win.Worker(objectUrl);
+    } catch {
+      stopWorker();
+    }
+    const runFallback = (payload) => new Promise((resolve, reject) => {
+      win.setTimeout(() => {
+        if (signal.aborted) {
+          reject(new Error("\u641C\u7D22\u5DF2\u5173\u95ED"));
+          return;
+        }
+        try {
+          processor ??= createSearchProcessor();
+          resolve(processor(payload));
+        } catch (error) {
+          reject(error);
+        }
+      }, 0);
+    });
+    function failWorker() {
+      const job = pending;
+      pending = null;
+      stopWorker();
+      if (!job) return;
+      win.clearTimeout(job.timer);
+      runFallback(job.payload).then(job.resolve, job.reject);
+    }
+    if (worker) {
+      worker.onmessage = ({ data }) => {
+        if (!pending || data.id !== pending.id) return;
+        if (data.error) {
+          failWorker();
+          return;
+        }
+        const job = pending;
+        pending = null;
+        win.clearTimeout(job.timer);
+        job.resolve(data.rows);
+      };
+      worker.onerror = (event) => {
+        event.preventDefault?.();
+        failWorker();
+      };
+    }
+    signal.addEventListener("abort", () => {
+      const job = pending;
+      pending = null;
+      stopWorker();
+      processor = null;
+      if (job) {
+        win.clearTimeout(job.timer);
+        job.reject(new Error("\u641C\u7D22\u5DF2\u5173\u95ED"));
+      }
+    }, { once: true });
+    let tail = Promise.resolve();
+    return (payload) => {
+      const task = tail.then(() => {
+        if (signal.aborted) throw new Error("\u641C\u7D22\u5DF2\u5173\u95ED");
+        if (!worker) return runFallback(payload);
+        return new Promise((resolve, reject) => {
+          const id = ++serial;
+          pending = { id, payload, resolve, reject, timer: win.setTimeout(failWorker, 5e3) };
+          try {
+            worker.postMessage({ id, payload });
+          } catch {
+            failWorker();
+          }
+        });
+      });
+      tail = task.catch(() => {
+      });
+      return task;
+    };
+  }
+  var PAGE_SIZE = 30;
+  var messageText = (m) => String(m?.mes ?? m?.message ?? "");
+  function sameSearchMessage(a, b) {
+    return !!a && !!b && messageText(a) === messageText(b) && String(a.name ?? "") === String(b.name ?? "") && String(a.name2 ?? "") === String(b.name2 ?? "") && String(a.gen_id ?? "") === String(b.gen_id ?? "") && String(a.send_date ?? "") === String(b.send_date ?? "") && String(a.sendDate ?? "") === String(b.sendDate ?? "") && a.is_user === b.is_user && a.is_system === b.is_system;
+  }
+  function sameSearchMessageAt(currentChat, expectedChat, id) {
+    if (!Array.isArray(currentChat) || !Array.isArray(expectedChat) || currentChat.length !== expectedChat.length || !Number.isSafeInteger(id) || id < 0 || id >= expectedChat.length) return false;
+    for (let index = Math.max(0, id - 1); index <= Math.min(expectedChat.length - 1, id + 1); index++) {
+      if (!sameSearchMessage(currentChat[index], expectedChat[index])) return false;
+    }
+    return true;
+  }
+  function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, hostAdapter, chatContextService, quickUIService, expectedChatKey, onClose }) {
+    const initial = hostAdapter.getChatIdentity?.() || hostAdapter.getChatSnapshot();
+    if (!initial || initial.chatKey !== expectedChatKey) throw new Error("\u5F53\u524D\u804A\u5929\u5DF2\u5207\u6362\u6216\u6CA1\u6709\u5B8C\u6574\u6D88\u606F\u6570\u636E\u3002");
+    const lifetime = new win.AbortController();
+    const quick = quickUIService.createModuleView({ id: "core.chat-search", signal: lifetime.signal });
+    const context = chatContextService.createModuleView({ id: "core.chat-search", signal: lifetime.signal });
+    let popup;
+    try {
+      popup = quick.makePanel("\u804A\u5929\u641C\u7D22", null, "chat-search");
+    } catch (error) {
+      lifetime.abort();
+      throw error;
+    }
+    const signal = popup.abort.signal, opts = { signal };
+    let snapshot = null, revision = 0, timer = 0, hits = [], page = 0, needle = "", composing = false, jumping = false;
+    let activeTab = "search", previewSnapshot = null, previewRevision = 0, previewPage = 0;
+    let searchRunning = false, searchInterrupted = false;
+    let run = null, jobController = null;
+    function getRunner() {
+      if (!run) {
+        jobController = new win.AbortController();
+        run = createClient(win, jobController.signal);
+      }
+      return run;
+    }
+    function cancelJob() {
+      jobController?.abort();
+      jobController = null;
+      run = null;
+    }
+    function clearPageCache() {
+      if (!run || signal.aborted) return;
+      try {
+        void run({ kind: "clear-page-cache", entries: [] }).catch(() => {
+        });
+      } catch {
+      }
+    }
+    signal.addEventListener("abort", () => {
+      revision++;
+      previewRevision++;
+      win.clearTimeout(timer);
+      cancelJob();
+      hits = [];
+      snapshot = null;
+      previewSnapshot = null;
+      lifetime.abort();
+      onClose?.();
+    }, { once: true });
+    const close = () => {
+      if (!signal.aborted) quick.closePanel(false);
+    };
+    const el = (tag, cls = "", value = "") => {
+      const n = doc.createElement(tag);
+      n.className = cls;
+      n.textContent = value;
+      return n;
+    };
+    const btn = (label, click, parent) => {
+      const n = el("button", "menu_button", label);
+      n.type = "button";
+      n.addEventListener("click", click, opts);
+      parent.append(n);
+      return n;
+    };
+    const style = el("style");
+    style.textContent = '#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:min(680px,calc(100vw - 32px));height:min(700px,80dvh);min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] form,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-actions{display:flex;gap:5px;align-items:center;min-width:0;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] input{flex:1 1 auto;min-width:0;width:100%}#tle-quick-picker[data-tle-quick-panel="chat-search"] article{padding:8px 0;border-bottom:1px solid var(--SmartThemeBorderColor);min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] article header{display:flex;align-items:center;justify-content:space-between;gap:5px}#tle-quick-picker[data-tle-quick-panel="chat-search"] article strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tle-quick-picker[data-tle-quick-panel="chat-search"] article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;user-select:text}#tle-quick-picker[data-tle-quick-panel="chat-search"] mark{color:var(--SmartThemeBodyColor);background:color-mix(in srgb,var(--SmartThemeQuoteColor) 30%,transparent);font-weight:700}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-page{justify-content:center} @media(max-width:700px){#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:calc(100vw - 16px);max-width:100%;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);translate:none}}';
+    style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tabs{display:flex;flex:0 0 auto;gap:6px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tab[aria-selected="true"]{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit))}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel[hidden]{display:none!important}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-results,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-results{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar{display:flex;flex:0 0 auto;align-items:center;gap:5px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar select{flex:1 1 auto;min-width:0}';
+    style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-heading{justify-content:flex-start;gap:8px}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-title{white-space:nowrap;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-close{margin-inline-start:auto}';
+    popup.body.append(style);
+    const form = el("form"), input = el("input", "text_pole tle-search-field");
+    input.type = "search";
+    input.inputMode = "search";
+    input.enterKeyHint = "search";
+    input.maxLength = 500;
+    input.placeholder = "\u641C\u7D22\u5F53\u524D\u804A\u5929\u5185\u5BB9";
+    input.setAttribute("aria-label", input.placeholder);
+    input.autocomplete = "off";
+    form.append(input);
+    const status = el("small", "", "\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
+    status.setAttribute("role", "status");
+    const results = el("div", "scrollableInner tle-chat-search-results");
+    results.dataset.tleChatSearchResults = "";
+    const pager = el("div", "tle-chat-search-actions tle-chat-search-page");
+    const tabs = el("div", "tle-chat-search-tabs");
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "\u804A\u5929\u5DE5\u5177");
+    const searchTab = btn("\u641C\u7D22", () => switchTab("search"), tabs);
+    searchTab.classList.add("tle-chat-search-tab");
+    searchTab.setAttribute("role", "tab");
+    searchTab.setAttribute("aria-selected", "true");
+    searchTab.setAttribute("aria-controls", "tle-chat-search-panel-search");
+    const previewTab = btn("\u697C\u5C42\u9884\u89C8", () => switchTab("preview"), tabs);
+    previewTab.classList.add("tle-chat-search-tab");
+    previewTab.setAttribute("role", "tab");
+    previewTab.setAttribute("aria-selected", "false");
+    previewTab.setAttribute("aria-controls", "tle-chat-search-panel-preview");
+    const searchPanel = el("section", "tle-chat-search-panel");
+    searchPanel.id = "tle-chat-search-panel-search";
+    searchPanel.append(form, status, results, pager);
+    const previewPanel = el("section", "tle-chat-search-panel");
+    previewPanel.id = "tle-chat-search-panel-preview";
+    previewPanel.hidden = true;
+    const previewTitle = el("strong", "", "\u5168\u697C\u5C42\u6D88\u606F\u9884\u89C8\uFF08\u8131\u6C34\u7248\uFF09");
+    const previewDescription = el("small", "", "\u6309\u697C\u5C42\u5206\u6BB5\u8BFB\u53D6\u7EAF\u6587\u5B57\uFF1B\u5B8C\u6574 details \u5C0F\u5267\u573A\u3001\u811A\u672C\u53CA\u5A92\u4F53\u4E0D\u52A0\u8F7D\u3002");
+    const previewToolbar = el("div", "tle-chat-preview-toolbar");
+    const previewRange = el("select", "text_pole");
+    previewRange.setAttribute("aria-label", "\u9009\u62E9\u697C\u5C42\u533A\u95F4");
+    previewRange.disabled = true;
+    const previewPrevious = btn("\u4E0A\u4E00\u6279", () => {
+      if (previewPage > 0) {
+        previewPage--;
+        void loadPreviewPage();
+      }
+    }, previewToolbar);
+    previewPrevious.disabled = true;
+    const previewNext = btn("\u4E0B\u4E00\u6279", () => {
+      previewPage++;
+      void loadPreviewPage();
+    }, previewToolbar);
+    previewNext.disabled = true;
+    const previewReload = btn("\u91CD\u65B0\u8BFB\u53D6", () => {
+      previewSnapshot = null;
+      void loadPreviewPage({ refresh: true });
+    }, previewToolbar);
+    previewRange.addEventListener("change", () => {
+      const value = Number(previewRange.value);
+      if (Number.isInteger(value) && value >= 0) {
+        previewPage = value;
+        void loadPreviewPage();
+      }
+    }, opts);
+    previewToolbar.insertBefore(previewRange, previewPrevious);
+    const previewStatus = el("small", "", "\u70B9\u51FB\u300C\u697C\u5C42\u9884\u89C8\u300D\u540E\u624D\u4F1A\u8BFB\u53D6\u804A\u5929\u5185\u5BB9\u3002");
+    previewStatus.setAttribute("role", "status");
+    const previewResults = el("div", "scrollableInner tle-chat-preview-results");
+    previewResults.dataset.tleChatPreviewResults = "";
+    previewPanel.append(previewTitle, previewDescription, previewToolbar, previewStatus, previewResults);
+    popup.headingActions.append(tabs);
+    popup.headingActions.hidden = false;
+    popup.body.append(searchPanel, previewPanel);
+    const entryFrom = (source, id) => ({ id, raw: messageText(source.chat[id]), name: String(source.chat[id]?.name || (source.chat[id]?.is_user ? "\u7528\u6237" : "\u89D2\u8272")) });
+    const entry = (id) => entryFrom(snapshot, id);
+    const valid = (token) => !signal.aborted && activeTab === "search" && token === revision;
+    const validPreview = (token) => !signal.aborted && activeTab === "preview" && token === previewRevision;
+    const pause = () => new Promise((resolve) => win.setTimeout(resolve, 0));
+    function clearResults(message) {
+      revision++;
+      win.clearTimeout(timer);
+      timer = 0;
+      hits = [];
+      searchRunning = false;
+      snapshot = null;
+      results.replaceChildren();
+      pager.replaceChildren();
+      status.textContent = message;
+    }
+    function checkCurrent(id, source = snapshot) {
+      const now = hostAdapter.getChatSnapshot();
+      if (!source || !now || now.chatKey !== expectedChatKey || !sameSearchMessageAt(now.chat, source.chat, id)) throw new Error("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+      return now;
+    }
+    function updateTabs() {
+      const searching = activeTab === "search";
+      searchTab.setAttribute("aria-selected", String(searching));
+      previewTab.setAttribute("aria-selected", String(!searching));
+      searchTab.tabIndex = searching ? 0 : -1;
+      previewTab.tabIndex = searching ? -1 : 0;
+      searchPanel.hidden = !searching;
+      previewPanel.hidden = searching;
+    }
+    function previewRanges(total) {
+      if (total <= 0) return [];
+      const ranges = [{ start: 0, end: Math.min(30, total - 1) }];
+      for (let start = 31; start < total; start += 30) ranges.push({ start, end: Math.min(start + 29, total - 1) });
+      return ranges;
+    }
+    function updatePreviewRanges(ranges) {
+      previewRange.replaceChildren();
+      ranges.forEach((range, index) => {
+        const option = el("option", "", range.start + "\u2013" + range.end + " \u697C");
+        option.value = String(index);
+        previewRange.append(option);
+      });
+      previewRange.disabled = ranges.length <= 1;
+      if (ranges.length) previewRange.value = String(previewPage);
+    }
+    function render() {
+      if (signal.aborted || activeTab !== "search") return;
+      const token = revision;
+      results.replaceChildren();
+      pager.replaceChildren();
+      results.scrollTop = 0;
+      const count = Math.ceil(hits.length / PAGE_SIZE);
+      page = Math.max(0, Math.min(page, count - 1));
+      status.textContent = hits.length ? "\u5339\u914D " + hits.length + " \u697C \xB7 \u5171 " + snapshot.chat.length + " \u697C" : "\u672A\u627E\u5230\u5339\u914D\u5185\u5BB9";
+      for (const hit of hits.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
+        const row = el("article");
+        row.dataset.messageId = String(hit.id);
+        const head = el("header"), title = el("strong", "", "#" + hit.id + " \xB7 " + hit.name), actions = el("div", "tle-chat-search-actions");
+        const content = el("p");
+        const preview = () => {
+          content.replaceChildren();
+          appendHighlighted(doc, content, hit.excerpt, needle);
+        };
+        preview();
+        let expanded = false, expandRevision = 0;
+        const expand = btn("\u5C55\u5F00", async () => {
+          expanded = !expanded;
+          const serial = ++expandRevision;
+          expand.textContent = expanded ? "\u6536\u8D77" : "\u5C55\u5F00";
+          expand.setAttribute("aria-expanded", String(expanded));
+          if (!expanded) {
+            preview();
+            return;
+          }
+          content.textContent = "\u6B63\u5728\u5C55\u5F00\u2026";
+          try {
+            checkCurrent(hit.id);
+            const [full] = await getRunner()({ kind: "full", entries: [entry(hit.id)] });
+            if (!valid(token) || !row.isConnected || serial !== expandRevision) return;
+            content.replaceChildren();
+            for (let at = 0; at < full.text.length && valid(token) && row.isConnected && serial === expandRevision; ) {
+              let end = Math.min(full.text.length, at + 8192);
+              if (end < full.text.length && /[\uDC00-\uDFFF]/.test(full.text[end])) end++;
+              if (needle && end < full.text.length) {
+                const from = Math.max(at, end - needle.length * 2);
+                for (const m of full.text.slice(from, end + needle.length * 2).matchAll(pattern(needle))) {
+                  const start = from + m.index;
+                  if (start < end && start + m[0].length > end) {
+                    end = start + m[0].length;
+                    break;
+                  }
+                }
+              }
+              appendHighlighted(doc, content, full.text.slice(at, end), needle);
+              at = end;
+              if (at < full.text.length) await pause();
+            }
+          } catch (error) {
+            if (valid(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
+          }
+        }, actions);
+        expand.hidden = !hit.truncated;
+        expand.setAttribute("aria-expanded", "false");
+        const go = btn("\u8DF3\u8F6C", async () => {
+          if (jumping || !valid(token)) return;
+          jumping = true;
+          go.disabled = true;
+          input.disabled = true;
+          const jumpController = new win.AbortController();
+          const abortJump = () => jumpController.abort();
+          signal.addEventListener("abort", abortJump, { once: true });
+          try {
+            checkCurrent(hit.id);
+            status.textContent = "\u6B63\u5728\u5B9A\u4F4D\u7B2C " + hit.id + " \u697C\u2026";
+            const reply = await hostAdapter.executeSlashCommand("/chat-jump " + hit.id, expectedChatKey, { signal: jumpController.signal });
+            if (signal.aborted || !valid(token)) return;
+            if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002");
+            checkCurrent(hit.id);
+            close();
+          } catch (error) {
+            if (!signal.aborted) status.textContent = error.message || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002";
+          } finally {
+            signal.removeEventListener("abort", abortJump);
+            jumping = false;
+            go.disabled = false;
+            input.disabled = false;
+          }
+        }, actions);
+        head.append(title, actions);
+        row.append(head, content);
+        results.append(row);
+      }
+      if (count > 1) {
+        const prev = btn("\u4E0A\u4E00\u9875", () => {
+          page--;
+          render();
+        }, pager);
+        prev.disabled = page === 0;
+        pager.append(el("small", "", page + 1 + " / " + count));
+        const next = btn("\u4E0B\u4E00\u9875", () => {
+          page++;
+          render();
+        }, pager);
+        next.disabled = page === count - 1;
+      }
+    }
+    async function search() {
+      if (signal.aborted || activeTab !== "search" || composing || jumping) return;
+      clearResults("\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
+      needle = input.value.trim();
+      if (!needle) return;
+      const token = revision;
+      const query = needle;
+      searchRunning = true;
+      try {
+        const current = hostAdapter.getChatSnapshot();
+        if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) {
+          close();
+          return;
+        }
+        snapshot = current;
+        const processBatch = getRunner();
+        status.textContent = "\u641C\u7D22\u4E2D\u2026 0 / " + snapshot.chat.length;
+        const found = [];
+        for (let id = 0; id < snapshot.chat.length && valid(token); ) {
+          const batch = [];
+          let bytes = 0;
+          while (id < snapshot.chat.length && batch.length < 20 && bytes < 5e5) {
+            const messageId = id++;
+            const message = snapshot.chat[messageId];
+            if (message?.is_system === true || message?.is_system === "true" || message?.is_system === 1) continue;
+            const item = entry(messageId);
+            batch.push(item);
+            bytes += item.raw.length;
+          }
+          if (batch.length) {
+            const matches = await processBatch({ kind: "search", entries: batch, query });
+            if (!valid(token)) return;
+            found.push(...matches);
+          }
+          status.textContent = "\u641C\u7D22\u4E2D\u2026 " + id + " / " + snapshot.chat.length;
+          await pause();
+        }
+        if (!valid(token)) return;
+        hits = found;
+        page = 0;
+        render();
+      } catch (error) {
+        if (valid(token)) status.textContent = error.message || "\u641C\u7D22\u5931\u8D25\u3002";
+      } finally {
+        if (token === revision) searchRunning = false;
+      }
+    }
+    function queueSearch() {
+      if (activeTab !== "search" || jumping || signal.aborted) return;
+      clearResults("\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
+      if (!composing && input.value.trim()) timer = win.setTimeout(() => void search(), 200);
+    }
+    function renderPreview(rows, token, current, range) {
+      if (!validPreview(token)) return;
+      previewResults.replaceChildren();
+      previewResults.scrollTop = 0;
+      for (const hit of rows) {
+        const row = el("article");
+        row.dataset.messageId = String(hit.id);
+        const head = el("header");
+        const title = el("strong", "", "#" + hit.id + " \xB7 " + (hit.name || "\u672A\u547D\u540D"));
+        const actions = el("div", "tle-chat-search-actions");
+        const content = el("p");
+        const excerpt = hit.excerpt || "\uFF08\u6B64\u697C\u6CA1\u6709\u53EF\u663E\u793A\u7684\u6B63\u6587\uFF1B\u6298\u53E0\u5C0F\u5267\u573A\u53CA\u4E0D\u53EF\u663E\u793A\u5185\u5BB9\u5DF2\u7701\u7565\uFF09";
+        const showExcerpt = () => {
+          content.replaceChildren();
+          content.textContent = excerpt;
+        };
+        showExcerpt();
+        let expanded = false, expandRevision = 0;
+        const expand = btn("\u5C55\u5F00", async () => {
+          expanded = !expanded;
+          const serial = ++expandRevision;
+          expand.textContent = expanded ? "\u6536\u8D77" : "\u5C55\u5F00";
+          expand.setAttribute("aria-expanded", String(expanded));
+          if (!expanded) {
+            showExcerpt();
+            return;
+          }
+          content.textContent = "\u6B63\u5728\u5C55\u5F00\u2026";
+          try {
+            checkCurrent(hit.id, current);
+            const [full] = await getRunner()({ kind: "page-full", entries: [entryFrom(current, hit.id)] });
+            if (!validPreview(token) || !row.isConnected || serial !== expandRevision) return;
+            content.replaceChildren();
+            for (let at = 0; at < full.text.length && validPreview(token) && row.isConnected && serial === expandRevision; ) {
+              let end = Math.min(full.text.length, at + 8192);
+              if (end < full.text.length && /[\uDC00-\uDFFF]/.test(full.text[end])) end++;
+              appendHighlighted(doc, content, full.text.slice(at, end), "");
+              at = end;
+              if (at < full.text.length) await pause();
+            }
+          } catch (error) {
+            if (validPreview(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
+          }
+        }, actions);
+        expand.hidden = !hit.truncated;
+        expand.setAttribute("aria-expanded", "false");
+        const go = btn("\u8DF3\u8F6C", async () => {
+          if (jumping || !validPreview(token)) return;
+          jumping = true;
+          go.disabled = true;
+          previewReload.disabled = true;
+          try {
+            checkCurrent(hit.id, current);
+            previewStatus.textContent = "\u6B63\u5728\u5B9A\u4F4D\u7B2C " + hit.id + " \u697C\u2026";
+            const reply = await hostAdapter.executeSlashCommand("/chat-jump " + hit.id, expectedChatKey, { signal });
+            if (!validPreview(token)) return;
+            if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002");
+            checkCurrent(hit.id, current);
+            close();
+          } catch (error) {
+            if (!signal.aborted) previewStatus.textContent = error.message || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002";
+          } finally {
+            jumping = false;
+            go.disabled = false;
+            previewReload.disabled = false;
+          }
+        }, actions);
+        head.append(title, actions);
+        row.append(head, content);
+        previewResults.append(row);
+      }
+      previewStatus.textContent = "\u5171 " + current.chat.length + " \u697C \xB7 \u5F53\u524D " + range.start + "\u2013" + range.end + " \u697C";
+    }
+    async function loadPreviewPage({ refresh = false } = {}) {
+      if (activeTab !== "preview" || signal.aborted) return;
+      const token = ++previewRevision;
+      previewResults.replaceChildren();
+      previewStatus.textContent = "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u804A\u5929\u2026\u2026";
+      try {
+        let current = refresh ? null : previewSnapshot;
+        if (!current) {
+          current = hostAdapter.getChatSnapshot();
+          if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) throw new Error("\u5F53\u524D\u804A\u5929\u5DF2\u53D8\u5316\uFF0C\u65E0\u6CD5\u8BFB\u53D6\u697C\u5C42\u3002");
+          previewSnapshot = current;
+        }
+        const ranges = previewRanges(current.chat.length);
+        if (!ranges.length) {
+          updatePreviewRanges([]);
+          previewPrevious.disabled = true;
+          previewNext.disabled = true;
+          previewReload.disabled = true;
+          previewStatus.textContent = "\u5F53\u524D\u804A\u5929\u8FD8\u6CA1\u6709\u6D88\u606F\u3002";
+          return;
+        }
+        previewPage = Math.max(0, Math.min(previewPage, ranges.length - 1));
+        updatePreviewRanges(ranges);
+        const range = ranges[previewPage];
+        previewRange.value = String(previewPage);
+        previewPrevious.disabled = previewPage === 0;
+        previewNext.disabled = previewPage >= ranges.length - 1;
+        previewReload.disabled = false;
+        const entries = [];
+        for (let id = range.start; id <= range.end; id++) {
+          const message = current.chat[id];
+          if (message?.is_system === true || message?.is_system === "true" || message?.is_system === 1) continue;
+          entries.push(entryFrom(current, id));
+        }
+        if (!entries.length) {
+          previewStatus.textContent = "\u5171 " + current.chat.length + " \u697C \xB7 \u5F53\u524D\u533A\u95F4\u6CA1\u6709\u53EF\u9884\u89C8\u7684\u6D88\u606F\u3002";
+          return;
+        }
+        const processBatch = getRunner();
+        const rows = [];
+        previewStatus.textContent = "\u6B63\u5728\u8131\u6C34 " + range.start + "\u2013" + range.end + " \u697C\u2026";
+        for (let offset = 0; offset < entries.length && validPreview(token); ) {
+          const batch = [];
+          let bytes = 0;
+          while (offset < entries.length && batch.length < 10 && bytes < 25e4) {
+            const item = entries[offset++];
+            batch.push(item);
+            bytes += item.raw.length;
+          }
+          rows.push(...await processBatch({ kind: "page", entries: batch }));
+          if (!validPreview(token)) return;
+          previewStatus.textContent = "\u6B63\u5728\u8131\u6C34 " + range.start + "\u2013" + range.end + " \u697C \xB7 " + rows.length + " / " + entries.length;
+          await pause();
+        }
+        if (!validPreview(token)) return;
+        renderPreview(rows, token, current, range);
+      } catch (error) {
+        if (validPreview(token)) previewStatus.textContent = error.message || "\u697C\u5C42\u9884\u89C8\u5931\u8D25\u3002";
+      }
+    }
+    function switchTab(next) {
+      if (signal.aborted || next === activeTab || jumping) return;
+      if (next === "preview") {
+        searchInterrupted = searchRunning || timer !== 0;
+        revision++;
+        win.clearTimeout(timer);
+        timer = 0;
+        searchRunning = false;
+        activeTab = "preview";
+        updateTabs();
+        void loadPreviewPage();
+        return;
+      }
+      previewRevision++;
+      previewResults.replaceChildren();
+      previewSnapshot = null;
+      previewRange.replaceChildren();
+      previewRange.disabled = true;
+      previewPrevious.disabled = true;
+      previewNext.disabled = true;
+      previewReload.disabled = true;
+      previewStatus.textContent = "\u5207\u56DE\u641C\u7D22\u540E\uFF0C\u697C\u5C42\u9884\u89C8 DOM \u4E0E\u7F13\u5B58\u4F1A\u91CA\u653E\u3002";
+      clearPageCache();
+      activeTab = "search";
+      updateTabs();
+      if (searchInterrupted && input.value.trim()) {
+        searchInterrupted = false;
+        void search();
+      } else if (snapshot) render();
+    }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!composing) void search();
+    }, opts);
+    input.addEventListener("compositionstart", () => {
+      composing = true;
+      clearResults("\u6B63\u5728\u8F93\u5165\u2026");
+    }, opts);
+    input.addEventListener("compositionend", () => {
+      composing = false;
+      queueSearch();
+    }, opts);
+    input.addEventListener("input", queueSearch, opts);
+    tabs.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      switchTab(event.key === "Home" || event.key === "ArrowLeft" ? "search" : "preview");
+      (activeTab === "search" ? searchTab : previewTab).focus();
+    }, opts);
+    try {
+      context.subscribeLifecycle((event) => {
+        if (event.chatKey !== expectedChatKey || event.type === "chat-changed" || event.type === "chat-root-changed" || event.type === "chat-loaded" && !jumping) close();
+      });
+      const invalidate = () => {
+        clearResults("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+        previewRevision++;
+        previewSnapshot = null;
+        previewResults.replaceChildren();
+        previewRange.replaceChildren();
+        previewRange.disabled = true;
+        previewPrevious.disabled = true;
+        previewNext.disabled = true;
+        previewReload.disabled = false;
+        previewStatus.textContent = "\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u70B9\u51FB\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u5237\u65B0\u697C\u5C42\u9884\u89C8\u3002";
+        clearPageCache();
+      };
+      for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "MORE_MESSAGES_LOADED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
+        if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
+      }
+      if (hostAdapter.supportsEvent?.("CHAT_DELETED")) context.subscribeEvents(["CHAT_DELETED"], close);
+    } catch (error) {
+      close();
+      throw error;
+    }
+    updateTabs();
+    return { close };
+  }
+
   // runtime/core/chat-tools.js
   var STYLE_ID2 = "tle-v3-chat-tools-style";
   var BUTTON_ID = "tle-chat-tools-toggle";
@@ -7024,6 +7798,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   transition: color .16s ease, background-color .16s ease, transform .16s ease;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
+/* Keep both floating boxes laid out during external fullscreen only. The
+   regular hidden rules still own disabled, drawer and no-chat states. */
+body[data-tle-external-surface] #tle-mobile-hamburger.tle-v3-floating-hamburger:not([hidden]),
+body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-reason="external-surface"] {
+  display: grid !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: none !important;
+}
 #${BUTTON_ID}:hover,
 #${BUTTON_ID}:focus-visible,
 #${BUTTON_ID}[aria-expanded="true"] {
@@ -7225,6 +8009,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     <header class="tle-chat-tools-header">
       <strong>\u4F1A\u8BDD\u4FA0</strong>
       <div class="tle-chat-tools-header-actions" data-chat-quick-actions hidden>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="search" title="\u641C\u7D22\u5F53\u524D\u804A\u5929" aria-label="\u641C\u7D22\u5F53\u524D\u804A\u5929"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>\u641C\u7D22</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="new" title="\u65B0\u5EFA\u804A\u5929" aria-label="\u65B0\u5EFA\u804A\u5929"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>\u65B0\u5EFA</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="close" title="\u5173\u95ED\u5F53\u524D\u804A\u5929" aria-label="\u5173\u95ED\u5F53\u524D\u804A\u5929"><i class="fa-solid fa-times" aria-hidden="true"></i><span>\u5173\u95ED</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="files" title="\u7BA1\u7406\u804A\u5929\u6587\u4EF6" aria-label="\u7BA1\u7406\u804A\u5929\u6587\u4EF6"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span>\u6587\u4EF6</span></button>
@@ -7282,6 +8067,11 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       loading: false
     };
     let destroyed = false;
+    let searchSession = null;
+    function closeSearch() {
+      searchSession?.close();
+      searchSession = null;
+    }
     let activePage = "";
     let activeChatKey = "";
     let refreshFrame = 0;
@@ -7776,13 +8566,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         const root = node.getRootNode?.();
         if (root?.host) {
           activeExternalSurfaceMutationTargets.add(root);
+          if (!shellRoots.has(root) || node.parentNode !== root) observeHitShadowRoot(root);
           node = root.host;
           continue;
         }
         break;
       }
     }
+    let detectedExternalSurface = null;
     function hasExternalFullscreenSurfaceAtChatToolsButton() {
+      detectedExternalSurface = null;
       activeExternalSurfaceMutationTargets = /* @__PURE__ */ new WeakSet();
       if (!button?.isConnected) return false;
       const viewportWidth = hostDocument2.documentElement.clientWidth || hostWindow2.innerWidth;
@@ -7807,8 +8600,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       ].filter((element) => element?.isConnected);
       const inspectHit = (hit) => {
         if (!hit) return false;
-        const surface = findExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
+        const shadowHit = hit.shadowRoot?.elementFromPoint?.(x, y);
+        const surface = shadowHit && shadowHit !== hit && findExternalFullscreenSurface(shadowHit, viewportWidth, viewportHeight) || findExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || findExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
         if (!surface) return false;
+        detectedExternalSurface = surface;
         rememberExternalSurfaceMutationPath(surface);
         return true;
       };
@@ -8010,13 +8805,17 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       if (destroyed) return false;
       enabled = Boolean(next);
       writeStoredBoolean("tle.chatTools.enabled", enabled);
-      if (!enabled) close(false);
+      if (!enabled) {
+        closeSearch();
+        close(false);
+      }
       refreshNow();
       return enabled;
     }
     function setQuickActionsEnabled(next) {
       if (destroyed) return false;
       quickActionsEnabled = Boolean(next);
+      if (!quickActionsEnabled) closeSearch();
       writeStoredBoolean("tle.chatQuickActions.enabled", quickActionsEnabled);
       if (quickActions) quickActions.hidden = !quickActionsEnabled;
       return quickActionsEnabled;
@@ -8031,6 +8830,31 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const snapshot = getSnapshot();
       if (!snapshot?.chatKey) {
         notify("error", "\u8BF7\u5148\u8FDB\u5165\u4E00\u4E2A\u89D2\u8272\u6216\u7FA4\u804A\u3002");
+        return;
+      }
+      if (actionId === "search") {
+        if (typeof options.getQuickUI !== "function") {
+          notify("error", "\u804A\u5929\u641C\u7D22\u5F39\u7A97\u670D\u52A1\u4E0D\u53EF\u7528\u3002");
+          return;
+        }
+        closeSearch();
+        close(false);
+        try {
+          searchSession = openCurrentChatSearch({
+            hostWindow: hostWindow2,
+            hostDocument: hostDocument2,
+            hostAdapter,
+            chatContextService,
+            quickUIService: options.getQuickUI(),
+            expectedChatKey: snapshot.chatKey,
+            onClose: () => {
+              searchSession = null;
+              scheduleRefresh();
+            }
+          });
+        } catch (error) {
+          notify("error", error?.message || "\u65E0\u6CD5\u6253\u5F00\u804A\u5929\u641C\u7D22\u3002");
+        }
         return;
       }
       const nativeIds = { new: "option_start_new_chat", close: "option_close_chat", files: "option_select_chat" };
@@ -8112,6 +8936,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const snapshot = getSnapshot();
       const visiblePages = getVisiblePages();
       const blockingState = getBlockingSurfaceState();
+      trackExternalSurface(detectedExternalSurface);
       const available2 = Boolean(snapshot && visiblePages.length);
       const hidden = !enabled || !available2 || blockingState.blocking;
       const visibilityReason = !enabled ? "disabled" : !snapshot ? "no-chat-context" : !visiblePages.length ? "no-visible-pages" : blockingState.reason || "";
@@ -8243,6 +9068,31 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     };
     let externalObserver = null;
     let externalRoots = /* @__PURE__ */ new Set();
+    let hitShadowRoots = /* @__PURE__ */ new WeakSet();
+    let shellRoots = /* @__PURE__ */ new WeakSet();
+    const externalMutationOptions = {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "style", "hidden", "inert", "open", "aria-hidden"]
+    };
+    function observeHitShadowRoot(root) {
+      if (!externalObserver || hitShadowRoots.has(root)) return;
+      externalObserver.observe(root, externalMutationOptions);
+      hitShadowRoots.add(root);
+    }
+    function observeShadowShell(root) {
+      if (!root || hitShadowRoots.has(root)) return;
+      shellRoots.add(root);
+      externalObserver.observe(root, { childList: true });
+      for (const child of root.children) {
+        if (child.matches("style, script, link")) continue;
+        externalObserver.observe(child, {
+          attributes: true,
+          attributeFilter: externalMutationOptions.attributeFilter
+        });
+      }
+    }
     function observeExternalRoots() {
       if (!externalObserver) return;
       const nextRoots = /* @__PURE__ */ new Set();
@@ -8252,25 +9102,44 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       }
       if (nextRoots.size === externalRoots.size && [...nextRoots].every((root) => externalRoots.has(root))) return;
       externalObserver.disconnect();
+      const previousShadowRoots = hitShadowRoots;
+      hitShadowRoots = /* @__PURE__ */ new WeakSet();
+      shellRoots = /* @__PURE__ */ new WeakSet();
       externalRoots = nextRoots;
       for (const root of externalRoots) {
-        externalObserver.observe(root, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["class", "style", "hidden", "inert", "open", "aria-hidden"]
-        });
+        externalObserver.observe(root, externalMutationOptions);
+        if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
+        else if (root.shadowRoot && hostWindow2.getComputedStyle(root).position === "fixed") {
+          observeShadowShell(root.shadowRoot);
+        }
       }
     }
     function isWithinExternalRoot(target) {
       if (!target) return false;
+      if (hitShadowRoots.has(target.getRootNode?.())) return true;
       for (const root of externalRoots) {
         if (root === target || root.contains?.(target)) return true;
       }
       return false;
     }
     function observeExternalMutations(records) {
-      let relevant = false;
+      let shellChanged = false;
+      for (const { target } of records) {
+        if (target?.host) {
+          observeShadowShell(target);
+          shellChanged = true;
+        } else if (target?.parentNode?.host) {
+          shellChanged = true;
+        }
+      }
+      if (shellChanged && trackedSurface && !destroyed && !signal.aborted) {
+        hasExternalFullscreenSurfaceAtChatToolsButton();
+        if (trackedSurface !== detectedExternalSurface) {
+          refreshNow();
+          return;
+        }
+      }
+      let relevant = shellChanged;
       let needsSurfaceHitTest = false;
       for (const record of records) {
         const target = record.target?.nodeType === 1 ? record.target : record.target?.host || record.target?.parentElement;
@@ -8298,9 +9167,64 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
       }
       if (!relevant && needsSurfaceHitTest) {
-        relevant = hasExternalFullscreenSurfaceAtChatToolsButton();
+        relevant = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true || hasExternalFullscreenSurfaceAtChatToolsButton();
       }
       if (relevant) scheduleRefresh();
+    }
+    let trackedSurface = null;
+    let intersectionObserver = null;
+    let sizeObserver = null;
+    let exitTimer = 0;
+    function trackExternalSurface(surface) {
+      if (trackedSurface === surface) return;
+      intersectionObserver?.disconnect();
+      sizeObserver?.disconnect();
+      if (exitTimer) hostWindow2.clearTimeout(exitTimer);
+      exitTimer = 0;
+      trackedSurface = surface;
+      if (!surface) return;
+      if (typeof hostWindow2.IntersectionObserver === "function") {
+        intersectionObserver ??= new hostWindow2.IntersectionObserver(recheckExternalSurface, {
+          threshold: [0, 0.9, 1]
+        });
+        intersectionObserver.observe(surface);
+      }
+      if (typeof hostWindow2.ResizeObserver === "function") {
+        sizeObserver ??= new hostWindow2.ResizeObserver(recheckExternalSurface);
+        sizeObserver.observe(surface);
+      }
+    }
+    function recheckExternalSurface() {
+      if (!trackedSurface || destroyed || signal.aborted) return;
+      hasExternalFullscreenSurfaceAtChatToolsButton();
+      if (detectedExternalSurface !== trackedSurface) scheduleRefresh();
+    }
+    function onExternalInteraction() {
+      if (!trackedSurface) return;
+      hostWindow2.queueMicrotask?.(recheckExternalSurface);
+      if (exitTimer) hostWindow2.clearTimeout(exitTimer);
+      exitTimer = hostWindow2.setTimeout(() => {
+        exitTimer = 0;
+        recheckExternalSurface();
+      }, 450);
+    }
+    for (const type of ["pointerup", "click", "keyup", "pointercancel"]) {
+      hostWindow2.addEventListener(type, onExternalInteraction, { capture: true, passive: true, signal });
+    }
+    for (const type of ["fullscreenchange", "webkitfullscreenchange", "visibilitychange"]) {
+      hostDocument2.addEventListener(type, scheduleRefresh, { signal });
+    }
+    hostWindow2.addEventListener("pageshow", scheduleRefresh, { signal });
+    function onExternalSurfaceMotionEnd(event) {
+      if (!hostDocument2.body?.hasAttribute("data-tle-external-surface")) return;
+      const target = event.target;
+      if (activeExternalSurfaceMutationTargets.has(target) || isWithinExternalRoot(target)) {
+        scheduleRefresh();
+      }
+    }
+    const externalMotionEvents = ["transitionend", "transitioncancel", "animationend", "animationcancel"];
+    for (const type of externalMotionEvents) {
+      hostDocument2.addEventListener(type, onExternalSurfaceMotionEnd, true);
     }
     if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
       overlayObserver = new hostWindow2.MutationObserver(observeOverlayChanges);
@@ -8364,6 +9288,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     scheduleRefresh();
     function destroy() {
       if (destroyed) return false;
+      closeSearch();
       destroyed = true;
       close(false);
       if (refreshFrame && typeof hostWindow2.cancelAnimationFrame === "function") {
@@ -8405,6 +9330,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       hostDocument2.removeEventListener("keydown", onEscape);
       overlayObserver?.disconnect();
       overlayObserver = null;
+      trackExternalSurface(null);
+      detectedExternalSurface = null;
       externalObserver?.disconnect();
       externalObserver = null;
       externalRoots.clear();
@@ -8422,6 +9349,9 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       hostDocument2.removeEventListener("mousedown", onProtectedDrawerPress, true);
       hostDocument2.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
       hostWindow2.removeEventListener("resize", scheduleRefresh);
+      for (const type of externalMotionEvents) {
+        hostDocument2.removeEventListener(type, onExternalSurfaceMotionEnd, true);
+      }
       returnButton.remove();
       button.remove();
       panel.remove();
@@ -16581,6 +17511,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       mountTarget: uiRoot.getSlot("overlay"),
       sessionPages: sessionPages.core,
       chatContextService: chatContext,
+      getQuickUI: () => quickUI,
       hostAdapter: options.hostAdapter,
       surfaceRoot: uiRoot.root,
       getActiveSurfaceOwner: () => surfaces.getState().ownerId,
@@ -19159,7 +20090,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.478";
+  var version = "0.3.484";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

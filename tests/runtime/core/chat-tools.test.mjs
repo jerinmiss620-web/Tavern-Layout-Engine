@@ -650,3 +650,184 @@ test('Chat Tools refreshes the fullscreen gate when body-level companion state c
     win.close();
   }
 });
+
+test('Chat Tools clears stale external fullscreen state after sibling changes and CSS motion ends', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="sheld"><div id="chat"></div></div></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const doc = win.document;
+  const sessionPages = {
+    list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
+    register: () => () => true,
+    mountUI: () => ({ setActive: () => true, destroy: () => true }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getActive: () => ({ chatKey: 'chat-1', characterId: 0 }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  const ui = createChatToolsUI({
+    hostWindow: win, hostDocument: doc, sessionPages, chatContextService,
+    getActiveSurfaceOwner: () => null,
+  });
+  const settle = () => new Promise(resolve => win.setTimeout(resolve, 65));
+  const assertBlocked = expected => {
+    assert.equal(ui.button.hidden, expected);
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), expected);
+    assert.equal(doc.body.hasAttribute('data-tle-chat-tools-blocked'), expected);
+  };
+  try {
+    const root = doc.createElement('section');
+    const controller = doc.createElement('div');
+    const surface = doc.createElement('div');
+    surface.style.cssText = 'position: fixed; inset: 0; visibility: visible; opacity: 1;';
+    surface.getBoundingClientRect = () => ({
+      width: win.innerWidth, height: win.innerHeight,
+      left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight,
+    });
+    root.append(controller, surface);
+    doc.body.append(root);
+    let covering = true;
+    const chat = doc.getElementById('chat');
+    doc.elementsFromPoint = () => covering ? [ui.button, surface, chat] : [ui.button, chat];
+    await settle();
+    assertBlocked(true);
+
+    // A sibling drives the CSS state, not the remembered fullscreen node.
+    // No manual refresh or chat switch is allowed to rescue the stale marker.
+    covering = false;
+    controller.classList.add('minimized');
+    await settle();
+    assertBlocked(false);
+
+    covering = true;
+    controller.classList.remove('minimized');
+    await settle();
+    assertBlocked(true);
+
+    // At the mutation refresh, the exiting surface still covers the corner.
+    controller.classList.add('closing');
+    await settle();
+    assertBlocked(true);
+    covering = false;
+    surface.dispatchEvent(new win.Event('transitionend', { bubbles: true }));
+    await settle();
+    assertBlocked(false);
+
+    covering = true;
+    controller.classList.remove('closing');
+    await settle();
+    assertBlocked(true);
+    covering = false;
+    surface.dispatchEvent(new win.Event('animationend', { bubbles: true }));
+    await settle();
+    assertBlocked(false);
+  } finally {
+    ui.destroy();
+    win.close();
+  }
+});
+
+test('TT corner recovery follows the live surface through silent exits, shadow changes and replacement', async () => {
+  const dom = new JSDOM('<body><div id="sheld"><div id="chat"><p></p></div></div><section></section></body>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const doc = win.document;
+  const chat = doc.querySelector('p');
+  const host = doc.querySelector('section');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const observers = [];
+  win.IntersectionObserver = win.ResizeObserver = class {
+    constructor(callback) { this.notify = callback; observers.push(this); }
+    observe(node) { this.target = node; }
+    disconnect() { this.target = null; }
+  };
+  const make = () => {
+    const layer = doc.createElement('div');
+    layer.style.cssText = 'position:fixed;inset:0;visibility:visible';
+    layer.getBoundingClientRect = () => ({
+      width: win.innerWidth, height: win.innerHeight, left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight,
+    });
+    return layer;
+  };
+  const first = make(), second = make();
+  // A pointer-transparent, permanently fixed host also contains a restore bubble.
+  host.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:visible';
+  host.getBoundingClientRect = first.getBoundingClientRect;
+  shadow.elementFromPoint = () => first;
+  shadow.append(first);
+  doc.body.append(second);
+  let hit = host;
+  doc.elementsFromPoint = () => [hit, chat];
+  const ui = createChatToolsUI({
+    hostWindow: win, hostDocument: doc,
+    sessionPages: {
+      list: () => [{ id: 'recent', visible: true }], register: () => () => {},
+      mountUI: () => ({ destroy() {} }), subscribe: () => () => {},
+    },
+    chatContextService: { createModuleView: () => ({
+      getActive: () => ({ chatKey: 'tt' }), subscribeLifecycle: () => () => {}, destroy() {},
+    }) },
+  });
+  const settle = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+  async function expectLayer(layer) {
+    await settle();
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), !!layer);
+    assert.equal(doc.body.hasAttribute('data-tle-chat-tools-blocked'), !!layer);
+    assert.equal(ui.button.hidden, !!layer);
+    assert.equal(observers.length, 2);
+    for (const observer of observers) assert.equal(observer.target, layer);
+  }
+  try {
+    await expectLayer(first);
+    hit = chat;
+    first.hidden = true;
+    await Promise.resolve();
+    assert.equal(ui.button.hidden, false, 'the close mutation restores the corners before the next paint');
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), false);
+    await expectLayer(null);
+    hit = host;
+    first.hidden = false;
+    await expectLayer(first);
+
+    // The browser moves the first layer away without a mutation or transitionend.
+    // A second fullscreen layer takes over before the old observer fires.
+    hit = second;
+    observers[0].notify();
+    await expectLayer(second);
+    hit = chat;
+    observers[1].notify();
+    await expectLayer(null);
+
+    hit = second;
+    doc.dispatchEvent(new win.Event('webkitfullscreenchange'));
+    await expectLayer(second);
+    // A deferred pointer-events change can leave the same rectangle on screen.
+    second.dispatchEvent(new win.Event('pointerup', { bubbles: true }));
+    await settle();
+    hit = chat;
+    await new Promise(resolve => win.setTimeout(resolve, 500));
+    await expectLayer(null);
+
+    hit = host;
+    win.dispatchEvent(new win.Event('pageshow'));
+    await expectLayer(first);
+    win.dispatchEvent(new win.Event('click'));
+    ui.destroy();
+    for (const observer of observers) {
+      assert.equal(observer.target, null);
+      observer.notify();
+    }
+    await settle();
+    assert.equal(doc.body.hasAttribute('data-tle-external-surface'), false);
+    assert.equal(doc.body.hasAttribute('data-tle-chat-tools-blocked'), false);
+  } finally {
+    ui.destroy();
+    win.close();
+  }
+});

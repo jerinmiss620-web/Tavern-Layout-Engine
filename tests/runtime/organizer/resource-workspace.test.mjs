@@ -357,8 +357,16 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'the resource title bar has no display:block override');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
       'resource group tags retain the Stable compact right-side label style');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:\s*999px/,
-      'resource group tags retain the original compact outlined treatment');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-quick-group-tag,\s*#tle-organizer-panel \.tle-quick-item-status\s*\{[^}]*height:\s*22px;[^}]*min-height:\s*22px;[^}]*padding:\s*1px 8px;[^}]*border-radius:\s*999px;[^}]*font-size:\s*\.75em;[^}]*line-height:\s*1\.2;/,
+      'group, binding and state capsules share the same medium height, padding, font and radius');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-binding-status\s*\{[^}]*gap:\s*\.35em;/,
+      'binding capsule icon and text use a consistent gap');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-binding-status > i\s*\{[^}]*font-size:\s*1em;[^}]*line-height:\s*1;/,
+      'binding icons inherit the unified capsule font size');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*font-size:\s*\.76em;/,
+      'no legacy smaller font overrides group capsules');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-item-status\s*\{[^}]*padding:\s*1px 6px;/,
+      'no legacy compact padding overrides status capsules');
     assert.equal(panel.querySelector('[data-role="group-tools"] [data-action="add-group"]')?.isConnected, true,
       'the create-group action stays in the original group-action toolbar');
     assert.equal(panel.querySelector('.tle-search-heading .tle-search-title')?.textContent, '整理侠');
@@ -465,10 +473,16 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(activeThemeRow.querySelector('input')?.disabled, true);
     assert.equal(activeThemeRow.getAttribute('aria-disabled'), 'true');
     assert.match(activeThemeRow.textContent, /正在使用/);
-    assert.equal(activeThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '绑定脚本');
+    const unboundThemeScriptAction = activeThemeRow.querySelector('[data-action="edit-theme-scripts"]');
+    assert.equal(unboundThemeScriptAction?.querySelector('span')?.textContent, '脚本',
+      'the unbound theme action uses the compact script label');
+    assert.ok(unboundThemeScriptAction?.querySelector('i.fa-link'),
+      'the compact script label retains its link icon');
     assert.equal(panel.querySelector('[data-group-id="theme-wallpaper-bound"] .tle-quick-filter-label').textContent, '已绑定背景');
-    assert.equal(activeThemeRow.querySelector('.tle-binding-status').textContent, '背景');
-    assert.equal(panel.querySelectorAll('.tle-binding-status').length, 1);
+    assert.deepEqual([...activeThemeRow.querySelectorAll('.tle-binding-status')].map(node => node.textContent), ['脚本', '背景'],
+      'the script action and background status share one compact binding row');
+    assert.equal(activeThemeRow.querySelectorAll('[data-action="edit-theme-scripts"]').length, 1);
+    assert.match(unboundThemeScriptAction.title, /尚未绑定主题脚本/);
     const themePanel = panel.querySelector('[data-role="theme-scripts"]');
     activeThemeRow.querySelector('[data-action="edit-theme-scripts"]').click();
     for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
@@ -486,13 +500,26 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     boundFilter.click();
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 1);
     const boundThemeRow = panel.querySelector('.tle-quick-item');
+    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '脚本',
+      'bound and unbound themes use the same compact script action label');
     const themeBadges = [...boundThemeRow.querySelectorAll('.tle-quick-item-status')].map(node => node.textContent);
     assert.deepEqual(themeBadges.slice(-2), ['脚本', '背景']);
+    const badgeGroup = boundThemeRow.querySelector('.tle-resource-badge-group');
+    assert.ok(badgeGroup, 'theme badges share one atomic flex item');
+    assert.deepEqual([...badgeGroup.children].filter(node => node.classList.contains('tle-binding-status')).map(node => node.textContent), ['脚本', '背景']);
+    assert.ok(badgeGroup.querySelector('.tle-quick-group-tag'));
+    assert.equal(badgeGroup.parentElement.querySelector('.tle-quick-item-title').parentElement, badgeGroup.parentElement);
+    assert.match(organizerStyle, /\.tle-resource-badge-group\s*\{\s*display:\s*contents;/);
+    assert.match(organizerStyle, /\.tle-resource-badge-group\s*\{[^}]*display:\s*flex;[^}]*margin-inline-start:\s*auto;[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/, 'the complete capsule group aligns to the trailing edge on either flex line');
+    assert.match(organizerStyle, /\.tle-quick-item-title\s*\{[^}]*flex:\s*1 1 max-content;/);
     const scriptBadge = boundThemeRow.querySelector('.tle-quick-group-tag + .tle-binding-status');
     assert.match(scriptBadge.title, /已绑定 1 个脚本 · 自动配套开启/);
     assert.equal(scriptBadge.nextElementSibling.title, '绑定背景：sky-alt.jpg');
     assert.equal(boundThemeRow.querySelectorAll('.tle-binding-status .fa-link').length, 2);
-    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '编辑配套');
+    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '脚本');
+    assert.equal(boundThemeRow.querySelectorAll('[data-action="edit-theme-scripts"]').length, 1);
+    assert.equal([...boundThemeRow.querySelectorAll('.tle-binding-status')].filter(node => node.textContent.trim() === '脚本').length, 1,
+      'the bound script state is not duplicated by a separate read-only badge');
     panel.querySelector('.tle-quick-item [data-action="edit-theme-scripts"]').click();
     for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked, true);
