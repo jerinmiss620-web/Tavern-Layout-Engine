@@ -37,6 +37,22 @@ export function resolveCoreHostContext(runtimeWindow, injectedScriptWindow = nul
 // separately gated; do not reject the entire TLE Core on an otherwise valid ABI 1 host.
 const SUPPORTED_TT_ABI_VERSIONS = Object.freeze([1, 2]);
 
+// TT 2.3 / ABI 1 predates the optional native host identity global. Read the
+// authoritative marker from the current, parent or top-level Window when it
+// exists; never infer desktop/mobile from UA, viewport or touch heuristics.
+function readTTHostKind(hostWindow) {
+  const candidates = [hostWindow];
+  try { candidates.push(hostWindow?.parent); } catch {}
+  try { candidates.push(hostWindow?.top); } catch {}
+  for (const candidate of new Set(candidates)) {
+    try {
+      const kind = candidate?.__TAURITAVERN_HOST__?.kind;
+      if (kind === 'desktop' || kind === 'mobile') return kind;
+    } catch {}
+  }
+  return 'unknown';
+}
+
 function assertWindow(hostWindow, hostDocument) {
   if (!hostWindow || !hostDocument?.documentElement) {
     throw new Error('[TLE Host Adapter] 宿主 window/document 不可用。');
@@ -551,10 +567,10 @@ export async function createTauriTavernAdapter(hostWindow, hostDocument = hostWi
     throw new Error('[TLE Host Adapter] 未验证的 TT ABI：' + String(tt.abiVersion) +
       '（当前兼容 ABI 1/2）。');
   }
-  const hostKind = hostWindow.__TAURITAVERN_HOST__?.kind;
-  if (!['desktop', 'mobile'].includes(hostKind)) {
-    throw new Error('[TLE Host Adapter] 无法确认 TT 宿主类型。');
-  }
+  // Host kind is supplemental metadata, not a prerequisite for the verified
+  // TT base ABI. Older TT builds do not publish it; host-kind-specific
+  // capabilities remain disabled when the result is 'unknown'.
+  const hostKind = readTTHostKind(hostWindow);
   assertWindow(hostWindow, hostDocument);
   return createAdapter('tt', hostWindow, hostDocument, {
     runtimeAbi: tt.abiVersion,
