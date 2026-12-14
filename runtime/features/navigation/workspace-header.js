@@ -52,11 +52,7 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
   const inputWrap = makeElement(document, 'div', 'tle-search-input-wrap tle-search-field-wrap');
   const searchIcon = makeElement(document, 'i', 'fa-solid fa-magnifying-glass');
   searchIcon.setAttribute('aria-hidden', 'true');
-  const clear = makeElement(document, 'button', 'tle-search-clear', '×');
-  clear.type = 'button';
-  clear.setAttribute('aria-label', '清除搜索');
-  clear.hidden = true;
-  inputWrap.append(searchIcon, input, clear);
+  inputWrap.append(searchIcon, input);
 
   const resultsView = makeElement(document, 'div', 'tle-organizer-search-view');
   const results = makeElement(document, 'div', 'tle-search-results');
@@ -73,7 +69,6 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
     overlay.setAttribute('aria-hidden', 'true');
     body.classList.remove('tle-global-search-open');
     input.value = '';
-    clear.hidden = true;
     try { onClose?.(); } catch {}
     if (restoreFocus && trigger?.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
@@ -85,7 +80,6 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
     overlay.setAttribute('aria-hidden', 'false');
     body.classList.add('tle-global-search-open');
     input.value = '';
-    clear.hidden = true;
     if (typeof input.focus === 'function') {
       if (typeof document.defaultView?.requestAnimationFrame === 'function') {
         document.defaultView.requestAnimationFrame(() => { if (!overlay.hidden) input.focus(); });
@@ -105,7 +99,7 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
       hide(true);
     }
   }, { signal });
-  return Object.freeze({ overlay, dialog, input, clear, results, open: show, close: hide, destroy() { overlay.remove(); } });
+  return Object.freeze({ overlay, dialog, input, results, open: show, close: hide, destroy() { overlay.remove(); } });
 }
 
 export function createWorkspaceHeader(options = {}) {
@@ -700,7 +694,6 @@ export function createWorkspaceHeader(options = {}) {
     const generation = ++searchGeneration;
     const rawQuery = String(searchDialog.input.value || '');
     const query = rawQuery.trim().toLocaleLowerCase();
-    searchDialog.clear.hidden = !rawQuery;
     searchDialog.results.replaceChildren();
 
     if (!query) {
@@ -875,12 +868,10 @@ export function createWorkspaceHeader(options = {}) {
     searchLimit = 60;
     void renderSearchResults();
   }, { signal });
-  searchDialog.clear.addEventListener('click', () => {
-    searchDialog.input.value = '';
-    searchDialog.clear.hidden = true;
+  searchDialog.input.addEventListener('search', () => {
+    if (searchComposing || searchDialog.input.value) return;
     searchLimit = 60;
     void renderSearchResults();
-    searchDialog.input.focus({ preventScroll: true });
   }, { signal });
   searchDialog.results.addEventListener('click', event => {
     const more = event.target?.closest?.('.tle-search-more');
