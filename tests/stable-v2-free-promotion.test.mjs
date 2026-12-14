@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
-import { validateSigningHistoryAgainstFeed, createStagedRevisionFeed } from '../scripts/build-stable-v2.mjs';
+import { validateSigningHistoryAgainstFeed, createStagedRevisionFeed, validateStagedFreeRehearsal } from '../scripts/build-stable-v2.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const keyPair = generateKeyPairSync('ed25519');
@@ -227,4 +227,51 @@ test('staging refuses to build a Core older than the reserved signed candidate',
     '0.3.473',
     { version: '0.3.474', revision: 14 }
   ), /禁止降级正式整包 Core/);
+});
+
+test('unsigned free-release staging permits a precisely aligned newer Core before signing history is advanced', () => {
+  assert.equal(validateStagedFreeRehearsal({
+    history: { version: '0.3.474', revision: 14 },
+    publishedFeed: { version: '0.3.475', revision: 15 },
+    runtimeCoreVersion: '0.3.475',
+    stableManifestVersion: '0.3.475',
+    stableReleaseVersion: '0.3.475',
+    releasePlanCoreVersion: '0.3.475',
+  }), true);
+});
+
+test('unsigned free-release staging permits a same-Core retry only when its bundle is not behind signed history', () => {
+  assert.equal(validateStagedFreeRehearsal({
+    history: { version: '0.3.475', revision: 14 },
+    publishedFeed: { version: '0.3.475', revision: 14 },
+    runtimeCoreVersion: '0.3.475',
+    stableManifestVersion: '0.3.475',
+    stableReleaseVersion: '0.3.475',
+    releasePlanCoreVersion: '0.3.475',
+  }), true);
+  assert.throws(() => validateStagedFreeRehearsal({
+    history: { version: '0.3.475', revision: 15 },
+    publishedFeed: { version: '0.3.475', revision: 14 },
+    runtimeCoreVersion: '0.3.475',
+    stableManifestVersion: '0.3.475',
+    stableReleaseVersion: '0.3.475',
+    releasePlanCoreVersion: '0.3.475',
+  }), /暂存整包不得低于已签名发行历史/);
+});
+
+test('unsigned free-release staging rejects any mismatch among staged Core, Stable manifest, feed and release plan', () => {
+  const base = {
+    history: { version: '0.3.474', revision: 14 },
+    publishedFeed: { version: '0.3.475', revision: 15 },
+    runtimeCoreVersion: '0.3.475',
+    stableManifestVersion: '0.3.475',
+    stableReleaseVersion: '0.3.475',
+    releasePlanCoreVersion: '0.3.475',
+  };
+  for (const key of ['runtimeCoreVersion', 'stableManifestVersion', 'stableReleaseVersion', 'releasePlanCoreVersion']) {
+    assert.throws(() => validateStagedFreeRehearsal({ ...base, [key]: '0.3.476' }));
+  }
+  assert.throws(() => validateStagedFreeRehearsal({
+    ...base, publishedFeed: { version: '0.3.474', revision: 14 },
+  }));
 });

@@ -52,6 +52,24 @@ export function validateSigningHistoryAgainstFeed(history, publishedFeed) {
   return true;
 }
 
+export function validateStagedFreeRehearsal({
+  history, publishedFeed, runtimeCoreVersion, stableManifestVersion,
+  stableReleaseVersion, releasePlanCoreVersion,
+}) {
+  assert.ok(history && publishedFeed, 'Staged rehearsal requires signing history and package feed');
+  assert.equal(publishedFeed.version, runtimeCoreVersion,
+    '暂存整包 feed 必须与 Runtime Core 版本一致');
+  assert.equal(stableManifestVersion, runtimeCoreVersion,
+    'Stable manifest 必须指向本次暂存 Core');
+  assert.equal(stableReleaseVersion, runtimeCoreVersion,
+    'Stable release artifact 必须与 manifest 版本一致');
+  assert.equal(releasePlanCoreVersion, runtimeCoreVersion,
+    'Release plan 必须与本次暂存 Core 一致');
+  assert.ok(compareRelease(publishedFeed, history) >= 0,
+    '暂存整包不得低于已签名发行历史');
+  return true;
+}
+
 export function createStagedRevisionFeed(publishedFeed, coreVersion, history) {
   const compareCoreVersion = (left, right) => {
     const a = String(left).split('.').map(Number);
@@ -184,10 +202,26 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     assert.ok(compareLoaderVersion(history.loader, currentManifest.latest_version) >= 0,
       '签名历史 Loader 版本不得落后于正式清单');
     const publishedFeed = json('runtime/packages/latest.json');
-    // Before staging, history must cover the production feed. During the
-    // free signed rehearsal the feed is intentionally staged ahead of history;
-    // the new signature will advance history after the immutable bundle is built.
-    if (!free) validateSigningHistoryAgainstFeed(history, publishedFeed);
+    // The free-release workflow first builds an unsigned immutable bundle
+    // after staging Core/feed but before it creates the new signature history.
+    // Permit that one explicit staging phase only when every release pointer
+    // agrees on the same Core and the staged bundle is not behind signed history.
+    if (!free) {
+      if (process.argv.includes('--staged-free-rehearsal')) {
+        const runtimeManifest = json('runtime/packages.json');
+        const runtimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+        const stableManifest = json('channels/stable.json');
+        const releasePlan = json('release-plan.json');
+        validateStagedFreeRehearsal({
+          history, publishedFeed, runtimeCoreVersion,
+          stableManifestVersion: stableManifest.latest_version,
+          stableReleaseVersion: stableManifest.release.version,
+          releasePlanCoreVersion: releasePlan.core,
+        });
+      } else {
+        validateSigningHistoryAgainstFeed(history, publishedFeed);
+      }
+    }
   }
   if (free) {
     const ref = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
