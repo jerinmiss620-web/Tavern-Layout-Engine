@@ -52,7 +52,7 @@ async function ensureImmutableTag(tag, expectedBytes) {
     const tagged = execFileSync('git', ['show', tag + ':' + FEED_PATH], { encoding: 'utf8' });
     assert.equal(tagged, expectedBytes,
       'Existing immutable transport tag ' + tag + ' contains different Runtime feed bytes; increment revision.');
-    process.stdout.write('Reusing immutable Runtime feed transport tag ' + tag + '.\\n');
+    process.stdout.write('Reusing immutable Runtime feed transport tag ' + tag + '.\n');
     return;
   }
   const coreVersion = JSON.parse(expectedBytes).version;
@@ -60,7 +60,7 @@ async function ensureImmutableTag(tag, expectedBytes) {
   git(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
   git(['tag', '-a', tag, 'HEAD', '-m', 'TLE Runtime feed transport alias · Core ' + coreVersion]);
   git(['push', 'origin', 'refs/tags/' + tag]);
-  process.stdout.write('Published immutable Runtime feed transport tag ' + tag + '.\\n');
+  process.stdout.write('Published immutable Runtime feed transport tag ' + tag + '.\n');
 }
 
 async function purgeLatestAlias(suffix) {
@@ -72,7 +72,7 @@ async function purgeLatestAlias(suffix) {
   assert.notEqual(item?.throttled, true, 'jsDelivr purge was throttled.');
   assert.equal(providers.CF, true, 'Cloudflare purge was not confirmed.');
   assert.equal(providers.FY, true, 'Fastly purge was not confirmed.');
-  process.stdout.write('Purge confirmed for Cloudflare and Fastly: ' + JSON.stringify(result) + '\\n');
+  process.stdout.write('Purge confirmed for Cloudflare and Fastly: ' + JSON.stringify(result) + '\n');
 }
 
 async function verifyRoute(label, url, expectedIdentity) {
@@ -84,10 +84,10 @@ async function verifyRoute(label, url, expectedIdentity) {
       const pass = identity === expectedIdentity;
       const gallery = actual.packages?.find(item => item.id === 'gallery.home')?.version || 'missing';
       process.stdout.write(label + ': Core ' + actual.version + ' revision ' + actual.revision +
-        ' Gallery ' + gallery + '; match=' + pass + '\\n');
+        ' Gallery ' + gallery + '; match=' + pass + '\n');
       if (pass) return true;
     } catch (error) {
-      process.stdout.write(label + ': ' + String(error?.message || error) + '\\n');
+      process.stdout.write(label + ': ' + String(error?.message || error) + '\n');
     }
   }
   return false;
@@ -123,7 +123,7 @@ export async function publishRuntimeFeedAlias({ feedBytes = readFileSync(FEED_PA
 if (process.argv[1]?.endsWith('publish-runtime-feed-alias.mjs')) {
   publishRuntimeFeedAlias().then(result => {
     process.stdout.write('PASS Stable Runtime feed delivery · ' + result.tag +
-      ' · Core ' + result.version + ' · revision ' + result.revision + '\\n');
+      ' · Core ' + result.version + ' · revision ' + result.revision + '\n');
   }).catch(error => {
     console.error('[TLE Runtime Feed Delivery] ' + (error?.stack || error));
     process.exitCode = 1;
