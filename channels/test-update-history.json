@@ -3,27 +3,6 @@
   "channel": "test",
   "releases": [
     {
-      "id": "organizer@1.0.71",
-      "title": "整理侠",
-      "version": "1.0.71",
-      "published_at": "2026-12-14T10:09:55.622Z",
-      "items": []
-    },
-    {
-      "id": "organizer@1.0.70",
-      "title": "整理侠",
-      "version": "1.0.70",
-      "published_at": "2026-12-14T10:01:08.303Z",
-      "items": []
-    },
-    {
-      "id": "organizer@1.0.69",
-      "title": "整理侠",
-      "version": "1.0.69",
-      "published_at": "2026-12-14T09:27:32.489Z",
-      "items": []
-    },
-    {
       "id": "core@0.3.481",
       "title": "TLE",
       "version": "0.3.481",
@@ -152,6 +131,27 @@
       "title": "TLE",
       "version": "0.3.475",
       "published_at": "2026-12-13T23:15:21.609Z",
+      "items": []
+    },
+    {
+      "id": "session.companion@1.0.6",
+      "title": "配套侠",
+      "version": "1.0.6",
+      "published_at": "2026-12-13T19:52:45.489Z",
+      "items": []
+    },
+    {
+      "id": "core@0.3.474",
+      "title": "TLE",
+      "version": "0.3.474",
+      "published_at": "2026-12-13T17:46:22.840Z",
+      "items": []
+    },
+    {
+      "id": "gallery.home@1.0.6",
+      "title": "记录预览",
+      "version": "1.0.6",
+      "published_at": "2026-12-13T04:40:27.299Z",
       "items": []
     }
   ]

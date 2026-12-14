@@ -651,7 +651,6 @@ test('Chat Tools refreshes the fullscreen gate when body-level companion state c
   }
 });
 
-
 test('Chat Tools clears stale external fullscreen state after sibling changes and CSS motion ends', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="sheld"><div id="chat"></div></div></body></html>', {
     url: 'https://tavern.test/', pretendToBeVisual: true,

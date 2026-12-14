@@ -126,8 +126,12 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'menu-button text wrapping must not override Organizer flex/grid layout');
     assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-heading\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*wrap;/,
       'Organizer title and action controls can wrap at narrow widths');
-    assert.doesNotMatch(workspaceStyle, /flex-wrap:\s*nowrap/,
-      'Organizer must not force parent flex containers to remain on one row');
+    // Only the atomic resource capsule group may be non-wrapping. The
+    // enclosing title row and all other Organizer flex containers still wrap.
+    const badgeGroupRule = workspaceStyle.match(/#tle-organizer-panel \.tle-resource-badge-group\s*\{[^}]*flex-wrap:\s*nowrap;[^}]*\}/);
+    assert.ok(badgeGroupRule, 'the compact resource capsule group remains atomic');
+    assert.doesNotMatch(workspaceStyle.replace(badgeGroupRule[0], ''), /flex-wrap:\s*nowrap/,
+      'Organizer must not force any other parent flex container to remain on one row');
     assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-heading\s*\{[\s\S]*?flex-wrap:\s*wrap;/,
       'group title and group actions may wrap naturally when the available width is limited');
     assert.doesNotMatch(workspaceStyle, /::-webkit-scrollbar|scrollbar-(?:width|color)/,

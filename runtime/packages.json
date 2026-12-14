@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.478",
+      "version": "0.3.482",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.36",
+      "version": "1.0.37",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.66",
+      "version": "1.0.71",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -262,7 +262,7 @@
     },
     {
       "id": "regex.grouping",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/regex-grouping",
       "entry": "runtime/features/regex-grouping/entry.js",
       "format": "iife",
@@ -295,5 +295,5 @@
       "order": 62
     }
   ],
-  "version": "0.3.478"
+  "version": "0.3.481"
 }
