@@ -7207,6 +7207,8 @@
     }
     const signal = popup.abort.signal, opts = { signal };
     let snapshot = null, revision = 0, timer = 0, hits = [], page = 0, needle = "", composing = false, jumping = false;
+    let activeTab = "search", previewSnapshot = null, previewRevision = 0, previewPage = 0;
+    let searchRunning = false, searchInterrupted = false;
     let run = null, jobController = null;
     function getRunner() {
       if (!run) {
@@ -7220,12 +7222,22 @@
       jobController = null;
       run = null;
     }
+    function clearPageCache() {
+      if (!run || signal.aborted) return;
+      try {
+        void run({ kind: "clear-page-cache", entries: [] }).catch(() => {
+        });
+      } catch {
+      }
+    }
     signal.addEventListener("abort", () => {
       revision++;
+      previewRevision++;
       win.clearTimeout(timer);
       cancelJob();
       hits = [];
       snapshot = null;
+      previewSnapshot = null;
       lifetime.abort();
       onClose?.();
     }, { once: true });
@@ -7247,6 +7259,7 @@
     };
     const style = el("style");
     style.textContent = '#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:min(680px,calc(100vw - 32px));height:min(700px,80dvh);min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] form,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-actions{display:flex;gap:5px;align-items:center;min-width:0;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] input{flex:1 1 auto;min-width:0;width:auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] article{padding:8px 0;border-bottom:1px solid var(--SmartThemeBorderColor);min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] article header{display:flex;align-items:center;justify-content:space-between;gap:5px}#tle-quick-picker[data-tle-quick-panel="chat-search"] article strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tle-quick-picker[data-tle-quick-panel="chat-search"] article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;user-select:text}#tle-quick-picker[data-tle-quick-panel="chat-search"] mark{color:var(--SmartThemeBodyColor);background:color-mix(in srgb,var(--SmartThemeQuoteColor) 30%,transparent);font-weight:700}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-page{justify-content:center} @media(max-width:700px){#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:calc(100vw - 16px);max-width:100%;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);translate:none}}';
+    style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tabs{display:flex;flex:0 0 auto;gap:6px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tab[aria-selected="true"]{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit))}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel[hidden]{display:none!important}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-results,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-results{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar{display:flex;flex:0 0 auto;align-items:center;gap:5px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar select{flex:1 1 auto;min-width:0}';
     popup.body.append(style);
     const form = el("form"), input = el("input", "text_pole tle-search-field");
     input.type = "text";
@@ -7268,28 +7281,112 @@
     form.append(submit);
     const status = el("small", "", "\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
     status.setAttribute("role", "status");
-    const results = el("div", "scrollableInner");
+    const results = el("div", "scrollableInner tle-chat-search-results");
     results.dataset.tleChatSearchResults = "";
     const pager = el("div", "tle-chat-search-actions tle-chat-search-page");
-    popup.body.append(form, status, results, pager);
-    const entry = (id) => ({ id, raw: messageText(snapshot.chat[id]), name: String(snapshot.chat[id]?.name || (snapshot.chat[id]?.is_user ? "\u7528\u6237" : "\u89D2\u8272")) });
-    const valid = (token) => !signal.aborted && token === revision;
+    const tabs = el("div", "tle-chat-search-tabs");
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "\u804A\u5929\u5DE5\u5177");
+    const searchTab = btn("\u641C\u7D22", () => switchTab("search"), tabs);
+    searchTab.classList.add("tle-chat-search-tab");
+    searchTab.setAttribute("role", "tab");
+    searchTab.setAttribute("aria-selected", "true");
+    searchTab.setAttribute("aria-controls", "tle-chat-search-panel-search");
+    const previewTab = btn("\u697C\u5C42\u9884\u89C8", () => switchTab("preview"), tabs);
+    previewTab.classList.add("tle-chat-search-tab");
+    previewTab.setAttribute("role", "tab");
+    previewTab.setAttribute("aria-selected", "false");
+    previewTab.setAttribute("aria-controls", "tle-chat-search-panel-preview");
+    const searchPanel = el("section", "tle-chat-search-panel");
+    searchPanel.id = "tle-chat-search-panel-search";
+    searchPanel.append(form, status, results, pager);
+    const previewPanel = el("section", "tle-chat-search-panel");
+    previewPanel.id = "tle-chat-search-panel-preview";
+    previewPanel.hidden = true;
+    const previewTitle = el("strong", "", "\u5168\u697C\u5C42\u6D88\u606F\u9884\u89C8\uFF08\u8131\u6C34\u7248\uFF09");
+    const previewDescription = el("small", "", "\u6309\u697C\u5C42\u5206\u6BB5\u8BFB\u53D6\u7EAF\u6587\u5B57\uFF1B\u5B8C\u6574 details \u5C0F\u5267\u573A\u3001\u811A\u672C\u53CA\u5A92\u4F53\u4E0D\u52A0\u8F7D\u3002");
+    const previewToolbar = el("div", "tle-chat-preview-toolbar");
+    const previewRange = el("select", "text_pole");
+    previewRange.setAttribute("aria-label", "\u9009\u62E9\u697C\u5C42\u533A\u95F4");
+    previewRange.disabled = true;
+    const previewPrevious = btn("\u4E0A\u4E00\u6279", () => {
+      if (previewPage > 0) {
+        previewPage--;
+        void loadPreviewPage();
+      }
+    }, previewToolbar);
+    previewPrevious.disabled = true;
+    const previewNext = btn("\u4E0B\u4E00\u6279", () => {
+      previewPage++;
+      void loadPreviewPage();
+    }, previewToolbar);
+    previewNext.disabled = true;
+    const previewReload = btn("\u91CD\u65B0\u8BFB\u53D6", () => {
+      previewSnapshot = null;
+      void loadPreviewPage({ refresh: true });
+    }, previewToolbar);
+    previewRange.addEventListener("change", () => {
+      const value = Number(previewRange.value);
+      if (Number.isInteger(value) && value >= 0) {
+        previewPage = value;
+        void loadPreviewPage();
+      }
+    }, opts);
+    previewToolbar.insertBefore(previewRange, previewPrevious);
+    const previewStatus = el("small", "", "\u70B9\u51FB\u300C\u697C\u5C42\u9884\u89C8\u300D\u540E\u624D\u4F1A\u8BFB\u53D6\u804A\u5929\u5185\u5BB9\u3002");
+    previewStatus.setAttribute("role", "status");
+    const previewResults = el("div", "scrollableInner tle-chat-preview-results");
+    previewResults.dataset.tleChatPreviewResults = "";
+    previewPanel.append(previewTitle, previewDescription, previewToolbar, previewStatus, previewResults);
+    popup.body.append(tabs, searchPanel, previewPanel);
+    const entryFrom = (source, id) => ({ id, raw: messageText(source.chat[id]), name: String(source.chat[id]?.name || (source.chat[id]?.is_user ? "\u7528\u6237" : "\u89D2\u8272")) });
+    const entry = (id) => entryFrom(snapshot, id);
+    const valid = (token) => !signal.aborted && activeTab === "search" && token === revision;
+    const validPreview = (token) => !signal.aborted && activeTab === "preview" && token === previewRevision;
     const pause = () => new Promise((resolve) => win.setTimeout(resolve, 0));
     function clearResults(message) {
       revision++;
       win.clearTimeout(timer);
+      timer = 0;
       hits = [];
+      searchRunning = false;
+      snapshot = null;
       results.replaceChildren();
       pager.replaceChildren();
       status.textContent = message;
     }
-    function checkCurrent(id) {
+    function checkCurrent(id, source = snapshot) {
       const now = hostAdapter.getChatSnapshot();
-      if (!now || now.chatKey !== expectedChatKey || !sameSearchMessageAt(now.chat, snapshot.chat, id)) throw new Error("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+      if (!source || !now || now.chatKey !== expectedChatKey || !sameSearchMessageAt(now.chat, source.chat, id)) throw new Error("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
       return now;
     }
+    function updateTabs() {
+      const searching = activeTab === "search";
+      searchTab.setAttribute("aria-selected", String(searching));
+      previewTab.setAttribute("aria-selected", String(!searching));
+      searchTab.tabIndex = searching ? 0 : -1;
+      previewTab.tabIndex = searching ? -1 : 0;
+      searchPanel.hidden = !searching;
+      previewPanel.hidden = searching;
+    }
+    function previewRanges(total) {
+      if (total <= 0) return [];
+      const ranges = [{ start: 0, end: Math.min(30, total - 1) }];
+      for (let start = 31; start < total; start += 30) ranges.push({ start, end: Math.min(start + 29, total - 1) });
+      return ranges;
+    }
+    function updatePreviewRanges(ranges) {
+      previewRange.replaceChildren();
+      ranges.forEach((range, index) => {
+        const option = el("option", "", range.start + "\u2013" + range.end + " \u697C");
+        option.value = String(index);
+        previewRange.append(option);
+      });
+      previewRange.disabled = ranges.length <= 1;
+      if (ranges.length) previewRange.value = String(previewPage);
+    }
     function render() {
-      if (signal.aborted) return;
+      if (signal.aborted || activeTab !== "search") return;
       const token = revision;
       results.replaceChildren();
       pager.replaceChildren();
@@ -7390,12 +7487,13 @@
       }
     }
     async function search() {
-      if (signal.aborted || composing || jumping) return;
+      if (signal.aborted || activeTab !== "search" || composing || jumping) return;
       clearResults("\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
       needle = input.value.trim();
       if (!needle) return;
       const token = revision;
       const query = needle;
+      searchRunning = true;
       try {
         const current = hostAdapter.getChatSnapshot();
         if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) {
@@ -7431,12 +7529,177 @@
         render();
       } catch (error) {
         if (valid(token)) status.textContent = error.message || "\u641C\u7D22\u5931\u8D25\u3002";
+      } finally {
+        if (token === revision) searchRunning = false;
       }
     }
     function queueSearch() {
-      if (jumping || signal.aborted) return;
+      if (activeTab !== "search" || jumping || signal.aborted) return;
       clearResults("\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
       if (!composing && input.value.trim()) timer = win.setTimeout(() => void search(), 200);
+    }
+    function renderPreview(rows, token, current, range) {
+      if (!validPreview(token)) return;
+      previewResults.replaceChildren();
+      previewResults.scrollTop = 0;
+      for (const hit of rows) {
+        const row = el("article");
+        row.dataset.messageId = String(hit.id);
+        const head = el("header");
+        const title = el("strong", "", "#" + hit.id + " \xB7 " + (hit.name || "\u672A\u547D\u540D"));
+        const actions = el("div", "tle-chat-search-actions");
+        const content = el("p");
+        const excerpt = hit.excerpt || "\uFF08\u6B64\u697C\u6CA1\u6709\u53EF\u663E\u793A\u7684\u6B63\u6587\uFF1B\u6298\u53E0\u5C0F\u5267\u573A\u53CA\u4E0D\u53EF\u663E\u793A\u5185\u5BB9\u5DF2\u7701\u7565\uFF09";
+        const showExcerpt = () => {
+          content.replaceChildren();
+          content.textContent = excerpt;
+        };
+        showExcerpt();
+        let expanded = false, expandRevision = 0;
+        const expand = btn("\u5C55\u5F00", async () => {
+          expanded = !expanded;
+          const serial = ++expandRevision;
+          expand.textContent = expanded ? "\u6536\u8D77" : "\u5C55\u5F00";
+          expand.setAttribute("aria-expanded", String(expanded));
+          if (!expanded) {
+            showExcerpt();
+            return;
+          }
+          content.textContent = "\u6B63\u5728\u5C55\u5F00\u2026";
+          try {
+            checkCurrent(hit.id, current);
+            const [full] = await getRunner()({ kind: "page-full", entries: [entryFrom(current, hit.id)] });
+            if (!validPreview(token) || !row.isConnected || serial !== expandRevision) return;
+            content.replaceChildren();
+            for (let at = 0; at < full.text.length && validPreview(token) && row.isConnected && serial === expandRevision; ) {
+              let end = Math.min(full.text.length, at + 8192);
+              if (end < full.text.length && /[\uDC00-\uDFFF]/.test(full.text[end])) end++;
+              appendHighlighted(doc, content, full.text.slice(at, end), "");
+              at = end;
+              if (at < full.text.length) await pause();
+            }
+          } catch (error) {
+            if (validPreview(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
+          }
+        }, actions);
+        expand.hidden = !hit.truncated;
+        expand.setAttribute("aria-expanded", "false");
+        const go = btn("\u8DF3\u8F6C", async () => {
+          if (jumping || !validPreview(token)) return;
+          jumping = true;
+          go.disabled = true;
+          previewReload.disabled = true;
+          try {
+            checkCurrent(hit.id, current);
+            previewStatus.textContent = "\u6B63\u5728\u5B9A\u4F4D\u7B2C " + hit.id + " \u697C\u2026";
+            const reply = await hostAdapter.executeSlashCommand("/chat-jump " + hit.id, expectedChatKey, { signal });
+            if (!validPreview(token)) return;
+            if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002");
+            checkCurrent(hit.id, current);
+            close();
+          } catch (error) {
+            if (!signal.aborted) previewStatus.textContent = error.message || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002";
+          } finally {
+            jumping = false;
+            go.disabled = false;
+            previewReload.disabled = false;
+          }
+        }, actions);
+        head.append(title, actions);
+        row.append(head, content);
+        previewResults.append(row);
+      }
+      previewStatus.textContent = "\u5171 " + current.chat.length + " \u697C \xB7 \u5F53\u524D " + range.start + "\u2013" + range.end + " \u697C";
+    }
+    async function loadPreviewPage({ refresh = false } = {}) {
+      if (activeTab !== "preview" || signal.aborted) return;
+      const token = ++previewRevision;
+      previewResults.replaceChildren();
+      previewStatus.textContent = "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u804A\u5929\u2026\u2026";
+      try {
+        let current = refresh ? null : previewSnapshot;
+        if (!current) {
+          current = hostAdapter.getChatSnapshot();
+          if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) throw new Error("\u5F53\u524D\u804A\u5929\u5DF2\u53D8\u5316\uFF0C\u65E0\u6CD5\u8BFB\u53D6\u697C\u5C42\u3002");
+          previewSnapshot = current;
+        }
+        const ranges = previewRanges(current.chat.length);
+        if (!ranges.length) {
+          updatePreviewRanges([]);
+          previewPrevious.disabled = true;
+          previewNext.disabled = true;
+          previewReload.disabled = true;
+          previewStatus.textContent = "\u5F53\u524D\u804A\u5929\u8FD8\u6CA1\u6709\u6D88\u606F\u3002";
+          return;
+        }
+        previewPage = Math.max(0, Math.min(previewPage, ranges.length - 1));
+        updatePreviewRanges(ranges);
+        const range = ranges[previewPage];
+        previewRange.value = String(previewPage);
+        previewPrevious.disabled = previewPage === 0;
+        previewNext.disabled = previewPage >= ranges.length - 1;
+        previewReload.disabled = false;
+        const entries = [];
+        for (let id = range.start; id <= range.end; id++) {
+          const message = current.chat[id];
+          if (message?.is_system === true || message?.is_system === "true" || message?.is_system === 1) continue;
+          entries.push(entryFrom(current, id));
+        }
+        if (!entries.length) {
+          previewStatus.textContent = "\u5171 " + current.chat.length + " \u697C \xB7 \u5F53\u524D\u533A\u95F4\u6CA1\u6709\u53EF\u9884\u89C8\u7684\u6D88\u606F\u3002";
+          return;
+        }
+        const processBatch = getRunner();
+        const rows = [];
+        previewStatus.textContent = "\u6B63\u5728\u8131\u6C34 " + range.start + "\u2013" + range.end + " \u697C\u2026";
+        for (let offset = 0; offset < entries.length && validPreview(token); ) {
+          const batch = [];
+          let bytes = 0;
+          while (offset < entries.length && batch.length < 10 && bytes < 25e4) {
+            const item = entries[offset++];
+            batch.push(item);
+            bytes += item.raw.length;
+          }
+          rows.push(...await processBatch({ kind: "page", entries: batch }));
+          if (!validPreview(token)) return;
+          previewStatus.textContent = "\u6B63\u5728\u8131\u6C34 " + range.start + "\u2013" + range.end + " \u697C \xB7 " + rows.length + " / " + entries.length;
+          await pause();
+        }
+        if (!validPreview(token)) return;
+        renderPreview(rows, token, current, range);
+      } catch (error) {
+        if (validPreview(token)) previewStatus.textContent = error.message || "\u697C\u5C42\u9884\u89C8\u5931\u8D25\u3002";
+      }
+    }
+    function switchTab(next) {
+      if (signal.aborted || next === activeTab) return;
+      if (next === "preview") {
+        searchInterrupted = searchRunning || timer !== 0;
+        revision++;
+        win.clearTimeout(timer);
+        timer = 0;
+        searchRunning = false;
+        activeTab = "preview";
+        updateTabs();
+        void loadPreviewPage();
+        return;
+      }
+      previewRevision++;
+      previewResults.replaceChildren();
+      previewSnapshot = null;
+      previewRange.replaceChildren();
+      previewRange.disabled = true;
+      previewPrevious.disabled = true;
+      previewNext.disabled = true;
+      previewReload.disabled = true;
+      previewStatus.textContent = "\u5207\u56DE\u641C\u7D22\u540E\uFF0C\u697C\u5C42\u9884\u89C8 DOM \u4E0E\u7F13\u5B58\u4F1A\u91CA\u653E\u3002";
+      clearPageCache();
+      activeTab = "search";
+      updateTabs();
+      if (searchInterrupted && input.value.trim()) {
+        searchInterrupted = false;
+        void search();
+      }
     }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -7451,11 +7714,29 @@
       queueSearch();
     }, opts);
     input.addEventListener("input", queueSearch, opts);
+    tabs.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      switchTab(event.key === "Home" || event.key === "ArrowLeft" ? "search" : "preview");
+      (activeTab === "search" ? searchTab : previewTab).focus();
+    }, opts);
     try {
       context.subscribeLifecycle((event) => {
         if (event.chatKey !== expectedChatKey || event.type === "chat-changed" || event.type === "chat-root-changed" || event.type === "chat-loaded" && !jumping) close();
       });
-      const invalidate = () => clearResults("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+      const invalidate = () => {
+        clearResults("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+        previewRevision++;
+        previewSnapshot = null;
+        previewResults.replaceChildren();
+        previewRange.replaceChildren();
+        previewRange.disabled = true;
+        previewPrevious.disabled = true;
+        previewNext.disabled = true;
+        previewReload.disabled = true;
+        previewStatus.textContent = "\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u697C\u5C42\u9884\u89C8\u3002";
+        clearPageCache();
+      };
       for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "MORE_MESSAGES_LOADED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
         if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
       }
@@ -7464,6 +7745,7 @@
       close();
       throw error;
     }
+    updateTabs();
     return { close };
   }
 
