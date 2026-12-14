@@ -168,13 +168,13 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
     ...base,
     latest_version: version,
     stable_baseline_version: stableVersion,
-    minimum_loader_version: TEST_LOADER_VERSION,
+    minimum_loader_version: '0.3.11',
     recommended_loader_version: TEST_LOADER_VERSION,
     loader_release: buildTestLoaderRelease(),
     release,
     status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
     notes: 'Test Core v' + version + '：' + summary
-      + ' Stable Core ' + stableVersion + '、Stable Loader 2.x、Test Loader ' + TEST_LOADER_VERSION + '（最低兼容版本 ' + TEST_LOADER_VERSION + '）、Bootstrap 1.0.6 不变。',
+      + ' Stable Core ' + stableVersion + '、Stable Loader 2.x、Test Loader ' + TEST_LOADER_VERSION + '（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
   };
 }
 
@@ -224,7 +224,7 @@ export function createTestInstallerInfo(version, notes, stableVersion) {
     name,
     info: '**简介：** TLE Test Core v' + version + '。' + summary
       + '\n\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
-      + '\n\n**注意事项：** 推荐 Test Loader ' + TEST_LOADER_VERSION + '（最低兼容版本 ' + TEST_LOADER_VERSION + '）；Stable Core ' + stableVersion
+      + '\n\n**注意事项：** 推荐 Test Loader ' + TEST_LOADER_VERSION + '（最低兼容版本 0.3.11）；Stable Core ' + stableVersion
       + '、Stable Loader 2.x 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
       + '\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
   };
@@ -612,7 +612,6 @@ async function publishTestLoader() {
     assert.equal(Buffer.byteLength(source, 'utf8'), loaderRelease.size_bytes);
     nextManifest = validateTestManifest({
       ...manifest,
-      minimum_loader_version: TEST_LOADER_VERSION,
       recommended_loader_version: loaderRelease.version,
       loader_release: loaderRelease,
     }, 'Test Loader-only candidate manifest');
