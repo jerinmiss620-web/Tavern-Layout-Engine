@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
 import { validateSigningHistoryAgainstFeed, createStagedRevisionFeed, validateStagedFreeRehearsal } from '../scripts/build-stable-v2.mjs';
+import { createStablePackagePromotion } from '../scripts/promote-stable-package.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const keyPair = generateKeyPairSync('ed25519');
@@ -277,5 +278,103 @@ test('unsigned free-release staging rejects any mismatch among staged Core, Stab
   }
   assert.throws(() => validateStagedFreeRehearsal({
     ...base, publishedFeed: { version: '0.3.474', revision: 14 },
+  }));
+});
+
+
+test('Stable package promotion advances one package and pins its exact immutable artifact', () => {
+  const oldRecord = {
+    id: 'preset.grouping', name: '预设分组', version: '1.0.0', api_version: 3,
+    settings_schema_version: 1, enabled_by_default: false, permissions: ['service:quick-ui'],
+    global_name: 'TLEPackages.presetGrouping',
+    source_path: 'runtime/packages/preset.grouping/v1.0.0/preset.grouping.js',
+    source_commit: 'a'.repeat(40),
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+      'a'.repeat(40) + '/runtime/packages/preset.grouping/v1.0.0/preset.grouping.js',
+    sha256: 'b'.repeat(64), size_bytes: 100, order: 62,
+  };
+  const otherRecord = { ...oldRecord, id: 'navigation', name: '导航侠', version: '1.0.1', order: 10 };
+  const currentFeed = {
+    schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
+    version: '0.3.484', channel: 'stable', revision: 17,
+    packages: [otherRecord, oldRecord],
+  };
+  const catalog = {
+    schema_version: 1,
+    packages: [
+      { id: 'core', version: '0.3.484' },
+      {
+        id: 'preset.grouping', name: '预设分组', version: '1.0.3', api_version: 3,
+        settings_schema_version: 1, enabled_by_default: false,
+        permissions: ['service:quick-ui'], globalName: 'TLEPackages.presetGrouping', order: 62,
+      },
+    ],
+  };
+  const source = 'globalThis.__stablePresetGrouping103 = true;';
+  const artifact = {
+    id: 'preset.grouping', version: '1.0.3',
+    path: 'runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
+    source, sha256: hash(source), size_bytes: Buffer.byteLength(source),
+  };
+  const promoted = createStablePackagePromotion({
+    currentFeed, catalog,
+    stableManifest: { latest_version: '0.3.484', release: { version: '0.3.484' } },
+    history: { version: '0.3.484', revision: 17 },
+    pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.3' },
+    artifact, sourceCommit: 'c'.repeat(40),
+  });
+  assert.equal(promoted.revision, 18);
+  assert.equal(promoted.version, '0.3.484');
+  assert.equal(promoted.packages.find(item => item.id === 'preset.grouping').version, '1.0.3');
+  assert.equal(promoted.packages.find(item => item.id === 'preset.grouping').source_commit, 'c'.repeat(40));
+  assert.deepEqual(promoted.packages.find(item => item.id === 'navigation'), otherRecord);
+  assert.equal(currentFeed.revision, 17, 'promotion must not mutate the published baseline object');
+  assert.equal(currentFeed.packages.find(item => item.id === 'preset.grouping').version, '1.0.0');
+});
+
+test('Stable package promotion refuses a mismatched Core or non-advancing package', () => {
+  const currentFeed = {
+    schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
+    version: '0.3.484', channel: 'stable', revision: 17,
+    packages: [{
+      id: 'preset.grouping', name: '预设分组', version: '1.0.3', api_version: 3,
+      settings_schema_version: 1, enabled_by_default: false, permissions: ['service:quick-ui'],
+      global_name: 'TLEPackages.presetGrouping',
+      source_path: 'runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
+      source_commit: 'a'.repeat(40),
+      source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+        'a'.repeat(40) + '/runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
+      sha256: 'b'.repeat(64), size_bytes: 100, order: 62,
+    }],
+  };
+  const catalog = {
+    schema_version: 1,
+    packages: [
+      { id: 'core', version: '0.3.484' },
+      {
+        id: 'preset.grouping', name: '预设分组', version: '1.0.3', api_version: 3,
+        settings_schema_version: 1, enabled_by_default: false,
+        permissions: ['service:quick-ui'], globalName: 'TLEPackages.presetGrouping', order: 62,
+      },
+    ],
+  };
+  const source = 'same version must not be republished';
+  const artifact = {
+    id: 'preset.grouping', version: '1.0.3',
+    path: 'runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
+    source, sha256: hash(source), size_bytes: Buffer.byteLength(source),
+  };
+  const input = {
+    currentFeed, catalog,
+    stableManifest: { latest_version: '0.3.484', release: { version: '0.3.484' } },
+    history: { version: '0.3.484', revision: 17 },
+    pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.3' },
+    artifact, sourceCommit: 'c'.repeat(40),
+  };
+  assert.throws(() => createStablePackagePromotion({
+    ...input, stableManifest: { latest_version: '0.3.483', release: { version: '0.3.483' } },
+  }));
+  assert.throws(() => createStablePackagePromotion({
+    ...input, pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.2' },
   }));
 });
