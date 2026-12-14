@@ -7069,7 +7069,6 @@
         return [{ id, name, excerpt: (start ? "\u2026" : "") + record.text.slice(start, end) + (end < record.text.length ? "\u2026" : ""), truncated: start > 0 || end < record.text.length }];
       });
     };
-    ;
   }
   function pattern(query) {
     return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
@@ -7672,7 +7671,7 @@
       }
     }
     function switchTab(next) {
-      if (signal.aborted || next === activeTab) return;
+      if (signal.aborted || next === activeTab || jumping) return;
       if (next === "preview") {
         searchInterrupted = searchRunning || timer !== 0;
         revision++;
@@ -7699,7 +7698,7 @@
       if (searchInterrupted && input.value.trim()) {
         searchInterrupted = false;
         void search();
-      }
+      } else if (snapshot) render();
     }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
