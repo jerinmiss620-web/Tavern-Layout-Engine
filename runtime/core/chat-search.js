@@ -75,6 +75,7 @@ export function appendHighlighted(doc, target, value, query) {
 
 // A Blob worker is optional: a blocked worker or failed request falls back
 // to the same pure processor, yielding between small serial batches.
+// Keep one Worker and its bounded cache for the open search session; dispose it only when that session closes.
 function createClient(win, signal) {
   let worker = null, processor = null, pending = null, serial = 0, objectUrl = null;
   const stopWorker = () => {
