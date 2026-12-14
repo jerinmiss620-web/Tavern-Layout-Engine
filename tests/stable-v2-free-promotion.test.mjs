@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
+import { validateSigningHistoryAgainstFeed } from '../scripts/build-stable-v2.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const keyPair = generateKeyPairSync('ed25519');
@@ -188,4 +189,25 @@ test('free release rejects reusing a reserved bundle revision', async () => {
   };
   value.history = { ...history, loader: '2.0.2' };
   await assert.rejects(validateFreeArtifacts(value), /整包修订号必须按已签名发行历史单调递增/);
+});
+
+test('build accepts a reserved signed Core candidate ahead of the production package feed', () => {
+  assert.equal(validateSigningHistoryAgainstFeed(
+    { version: '0.3.474', revision: 14 },
+    { version: '0.3.473', revision: 11 }
+  ), true);
+});
+
+test('build rejects signing history behind the production package feed', () => {
+  assert.throws(() => validateSigningHistoryAgainstFeed(
+    { version: '0.3.473', revision: 14 },
+    { version: '0.3.474', revision: 14 }
+  ), /签名历史 Core 版本不得落后/);
+});
+
+test('build requires matching-Core signing history revision not to trail the package feed', () => {
+  assert.throws(() => validateSigningHistoryAgainstFeed(
+    { version: '0.3.473', revision: 10 },
+    { version: '0.3.473', revision: 11 }
+  ), /签名历史整包修订号不得落后/);
 });
