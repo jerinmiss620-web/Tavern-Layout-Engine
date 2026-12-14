@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.477",
+  "latest_version": "0.3.478",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.477",
-    "source_path": "test-releases/v0.3.477/TLE.js",
-    "source_commit": "57ef748e0da3ddb8ad821f9365eb526b5bd63c45",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/57ef748e0da3ddb8ad821f9365eb526b5bd63c45/test-releases/v0.3.477/TLE.js",
-    "changelog_path": "test-releases/v0.3.477/CHANGELOG.md",
-    "sha256": "284a39b67b3ab47444d6ee44ead25f810d948fc24da4dab5f3e3b88961ca48d7",
-    "size_bytes": 933073
+    "version": "0.3.478",
+    "source_path": "test-releases/v0.3.478/TLE.js",
+    "source_commit": "cbc526f59086c61cbe1435caa57770d0439207f5",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cbc526f59086c61cbe1435caa57770d0439207f5/test-releases/v0.3.478/TLE.js",
+    "changelog_path": "test-releases/v0.3.478/CHANGELOG.md",
+    "sha256": "d4a494d05941df97b58c42e546396397ff04fc5196f1eb1badd6d633311052c3",
+    "size_bytes": 936088
   },
-  "status": "TEST Core v0.3.477 · # TLE Test Core 0.3.477 — Mobile debugger incident capture - Exclude the TLE mobile debugger from Ch",
+  "status": "TEST Core v0.3.478 · # TLE Test Core 0.3.478 — Optional native grouping (Issue #181) - Add independent regex.grouping 1.0",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "c2c3ac06b9de6725b0f566cf6043f9142280e29e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c2c3ac06b9de6725b0f566cf6043f9142280e29e/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "9a3a6804c427a03311dfca82c3f8d5b87930d22f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9a3a6804c427a03311dfca82c3f8d5b87930d22f/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "c2c3ac06b9de6725b0f566cf6043f9142280e29e",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c2c3ac06b9de6725b0f566cf6043f9142280e29e/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "9a3a6804c427a03311dfca82c3f8d5b87930d22f",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/9a3a6804c427a03311dfca82c3f8d5b87930d22f/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.477：# TLE Test Core 0.3.477 — Mobile debugger incident capture - Exclude the TLE mobile debugger from Chat Tools' external-modal avoidance gate; opening the diagnostic tool must not hide the hamburger or session button. - When the minimized restore handle is tapped, synchronously capture a read-only incident snapshot before restoring the debugger modal. - Add an explicit `采集现场` action while the debugger is open. - Includ Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.478：# TLE Test Core 0.3.478 — Optional native grouping (Issue #181) - Add independent regex.grouping 1.0.0 and preset.grouping 1.0.0, both disabled by default in Engine Hub → 可选功能包. - Migrate original regex v2.10 and prompt folding v0.5.2; retain their original storage keys and native operations. - Refuse simultaneous activation with the corresponding original script; users of third-party grouping extensions should leave Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.473"
 }
