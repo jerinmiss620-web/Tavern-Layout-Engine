@@ -193,7 +193,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.5');
+  assert.equal(definition.version, '1.0.6');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -242,6 +242,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.ok(mobileLayout, 'The manager should include scoped mobile-only layout rules.');
   assert.match(mobileLayout.textContent, /@media\s*\(max-width:\s*700px\)/);
   assert.match(mobileLayout.textContent, /grid-template-areas:\s*"name name"\s*"select create"/);
+  assert.match(mobileLayout.textContent, /row-gap:\s*0\.15rem/);
+  assert.match(mobileLayout.textContent, /margin-bottom:\s*0\.8rem/);
   const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
   assert.equal(bindingSelects.length, presets.length);
   for (const select of bindingSelects) {
@@ -275,8 +277,25 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const suffixInput = createPopup.content.querySelector('[data-tle-reasoning-field="suffix"]');
   const separatorInput = createPopup.content.querySelector('[data-tle-reasoning-field="separator"]');
   assert.ok(nameInput && prefixInput && suffixInput && separatorInput);
+  assert.equal(createPopup.content.style.textAlign, 'left');
+  for (const paragraph of createPopup.content.querySelectorAll('p')) {
+    assert.equal(paragraph.style.textAlign, 'left');
+  }
+  for (const [input, label] of [[nameInput, '格式名称'], [prefixInput, '前缀'], [suffixInput, '后缀'], [separatorInput, '分隔符']]) {
+    const row = input.closest('label');
+    assert.equal(row.style.display, 'grid');
+    assert.equal(row.style.gridTemplateColumns, '4em minmax(0, 1fr)');
+    assert.equal(row.style.textAlign, 'left');
+    assert.equal(row.children[0].textContent, label);
+    assert.equal(row.children[1], input);
+    assert.equal(row.children[2].tagName, 'SMALL');
+    assert.equal(row.children[2].style.gridColumn, '1 / -1');
+    assert.equal(row.children[2].style.textAlign, 'left');
+    assert.equal(input.style.minWidth, '0');
+    assert.equal(input.style.textAlign, 'left');
+  }
   assert.match(createPopup.content.textContent,
-    /开启高级格式化中的「自动解析」后，若模型回复以此前缀开头并以此后缀结束/);
+    /开启高级格式化中的「自动解析」后，若模型回复以前缀开头，且推理区块以后缀结束/);
   assert.match(createPopup.content.textContent,
     /不会强制模型输出隐藏思维链/);
   const prefixHelp = prefixInput.closest('label')?.querySelector('small');
