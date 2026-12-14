@@ -191,9 +191,20 @@ export function createPresetCompanionModule(context) {
   }
 
   function createField(label, fieldName, value, multiline = false, helpText = '') {
-    const wrapper = quickUI.node('label', 'text_label');
+    const wrapper = quickUI.node('label', '');
+    wrapper.dataset.tleReasoningEditorRow = fieldName;
+    Object.assign(wrapper.style, {
+      display: 'grid', gridTemplateColumns: '4em minmax(0, 1fr)',
+      alignItems: 'center', columnGap: '0.5rem', rowGap: '0.15rem',
+      width: '100%', minWidth: '0', textAlign: 'left',
+    });
     const caption = quickUI.node('span', '', label);
+    caption.style.textAlign = 'left';
     const input = quickUI.node(multiline ? 'textarea' : 'input', 'text_pole');
+    Object.assign(input.style, {
+      width: '100%', minWidth: '0', maxWidth: '100%',
+      boxSizing: 'border-box', margin: '0', textAlign: 'left',
+    });
     if (multiline) {
       input.rows = 2;
     } else {
@@ -207,6 +218,10 @@ export function createPresetCompanionModule(context) {
     if (helpText) {
       const help = quickUI.node('small', 'notes', helpText);
       help.dataset.tleReasoningFieldHelp = fieldName;
+      Object.assign(help.style, {
+        gridColumn: '1 / -1', display: 'block', textAlign: 'left',
+        whiteSpace: 'normal', overflowWrap: 'anywhere',
+      });
       wrapper.appendChild(help);
     }
     return { wrapper, input };
@@ -224,13 +239,22 @@ export function createPresetCompanionModule(context) {
       if (signal.aborted || modalState !== state) return;
 
       const content = quickUI.node('div', '');
+      content.dataset.tleReasoningEditor = 'true';
+      content.style.textAlign = 'left';
       const note = quickUI.node('p', 'notes',
         '新格式会保存到高级格式化的原生推理格式列表，并自动绑定到当前预设。创建过程不会切换当前全局推理格式。');
+      note.style.textAlign = 'left';
       const purpose = quickUI.node('p', 'notes',
-        '用途：定义酒馆如何标记和组织推理区块。开启高级格式化中的「自动解析」后，若模型回复以此前缀开头并以此后缀结束，酒馆会把两者之间的文本提取为独立推理内容；这只整理模型实际返回的文本，不会强制模型输出隐藏思维链。');
+        '用途：定义酒馆如何标记和组织推理区块。开启高级格式化中的「自动解析」后，若模型回复以前缀开头，且推理区块以后缀结束，酒馆会将两者之间的文本提取为独立推理内容，后缀之后的文本仍为普通回复。这只整理模型实际返回的文本，不会强制模型输出隐藏思维链。');
+      purpose.style.textAlign = 'left';
       const fields = quickUI.node('div', 'popup-inputs');
+      Object.assign(fields.style, {
+        display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: '0.7rem', width: '100%', minWidth: '0', textAlign: 'left',
+      });
       const defaultName = defaults.sourceName ? defaults.sourceName + ' 副本' : '新建推理格式';
-      const nameField = createField('格式名称', 'name', defaultName);
+      const nameField = createField('格式名称', 'name', defaultName, false,
+        '用于在酒馆的推理格式列表中识别该格式。');
       const prefixField = createField('前缀', 'prefix', defaults.prefix, true,
         '推理区块的开始标记，须与模型实际输出一致，例如 <think>。');
       const suffixField = createField('后缀', 'suffix', defaults.suffix, true,
@@ -382,8 +406,8 @@ export function createPresetCompanionModule(context) {
           grid-template-areas: "name name" "select create";
           align-items: center;
           column-gap: 0.5rem;
-          row-gap: 0.25rem;
-          margin-bottom: 0.5rem;
+          row-gap: 0.15rem;
+          margin-bottom: 0.8rem;
         }
         [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-name="true"] {
           grid-area: name;
