@@ -288,16 +288,35 @@ test('TT ABI 1 is accepted for the verified base host while ABI 2 extension stor
     abiVersion: 1,
     ready: null,
   };
-  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  // TT 2.3 / ABI 1 predates __TAURITAVERN_HOST__; the base adapter must
+  // remain available without guessing the device class.
   dom.window.__TAURITAVERN_MAIN_READY__ = Promise.resolve().then(() => { mainReady = true; });
   const adapter = await resolveHostAdapter(dom.window);
   assert.equal(mainReady, true, 'ABI 1 must await the public main-ready fallback when runtime.ready is null');
   assert.equal(adapter.id, 'tt');
   assert.equal(adapter.getInfo().runtimeAbi, 1);
-  assert.equal(adapter.getInfo().hostKind, 'mobile');
+  assert.equal(adapter.getInfo().hostKind, 'unknown');
+  assert.equal(adapter.getHostKind(), 'unknown');
   assert.equal(adapter.getInfo().extensionStoreAvailable, false);
   assert.throws(() => adapter.getExtensionStore(), /缺少已验证方法/);
   dom.window.close();
+});
+
+test('TT adapter reads an explicit host identity from the top-level window when available', async () => {
+  const { context } = makeContext();
+  const topWindow = { __TAURITAVERN_HOST__: { platform: 'ios', kind: 'mobile' } };
+  const document = { documentElement: {}, getElementById: () => null };
+  const hostWindow = {
+    __TAURITAVERN__: { abiVersion: 2, ready: Promise.resolve(true) },
+    SillyTavern: { getContext: () => context },
+    fetch: async () => ({ ok: true }),
+    document,
+    top: topWindow,
+    parent: null,
+  };
+  const adapter = await createTauriTavernAdapter(hostWindow, document);
+  assert.equal(adapter.getHostKind(), 'mobile');
+  assert.equal(adapter.getInfo().hostKind, 'mobile');
 });
 
 test('host resolution fails closed for unknown Tauri runtimes and unsupported TT ABI', async () => {

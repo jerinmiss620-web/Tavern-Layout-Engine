@@ -396,7 +396,7 @@ export function createHostService(hostAdapter) {
           throw error;
         }
         const tt = rawWindow.__TAURITAVERN__;
-        const hostKind = rawWindow.__TAURITAVERN_HOST__?.kind;
+        const hostKind = typeof hostAdapter.getHostKind === 'function' ? hostAdapter.getHostKind() : 'unknown';
         if (!tt || tt.abiVersion !== 2 || !['desktop', 'mobile'].includes(hostKind) ||
             typeof tt.invoke?.safeInvoke !== 'function') {
           const error = fail('TT ABI、宿主类型或运行时路径能力尚未验证，内容工具已停止。');

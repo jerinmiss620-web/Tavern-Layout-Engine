@@ -842,14 +842,14 @@ test('Organizer content batch bridge remains disabled on TT ABI 1 while the base
     abiVersion: 1,
     ready: Promise.resolve(true),
   };
-  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  // ABI 1 TT builds such as v2.3.0 do not expose the later host identity marker.
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
   assert.equal(adapter.getInfo().runtimeAbi, 1);
-  assert.equal(adapter.getInfo().hostKind, 'mobile');
+  assert.equal(adapter.getInfo().hostKind, 'unknown');
   const service = createHostService(adapter);
   const controller = new dom.window.AbortController();
   const organizer = service.createModuleView({ id: 'organizer', signal: controller.signal });
-  assert.equal(organizer.getHostKind(), 'mobile');
+  assert.equal(organizer.getHostKind(), 'unknown');
   assert.throws(() => organizer.getOrganizerContentRuntime(), /TT ABI、宿主类型或运行时路径能力尚未验证/);
   controller.abort();
   dom.window.close();
