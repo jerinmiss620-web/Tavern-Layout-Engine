@@ -42,6 +42,19 @@ function git(args, options = {}) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim();
 }
 
+function assertSemverTagsAreTransportAliases() {
+  const refs = git(['ls-remote', '--tags', '--refs', 'origin']);
+  const tags = refs.split('\\n').map(line => line.split('\\t')[1] || '')
+    .map(ref => ref.replace('refs/tags/', ''))
+    .filter(tag => /^v?\\d+\\.\\d+\\.\\d+$/.test(tag));
+  for (const tag of tags) {
+    git(['fetch', 'origin', 'refs/tags/' + tag + ':refs/tags/' + tag]);
+    const taggedFeed = JSON.parse(execFileSync('git', ['show', tag + ':' + FEED_PATH], { encoding: 'utf8' }));
+    assert.equal(runtimeFeedTransportTag(taggedFeed), tag,
+      'SemVer tag ' + tag + ' is not a Runtime feed transport alias; keep Core/Loader tags outside SemVer.');
+  }
+}
+
 async function ensureImmutableTag(tag, expectedBytes) {
   const exists = (() => {
     try { git(['ls-remote', '--exit-code', '--tags', 'origin', 'refs/tags/' + tag]); return true; }
@@ -101,6 +114,7 @@ export async function publishRuntimeFeedAlias({ feedBytes = readFileSync(FEED_PA
   const branch = git(['branch', '--show-current']);
   assert.ok(branch === 'main' || branch.startsWith('release-stable-v2-free-'),
     'Runtime feed alias publication is allowed only from main or a Stable free-release candidate branch.');
+  assertSemverTagsAreTransportAliases();
   await ensureImmutableTag(tag, feedBytes);
   await purgeLatestAlias(suffix);
 
