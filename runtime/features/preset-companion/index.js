@@ -17,6 +17,7 @@ export function createPresetCompanionModule(context) {
   let renderSequence = 0;
   let destroyed = false;
   let utilsPromise = null;
+  const activePopupClosers = new Set();
 
   function assertActive() {
     if (destroyed || signal.aborted) throw new Error('推理配套模块已停用。');
@@ -30,7 +31,8 @@ export function createPresetCompanionModule(context) {
       throw new Error('当前酒馆没有提供已验证的原生上下文，无法打开原生弹窗。');
     }
     const native = getter.call(hostWindow.SillyTavern);
-    if (!native?.Popup || !native?.POPUP_TYPE || !native?.POPUP_RESULT ||
+    if ((!native?.Popup && typeof native?.callGenericPopup !== 'function') ||
+        !native?.POPUP_TYPE || !native?.POPUP_RESULT ||
         typeof native.getPresetManager !== 'function') {
       throw new Error('当前酒馆没有提供完整的原生弹窗或推理格式管理接口。');
     }
@@ -42,18 +44,44 @@ export function createPresetCompanionModule(context) {
     const native = nativeContext();
     const popupType = native.POPUP_TYPE[type];
     if (popupType == null) throw new Error('酒馆原生弹窗类型不可用：' + type);
+    if (typeof native.Popup !== 'function') {
+      return {
+        popup: null,
+        promise: Promise.resolve(native.callGenericPopup(content, popupType, '', options)),
+        affirmative: native.POPUP_RESULT.AFFIRMATIVE,
+        close: () => false,
+      };
+    }
+
     const popup = new native.Popup(content, popupType, '', options);
-    const onAbort = () => {
+    let closed = false;
+    const close = () => {
+      if (closed) return false;
+      closed = true;
+      activePopupClosers.delete(close);
       try { void popup.completeCancelled?.(); } catch {}
+      return true;
     };
-    signal.addEventListener('abort', onAbort, { once: true });
-    const promise = Promise.resolve(popup.show()).finally(() => {
-      signal.removeEventListener('abort', onAbort);
+    activePopupClosers.add(close);
+    signal.addEventListener('abort', close, { once: true });
+    let shown;
+    try {
+      shown = popup.show();
+    } catch (error) {
+      close();
+      signal.removeEventListener('abort', close);
+      throw error;
+    }
+    const promise = Promise.resolve(shown).finally(() => {
+      closed = true;
+      activePopupClosers.delete(close);
+      signal.removeEventListener('abort', close);
     });
     return {
       popup,
       promise,
       affirmative: native.POPUP_RESULT.AFFIRMATIVE,
+      close,
     };
   }
 
@@ -208,7 +236,13 @@ export function createPresetCompanionModule(context) {
         wide: true,
         allowVerticalScrolling: true,
       });
-      const result = await dialog.promise;
+      state.childPopup = dialog;
+      let result;
+      try {
+        result = await dialog.promise;
+      } finally {
+        if (state.childPopup === dialog) state.childPopup = null;
+      }
       if (result !== dialog.affirmative || signal.aborted || modalState !== state) return;
 
       created = await createReasoningFormat({
@@ -326,7 +360,7 @@ export function createPresetCompanionModule(context) {
     const toolbar = quickUI.node('div', 'flex-container alignItemsCenter');
     const status = quickUI.node('p', 'notes', '等待读取…');
     const list = quickUI.node('div', '');
-    const state = { root, heading, status, list, refresh: null, popup: null };
+    const state = { root, heading, status, list, refresh: null, popup: null, childPopup: null };
     const refresh = makeTextButton('刷新', () => void render(state));
     state.refresh = refresh;
     toolbar.appendChild(refresh);
@@ -348,6 +382,7 @@ export function createPresetCompanionModule(context) {
     } catch (error) {
       console.error('[推理] 无法打开酒馆原生弹窗：', error);
     } finally {
+      state.childPopup?.close?.();
       if (modalState === state) {
         modalState = null;
         renderSequence++;
@@ -389,7 +424,7 @@ export function createPresetCompanionModule(context) {
     if (destroyed) return false;
     destroyed = true;
     renderSequence++;
-    try { modalState?.popup?.completeCancelled?.(); } catch {}
+    for (const close of [...activePopupClosers]) close();
     modalState?.root?.remove();
     modalState = null;
     entryButton?.remove();
