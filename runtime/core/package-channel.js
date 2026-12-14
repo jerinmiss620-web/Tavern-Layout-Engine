@@ -18,7 +18,9 @@ export function getPackageManifestRoutes(channel, manifestUrl = PACKAGE_MANIFEST
   const token = '_tle=' + encodeURIComponent(String(cacheBuster));
   const appendToken = url => url + (url.includes('?') ? '&' : '?') + token;
   if (channel === 'stable' && manifestUrl === PACKAGE_MANIFEST_URLS.stable) {
-    const path = REPOSITORY + '@main/runtime/packages/latest.json';
+    // jsDelivr branch aliases are cached for up to 12 hours and cannot be reliably purged.
+    // Runtime feed delivery publishes a new SemVer transport tag for every revision and purges @latest.
+    const path = REPOSITORY + '@latest/runtime/packages/latest.json';
     return Object.freeze([
       appendToken('https://cdn.jsdelivr.net/gh/' + path),
       appendToken('https://fastly.jsdelivr.net/gh/' + path),
