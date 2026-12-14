@@ -93,7 +93,7 @@ export function createSearchProcessor() {
       if (end < record.text.length && /[\uDC00-\uDFFF]/.test(record.text[end])) end++;
       return [{ id, name, excerpt: (start ? '…' : '') + record.text.slice(start, end) + (end < record.text.length ? '…' : ''), truncated: start > 0 || end < record.text.length }];
     });
-  };;
+  };
 }
 function pattern(query) { return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'); }
 export function appendHighlighted(doc, target, value, query) {
@@ -508,7 +508,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
     }
   }
   function switchTab(next) {
-    if (signal.aborted || next === activeTab) return;
+    if (signal.aborted || next === activeTab || jumping) return;
     if (next === 'preview') {
       searchInterrupted = searchRunning || timer !== 0;
       revision++; win.clearTimeout(timer); timer = 0; searchRunning = false;
@@ -526,6 +526,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
     clearPageCache();
     activeTab = 'search'; updateTabs();
     if (searchInterrupted && input.value.trim()) { searchInterrupted = false; void search(); }
+    else if (snapshot) render();
   }
 
   form.addEventListener('submit', event => { event.preventDefault(); if (!composing) void search(); }, opts);
