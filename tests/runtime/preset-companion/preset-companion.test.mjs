@@ -193,7 +193,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.1');
+  assert.equal(definition.version, '1.0.2');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -221,7 +221,16 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(managerPopup.options.large, true);
   assert.equal(managerPopup.options.cancelButton, '关闭');
   assert.match(managerPopup.content.textContent, /预设推理格式/);
-  assert.match(managerPopup.content.textContent, /不绑定/);
+  assert.match(managerPopup.content.textContent, /切换预设时自动应用；未绑定时保留当前格式/);
+  assert.match(managerPopup.content.textContent,
+    /新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据/);
+  const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
+  assert.equal(bindingSelects.length, presets.length);
+  for (const select of bindingSelects) {
+    assert.equal(select.options[0].textContent, '未绑定',
+      'The unbound option should stay concise; its behavior is explained above the list.');
+    assert.ok(!select.options[0].textContent.includes('角色方案'));
+  }
 
   const createButton = [...managerPopup.content.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '新建');
