@@ -209,7 +209,7 @@ export function createPresetCompanionModule(context) {
       help.dataset.tleReasoningFieldHelp = fieldName;
       wrapper.appendChild(help);
     }
-    return input;
+    return { wrapper, input };
   }
 
   async function createAndBindFormat(preset, state, formats, select, button) {
@@ -230,14 +230,18 @@ export function createPresetCompanionModule(context) {
         '用途：定义酒馆如何标记和组织推理区块。开启高级格式化中的「自动解析」后，若模型回复以此前缀开头并以此后缀结束，酒馆会把两者之间的文本提取为独立推理内容；这只整理模型实际返回的文本，不会强制模型输出隐藏思维链。');
       const fields = quickUI.node('div', 'popup-inputs');
       const defaultName = defaults.sourceName ? defaults.sourceName + ' 副本' : '新建推理格式';
-      const nameInput = createField('格式名称', 'name', defaultName);
-      const prefixInput = createField('前缀', 'prefix', defaults.prefix, true,
+      const nameField = createField('格式名称', 'name', defaultName);
+      const prefixField = createField('前缀', 'prefix', defaults.prefix, true,
         '推理区块的开始标记，须与模型实际输出一致，例如 <think>。');
-      const suffixInput = createField('后缀', 'suffix', defaults.suffix, true,
+      const suffixField = createField('后缀', 'suffix', defaults.suffix, true,
         '推理区块的结束标记，须与模型实际输出一致，例如 </think>。');
-      const separatorInput = createField('分隔符', 'separator', defaults.separator, true,
+      const separatorField = createField('分隔符', 'separator', defaults.separator, true,
         '酒馆拼接对话上下文时，插在推理区块与普通回复之间；通常使用换行，不参与推理区块识别。');
-      fields.append(nameInput, prefixInput, suffixInput, separatorInput);
+      const { input: nameInput } = nameField;
+      const { input: prefixInput } = prefixField;
+      const { input: suffixInput } = suffixField;
+      const { input: separatorInput } = separatorField;
+      fields.append(nameField.wrapper, prefixField.wrapper, suffixField.wrapper, separatorField.wrapper);
       content.append(note, purpose, fields);
 
       const dialog = openNativePopup(content, 'CONFIRM', {
