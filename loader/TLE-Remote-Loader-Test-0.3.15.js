@@ -630,7 +630,7 @@
     const storage = getStorage();
     if (storage?.getItem(AUTO_RESTORE_KEY) === 'false') return false;
 
-    // Stable Loader 2.x historically reused the Test v1 key. Ignore its false
+    // Older Test versions may leave a false authorization. Ignore its false
     // value during one-time migration when a verified Test cache already exists.
     const legacyAuthorized = storage?.getItem(LEGACY_AUTO_RESTORE_KEY) === 'true';
     const cached = await readLastKnownGood() || await readPreviousKnownGood();
@@ -801,7 +801,7 @@
       catch { throw new Error('远程版本清单不是有效 JSON'); }
       const release = validateManifest(manifest);
       const running = getActiveInstance();
-      if (automatic && isHealthy(running, release.version)) {
+      if (automatic && running === managedCore && isHealthy(running, release.version)) {
         const cached = await readLastKnownGood();
         if (cached?.sha256 === release.sha256 && cached.size_bytes === release.size_bytes
           && cached.version === release.version) {
@@ -824,13 +824,13 @@
       await verifySource(record);
       const active = getActiveInstance();
       const activeVersion = active?.version || null;
-      if (activeVersion && compareVersions(release.version, activeVersion) < 0) {
+      if (active === managedCore && activeVersion && compareVersions(release.version, activeVersion) < 0) {
         setStatus('远程版本 v' + release.version + ' 低于当前运行版本 v' + activeVersion + '，为避免意外降级已忽略。', 'warning');
         candidate = null;
         return null;
       }
       candidate = record;
-      if (isHealthy(active, record.version)) {
+      if (active === managedCore && isHealthy(active, record.version)) {
         managedCore = active;
         let cacheWarning = '';
         try {
@@ -903,19 +903,10 @@
     if (busy || closed) return false;
     if (!scriptInjectionAvailable) throw new Error('当前环境没有可用的经典 script 引入能力');
     await verifySource(record);
-    // Capture the rollback cache before stopping Stable; Bootstrap.destroy()
-    // may also unload the Stable Core. Test is allowed to proceed without a
-    // perfect backup match, but it still attempts every verified fallback.
     const lkg = await readLastKnownGood();
-    await takeOverStableChain();
     if (closed) return false;
-    const previous = getActiveInstance();
-    if (closed) return false;
-    if (previous && (!lkg || compareVersions(previous.version, lkg.version) !== 0)) {
-      setStatus('当前实例与 Last Known Good 缓存不匹配；Test 单用户通道允许继续，失败时会优先保留仍健康的原实例或尝试历史缓存。', 'warning');
-    }
-    if (isHealthy(previous, record.version)) {
-      setStatus('当前已经运行 TLE v' + record.version + '，无需再次加载。', 'success');
+    if (managedCore && getActiveInstance() === managedCore && isHealthy(managedCore, record.version)) {
+      setStatus('当前已经运行 Test TLE v' + record.version + '，无需再次加载。', 'success');
       return true;
     }
     if (options.confirmed === true && (!isAutoRestoreEnabled() || isManualStopEnabled())) return false;
@@ -928,6 +919,11 @@
       setStatus('用户取消了 TLE v' + record.version + ' 的加载；当前实例保持不变。', 'info');
       return false;
     }
+    // Do not stop another channel until the source is verified and the user has confirmed.
+    if (closed) return false;
+    await takeOverStableChain();
+    if (closed) return false;
+    const previous = getActiveInstance();
     setBusy(true);
     setStatus('正在为 TLE v' + record.version + ' 准备回滚备份……');
     let rollbackBackupReady = false;
@@ -961,7 +957,7 @@
       const previousStillRunning = previous && HOST_WIN[INSTANCE_KEY] === previous && previous.state?.destroyed === false;
       if (previousStillRunning) {
         managedCore = previous;
-        setStatus('远程加载失败：' + (error?.message || error) + '。原有 TLE 仍在运行，没有执行回滚。', 'error');
+        setStatus('远程加载失败：' + (error?.message || error) + '。原有 TLE 仍在运行，没有执行回滚。', 'error', true);
       } else {
         const fallbacks = [await readLastKnownGood(), await readPreviousKnownGood()].filter(item => item && item.sha256 !== record.sha256);
         let recovered = false;
@@ -975,7 +971,7 @@
             managedCore = restoredCore;
             try { await saveLastKnownGood(fallback); }
             catch (cacheError) { console.warn('[TLE Remote Loader TEST] 已恢复，但无法提升 LKG 缓存。', cacheError); }
-            setStatus('新版本启动失败，已自动恢复到 TLE v' + fallback.version + '。\n原始错误：' + (error?.message || error), 'warning');
+            setStatus('新版本启动失败，已自动恢复到 TLE v' + fallback.version + '。\n原始错误：' + (error?.message || error), 'warning', true);
             recovered = true;
             break;
           } catch (rollbackError) {
@@ -983,7 +979,7 @@
             console.error('[TLE Remote Loader TEST] 尝试缓存回滚失败。', rollbackError);
           }
         }
-        if (!recovered) setStatus('远程加载与自动回滚均失败。\n加载错误：' + (error?.message || error) + '\n回滚错误：' + (rollbackErrors.join('；') || '没有不同于候选版本的缓存源码') + '\n请重新启用原始 TLE 脚本并刷新酒馆。', 'error');
+        if (!recovered) setStatus('远程加载与自动回滚均失败。\n加载错误：' + (error?.message || error) + '\n回滚错误：' + (rollbackErrors.join('；') || '没有不同于候选版本的缓存源码') + '\n请重新启用原始 TLE 脚本并刷新酒馆。', 'error', true);
       }
       setBusy(false);
       refreshButtons();
@@ -1007,7 +1003,7 @@
     if (cacheWarnings.length) {
       setStatus('远程加载成功：TLE v' + record.version + '。实例健康检查通过。\n缓存维护警告：' + cacheWarnings.join('；') + '\n当前新版不会被销毁；刷新前请先处理缓存问题。', 'warning');
     } else {
-      setStatus('远程加载成功：TLE v' + record.version + '。实例、宿主引用与卸载接口均通过检查。\n上一版本备份已验证；Last Known Good 已更新；自动恢复已授权。', 'success', true);
+      setStatus('远程加载成功：TLE v' + record.version + '。实例、宿主引用与卸载接口均通过检查。\nLast Known Good 已更新；自动恢复已授权。', 'success', true);
     }
     console.info('[TLE Remote Loader TEST] 远程加载成功：v' + record.version + '，方式：' + (diagnosticState.lastLoadMethod || 'unknown'));
     setBusy(false);
