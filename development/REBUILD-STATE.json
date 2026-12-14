@@ -6,8 +6,8 @@
   "branch": "rebuild/issue-182-tt-recheck-20261214",
   "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-  "phase": "test-candidate",
-  "status": "awaiting-guarded-release",
+  "phase": "test-published",
+  "status": "test-published-awaiting-real-host-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -344,7 +344,8 @@
   "completed": [
     "Test 0.3.482 still reproduced the TT incident signature on silent Web Animations, delayed pointer pass-through and shadow-only exits in WebKit.",
     "Test 0.3.483 restored both controls and kept replacement layers blocked in WebKit and Chromium at 402 x 778.",
-    "Chat Tools regression tests passed. Both Core API v3 bundles synchronized."
+    "Chat Tools regression tests passed. Both Core API v3 bundles synchronized.",
+    "Published Test Core 0.3.483. Verified remote feed, immutable bytes, release CI and runtime checks. WebKit and Chromium also passed at 1440 x 900."
   ],
   "pending": [
     "TT iPhone: verify the original communicator visible → minimize → close → reopen sequence on Test Core 0.3.483",
@@ -357,8 +358,8 @@
     "Permanent Bootstrap 1.0.6 unchanged",
     "No polling or additional MutationObserver"
   ],
-  "next_step": "Verify Test 0.3.483 delivery and repeat fullscreen minimize, reopen and close in TT iPhone and ST before any Stable promotion.",
-  "latest_verified_commit": "3a9609aff1423dbf09d18ba3c64f45a8bcb4f1f9",
+  "next_step": "Repeat fullscreen minimize, reopen and close on Test 0.3.483 in TT iPhone and ST. Leave #182 open until real-host acceptance.",
+  "latest_verified_commit": "a8ade0975744b54dbc84618dcbac9f4887c777c4",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
     "test_core_active_api": 3,
@@ -964,7 +965,7 @@
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
   "latest_full_regression_run": 48875381744,
-  "latest_incremental_rebuild_run": 49268607318,
+  "latest_incremental_rebuild_run": 49272865507,
   "latest_checkpoint_mirror_run": 48163840096,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -1014,7 +1015,7 @@
     ],
     "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 49268607376,
+  "latest_release_regression_run": 49272865418,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.407",
     "test_core": "0.3.408",
@@ -2081,17 +2082,17 @@
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
   },
-  "latest_test_release_workflow_run": 49268607381,
-  "test_core_version": "0.3.482",
+  "latest_test_release_workflow_run": 49272865409,
+  "test_core_version": "0.3.483",
   "test_loader_version": "0.3.14",
-  "runtime_package_feed_version": "0.3.482",
-  "organizer_package_version": "1.0.37",
-  "test_core_artifact_sha256": "450245fc6de302f1eec2a6d8dccb8f074da33164ebb72e6f82424e11b074a0ae",
-  "test_artifact_sha256": "450245fc6de302f1eec2a6d8dccb8f074da33164ebb72e6f82424e11b074a0ae",
-  "test_core_artifact_size_bytes": 977215,
-  "test_artifact_size_bytes": 977215,
-  "test_loader_artifact_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
-  "test_loader_artifact_size_bytes": 50792,
+  "runtime_package_feed_version": "0.3.483",
+  "organizer_package_version": "1.0.71",
+  "test_core_artifact_sha256": "0e37531a75607f55c66485ef579215f49cf7f53385d8d59fd4cf9e4f7b7be20b",
+  "test_artifact_sha256": "0e37531a75607f55c66485ef579215f49cf7f53385d8d59fd4cf9e4f7b7be20b",
+  "test_core_artifact_size_bytes": 979888,
+  "test_artifact_size_bytes": 979888,
+  "test_loader_artifact_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
+  "test_loader_artifact_size_bytes": 54161,
   "working_core_bundle_version": "0.3.452 · bundle regeneration pending",
   "candidate_core_artifact_bytes": 806938,
   "candidate_core_build_status": "VERSION BUMP COMMITTED · generated bundle sync and CI pending",
@@ -2158,7 +2159,7 @@
   },
   "latest_candidate_core_version": "0.3.482",
   "latest_startup_performance_issue": 158,
-  "test_core_source_commit": "893935d4052df711f2499e65c5dcd9ec10df0cf6",
+  "test_core_source_commit": "87d27d7ec971554f6987346365d6027fb643498c",
   "latest_test_release_0_3_455": {
     "status": "published-and-remotely-verified",
     "workflow_run": 48722259779,
