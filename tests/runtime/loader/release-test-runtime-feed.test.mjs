@@ -14,7 +14,7 @@ const releaseScript = readFileSync(
   'utf8',
 );
 
-test('Test release metadata remains independent from Stable and keeps 0.3.11 compatible and recommends fast-track Test Loader 0.3.15', () => {
+test('Test release metadata requires personal Test Loader 0.3.15 while retaining legacy feed validation', () => {
   assertCandidateVersion('0.3.381', '0.3.372', '0.3.369', '0.3.380');
   const source = '/* Test Core artifact */';
   const commit = 'a'.repeat(40);
@@ -70,8 +70,8 @@ test('Test feed compatibility validator accepts the readiness-aware Loader 0.3.1
     },
   };
   assert.equal(validateTestManifest(manifest).latest_version, '0.3.410');
-  const upgraded = { ...manifest, recommended_loader_version: '0.3.15', loader_release: { ...manifest.loader_release, version: '0.3.15', source_path: 'loader/TLE-Remote-Loader-Test-0.3.14.js', source_url: raw + loaderCommit + '/loader/TLE-Remote-Loader-Test-0.3.14.js' } };
-  assert.equal(validateTestManifest(upgraded).minimum_loader_version, '0.3.11');
+  const upgraded = { ...manifest, minimum_loader_version: '0.3.15', recommended_loader_version: '0.3.15', loader_release: { ...manifest.loader_release, version: '0.3.15', source_path: 'loader/TLE-Remote-Loader-Test-0.3.15.js', source_url: raw + loaderCommit + '/loader/TLE-Remote-Loader-Test-0.3.15.js' } };
+  assert.equal(validateTestManifest(upgraded).minimum_loader_version, '0.3.15');
   assert.throws(() => validateTestManifest({ ...upgraded, recommended_loader_version: '0.3.11' }));
 });
 
