@@ -7,7 +7,7 @@ const FEED_PATH = 'runtime/packages/latest.json';
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function runtimeFeedTransportTag(feed) {
-  const match = String(feed?.version || '').match(/^(\\d+)\\.(\\d+)\\.(\\d+)$/);
+  const match = String(feed?.version || '').match(/^(\d+)\.(\d+)\.(\d+)$/);
   assert.ok(match, 'Runtime feed must declare a valid Core SemVer version.');
   assert.ok(Number.isSafeInteger(feed?.revision) && feed.revision >= 0,
     'Runtime feed revision must be a non-negative safe integer.');
