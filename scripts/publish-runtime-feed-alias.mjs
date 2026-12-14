@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 
 const REPOSITORY = 'jerinmiss620-web/Tavern-Layout-Engine';
 const FEED_PATH = 'runtime/packages/latest.json';
-const RAW = 'https://raw.githubusercontent.com/' + REPOSITORY + '/main/' + FEED_PATH;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function runtimeFeedTransportTag(feed) {
@@ -106,8 +105,9 @@ export async function publishRuntimeFeedAlias({ feedBytes = readFileSync(FEED_PA
   await purgeLatestAlias(suffix);
 
   const token = () => Date.now().toString();
+  const rawUrl = 'https://raw.githubusercontent.com/' + REPOSITORY + '/' + branch + '/' + FEED_PATH;
   const routes = [
-    ['GitHub Raw', () => RAW + '?_tle=' + token()],
+    ['GitHub Raw', () => rawUrl + '?_tle=' + token()],
     ['jsDelivr @latest', () => 'https://cdn.jsdelivr.net/gh/' + suffix + '?_tle=' + token()],
     ['Fastly @latest', () => 'https://fastly.jsdelivr.net/gh/' + suffix + '?_tle=' + token()],
     ['jsDelivr immutable tag', () => 'https://cdn.jsdelivr.net/gh/' + REPOSITORY + '@' + tag + '/' + FEED_PATH],
