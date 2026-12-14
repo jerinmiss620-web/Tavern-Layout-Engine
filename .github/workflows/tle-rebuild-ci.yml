@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'rebuild/**'
+      - 'fix/**'
     paths:
       - 'runtime/core/**'
       - 'runtime/loader/**'
@@ -42,6 +43,7 @@ on:
   pull_request:
     branches:
       - 'rebuild/**'
+      - 'fix/**'
     paths:
       - 'runtime/core/**'
       - 'runtime/loader/**'
@@ -176,7 +178,10 @@ jobs:
           node tests/tle-work-checkpoint.test.mjs
           node tests/tle-module-manifest.test.mjs
       - name: Verify resume from a clean GitHub branch clone
-        if: needs.detect-impact.outputs.full == 'true'
+        if: >-
+          needs.detect-impact.outputs.full == 'true' &&
+          ((github.event_name == 'pull_request' && startsWith(github.head_ref, 'rebuild/')) ||
+           (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/rebuild/')))
         env:
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           REPOSITORY: ${{ github.repository }}
