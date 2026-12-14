@@ -193,7 +193,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.3');
+  assert.equal(definition.version, '1.0.4');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -238,14 +238,26 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(paragraphs[1].style.textAlign, 'left');
   assert.equal(paragraphs[2].style.textAlign, 'left',
     'Guidance and status text should not inherit centered popup alignment.');
+  const mobileLayout = managerPopup.content.querySelector('style[data-tle-preset-reasoning-mobile]');
+  assert.ok(mobileLayout, 'The manager should include scoped mobile-only layout rules.');
+  assert.match(mobileLayout.textContent, /@media\s*\(max-width:\s*700px\)/);
+  assert.match(mobileLayout.textContent, /grid-template-areas:\s*"name name"\s*"select create"/);
   const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
   assert.equal(bindingSelects.length, presets.length);
   for (const select of bindingSelects) {
     assert.equal(select.options[0].textContent, '未绑定',
       'The unbound option should stay concise; its behavior is explained above the list.');
     assert.ok(!select.options[0].textContent.includes('角色方案'));
-    assert.equal(select.parentElement.querySelector('span').style.textAlign, 'left',
+    const row = select.parentElement;
+    const presetName = row.querySelector('[data-tle-preset-reasoning-name]');
+    const createAction = row.querySelector('[data-tle-preset-reasoning-create]');
+    assert.equal(row.dataset.tlePresetReasoningRow, 'true');
+    assert.equal(presetName.style.textAlign, 'left',
       'Preset names should be left aligned.');
+    assert.equal(createAction.parentElement, row);
+    assert.equal(presetName, row.children[0]);
+    assert.equal(select, row.children[1]);
+    assert.equal(createAction, row.children[2]);
   }
 
   const createButton = [...managerPopup.content.querySelectorAll('button')]
