@@ -54,3 +54,15 @@
 - Shorten every preset binding dropdown's unbound option to exactly `未绑定`; do not repeat role-plan explanation in each option.
 - Regression test asserts both top guidance paragraphs and the concise first option for every preset dropdown.
 - Release only `preset.companion@1.0.2` to Test after the package scope test passes.
+
+
+## Preset Companion UI copy refinement · Test publication complete
+
+- Dropdown unbound option is exactly `未绑定`; long role-plan wording was removed from each option.
+- Both full explanation paragraphs remain above the list: transition behavior and native Advanced Formatting storage.
+- Regression coverage asserts the two top guidance paragraphs and every preset dropdown's concise unbound option.
+- Test release workflow **49192035755 — SUCCESS**; published `preset.companion@1.0.2` only.
+- Test Core remains **0.3.475**, Runtime package feed revision **2**.
+- Artifact: `runtime/packages/preset.companion/v1.0.2/preset.companion.js`; SHA-256 `aff3b84b6a5304c31f8e59559211285b208dbe56f72865bcf5ded607f5e0412f`; **21,970 bytes**.
+- 17/17 release-infrastructure tests and 1/1 Preset Companion scope test passed; isolated build and remote artifact verification passed.
+- Stable Core, Stable Loader and Bootstrap 1.0.6 unchanged. PR #207 remains Draft pending real-host acceptance.
