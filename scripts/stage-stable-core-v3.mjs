@@ -43,20 +43,22 @@ async function stage() {
   const directory = 'releases/v' + coreVersion;
   const sourcePath = directory + '/TLE.js';
   const changelogPath = directory + '/CHANGELOG.md';
+  const releaseNotesPath = 'release-evidence/core-v' + coreVersion + '-changelog.md';
+  const changelog = existsSync(releaseNotesPath) ? read(releaseNotesPath) : [
+    '# TLE v' + coreVersion,
+    '',
+    '- Core API v3 release generated from the authoritative runtime/core sources.',
+    '- Bootstrap 1.0.6 remains unchanged; Stable delivery uses the signed Loader bundle.',
+    '',
+  ].join('\n');
+  assert.ok(changelog.includes('v' + coreVersion), 'Version-specific Core changelog must identify the release version');
   if (existsSync(directory)) {
     assert.equal(read(sourcePath), built.source, 'Never overwrite an existing Core release artifact');
     assert.ok(read(changelogPath).includes('v' + coreVersion));
   } else {
     mkdirSync(directory, { recursive: true });
     writeFileSync(sourcePath, built.source);
-    writeFileSync(changelogPath, [
-      '# TLE v' + coreVersion,
-      '',
-      '- 兼容经过验证的 TT ABI 1 基础宿主接口，并保留 ABI 2 专属扩展能力的独立门禁。',
-      '- 等待 TT 主应用就绪后再解析宿主接口，避免 ABI 1 初始化时序造成误判。',
-      '- 保持 Bootstrap 1.0.6 不变；本次 Stable Loader 候选使用独立签名整包交付。',
-      '',
-    ].join('\n'));
+    writeFileSync(changelogPath, changelog);
   }
   plan.core = coreVersion;
   writeJson('release-plan.json', plan);
