@@ -16,6 +16,18 @@ export function runtimeFeedTransportTag(feed) {
   return 'v' + (Number(match[1]) + 1) + '.' + Number(match[2]) + '.' + feed.revision;
 }
 
+export function compareTransportTags(left, right) {
+  const parse = value => {
+    const parts = (String(value).startsWith('v') ? String(value).slice(1) : String(value)).split('.');
+    assert.equal(parts.length, 3);
+    assert.ok(parts.every(part => part.length > 0 && [...part].every(char => char >= '0' && char <= '9')));
+    return parts.map(Number);
+  };
+  const a = parse(left);
+  const b = parse(right);
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+}
+
 export function stableJson(value) {
   if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
   if (value && typeof value === 'object') {
@@ -42,7 +54,7 @@ function git(args, options = {}) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim();
 }
 
-function assertSemverTagsAreTransportAliases() {
+function assertSemverTagsAreTransportAliases(currentTag) {
   const refs = git(['ls-remote', '--tags', '--refs', 'origin']);
   const tags = refs.split(String.fromCharCode(10))
     .map(line => line.split(String.fromCharCode(9))[1] || '')
@@ -57,6 +69,8 @@ function assertSemverTagsAreTransportAliases() {
     const taggedFeed = JSON.parse(execFileSync('git', ['show', tag + ':' + FEED_PATH], { encoding: 'utf8' }));
     assert.equal(runtimeFeedTransportTag(taggedFeed), tag,
       'SemVer tag ' + tag + ' is not a Runtime feed transport alias; keep Core/Loader tags outside SemVer.');
+    assert.ok(compareTransportTags(currentTag, tag) >= 0,
+      'Runtime feed transport tag cannot move @latest backwards from ' + tag + ' to ' + currentTag + '.');
   }
 }
 
@@ -119,7 +133,7 @@ export async function publishRuntimeFeedAlias({ feedBytes = readFileSync(FEED_PA
   const branch = git(['branch', '--show-current']);
   assert.ok(branch === 'main' || branch.startsWith('release-stable-v2-free-'),
     'Runtime feed alias publication is allowed only from main or a Stable free-release candidate branch.');
-  assertSemverTagsAreTransportAliases();
+  assertSemverTagsAreTransportAliases(tag);
   await ensureImmutableTag(tag, feedBytes);
   await purgeLatestAlias(suffix);
 
