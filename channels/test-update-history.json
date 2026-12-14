@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.companion@1.0.6",
+      "title": "预设配套",
+      "version": "1.0.6",
+      "published_at": "2026-12-14T02:32:58.336Z",
+      "items": []
+    },
+    {
       "id": "preset.companion@1.0.5",
       "title": "预设配套",
       "version": "1.0.5",
@@ -149,15 +156,6 @@
       "published_at": "2026-12-13T03:18:35+08:00",
       "items": [
         "修复 · 启动失败回滚时，已关闭的整理侠面板不再继续刷新。"
-      ]
-    },
-    {
-      "id": "organizer@1.0.58",
-      "title": "整理侠",
-      "version": "1.0.58",
-      "published_at": "2026-12-12T19:05:38.524Z",
-      "items": [
-        "优化 · 移动端资源列表和网格切换按钮恢复酒馆主题的默认间距。"
       ]
     }
   ]
