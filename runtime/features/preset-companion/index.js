@@ -293,7 +293,7 @@ export function createPresetCompanionModule(context) {
         select.setAttribute('aria-label',
           '预设「' + String(preset.label || preset.identity || '') + '」的推理格式');
 
-        const unbound = quickUI.node('option', '', '不绑定（由角色方案决定）');
+        const unbound = quickUI.node('option', '', '未绑定');
         unbound.value = '';
         select.appendChild(unbound);
 
