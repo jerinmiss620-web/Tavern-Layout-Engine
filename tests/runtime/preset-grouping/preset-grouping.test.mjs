@@ -93,3 +93,44 @@ test('automatically recovers from a partial host redraw without leaving cloned p
   assert.equal(list.querySelectorAll('.pfg-hidden, .pfg-member, .pfg-heading').length, 0);
   dom.window.close();
 });
+
+
+test('groups two or more consecutive names with a shared initial Han prefix', () => {
+  const names = ['角色设定一','角色设定二','其他内容','角色背景','角色关系','世界观一','世外桃源','前置内容'];
+  const rows=names.map((name,i)=>({id:String(i),name,content:'',enabled:false}));
+  const result=promptFoldCore.analyze(rows).groups;
+  assert.deepEqual(result.map(g=>[g.start,g.end,g.title]),[[0,1,'角色设定'],[3,4,'角色']]);
+});
+
+test('Han-prefix groups preserve explicit parent boundaries and ignore non-Han starts', () => {
+  const names=['┏角色┓','角色背景','角色关系','┗角色┛','角色能力','角色性格','A角色一','A角色二'];
+  const rows=names.map((name,i)=>({id:String(i),name,content:'',enabled:false}));
+  const result=promptFoldCore.analyze(rows).groups;
+  assert.deepEqual(result.map(g=>[g.start,g.end,g.title]),[[0,3,'角色'],[1,2,'角色'],[4,5,'角色']]);
+  assert.equal(result[1].parentKey,result[0].key);
+  assert.equal(result[2].parentKey,null);
+});
+
+test('group headers reserve 32px and allow theme artwork to extend locally', async () => {
+  const dom=new JSDOM('<!doctype html><html><head></head><body><div id="top-settings-holder"><div id="left-nav-panel"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></div></body></html>');
+  const host=dom.window, doc=host.document;
+  host.SillyTavern={getContext:()=>({
+    chatCompletionSettings:{prompts:data.map(row=>({identifier:row.id,...row})),prompt_order:[{character_id:7,order:data.map(row=>({identifier:row.id,enabled:row.enabled}))}]},
+    getPresetManager:()=>({getSelectedPresetName:()=> 'Test'}),
+    accountStorage:{getItem:()=>null,setItem:()=>{}},
+    eventTypes:{},eventSource:{on(){},removeListener(){}},
+  })};
+  const stop=startPresetGrouping(host,new host.AbortController().signal);
+  await new Promise(resolve=>host.setTimeout(resolve,25));
+  const heading=doc.querySelector('.pfg-heading');
+  const drawer=heading.querySelector('.pfg-drawer');
+  const toggle=heading.querySelector('.pfg-toggle');
+  assert.equal(host.getComputedStyle(toggle).minHeight,'32px');
+  for(const node of [heading,drawer,toggle])assert.equal(host.getComputedStyle(node).overflow,'visible');
+  assert.notEqual(host.getComputedStyle(doc.querySelector('#completion_prompt_manager_list')).overflow,'visible');
+  assert.equal(host.getComputedStyle(doc.querySelector('li[data-pm-identifier="a"]')).display,'none');
+  toggle.click();
+  assert.notEqual(host.getComputedStyle(doc.querySelector('li[data-pm-identifier="a"]')).display,'none');
+  assert.equal(host.getComputedStyle(toggle).overflow,'visible');
+  stop();dom.window.close();
+});
