@@ -1002,7 +1002,8 @@
       "Permanent Bootstrap 1.0.6 unchanged",
       "Incident capture remains read-only; no page text or form values",
       "Do not require app switching, console paste, or clipboard for capture"
-    ]
+    ],
+    "recorded_at_commit": "c2818120c6b8022bab27367b26f9b1b87bf34200"
   },
   "self_audit": {
     "overall": "TEST_CORE_0.3.445_REMOTE_VERIFIED_ALL_CI_PASS; ISSUE_146_ST_TT_ACCEPTANCE_PENDING",
@@ -1164,7 +1165,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "1683ce79b4fff47778c1ebb663153c3b62f53158",
+  "recorded_at_commit": "c2818120c6b8022bab27367b26f9b1b87bf34200",
   "pr": "125",
   "ci": "PR #152 merged into PR #125 parent rebuild branch at a8a52beb5f050e3496c812f7d2e04adcfaa461cc. Post-merge clean-clone resume check exposed stale branch metadata; WORK-STATE and REBUILD-STATE checkpoints are being migrated to the parent branch without changing the Issue #158 pending real-host work.",
   "latest_ui_parity_audit": {
