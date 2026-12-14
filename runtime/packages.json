@@ -262,7 +262,7 @@
     },
     {
       "id": "regex.grouping",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/regex-grouping",
       "entry": "runtime/features/regex-grouping/entry.js",
       "format": "iife",
