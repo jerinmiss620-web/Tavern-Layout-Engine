@@ -184,7 +184,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     assert.ok(compareLoaderVersion(history.loader, currentManifest.latest_version) >= 0,
       '签名历史 Loader 版本不得落后于正式清单');
     const publishedFeed = json('runtime/packages/latest.json');
-    validateSigningHistoryAgainstFeed(history, publishedFeed);
+    // Before staging, history must cover the production feed. During the
+    // free signed rehearsal the feed is intentionally staged ahead of history;
+    // the new signature will advance history after the immutable bundle is built.
+    if (!free) validateSigningHistoryAgainstFeed(history, publishedFeed);
   }
   if (free) {
     const ref = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
