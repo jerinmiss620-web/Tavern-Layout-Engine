@@ -891,32 +891,34 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T11:33:46.017Z",
+  "updated_at": "2026-12-14T11:34:54.450Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T11:33:46.017Z",
+    "updated_at": "2026-12-14T11:34:54.450Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.484",
     "task": "Test Core v0.3.484 release",
     "branch": "rebuild/issue-182-corner-paint-20261214",
     "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-    "recorded_at_commit": "79ac48d90303c44c725c3d6831b422e9ce0671cd",
-    "phase": "manifest-pushed",
+    "recorded_at_commit": "a413d3cba3007a059fb3fc1c76c9eaddc20937b0",
+    "phase": "local-regression-passed",
     "status": "in-progress",
     "pr": null,
     "ci": "GitHub Actions run 49276688081",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to the immutable source commit and pushed"
+      "Pinned Test manifest committed and pushed",
+      "Full npm test passed",
+      "Local Test channel verification passed"
     ],
     "pending": [
-      "Full regression",
       "Compatibility feed",
-      "Remote byte verification"
+      "Remote byte verification",
+      "Remote Loader verification"
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
