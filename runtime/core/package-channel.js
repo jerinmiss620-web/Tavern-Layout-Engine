@@ -9,8 +9,8 @@ export const PACKAGE_MANIFEST_URLS = Object.freeze({
 
 // The Stable manifest is the only mutable feed fetched during a cold Core v3
 // install. Do not make that install depend on a single GitHub Raw edge.
-// Both CDN routes still resolve the same moving main-branch manifest; every
-// package entry inside it remains pinned to an immutable commit + SHA-256.
+// Both CDN routes resolve the same purgeable @latest SemVer alias; every
+// package entry inside the feed remains pinned to an immutable commit + SHA-256.
 export function getPackageManifestRoutes(channel, manifestUrl = PACKAGE_MANIFEST_URLS[channel], cacheBuster = Date.now()) {
   if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel) || typeof manifestUrl !== 'string' || !manifestUrl) {
     throw new Error('Unsupported package manifest route: ' + channel);
