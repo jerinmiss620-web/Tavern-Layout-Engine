@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "loader_version": "2.0.5",
+  "core_version": "0.3.475",
+  "revision": 16,
+  "loader_sha256": "be743f7f3bb3fc14d515c8334e785c28c8f8f9c488f3e1e30df9309b2efd1503",
+  "bundle_sha256": "3338918c635ed730c5b7fd985d4ccabaab0e6d18955b089f7a8b654e7aec5b45",
+  "checks": {
+    "st-windows": {
+      "pass": true,
+      "real_device": true,
+      "proxy": false,
+      "host": "ST",
+      "device": "Windows 11 PC",
+      "host_version": "not-exposed-by-host",
+      "target_loader_version": "2.0.5",
+      "target_core_version": "0.3.475",
+      "tested_at": "2026-12-14T06:08:53.106Z",
+      "report": "用户确认：Windows PC 上的 ST 在完全关闭代理的情况下，先成功更新 Stable Loader 2.0.5，再成功更新 Core 0.3.475（整包 r16）；更新过程很快，启动正常。ST 宿主未暴露可读取的独立应用版本号。"
+    },
+    "st-iphone": {
+      "pass": true,
+      "real_device": true,
+      "proxy": false,
+      "host": "ST",
+      "device": "iPhone browser accessing PC-hosted ST",
+      "host_version": "not-exposed-by-host",
+      "target_loader_version": "2.0.5",
+      "target_core_version": "0.3.475",
+      "tested_at": "2026-12-14T06:08:53.106Z",
+      "report": "用户确认：iPhone 浏览器访问 Windows PC 上运行的同一 ST 实例，在完全关闭代理的情况下，成功更新 Stable Loader 2.0.5 和 Core 0.3.475（整包 r16）；更新过程很快，启动正常。ST 宿主未暴露可读取的独立应用版本号。"
+    },
+    "tt-iphone": {
+      "pass": true,
+      "real_device": true,
+      "proxy": false,
+      "host": "TT",
+      "device": "iPhone",
+      "host_version": "2.3",
+      "target_loader_version": "2.0.5",
+      "target_core_version": "0.3.475",
+      "tested_at": "2026-12-14T06:08:53.106Z",
+      "report": "用户确认：TT 2.3 在完全关闭代理的情况下，成功更新 Stable Loader 2.0.5 和 Core 0.3.475（整包 r16）；更新过程很快，宿主识别及 Core 启动成功。"
+    }
+  }
+}
