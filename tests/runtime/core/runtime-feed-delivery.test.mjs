@@ -5,6 +5,7 @@ import { runtimeFeedTransportTag, stableJson } from '../../../scripts/publish-ru
 test('Runtime feed transport tags advance monotonically above Core SemVer tags', () => {
   assert.equal(runtimeFeedTransportTag({ version: '0.3.485', revision: 20 }), 'v1.3.20');
   assert.equal(runtimeFeedTransportTag({ version: '0.3.486', revision: 21 }), 'v1.3.21');
+  assert.equal(runtimeFeedTransportTag({ version: '0.3.486', revision: 22 }), 'v1.3.22');
   assert.equal(runtimeFeedTransportTag({ version: '0.4.0', revision: 22 }), 'v1.4.22');
   assert.equal(runtimeFeedTransportTag({ version: '1.0.0', revision: 23 }), 'v2.0.23');
   assert.throws(() => runtimeFeedTransportTag({ version: 'latest', revision: 23 }), /valid Core SemVer/);
