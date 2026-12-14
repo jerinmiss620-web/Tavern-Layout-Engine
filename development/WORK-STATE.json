@@ -4,7 +4,7 @@
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "mobile-debugger-incident-capture-test-20261214",
   "task": "Mobile debugger incident capture and self-exclusion · Test Core 0.3.477",
-  "branch": "rebuild/mobile-debugger-incident-capture-test-20261214",
+  "branch": "rebuild/issue-194-mobile-debugger-incident-capture-20261214",
   "base_commit": "7d506c98f802e3ca1434b05485a088a1aab0d354",
   "phase": "test-core-0.3.477-candidate-ci",
   "status": "ready-for-test-release",
