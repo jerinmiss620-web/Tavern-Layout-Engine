@@ -465,7 +465,11 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(activeThemeRow.querySelector('input')?.disabled, true);
     assert.equal(activeThemeRow.getAttribute('aria-disabled'), 'true');
     assert.match(activeThemeRow.textContent, /正在使用/);
-    assert.equal(activeThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '绑定脚本');
+    const unboundThemeScriptAction = activeThemeRow.querySelector('[data-action="edit-theme-scripts"]');
+    assert.equal(unboundThemeScriptAction?.querySelector('span')?.textContent, '脚本',
+      'the unbound theme action uses the compact script label');
+    assert.ok(unboundThemeScriptAction?.querySelector('i.fa-link'),
+      'the compact script label retains its link icon');
     assert.equal(panel.querySelector('[data-group-id="theme-wallpaper-bound"] .tle-quick-filter-label').textContent, '已绑定背景');
     assert.equal(activeThemeRow.querySelector('.tle-binding-status').textContent, '背景');
     assert.equal(panel.querySelectorAll('.tle-binding-status').length, 1);
@@ -486,6 +490,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     boundFilter.click();
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 1);
     const boundThemeRow = panel.querySelector('.tle-quick-item');
+    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '编辑配套',
+      'an already-bound theme retains the edit companion label');
     const themeBadges = [...boundThemeRow.querySelectorAll('.tle-quick-item-status')].map(node => node.textContent);
     assert.deepEqual(themeBadges.slice(-2), ['脚本', '背景']);
     const scriptBadge = boundThemeRow.querySelector('.tle-quick-group-tag + .tle-binding-status');

@@ -1102,7 +1102,7 @@ export function createOrganizerResourceView(options = {}) {
         const button = chatAction('edit-theme-scripts',
           count ? '编辑主题配套（已绑定 ' + count + ' 个脚本）' : '绑定主题脚本', 'fa-link', item.key);
         const label = doc.createElement('span');
-        label.textContent = count ? '编辑配套' : '绑定脚本';
+        label.textContent = count ? '编辑配套' : '脚本';
         button.appendChild(label);
         button.disabled = busy;
         row.appendChild(button);
