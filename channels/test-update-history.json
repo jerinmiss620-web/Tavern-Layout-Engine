@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.companion@1.0.1",
+      "title": "预设配套",
+      "version": "1.0.1",
+      "published_at": "2026-12-14T00:49:25.105Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.475",
       "title": "TLE",
       "version": "0.3.475",
@@ -159,15 +166,6 @@
       "published_at": "2026-12-12T18:54:48.206Z",
       "items": [
         "优化 · 脚本开关和分组箭头可直接点击，也支持键盘操作。"
-      ]
-    },
-    {
-      "id": "session.shortcuts@1.0.6",
-      "title": "自定义快捷入口",
-      "version": "1.0.6",
-      "published_at": "2026-12-12T17:56:17.652Z",
-      "items": [
-        "优化 · 脚本、分组和搜索结果统一使用酒馆助手同款开关图标。"
       ]
     }
   ]
