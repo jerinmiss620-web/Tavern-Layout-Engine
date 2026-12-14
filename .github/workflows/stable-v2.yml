@@ -216,9 +216,12 @@ jobs:
             git commit -m "chore(release): pin Core API v3 Stable manifest"
           fi
           node scripts/promote-stable-v2-free.mjs stage-feed
-          git add runtime/packages/latest.json
+          # A package-only Stable promotion is staged here, after the pre-release
+          # verification gate and before building/signing the new full bundle.
+          node scripts/promote-stable-package.mjs
+          git add runtime/packages/latest.json release-evidence
           if ! git diff --cached --quiet; then
-            git commit -m "chore(runtime): stage Core package feed for signed release"
+            git commit -m "chore(runtime): stage Stable package feed for signed release"
           fi
           npm run build:stable-v2
           node scripts/promote-stable-v2-free.mjs stage-bundle
