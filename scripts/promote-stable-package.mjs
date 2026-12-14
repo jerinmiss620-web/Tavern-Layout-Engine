@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { buildRuntimeArtifacts } from './build-runtime-feed.mjs';
-import { validateManifest } from '../runtime/core/package-updater.js';
 
 const PENDING_PATH = 'release-evidence/stable-package-promotion.json';
 const FEED_PATH = 'runtime/packages/latest.json';
@@ -80,7 +79,13 @@ export function createStablePackagePromotion({
     revision,
     packages: currentFeed.packages.map(record => record.id === packageId ? replacement : record),
   };
-  validateManifest(promoted);
+  assert.equal(promoted.schema_version, 1);
+  assert.equal(promoted.api_version, 3);
+  assert.equal(promoted.channel, 'stable');
+  assert.equal(promoted.packages.length, currentFeed.packages.length);
+  assert.deepEqual(promoted.packages.map(record => record.id), currentFeed.packages.map(record => record.id));
+  assert.equal(promoted.packages.find(record => record.id === packageId).source_url,
+    RAW + sourceCommit + '/' + artifact.path);
   return promoted;
 }
 
