@@ -1,3 +1,4 @@
+import { openCurrentChatSearch } from './chat-search.js';
 const STYLE_ID = 'tle-v3-chat-tools-style';
 const BUTTON_ID = 'tle-chat-tools-toggle';
 const PANEL_ID = 'tle-chat-tools-panel';
@@ -262,6 +263,7 @@ export function createChatToolsUI(options = {}) {
     <header class="tle-chat-tools-header">
       <strong>会话侠</strong>
       <div class="tle-chat-tools-header-actions" data-chat-quick-actions hidden>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="search" title="搜索当前聊天" aria-label="搜索当前聊天"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>搜索</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="new" title="新建聊天" aria-label="新建聊天"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>新建</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="close" title="关闭当前聊天" aria-label="关闭当前聊天"><i class="fa-solid fa-times" aria-hidden="true"></i><span>关闭</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="files" title="管理聊天文件" aria-label="管理聊天文件"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span>文件</span></button>
@@ -316,6 +318,8 @@ export function createChatToolsUI(options = {}) {
     loading: false,
   };
   let destroyed = false;
+  let searchSession = null;
+  function closeSearch() { searchSession?.close(); searchSession = null; }
   let activePage = '';
   let activeChatKey = '';
   let refreshFrame = 0;
@@ -1091,13 +1095,14 @@ export function createChatToolsUI(options = {}) {
     if (destroyed) return false;
     enabled = Boolean(next);
     writeStoredBoolean('tle.chatTools.enabled', enabled);
-    if (!enabled) close(false);
+    if (!enabled) { closeSearch(); close(false); }
     refreshNow();
     return enabled;
   }
   function setQuickActionsEnabled(next) {
     if (destroyed) return false;
     quickActionsEnabled = Boolean(next);
+    if (!quickActionsEnabled) closeSearch();
     writeStoredBoolean('tle.chatQuickActions.enabled', quickActionsEnabled);
     if (quickActions) quickActions.hidden = !quickActionsEnabled;
     return quickActionsEnabled;
@@ -1113,6 +1118,23 @@ export function createChatToolsUI(options = {}) {
     const snapshot = getSnapshot();
     if (!snapshot?.chatKey) {
       notify('error', '请先进入一个角色或群聊。');
+      return;
+    }
+    if (actionId === 'search') {
+      if (typeof options.getQuickUI !== 'function') {
+        notify('error', '聊天搜索弹窗服务不可用。'); return;
+      }
+      closeSearch();
+      close(false);
+      try {
+        searchSession = openCurrentChatSearch({
+          hostWindow, hostDocument, hostAdapter, chatContextService,
+          quickUIService: options.getQuickUI(), expectedChatKey: snapshot.chatKey,
+          onClose: () => { searchSession = null; scheduleRefresh(); },
+        });
+      } catch (error) {
+        notify('error', error?.message || '无法打开聊天搜索。');
+      }
       return;
     }
     const nativeIds = { new: 'option_start_new_chat', close: 'option_close_chat', files: 'option_select_chat' };
@@ -1458,6 +1480,7 @@ export function createChatToolsUI(options = {}) {
 
   function destroy() {
     if (destroyed) return false;
+    closeSearch();
     destroyed = true;
     close(false);
     if (refreshFrame && typeof hostWindow.cancelAnimationFrame === 'function') {
