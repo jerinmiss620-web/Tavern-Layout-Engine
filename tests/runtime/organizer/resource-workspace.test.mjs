@@ -504,6 +504,14 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'bound and unbound themes use the same compact script action label');
     const themeBadges = [...boundThemeRow.querySelectorAll('.tle-quick-item-status')].map(node => node.textContent);
     assert.deepEqual(themeBadges.slice(-2), ['脚本', '背景']);
+    const badgeGroup = boundThemeRow.querySelector('.tle-resource-badge-group');
+    assert.ok(badgeGroup, 'theme badges share one atomic flex item');
+    assert.deepEqual([...badgeGroup.children].filter(node => node.classList.contains('tle-binding-status')).map(node => node.textContent), ['脚本', '背景']);
+    assert.ok(badgeGroup.querySelector('.tle-quick-group-tag'));
+    assert.equal(badgeGroup.parentElement.querySelector('.tle-quick-item-title').parentElement, badgeGroup.parentElement);
+    assert.match(organizerStyle, /\.tle-resource-badge-group\s*\{\s*display:\s*contents;/);
+    assert.match(organizerStyle, /\.tle-resource-badge-group\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/);
+    assert.match(organizerStyle, /\.tle-quick-item-title\s*\{[^}]*flex:\s*1 1 max-content;/);
     const scriptBadge = boundThemeRow.querySelector('.tle-quick-group-tag + .tle-binding-status');
     assert.match(scriptBadge.title, /已绑定 1 个脚本 · 自动配套开启/);
     assert.equal(scriptBadge.nextElementSibling.title, '绑定背景：sky-alt.jpg');

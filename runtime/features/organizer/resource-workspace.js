@@ -1109,6 +1109,17 @@ export function createOrganizerResourceView(options = {}) {
         if (!disabled && !editingChat && typeof resourceManagement.renameCharacterChat === 'function') actions.append(chatAction('rename-chat', '重命名聊天文件', 'fa-pen-to-square', item.key));
         row.appendChild(actions);
       }
+      // Keep every title-row capsule together as one flex item on compact screens.
+      // display: contents preserves the existing desktop layout and handlers.
+      if (titleRow?.classList.contains('tle-resource-bindings') && !isBackgroundGrid) {
+        const badges = [...titleRow.children].filter(node => node.matches('.tle-quick-group-tag, .tle-quick-item-status'));
+        if (badges.length) {
+          const badgeGroup = doc.createElement('div');
+          badgeGroup.className = 'tle-resource-badge-group';
+          badgeGroup.append(...badges);
+          titleRow.appendChild(badgeGroup);
+        }
+      }
       if (backgroundActions?.childElementCount) row.appendChild(backgroundActions);
       fragment.appendChild(row);
     }
