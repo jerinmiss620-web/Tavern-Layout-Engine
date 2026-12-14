@@ -177,10 +177,14 @@
       graceDelayMs: 0,
       checkedAt: new Date().toISOString(),
     };
-    diagnosticState.stableTakeover = {
-      completedAt: new Date().toISOString(),
-      stoppedOwners,
-    };
+    // Keep the first real Stable takeover record; later Test-only updates call
+    // this idempotent function again with no competing owner to stop.
+    if (stoppedOwners.length || !diagnosticState.stableTakeover) {
+      diagnosticState.stableTakeover = {
+        completedAt: new Date().toISOString(),
+        stoppedOwners,
+      };
+    }
     return stoppedOwners;
   }
 
