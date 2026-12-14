@@ -1,6 +1,6 @@
 (() => {
   // <define:__TLE_REQUIRED_PACKAGE_IDS__>
-  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "preset.companion", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom"];
+  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "preset.companion", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom", "regex.grouping", "preset.grouping"];
 
   // runtime/core/storage-migrations.js
   var ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -9897,6 +9897,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u4E3A\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u7ED1\u5B9A\u63A8\u7406\u683C\u5F0F\uFF0C\u5207\u6362\u9884\u8BBE\u65F6\u81EA\u52A8\u5E94\u7528\uFF0C\u652F\u6301\u76F4\u63A5\u65B0\u5EFA\u539F\u751F\u63A8\u7406\u683C\u5F0F\u3002\u5173\u95ED\u540E\u505C\u6B62\u81EA\u52A8\u5E94\u7528\u5E76\u79FB\u9664\u5165\u53E3\uFF0C\u4FDD\u7559\u5DF2\u6709\u683C\u5F0F\u53CA\u7ED1\u5B9A\u3002"
     );
     optionalSection.append(presetReasoningSetting.label, presetReasoningHint);
+    const groupingSettings = /* @__PURE__ */ new Map([
+      ["regex-grouping-enabled", { id: "regex.grouping", name: "\u6B63\u5219\u5206\u7EC4", help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002" }],
+      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u63D0\u793A\u8BCD\u81EA\u52A8\u5206\u7EC4\u6298\u53E0\u811A\u672C\u3002" }]
+    ]);
+    for (const [key, item] of groupingSettings) {
+      item.setting = makeSetting(key, item.name, "10px 0 0");
+      optionalSection.append(item.setting.label, makeNode(hostDocument2, "p", "tle-muted", item.help));
+    }
     const optionalHint = makeNode(
       hostDocument2,
       "p",
@@ -10380,6 +10388,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     let destroyed = false;
     let busy = false;
     let presetReasoningBusy = false;
+    let groupingBusy = false;
     let lease = null;
     const unmount = uiRoot.mountToBody(panel);
     const unregisterSurface = surfaces.register("engine-hub", panel);
@@ -10631,8 +10640,35 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
       }
     }
+    function refreshGroupingSettings() {
+      const modules2 = options.getModuleStatus?.() || [];
+      for (const item of groupingSettings.values()) {
+        const module = modules2.find((value) => value.id === item.id);
+        item.setting.input.checked = module?.enabled ?? module?.enabledByDefault ?? false;
+        item.setting.input.disabled = groupingBusy || !module || typeof options.setPackageEnabled !== "function" || ["starting", "stopping"].includes(module.status) || options.getCoreState?.()?.paused === true;
+      }
+    }
+    async function setGroupingEnabled(item, enabled) {
+      if (groupingBusy || destroyed) return;
+      groupingBusy = true;
+      refreshGroupingSettings();
+      try {
+        const result = await options.setPackageEnabled(item.id, enabled);
+        if (result?.enabled !== enabled) throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
+        if (!destroyed) status.textContent = item.name + (enabled ? "\u5DF2\u542F\u7528\u3002" : "\u5DF2\u505C\u7528\uFF1B\u539F\u5206\u7EC4\u6570\u636E\u4FDD\u7559\u3002");
+      } catch (error) {
+        if (!destroyed) status.textContent = item.name + "\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error);
+      } finally {
+        groupingBusy = false;
+        if (!destroyed) {
+          refreshGroupingSettings();
+          renderModules();
+        }
+      }
+    }
     function refreshSettings() {
       refreshPresetReasoningSetting();
+      refreshGroupingSettings();
       const navigationState = options.getModuleAPI?.("navigation")?.getStatus?.();
       pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === "boolean" ? navigationState.pcHamburgerEnabled : readLegacyBoolean("tle.pcHamburgerEnabled", false);
       globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === "boolean" ? navigationState.globalSearchEnabled : readLegacyBoolean("tle.globalSearch.enabled", true);
@@ -10973,6 +11009,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (!input || input.type !== "checkbox") return;
       const enabled = Boolean(input.checked);
       const key = input.dataset.tleSetting;
+      if (groupingSettings.has(key)) {
+        if (groupingBusy || typeof options.setPackageEnabled !== "function") {
+          refreshGroupingSettings();
+          return;
+        }
+        void setGroupingEnabled(groupingSettings.get(key), enabled);
+        return;
+      }
       if (key === "preset-reasoning-enabled") {
         if (presetReasoningBusy || typeof options.setPackageEnabled !== "function") {
           refreshPresetReasoningSetting();
@@ -18560,6 +18604,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/startup.js
+  var isOptionalGroupingPackage = (id) => id === "regex.grouping" || id === "preset.grouping";
   var TEST_STARTUP_SAMPLE_KEY = "tle.test.startupPerformanceSampleOnce";
   function consumeTestStartupSampleRequest(hostWindow2) {
     try {
@@ -18706,6 +18751,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         assertActive();
         const checkUnavailable = () => startupTrace.measure("core.required-package-check", () => requiredPackageIds2.filter((id) => {
+          if (isOptionalGroupingPackage(id)) return false;
           const status = core.getStatus(id);
           return !status || status.enabled !== false && status.status !== "active";
         }));
@@ -18751,8 +18797,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           } catch {
           }
         };
-        if (restoreError || updateError || updateResult?.failed?.length) {
-          warnUpdateFailure(updateError || restoreError, updateResult);
+        const startupFailures = [...restoreResult?.failed || [], ...updateResult?.failed || []];
+        if (restoreError || updateError || startupFailures.length) {
+          warnUpdateFailure(updateError || restoreError, { failed: startupFailures });
         }
         startupTrace.measure("core.activate", () => core.activate());
         core.state.ready = true;
@@ -18822,7 +18869,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.476";
+  var version = "0.3.477";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
