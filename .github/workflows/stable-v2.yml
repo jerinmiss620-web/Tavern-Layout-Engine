@@ -83,7 +83,7 @@ jobs:
           const pinned = stable.release?.version || stable.latest_version || '';
           const aligned = Boolean(working && pinned && working === pinned);
           console.log('Stable Loader v2 distribution suite: ' + (aligned ? 'Stable-aligned' : 'skip Test-only Core ' + working + ' (Stable is ' + pinned + ')'));
-          appendFileSync(process.env.GITHUB_OUTPUT, 'aligned=' + String(aligned) + '\\n');
+          appendFileSync(process.env.GITHUB_OUTPUT, 'aligned=' + String(aligned) + '\n');
           NODE
       - name: Regenerate Core API v3 development bundles before release regression
         run: |
