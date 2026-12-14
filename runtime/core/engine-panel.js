@@ -543,6 +543,10 @@ export function createEnginePanelUI(options = {}) {
   });
 
   const optionalSection = makeNode(hostDocument, 'section', 'tle-section');
+  const presetReasoningSetting = makeSetting('preset-reasoning-enabled', '预设推理配套', '10px 0 0');
+  const presetReasoningHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认开启。为对话补全预设绑定推理格式，切换预设时自动应用，支持直接新建原生推理格式。关闭后停止自动应用并移除入口，保留已有格式及绑定。');
+  optionalSection.append(presetReasoningSetting.label, presetReasoningHint);
   const optionalHint = makeNode(hostDocument, 'p', 'tle-muted',
     '按需下载独立脚本，安装到酒馆助手的全局脚本库。未安装的功能不会执行；安装后仍可在酒馆助手中独立管理。两个脚本相互独立；卸载不会主动清除脚本保存的壁纸绑定、字体或主题数据。');
   optionalSection.appendChild(optionalHint);
@@ -995,6 +999,7 @@ export function createEnginePanelUI(options = {}) {
 
   let destroyed = false;
   let busy = false;
+  let presetReasoningBusy = false;
   let lease = null;
   const unmount = uiRoot.mountToBody(panel);
   const unregisterSurface = surfaces.register('engine-hub', panel);
@@ -1238,7 +1243,35 @@ export function createEnginePanelUI(options = {}) {
     }
   }
 
+  function refreshPresetReasoningSetting() {
+    const module = (options.getModuleStatus?.() || []).find(item => item.id === 'preset.companion');
+    presetReasoningSetting.input.checked = module?.enabled ?? module?.enabledByDefault ?? true;
+    presetReasoningSetting.input.disabled = presetReasoningBusy || !module ||
+      typeof options.setPackageEnabled !== 'function' || ['starting', 'stopping'].includes(module.status) ||
+      options.getCoreState?.()?.paused === true;
+  }
+  async function setPresetReasoningEnabled(enabled) {
+    if (presetReasoningBusy || destroyed) return;
+    presetReasoningBusy = true;
+    presetReasoningSetting.input.disabled = true;
+    try {
+      const result = await options.setPackageEnabled('preset.companion', enabled);
+      if (result?.enabled !== enabled) throw new Error('功能包状态未能保存');
+      if (!destroyed) status.textContent = enabled
+        ? '预设推理配套已启用。' : '预设推理配套已停用；原有格式和绑定保留。';
+    } catch (error) {
+      if (!destroyed) status.textContent = '预设推理配套启停失败：' + (error?.message || error);
+    } finally {
+      presetReasoningBusy = false;
+      if (!destroyed) {
+        refreshPresetReasoningSetting();
+        renderModules();
+      }
+    }
+  }
+
   function refreshSettings() {
+    refreshPresetReasoningSetting();
     const navigationState = options.getModuleAPI?.('navigation')?.getStatus?.();
     pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === 'boolean'
       ? navigationState.pcHamburgerEnabled : readLegacyBoolean('tle.pcHamburgerEnabled', false);
@@ -1642,6 +1675,14 @@ export function createEnginePanelUI(options = {}) {
     if (!input || input.type !== 'checkbox') return;
     const enabled = Boolean(input.checked);
     const key = input.dataset.tleSetting;
+    if (key === 'preset-reasoning-enabled') {
+      if (presetReasoningBusy || typeof options.setPackageEnabled !== 'function') {
+        refreshPresetReasoningSetting();
+        return;
+      }
+      void setPresetReasoningEnabled(enabled);
+      return;
+    }
     if (key === 'record-preview-enabled') {
       const api = options.getModuleAPI?.('gallery.home');
       if (typeof api?.setEnabled !== 'function') {
