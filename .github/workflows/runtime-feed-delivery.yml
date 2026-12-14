@@ -5,12 +5,11 @@ on:
     branches: [main]
     paths:
       - 'runtime/packages/latest.json'
-      - '.github/workflows/runtime-feed-delivery.yml'
 permissions:
   contents: write
 concurrency:
   group: stable-runtime-feed-delivery
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   verify-delivery:
     if: github.ref == 'refs/heads/main'
@@ -20,84 +19,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Publish immutable SemVer transport tag for this Runtime feed revision
-        shell: bash
-        run: |
-          set -euo pipefail
-          core_version="$(node -e "const m=require('./runtime/packages/latest.json'); process.stdout.write(m.version)")"
-          revision="$(node -e "const m=require('./runtime/packages/latest.json'); process.stdout.write(String(m.revision))")"
-          if [[ ! "$core_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$revision" =~ ^[0-9]+$ ]]; then
-            echo "Invalid Core version or Runtime feed revision." >&2
-            exit 1
-          fi
-          IFS='.' read -r core_major core_minor _core_patch <<< "$core_version"
-          transport_major="$((core_major + 1))"
-          tag="v${transport_major}.${core_minor}.${revision}"
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
-            git fetch origin "refs/tags/$tag:refs/tags/$tag"
-            if ! cmp -s <(git show "$tag:runtime/packages/latest.json") runtime/packages/latest.json; then
-              echo "Transport tag $tag already exists with different feed bytes; increment revision." >&2
-              exit 1
-            fi
-            echo "Reusing immutable Runtime feed transport tag $tag."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$tag" "$GITHUB_SHA" -m "TLE Runtime feed transport alias · Core $core_version · revision $revision"
-            git push origin "refs/tags/$tag"
-            echo "Published immutable Runtime feed transport tag $tag."
-          fi
-          echo "TLE_RUNTIME_TRANSPORT_TAG=$tag" >> "$GITHUB_ENV"
-      - name: Purge moving Runtime feed and verify package pins on every route
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import concurrent.futures, json, os, pathlib, time, urllib.request
-          repo = "jerinmiss620-web/Tavern-Layout-Engine"
-          path = "runtime/packages/latest.json"
-          suffix = repo + "@latest/" + path
-          expected = json.loads(pathlib.Path(path).read_text())
-          def read(url):
-              req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "TLE-Release-Verification/1"})
-              with urllib.request.urlopen(req, timeout=12) as response:
-                  return response.read()
-          def get(url):
-              return json.loads(read(url))
-          def identity(doc):
-              return json.dumps(doc, sort_keys=True, separators=(",", ":"))
-          def report(host, doc):
-              gallery = next(p["version"] for p in doc["packages"] if p["id"] == "gallery.home")
-              print(f"{host}: Core {doc['version']} revision {doc.get('revision')} Gallery {gallery}; expected revision {expected.get('revision')}; match={identity(doc)==identity(expected)}", flush=True)
-          tag = os.environ["TLE_RUNTIME_TRANSPORT_TAG"]
-          urls = {
-              "raw": "https://raw.githubusercontent.com/" + repo + "/main/" + path,
-              "jsdelivr-latest": "https://cdn.jsdelivr.net/gh/" + suffix,
-              "fastly-latest": "https://fastly.jsdelivr.net/gh/" + suffix,
-              "jsdelivr-tag": "https://cdn.jsdelivr.net/gh/" + repo + "@" + tag + "/" + path,
-              "fastly-tag": "https://fastly.jsdelivr.net/gh/" + repo + "@" + tag + "/" + path,
-          }
-          # Purge only a SemVer @latest alias. @main branch aliases are not reliably purgeable.
-          purge = get("https://purge.jsdelivr.net/gh/" + suffix)
-          purge_path = "/gh/" + suffix
-          purge_result = purge.get("paths", {}).get(purge_path, {})
-          providers = purge_result.get("providers", {})
-          if purge.get("status") != "finished" or purge_result.get("throttled") is True or not all(providers.get(name) is True for name in ("CF", "FY")):
-              raise SystemExit("Runtime @latest purge did not confirm both Cloudflare and Fastly: " + json.dumps(purge, ensure_ascii=False))
-          print("Purge confirmed for Cloudflare and Fastly:", purge, flush=True)
-          def verify(pair):
-              host, url = pair
-              for pause in (0, 2, 6, 12, 25):
-                  time.sleep(pause)
-                  try:
-                      doc = get(url + "?_tle=" + str(int(time.time()*1000)))
-                      report(host, doc)
-                      if identity(doc) == identity(expected):
-                          return True
-                  except Exception as exc:
-                      print(f"{host}: {exc}", flush=True)
-              return False
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-              results = list(pool.map(verify, urls.items()))
-          if not all(results):
-              raise SystemExit("Runtime feed delivery not converged.")
-          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Publish immutable SemVer Runtime feed alias, purge and verify every route
+        run: node scripts/publish-runtime-feed-alias.mjs
