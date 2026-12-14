@@ -964,31 +964,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-13T23:16:38.805Z",
+  "updated_at": "2026-12-14T02:53:41.909Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-13T23:16:38.805Z",
+    "updated_at": "2026-12-14T02:53:41.909Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.475",
-    "task": "Test Core v0.3.475 release",
+    "task_id": "test-release-v0.3.476",
+    "task": "Test Core v0.3.476 release",
     "branch": "rebuild/issue-131-preset-reasoning-20261214",
     "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-    "recorded_at_commit": "2a9d507839bb3b85d360a7a27022d553e6e76070",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "6e886c2eaca2e7effeee188ede8444c21a1dca2a",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 49177569288",
+    "ci": "GitHub Actions run 49201490839",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Core source built",
+      "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
+    ],
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 6e886c2eaca2e7effeee188ede8444c21a1dca2a.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
