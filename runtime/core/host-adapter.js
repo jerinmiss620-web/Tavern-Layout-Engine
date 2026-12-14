@@ -22,7 +22,9 @@ export function resolveCoreHostContext(runtimeWindow, injectedScriptWindow = nul
           defaultDocument.documentElement.isSameNode?.(fallbackDocument.documentElement) === true));
     if (sameDocument) canonicalWindow = defaultView;
   } catch {}
-  const hostWindow = canonicalWindow || injectedHostWindow || runtimeWindow || scriptWindow;
+  // The explicit Loader bridge is preferred, but parent.document.defaultView
+  // remains a deterministic fallback if the injected lexical bridge is absent.
+  const hostWindow = canonicalWindow || injectedHostWindow || parentWindow || runtimeWindow || scriptWindow;
   const hostDocument = hostWindow?.document || fallbackDocument;
   if (!hostWindow || !hostDocument?.documentElement) {
     throw new Error('[TLE Core] 无法从 Loader 握手确认宿主 Window/Document。');
