@@ -63,6 +63,7 @@ function checkpointRelease(version, phase, status, completed, pending, nextStep)
 }
 
 const versionRE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const TEST_LOADER_VERSION = '0.3.15';
 
 export function assertCandidateVersion(version, testVersion, stableVersion, developmentVersion) {
   assert.match(version || '', versionRE);
@@ -125,9 +126,9 @@ export function resolveTestVersionBaseline({
 }
 
 function buildTestLoaderRelease() {
-  const version = '0.3.14';
-  const sourcePath = 'loader/TLE-Remote-Loader-Test-0.3.14.js';
-  const installerPath = 'loader/TLE-Remote-Loader-Test-0.3.14.json';
+  const version = TEST_LOADER_VERSION;
+  const sourcePath = 'loader/TLE-Remote-Loader-Test-' + version + '.js';
+  const installerPath = 'loader/TLE-Remote-Loader-Test-' + version + '.json';
   const source = read(sourcePath);
   const installer = read(installerPath);
   const sourceCommit = git('rev-parse', 'HEAD');
@@ -167,13 +168,13 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
     ...base,
     latest_version: version,
     stable_baseline_version: stableVersion,
-    minimum_loader_version: '0.3.11',
-    recommended_loader_version: '0.3.14',
+    minimum_loader_version: TEST_LOADER_VERSION,
+    recommended_loader_version: TEST_LOADER_VERSION,
     loader_release: buildTestLoaderRelease(),
     release,
     status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
     notes: 'Test Core v' + version + '：' + summary
-      + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
+      + ' Stable Core ' + stableVersion + '、Stable Loader 2.x、Test Loader ' + TEST_LOADER_VERSION + '（最低兼容版本 ' + TEST_LOADER_VERSION + '）、Bootstrap 1.0.6 不变。',
   };
 }
 
@@ -223,8 +224,8 @@ export function createTestInstallerInfo(version, notes, stableVersion) {
     name,
     info: '**简介：** TLE Test Core v' + version + '。' + summary
       + '\n\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
-      + '\n\n**注意事项：** 推荐 Test Loader 0.3.14（最低兼容版本 0.3.11）；Stable Core ' + stableVersion
-      + '、Stable Loader 0.3.9 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
+      + '\n\n**注意事项：** 推荐 Test Loader ' + TEST_LOADER_VERSION + '（最低兼容版本 ' + TEST_LOADER_VERSION + '）；Stable Core ' + stableVersion
+      + '、Stable Loader 2.x 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
       + '\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
   };
 }
@@ -559,7 +560,7 @@ async function syncExistingCandidate() {
   checkpointRelease(manifest.latest_version, 'local-regression-passed', 'in-progress',
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed'],
     ['Compatibility feed synchronization', 'Remote byte verification', 'Remote Loader verification'],
-    'Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.');
+    'Synchronize the Test Loader ' + TEST_LOADER_VERSION + ' compatibility feed and verify the immutable remote source bytes.');
   git('push', '-u', 'origin', 'HEAD');
   syncCompatibilityFeed(manifest);
   checkpointRelease(manifest.latest_version, 'compatibility-feed-pushed', 'in-progress',
@@ -572,7 +573,7 @@ async function syncExistingCandidate() {
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
     [],
     'Open or update the feature PR; do not promote Stable until required host acceptance is complete.');
-  console.log('Test Core v' + manifest.latest_version + ' is pinned, remotely verified and available through Test Loader 0.3.14.');
+  console.log('Test Core v' + manifest.latest_version + ' is pinned, remotely verified and available through Test Loader ' + TEST_LOADER_VERSION + '.');
 }
 
 async function publishTestLoader() {
@@ -594,9 +595,9 @@ async function publishTestLoader() {
 
   let nextManifest = manifest;
   let loaderRelease = manifest.loader_release;
-  if (loaderRelease.version !== '0.3.14') {
+  if (loaderRelease.version !== TEST_LOADER_VERSION) {
     loaderRelease = buildTestLoaderRelease();
-    assert.equal(loaderRelease.version, '0.3.14', 'Unexpected Test Loader candidate version.');
+    assert.equal(loaderRelease.version, TEST_LOADER_VERSION, 'Unexpected Test Loader candidate version.');
     assert.ok(compareVersions(loaderRelease.version, manifest.loader_release.version) > 0,
       'Test Loader-only publication must advance the immutable Loader version.');
     assert.ok(compareVersions(loaderRelease.version, compatibility.loader_release.version) > 0,
@@ -611,6 +612,7 @@ async function publishTestLoader() {
     assert.equal(Buffer.byteLength(source, 'utf8'), loaderRelease.size_bytes);
     nextManifest = validateTestManifest({
       ...manifest,
+      minimum_loader_version: TEST_LOADER_VERSION,
       recommended_loader_version: loaderRelease.version,
       loader_release: loaderRelease,
     }, 'Test Loader-only candidate manifest');
@@ -672,7 +674,7 @@ async function publish(version, notesPath) {
   checkpointRelease(version, 'local-regression-passed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed'],
     ['Compatibility feed', 'Remote byte verification', 'Remote Loader verification'],
-    'Synchronize the Test Loader 0.3.14 compatibility feed.');
+    'Synchronize the Test Loader ' + TEST_LOADER_VERSION + ' compatibility feed.');
   syncCompatibilityFeed(manifest);
   checkpointRelease(version, 'compatibility-feed-pushed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed'],
@@ -684,7 +686,7 @@ async function publish(version, notesPath) {
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
     [],
     'Open or update the feature PR; do not promote Stable until required host acceptance is complete.');
-  console.log('Published Test Core v' + version + ' to the Test Loader 0.3.14 compatibility feed. Stable and Bootstrap were not changed.');
+  console.log('Published Test Core v' + version + ' to the Test Loader ' + TEST_LOADER_VERSION + ' compatibility feed. Stable and Bootstrap were not changed.');
 }
 
 async function main() {
