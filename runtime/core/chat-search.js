@@ -202,6 +202,8 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   catch (error) { lifetime.abort(); throw error; }
   const signal = popup.abort.signal, opts = { signal };
   let snapshot = null, revision = 0, timer = 0, hits = [], page = 0, needle = '', composing = false, jumping = false;
+  let activeTab = 'search', previewSnapshot = null, previewRevision = 0, previewPage = 0;
+  let searchRunning = false, searchInterrupted = false;
   let run = null, jobController = null;
   function getRunner() {
     if (!run) {
@@ -211,8 +213,12 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
     return run;
   }
   function cancelJob() { jobController?.abort(); jobController = null; run = null; }
+  function clearPageCache() {
+    if (!run || signal.aborted) return;
+    try { void run({ kind:'clear-page-cache', entries:[] }).catch(() => {}); } catch {}
+  }
   signal.addEventListener('abort', () => {
-    revision++; win.clearTimeout(timer); cancelJob(); hits = []; snapshot = null; lifetime.abort(); onClose?.();
+    revision++; previewRevision++; win.clearTimeout(timer); cancelJob(); hits = []; snapshot = null; previewSnapshot = null; lifetime.abort(); onClose?.();
   }, { once: true });
   const close = () => { if (!signal.aborted) quick.closePanel(false); };
   const el = (tag, cls = '', value = '') => { const n = doc.createElement(tag); n.className = cls; n.textContent = value; return n; };
@@ -221,6 +227,7 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   // lifecycle. Only content layout is added, using inherited theme tokens.
   const style = el('style');
   style.textContent = '#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:min(680px,calc(100vw - 32px));height:min(700px,80dvh);min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] form,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-actions{display:flex;gap:5px;align-items:center;min-width:0;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] input{flex:1 1 auto;min-width:0;width:auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] article{padding:8px 0;border-bottom:1px solid var(--SmartThemeBorderColor);min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] article header{display:flex;align-items:center;justify-content:space-between;gap:5px}#tle-quick-picker[data-tle-quick-panel="chat-search"] article strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tle-quick-picker[data-tle-quick-panel="chat-search"] article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;user-select:text}#tle-quick-picker[data-tle-quick-panel="chat-search"] mark{color:var(--SmartThemeBodyColor);background:color-mix(in srgb,var(--SmartThemeQuoteColor) 30%,transparent);font-weight:700}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-page{justify-content:center} @media(max-width:700px){#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:calc(100vw - 16px);max-width:100%;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);translate:none}}';
+  style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tabs{display:flex;flex:0 0 auto;gap:6px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tab[aria-selected="true"]{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit))}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel[hidden]{display:none!important}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-results,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-results{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar{display:flex;flex:0 0 auto;align-items:center;gap:5px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar select{flex:1 1 auto;min-width:0}';
   popup.body.append(style);
   const form = el('form'), input = el('input', 'text_pole tle-search-field');
   input.type = 'text'; input.inputMode = 'search'; input.enterKeyHint = 'search'; input.maxLength = 500;
@@ -229,19 +236,56 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
   btn('清空', () => { input.value = ''; composing = false; void search(); input.focus(); }, form);
   const submit = el('button', 'menu_button', '搜索'); submit.type = 'submit'; form.append(submit);
   const status = el('small', '', '输入关键词搜索当前聊天'); status.setAttribute('role', 'status');
-  const results = el('div', 'scrollableInner'); results.dataset.tleChatSearchResults = '';
+  const results = el('div', 'scrollableInner tle-chat-search-results'); results.dataset.tleChatSearchResults = '';
   const pager = el('div', 'tle-chat-search-actions tle-chat-search-page');
-  popup.body.append(form, status, results, pager);
-  const entry = id => ({ id, raw: messageText(snapshot.chat[id]), name: String(snapshot.chat[id]?.name || (snapshot.chat[id]?.is_user ? '用户' : '角色')) });
-  const valid = token => !signal.aborted && token === revision;
+  const tabs = el('div', 'tle-chat-search-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '聊天工具');
+  const searchTab = btn('搜索', () => switchTab('search'), tabs); searchTab.classList.add('tle-chat-search-tab'); searchTab.setAttribute('role', 'tab'); searchTab.setAttribute('aria-selected', 'true'); searchTab.setAttribute('aria-controls', 'tle-chat-search-panel-search');
+  const previewTab = btn('楼层预览', () => switchTab('preview'), tabs); previewTab.classList.add('tle-chat-search-tab'); previewTab.setAttribute('role', 'tab'); previewTab.setAttribute('aria-selected', 'false'); previewTab.setAttribute('aria-controls', 'tle-chat-search-panel-preview');
+  const searchPanel = el('section', 'tle-chat-search-panel'); searchPanel.id = 'tle-chat-search-panel-search'; searchPanel.append(form, status, results, pager);
+  const previewPanel = el('section', 'tle-chat-search-panel'); previewPanel.id = 'tle-chat-search-panel-preview'; previewPanel.hidden = true;
+  const previewTitle = el('strong', '', '全楼层消息预览（脱水版）');
+  const previewDescription = el('small', '', '按楼层分段读取纯文字；完整 details 小剧场、脚本及媒体不加载。');
+  const previewToolbar = el('div', 'tle-chat-preview-toolbar');
+  const previewRange = el('select', 'text_pole'); previewRange.setAttribute('aria-label', '选择楼层区间'); previewRange.disabled = true;
+  const previewPrevious = btn('上一批', () => { if (previewPage > 0) { previewPage--; void loadPreviewPage(); } }, previewToolbar); previewPrevious.disabled = true;
+  const previewNext = btn('下一批', () => { previewPage++; void loadPreviewPage(); }, previewToolbar); previewNext.disabled = true;
+  const previewReload = btn('重新读取', () => { previewSnapshot = null; void loadPreviewPage({ refresh:true }); }, previewToolbar);
+  previewRange.addEventListener('change', () => { const value = Number(previewRange.value); if (Number.isInteger(value) && value >= 0) { previewPage = value; void loadPreviewPage(); } }, opts);
+  previewToolbar.insertBefore(previewRange, previewPrevious);
+  const previewStatus = el('small', '', '点击「楼层预览」后才会读取聊天内容。'); previewStatus.setAttribute('role', 'status');
+  const previewResults = el('div', 'scrollableInner tle-chat-preview-results'); previewResults.dataset.tleChatPreviewResults = '';
+  previewPanel.append(previewTitle, previewDescription, previewToolbar, previewStatus, previewResults);
+  popup.body.append(tabs, searchPanel, previewPanel);
+  const entryFrom = (source, id) => ({ id, raw: messageText(source.chat[id]), name: String(source.chat[id]?.name || (source.chat[id]?.is_user ? '用户' : '角色')) });
+  const entry = id => entryFrom(snapshot, id);
+  const valid = token => !signal.aborted && activeTab === 'search' && token === revision;
+  const validPreview = token => !signal.aborted && activeTab === 'preview' && token === previewRevision;
   const pause = () => new Promise(resolve => win.setTimeout(resolve, 0));
   function clearResults(message) {
-    revision++; win.clearTimeout(timer); hits = []; results.replaceChildren(); pager.replaceChildren(); status.textContent = message;
+    revision++; win.clearTimeout(timer); timer = 0; hits = []; searchRunning = false; snapshot = null; results.replaceChildren(); pager.replaceChildren(); status.textContent = message;
   }
-  function checkCurrent(id) {
+  function checkCurrent(id, source = snapshot) {
     const now = hostAdapter.getChatSnapshot();
-    if (!now || now.chatKey !== expectedChatKey || !sameSearchMessageAt(now.chat, snapshot.chat, id)) throw new Error('聊天内容已变化，请重新搜索。');
+    if (!source || !now || now.chatKey !== expectedChatKey || !sameSearchMessageAt(now.chat, source.chat, id)) throw new Error('聊天内容已变化，请重新搜索。');
     return now;
+  }
+  function updateTabs() {
+    const searching = activeTab === 'search';
+    searchTab.setAttribute('aria-selected', String(searching)); previewTab.setAttribute('aria-selected', String(!searching));
+    searchTab.tabIndex = searching ? 0 : -1; previewTab.tabIndex = searching ? -1 : 0;
+    searchPanel.hidden = !searching; previewPanel.hidden = searching;
+  }
+  function previewRanges(total) {
+    if (total <= 0) return [];
+    const ranges = [{ start:0, end:Math.min(30, total - 1) }];
+    for (let start = 31; start < total; start += 30) ranges.push({ start, end:Math.min(start + 29, total - 1) });
+    return ranges;
+  }
+  function updatePreviewRanges(ranges) {
+    previewRange.replaceChildren();
+    ranges.forEach((range, index) => { const option = el('option', '', range.start + '–' + range.end + ' 楼'); option.value = String(index); previewRange.append(option); });
+    previewRange.disabled = ranges.length <= 1;
+    if (ranges.length) previewRange.value = String(previewPage);
   }
   function render() {
     if (signal.aborted) return;
