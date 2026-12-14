@@ -90,3 +90,14 @@
 - Immutable artifact `runtime/packages/preset.companion/v1.0.3/preset.companion.js`, SHA-256 `8b7978fda148c159fedb9905661a0659c732cb73a6a39e5ce224f8b39e24374c`, **22,410 bytes**.
 - Release infra tests 17/17; Preset Companion scope 1/1; isolated build and remote artifact verification passed.
 - Stable Core, Stable Loader, Bootstrap 1.0.6 unchanged. PR #207 remains Draft pending real-host acceptance.
+
+
+## Preset Companion mobile layout · Test 1.0.4
+
+- Mobile preset rows now use a two-line layout: preset name spans the full first row; the native reasoning-format dropdown and **新建** action share the second row.
+- This is a scoped `max-width: 700px` layout rule. Desktop row layout remains unchanged; all colors, controls, and theme styling continue to come from SillyTavern.
+- Regression test checks the mobile breakpoint, grid areas, row child structure, and concise `未绑定` option.
+- Native field clarification: the bottom multiline field is `分隔符`; SillyTavern inserts it between reasoning content (after suffix) and the ordinary response body. It remains a native saved field, with copied defaults preserved.
+- Publish only `preset.companion@1.0.4` to Test after package-scope CI passes.
+
+release(package): request preset.companion 1.0.4 [release-package:preset.companion]
