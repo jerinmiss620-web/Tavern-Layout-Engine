@@ -6,7 +6,7 @@ import { createHash, webcrypto } from 'node:crypto';
 import { TextEncoder } from 'node:util';
 import { indexedDB } from 'fake-indexeddb';
 
-const loaderSource = readFileSync(new URL('../../../loader/TLE-Remote-Loader-Test-0.3.12.js', import.meta.url), 'utf8');
+const loaderSource = readFileSync(new URL('../../../loader/TLE-Remote-Loader-Test-0.3.15.js', import.meta.url), 'utf8');
 const MANIFEST_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json';
 const CORE_KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
 const LOADER_KEY = '__TLE_REMOTE_LOADER_TEST_V1__';
@@ -88,6 +88,8 @@ function makeHarness({
   failCandidateReady = false,
   tamperSource = false,
   failSourceFetch = false,
+  stableChain = false,
+  legacyRestoreFlag = null,
 } = {}) {
   const dbName = 'TLE_Remote_Loader_Lifecycle_' + (++databaseSequence);
   const oldSource = coreSource(seedVersion);
@@ -107,14 +109,15 @@ function makeHarness({
     project: 'Tavern Layout Engine',
     channel: 'test',
     latest_version: candidateVersion,
-    minimum_loader_version: '0.3.12',
+    minimum_loader_version: '0.3.15',
     stable_baseline_version: '0.3.369',
     release,
   };
   const fetches = [];
   const notifications = { success: [], warning: [], error: [] };
   const logs = { info: [], warn: [], error: [] };
-  const storageValues = new Map(authorized ? [['tle.loader.test.autoRestore.v1', 'true']] : []);
+  const storageValues = new Map(authorized ? [['tle.loader.test.autoRestore.v2', 'true']] : []);
+  if (legacyRestoreFlag !== null) storageValues.set('tle.loader.test.autoRestore.v1', legacyRestoreFlag);
   const localStorage = {
     getItem(key) { return storageValues.has(key) ? storageValues.get(key) : null; },
     setItem(key, value) { storageValues.set(key, String(value)); },
@@ -167,6 +170,37 @@ function makeHarness({
   };
   window.window = window;
   window.parent = window;
+  let stableCore = null;
+  if (stableChain) {
+    stableCore = {
+      version: '0.3.475',
+      state: { destroyed: false },
+      async destroy() {
+        this.state.destroyed = true;
+        if (window[CORE_KEY] === this) delete window[CORE_KEY];
+        return true;
+      },
+    };
+    const stableLoader = {
+      version: '2.0.5',
+      diagnostics: { destroyed: false },
+      destroy() {
+        this.diagnostics.destroyed = true;
+        if (window.__TLE_REMOTE_LOADER_STABLE_V1__ === this) delete window.__TLE_REMOTE_LOADER_STABLE_V1__;
+      },
+    };
+    const bootstrap = {
+      version: '1.0.6',
+      async destroy() {
+        if (window.__TLE_REMOTE_BOOTSTRAP_V1__ === this) delete window.__TLE_REMOTE_BOOTSTRAP_V1__;
+        stableLoader.destroy();
+        await stableCore.destroy();
+      },
+    };
+    window[CORE_KEY] = stableCore;
+    window.__TLE_REMOTE_LOADER_STABLE_V1__ = stableLoader;
+    window.__TLE_REMOTE_BOOTSTRAP_V1__ = bootstrap;
+  }
 
   const head = {
     appendChild(script) {
@@ -238,7 +272,7 @@ function makeHarness({
   function active() { return window[CORE_KEY] || null; }
   function resetFetches() { fetches.length = 0; }
   return { dbName, oldSource, candidateSource, release, fetches, notifications, logs,
-    storageValues, window, boot, active, resetFetches };
+    storageValues, window, stableCore, boot, active, resetFetches };
 }
 
 async function seedLastKnownGood(harness, version = '0.3.441') {
@@ -321,12 +355,12 @@ test('real Loader rejects a source integrity mismatch without touching the runni
   await loader.destroy({ preserveAutoRestore: true });
 });
 
-test('first install asks once, then later startups are quiet and the 120-second healthy check throttle is persisted', async () => {
+test('first install prompts; every authorized restart quietly checks the manifest without re-downloading unchanged Core', async () => {
   const h = makeHarness({ authorized: false, seedVersion: '0.3.441' });
   const first = h.boot();
   await first.ready;
   assert.equal(h.active()?.version, '0.3.442');
-  assert.equal(h.storageValues.get('tle.loader.test.autoRestore.v1'), 'true');
+  assert.equal(h.storageValues.get('tle.loader.test.autoRestore.v2'), 'true');
   assert.equal(h.notifications.success.length, 1, 'first confirmed install shows one success notification');
 
   await first.destroy({ preserveAutoRestore: true });
@@ -346,7 +380,10 @@ test('first install asks once, then later startups are quiet and the 120-second 
   const third = h.boot();
   await third.ready;
   assert.equal(h.active()?.version, '0.3.442');
-  assert.equal(h.fetches.length, 0, 'a recent successful version check is skipped within 120 seconds');
+  assert.equal(h.fetches.filter(url => url.startsWith(MANIFEST_URL)).length, 1,
+    'Test checks the manifest on every Loader startup');
+  assert.equal(h.fetches.some(url => url.startsWith(h.release.source_url)), false,
+    'an unchanged Core is not downloaded again');
   assert.equal(h.notifications.success.length, 0);
   const stopped = await third.stopRuntime();
   assert.equal(stopped.ok, true);
@@ -356,4 +393,27 @@ test('first install asks once, then later startups are quiet and the 120-second 
   await fourth.ready;
   assert.equal(h.active(), null, 'manual stop remains respected across a full Loader restart');
   assert.equal(h.fetches.length, 0, 'a manually stopped Test installation does not silently re-enable itself');
+});
+
+
+test('Test Loader takes over Stable Bootstrap 1.0.6 and Stable Loader 2.0.5 even when the shared legacy authorization is false', async () => {
+  const h = makeHarness({ authorized: false, stableChain: true, legacyRestoreFlag: 'false' });
+  await seedLastKnownGood(h);
+  const loader = h.boot();
+  await loader.ready;
+
+  assert.equal(h.stableCore.state.destroyed, true);
+  assert.equal(h.window.__TLE_REMOTE_BOOTSTRAP_V1__, undefined);
+  assert.equal(h.window.__TLE_REMOTE_LOADER_STABLE_V1__, undefined);
+  assert.equal(h.active()?.version, '0.3.442');
+  assert.equal(h.storageValues.get('tle.loader.test.autoRestore.v1'), 'false',
+    'Stable legacy preference remains untouched');
+  assert.equal(h.storageValues.get('tle.loader.test.autoRestore.v2'), 'true',
+    'Test migration uses its own authorization key');
+  assert.equal(loader.diagnostics.autoRestoreMigration.from, 'verified-test-cache');
+  assert.equal(loader.diagnostics.restoreGuard.mode, 'test-takeover-complete');
+  assert.equal(loader.diagnostics.stableTakeover.stoppedOwners.includes('Permanent Bootstrap 1.0.6'), true);
+  assert.equal(loader.diagnostics.stableTakeover.stoppedOwners.includes('TLE Core v0.3.475'), true);
+  assert.equal(h.notifications.success.length, 1);
+  await loader.destroy({ preserveAutoRestore: true });
 });
