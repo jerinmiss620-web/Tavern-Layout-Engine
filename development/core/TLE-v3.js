@@ -6968,6 +6968,436 @@
     });
   }
 
+  // runtime/core/chat-search.js
+  function createSearchProcessor() {
+    const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ensp: " ", emsp: " ", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026", laquo: "\xAB", raquo: "\xBB", copy: "\xA9" };
+    const cache = /* @__PURE__ */ new Map();
+    let bytes = 0;
+    function plain(raw) {
+      let source = String(raw ?? "").replace(
+        /(^|\n)[ \t]*(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)(?:\n[ \t]*\2[ \t]*(?=\n|$)|$)/g,
+        (_, before, fence, language, body) => /^(?:js|javascript|ts|typescript|css|scss|sass|less)\b/i.test(language.trim()) ? before : before + body
+      );
+      const parts = [], excluded = /* @__PURE__ */ new Set(["script", "style", "head", "iframe", "object", "svg", "canvas"]);
+      const blocks = /* @__PURE__ */ new Set(["br", "hr", "p", "div", "section", "article", "header", "footer", "main", "aside", "nav", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "table", "pre", "blockquote", "details", "summary"]);
+      const tags = /<!--[\s\S]*?(?:-->|$)|<![^>]*>|<\/?([a-z][\w:-]*)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+      let at = 0, match;
+      while (match = tags.exec(source)) {
+        parts.push(source.slice(at, match.index));
+        const tag = match[1]?.toLowerCase();
+        if (tag && excluded.has(tag) && !match[0].startsWith("</") && !match[0].endsWith("/>")) {
+          const close = new RegExp("</" + tag + "\\s*>", "gi");
+          close.lastIndex = tags.lastIndex;
+          tags.lastIndex = close.exec(source) ? close.lastIndex : source.length;
+        }
+        if (blocks.has(tag)) parts.push("\n");
+        else if (tag === "td" || tag === "th") parts.push("	");
+        at = tags.lastIndex;
+      }
+      parts.push(source.slice(at));
+      return parts.join("").replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, value) => {
+        if (value[0] !== "#") return entities[value.toLowerCase()] ?? whole;
+        const n = value[1].toLowerCase() === "x" ? parseInt(value.slice(2), 16) : Number(value.slice(1));
+        return n > 0 && n <= 1114111 && !(n >= 55296 && n <= 57343) ? String.fromCodePoint(n) : "\uFFFD";
+      }).replace(/!\[([^\]]*)\]\([^\n)]*\)/g, "$1").replace(/\[([^\]]+)\]\([^\n)]*\)/g, "$1").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/\*\*([^*\n]+)\*\*|__([^_\n]+)__/g, "$1$2").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    }
+    function pattern2(query) {
+      return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+    }
+    return ({ kind, entries, query = "" }) => entries.flatMap(({ id, raw, name }) => {
+      let record = cache.get(id);
+      if (!record || record.raw !== raw) {
+        if (record) {
+          bytes -= record.bytes;
+          cache.delete(id);
+        }
+        const text = plain(raw);
+        record = { raw, text, bytes: (raw.length + text.length) * 2 };
+        if (record.bytes <= 8e6) {
+          while (bytes + record.bytes > 8e6 && cache.size) {
+            const first = cache.keys().next().value;
+            bytes -= cache.get(first).bytes;
+            cache.delete(first);
+          }
+          cache.set(id, record);
+          bytes += record.bytes;
+        }
+      }
+      if (kind === "full") return [{ id, text: record.text }];
+      const match = query && pattern2(query).exec(record.text);
+      if (!match) return [];
+      let start = Math.max(0, match.index - 60);
+      if (start && /[\uDC00-\uDFFF]/.test(record.text[start])) start--;
+      const budget = Math.max(200, match.index - start + query.length);
+      let end = Math.min(record.text.length, start + budget);
+      if (end < record.text.length && /[\uDC00-\uDFFF]/.test(record.text[end])) end++;
+      return [{ id, name, excerpt: (start ? "\u2026" : "") + record.text.slice(start, end) + (end < record.text.length ? "\u2026" : ""), truncated: start > 0 || end < record.text.length }];
+    });
+  }
+  function pattern(query) {
+    return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+  }
+  function appendHighlighted(doc, target, value, query) {
+    const text = String(value ?? "");
+    const fragment = doc.createDocumentFragment();
+    let at = 0;
+    if (query) for (const match of text.matchAll(pattern(query))) {
+      fragment.append(doc.createTextNode(text.slice(at, match.index)));
+      const mark = doc.createElement("mark");
+      mark.textContent = match[0];
+      fragment.append(mark);
+      at = match.index + match[0].length;
+    }
+    fragment.append(doc.createTextNode(text.slice(at)));
+    target.append(fragment);
+  }
+  function createClient(win, signal) {
+    let worker = null, processor = null, pending = null, serial = 0;
+    const stopWorker = () => {
+      worker?.terminate();
+      worker = null;
+    };
+    try {
+      const js = "const process = (" + createSearchProcessor.toString() + ")(); self.onmessage = e => { try { self.postMessage({ id:e.data.id, rows:process(e.data.payload) }); } catch (error) { self.postMessage({ id:e.data.id, error:String(error.message || error) }); } };";
+      const url = win.URL.createObjectURL(new win.Blob([js], { type: "text/javascript" }));
+      try {
+        worker = new win.Worker(url);
+      } finally {
+        win.URL.revokeObjectURL(url);
+      }
+    } catch {
+      stopWorker();
+    }
+    const runFallback = (payload) => new Promise((resolve, reject) => {
+      win.setTimeout(() => {
+        if (signal.aborted) {
+          reject(new Error("\u641C\u7D22\u5DF2\u5173\u95ED"));
+          return;
+        }
+        try {
+          processor ??= createSearchProcessor();
+          resolve(processor(payload));
+        } catch (error) {
+          reject(error);
+        }
+      }, 0);
+    });
+    function failWorker() {
+      const job = pending;
+      pending = null;
+      stopWorker();
+      if (!job) return;
+      win.clearTimeout(job.timer);
+      runFallback(job.payload).then(job.resolve, job.reject);
+    }
+    if (worker) {
+      worker.onmessage = ({ data }) => {
+        if (!pending || data.id !== pending.id) return;
+        if (data.error) {
+          failWorker();
+          return;
+        }
+        const job = pending;
+        pending = null;
+        win.clearTimeout(job.timer);
+        job.resolve(data.rows);
+      };
+      worker.onerror = (event) => {
+        event.preventDefault?.();
+        failWorker();
+      };
+    }
+    signal.addEventListener("abort", () => {
+      const job = pending;
+      pending = null;
+      stopWorker();
+      processor = null;
+      if (job) {
+        win.clearTimeout(job.timer);
+        job.reject(new Error("\u641C\u7D22\u5DF2\u5173\u95ED"));
+      }
+    }, { once: true });
+    let tail = Promise.resolve();
+    return (payload) => {
+      const task = tail.then(() => {
+        if (signal.aborted) throw new Error("\u641C\u7D22\u5DF2\u5173\u95ED");
+        if (!worker) return runFallback(payload);
+        return new Promise((resolve, reject) => {
+          const id = ++serial;
+          pending = { id, payload, resolve, reject, timer: win.setTimeout(failWorker, 5e3) };
+          try {
+            worker.postMessage({ id, payload });
+          } catch {
+            failWorker();
+          }
+        });
+      });
+      tail = task.catch(() => {
+      });
+      return task;
+    };
+  }
+  var PAGE_SIZE = 30;
+  var messageText = (m) => String(m?.mes ?? m?.message ?? "");
+  function sameSearchMessage(a, b) {
+    return !!a && !!b && messageText(a) === messageText(b) && String(a.name ?? "") === String(b.name ?? "") && String(a.gen_id ?? "") === String(b.gen_id ?? "") && String(a.send_date ?? "") === String(b.send_date ?? "") && a.is_user === b.is_user;
+  }
+  function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, hostAdapter, chatContextService, quickUIService, expectedChatKey, onClose }) {
+    const initial = hostAdapter.getChatSnapshot();
+    if (!initial || initial.chatKey !== expectedChatKey || !Array.isArray(initial.chat)) throw new Error("\u5F53\u524D\u804A\u5929\u5DF2\u5207\u6362\u6216\u6CA1\u6709\u5B8C\u6574\u6D88\u606F\u6570\u636E\u3002");
+    const lifetime = new win.AbortController();
+    const quick = quickUIService.createModuleView({ id: "core.chat-search", signal: lifetime.signal });
+    const context = chatContextService.createModuleView({ id: "core.chat-search", signal: lifetime.signal });
+    let popup;
+    try {
+      popup = quick.makePanel("\u804A\u5929\u641C\u7D22", null, "chat-search");
+    } catch (error) {
+      lifetime.abort();
+      throw error;
+    }
+    const signal = popup.abort.signal, opts = { signal };
+    let snapshot = initial, revision = 0, timer = 0, hits = [], page = 0, needle = "", composing = false, jumping = false;
+    let run = null, jobController = null;
+    function cancelJob() {
+      jobController?.abort();
+      jobController = null;
+      run = null;
+    }
+    signal.addEventListener("abort", () => {
+      revision++;
+      win.clearTimeout(timer);
+      cancelJob();
+      hits = [];
+      snapshot = null;
+      lifetime.abort();
+      onClose?.();
+    }, { once: true });
+    const close = () => {
+      if (!signal.aborted) quick.closePanel(false);
+    };
+    const el = (tag, cls = "", value = "") => {
+      const n = doc.createElement(tag);
+      n.className = cls;
+      n.textContent = value;
+      return n;
+    };
+    const btn = (label, click, parent) => {
+      const n = el("button", "menu_button", label);
+      n.type = "button";
+      n.addEventListener("click", click, opts);
+      parent.append(n);
+      return n;
+    };
+    const style = el("style");
+    style.textContent = '#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:min(680px,calc(100vw - 32px));height:min(700px,80dvh);min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] form,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-actions{display:flex;gap:5px;align-items:center;min-width:0;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] input{flex:1 1 auto;min-width:0;width:auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] article{padding:8px 0;border-bottom:1px solid var(--SmartThemeBorderColor);min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] article header{display:flex;align-items:center;justify-content:space-between;gap:5px}#tle-quick-picker[data-tle-quick-panel="chat-search"] article strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tle-quick-picker[data-tle-quick-panel="chat-search"] article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;user-select:text}#tle-quick-picker[data-tle-quick-panel="chat-search"] mark{color:var(--SmartThemeBodyColor);background:color-mix(in srgb,var(--SmartThemeQuoteColor) 30%,transparent);font-weight:700}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-page{justify-content:center} @media(max-width:700px){#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:calc(100vw - 16px);max-width:100%;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);translate:none}}';
+    popup.body.append(style);
+    const form = el("form"), input = el("input", "text_pole tle-search-field");
+    input.type = "text";
+    input.inputMode = "search";
+    input.enterKeyHint = "search";
+    input.maxLength = 500;
+    input.placeholder = "\u641C\u7D22\u5F53\u524D\u804A\u5929\u5185\u5BB9";
+    input.setAttribute("aria-label", input.placeholder);
+    input.autocomplete = "off";
+    form.append(input);
+    btn("\u6E05\u7A7A", () => {
+      input.value = "";
+      composing = false;
+      void search();
+      input.focus();
+    }, form);
+    const submit = el("button", "menu_button", "\u641C\u7D22");
+    submit.type = "submit";
+    form.append(submit);
+    const status = el("small", "", "\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
+    status.setAttribute("role", "status");
+    const results = el("div", "scrollableInner");
+    results.dataset.tleChatSearchResults = "";
+    const pager = el("div", "tle-chat-search-actions tle-chat-search-page");
+    popup.body.append(form, status, results, pager);
+    const entry = (id) => ({ id, raw: messageText(snapshot.chat[id]), name: String(snapshot.chat[id]?.name || (snapshot.chat[id]?.is_user ? "\u7528\u6237" : "\u89D2\u8272")) });
+    const valid = (token) => !signal.aborted && token === revision;
+    const pause = () => new Promise((resolve) => win.setTimeout(resolve, 0));
+    function clearResults(message) {
+      revision++;
+      win.clearTimeout(timer);
+      cancelJob();
+      hits = [];
+      results.replaceChildren();
+      pager.replaceChildren();
+      status.textContent = message;
+    }
+    function checkCurrent(id) {
+      const now = hostAdapter.getChatSnapshot();
+      if (!now || now.chatKey !== expectedChatKey || now.chat.length !== snapshot.chat.length || !sameSearchMessage(now.chat[id], snapshot.chat[id])) throw new Error("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+      return now;
+    }
+    function render() {
+      if (signal.aborted) return;
+      const token = revision;
+      results.replaceChildren();
+      pager.replaceChildren();
+      results.scrollTop = 0;
+      const count = Math.ceil(hits.length / PAGE_SIZE);
+      page = Math.max(0, Math.min(page, count - 1));
+      status.textContent = hits.length ? "\u5339\u914D " + hits.length + " \u697C \xB7 \u5171 " + snapshot.chat.length + " \u697C" : "\u672A\u627E\u5230\u5339\u914D\u5185\u5BB9";
+      for (const hit of hits.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
+        const row = el("article");
+        row.dataset.messageId = String(hit.id);
+        const head = el("header"), title = el("strong", "", "#" + hit.id + " \xB7 " + hit.name), actions = el("div", "tle-chat-search-actions");
+        const content = el("p");
+        const preview = () => {
+          content.replaceChildren();
+          appendHighlighted(doc, content, hit.excerpt, needle);
+        };
+        preview();
+        let expanded = false, expandRevision = 0;
+        const expand = btn("\u5C55\u5F00", async () => {
+          expanded = !expanded;
+          const serial = ++expandRevision;
+          expand.textContent = expanded ? "\u6536\u8D77" : "\u5C55\u5F00";
+          expand.setAttribute("aria-expanded", String(expanded));
+          if (!expanded) {
+            preview();
+            return;
+          }
+          content.textContent = "\u6B63\u5728\u5C55\u5F00\u2026";
+          try {
+            checkCurrent(hit.id);
+            const [full] = await run({ kind: "full", entries: [entry(hit.id)] });
+            if (!valid(token) || !row.isConnected || serial !== expandRevision) return;
+            content.replaceChildren();
+            for (let at = 0; at < full.text.length && valid(token) && row.isConnected && serial === expandRevision; ) {
+              let end = Math.min(full.text.length, at + 8192);
+              if (end < full.text.length && /[\uDC00-\uDFFF]/.test(full.text[end])) end++;
+              if (needle && end < full.text.length) {
+                const from = Math.max(at, end - needle.length * 2);
+                for (const m of full.text.slice(from, end + needle.length * 2).matchAll(pattern(needle))) {
+                  const start = from + m.index;
+                  if (start < end && start + m[0].length > end) {
+                    end = start + m[0].length;
+                    break;
+                  }
+                }
+              }
+              appendHighlighted(doc, content, full.text.slice(at, end), needle);
+              at = end;
+              if (at < full.text.length) await pause();
+            }
+          } catch (error) {
+            if (valid(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
+          }
+        }, actions);
+        expand.hidden = !hit.truncated;
+        expand.setAttribute("aria-expanded", "false");
+        const go = btn("\u8DF3\u8F6C", async () => {
+          if (jumping || !valid(token)) return;
+          jumping = true;
+          go.disabled = true;
+          const jumpController = new win.AbortController();
+          const abortJump = () => jumpController.abort();
+          signal.addEventListener("abort", abortJump, { once: true });
+          try {
+            checkCurrent(hit.id);
+            status.textContent = "\u6B63\u5728\u5B9A\u4F4D\u7B2C " + hit.id + " \u697C\u2026";
+            const reply = await hostAdapter.executeSlashCommand("/chat-jump " + hit.id, expectedChatKey, { signal: jumpController.signal });
+            if (signal.aborted || !valid(token)) return;
+            if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002");
+            checkCurrent(hit.id);
+            close();
+          } catch (error) {
+            if (!signal.aborted) status.textContent = error.message || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002";
+          } finally {
+            signal.removeEventListener("abort", abortJump);
+            jumping = false;
+            go.disabled = false;
+          }
+        }, actions);
+        head.append(title, actions);
+        row.append(head, content);
+        results.append(row);
+      }
+      if (count > 1) {
+        const prev = btn("\u4E0A\u4E00\u9875", () => {
+          page--;
+          render();
+        }, pager);
+        prev.disabled = page === 0;
+        pager.append(el("small", "", page + 1 + " / " + count));
+        const next = btn("\u4E0B\u4E00\u9875", () => {
+          page++;
+          render();
+        }, pager);
+        next.disabled = page === count - 1;
+      }
+    }
+    async function search() {
+      if (signal.aborted || composing || jumping) return;
+      clearResults("\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
+      needle = input.value.trim();
+      if (!needle) return;
+      const token = revision;
+      const query = needle;
+      try {
+        const current = hostAdapter.getChatSnapshot();
+        if (!current || current.chatKey !== expectedChatKey || !Array.isArray(current.chat)) {
+          close();
+          return;
+        }
+        snapshot = current;
+        jobController = new win.AbortController();
+        run = createClient(win, jobController.signal);
+        status.textContent = "\u641C\u7D22\u4E2D\u2026 0 / " + snapshot.chat.length;
+        const found = [];
+        for (let id = 0; id < snapshot.chat.length && valid(token); ) {
+          const batch = [];
+          let bytes = 0;
+          while (id < snapshot.chat.length && batch.length < 20 && bytes < 5e5) {
+            const item = entry(id++);
+            batch.push(item);
+            bytes += item.raw.length;
+          }
+          const matches = await run({ kind: "search", entries: batch, query });
+          if (!valid(token)) return;
+          found.push(...matches);
+          status.textContent = "\u641C\u7D22\u4E2D\u2026 " + id + " / " + snapshot.chat.length;
+          await pause();
+        }
+        if (!valid(token)) return;
+        hits = found;
+        page = 0;
+        render();
+      } catch (error) {
+        if (valid(token)) status.textContent = error.message || "\u641C\u7D22\u5931\u8D25\u3002";
+      }
+    }
+    function queueSearch() {
+      clearResults("\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
+      if (!composing && input.value.trim()) timer = win.setTimeout(() => void search(), 200);
+    }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!composing) void search();
+    }, opts);
+    input.addEventListener("compositionstart", () => {
+      composing = true;
+      clearResults("\u6B63\u5728\u8F93\u5165\u2026");
+    }, opts);
+    input.addEventListener("compositionend", () => {
+      composing = false;
+      queueSearch();
+    }, opts);
+    input.addEventListener("input", queueSearch, opts);
+    context.subscribeLifecycle((event) => {
+      if (event.chatKey !== expectedChatKey || event.type === "chat-loaded" || event.type === "chat-changed") close();
+    });
+    const invalidate = () => clearResults("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+    for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
+      if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
+    }
+    return { close };
+  }
+
   // runtime/core/chat-tools.js
   var STYLE_ID2 = "tle-v3-chat-tools-style";
   var BUTTON_ID = "tle-chat-tools-toggle";
@@ -7225,6 +7655,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     <header class="tle-chat-tools-header">
       <strong>\u4F1A\u8BDD\u4FA0</strong>
       <div class="tle-chat-tools-header-actions" data-chat-quick-actions hidden>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="search" title="\u641C\u7D22\u5F53\u524D\u804A\u5929" aria-label="\u641C\u7D22\u5F53\u524D\u804A\u5929"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>\u641C\u7D22</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="new" title="\u65B0\u5EFA\u804A\u5929" aria-label="\u65B0\u5EFA\u804A\u5929"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>\u65B0\u5EFA</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="close" title="\u5173\u95ED\u5F53\u524D\u804A\u5929" aria-label="\u5173\u95ED\u5F53\u524D\u804A\u5929"><i class="fa-solid fa-times" aria-hidden="true"></i><span>\u5173\u95ED</span></button>
         <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="files" title="\u7BA1\u7406\u804A\u5929\u6587\u4EF6" aria-label="\u7BA1\u7406\u804A\u5929\u6587\u4EF6"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span>\u6587\u4EF6</span></button>
@@ -7282,6 +7713,11 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       loading: false
     };
     let destroyed = false;
+    let searchSession = null;
+    function closeSearch() {
+      searchSession?.close();
+      searchSession = null;
+    }
     let activePage = "";
     let activeChatKey = "";
     let refreshFrame = 0;
@@ -8010,13 +8446,17 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       if (destroyed) return false;
       enabled = Boolean(next);
       writeStoredBoolean("tle.chatTools.enabled", enabled);
-      if (!enabled) close(false);
+      if (!enabled) {
+        closeSearch();
+        close(false);
+      }
       refreshNow();
       return enabled;
     }
     function setQuickActionsEnabled(next) {
       if (destroyed) return false;
       quickActionsEnabled = Boolean(next);
+      if (!quickActionsEnabled) closeSearch();
       writeStoredBoolean("tle.chatQuickActions.enabled", quickActionsEnabled);
       if (quickActions) quickActions.hidden = !quickActionsEnabled;
       return quickActionsEnabled;
@@ -8031,6 +8471,31 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const snapshot = getSnapshot();
       if (!snapshot?.chatKey) {
         notify("error", "\u8BF7\u5148\u8FDB\u5165\u4E00\u4E2A\u89D2\u8272\u6216\u7FA4\u804A\u3002");
+        return;
+      }
+      if (actionId === "search") {
+        if (typeof options.getQuickUI !== "function") {
+          notify("error", "\u804A\u5929\u641C\u7D22\u5F39\u7A97\u670D\u52A1\u4E0D\u53EF\u7528\u3002");
+          return;
+        }
+        closeSearch();
+        close(false);
+        try {
+          searchSession = openCurrentChatSearch({
+            hostWindow: hostWindow2,
+            hostDocument: hostDocument2,
+            hostAdapter,
+            chatContextService,
+            quickUIService: options.getQuickUI(),
+            expectedChatKey: snapshot.chatKey,
+            onClose: () => {
+              searchSession = null;
+              scheduleRefresh();
+            }
+          });
+        } catch (error) {
+          notify("error", error?.message || "\u65E0\u6CD5\u6253\u5F00\u804A\u5929\u641C\u7D22\u3002");
+        }
         return;
       }
       const nativeIds = { new: "option_start_new_chat", close: "option_close_chat", files: "option_select_chat" };
@@ -8364,6 +8829,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     scheduleRefresh();
     function destroy() {
       if (destroyed) return false;
+      closeSearch();
       destroyed = true;
       close(false);
       if (refreshFrame && typeof hostWindow2.cancelAnimationFrame === "function") {
@@ -16581,6 +17047,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       mountTarget: uiRoot.getSlot("overlay"),
       sessionPages: sessionPages.core,
       chatContextService: chatContext,
+      getQuickUI: () => quickUI,
       hostAdapter: options.hostAdapter,
       surfaceRoot: uiRoot.root,
       getActiveSurfaceOwner: () => surfaces.getState().ownerId,
