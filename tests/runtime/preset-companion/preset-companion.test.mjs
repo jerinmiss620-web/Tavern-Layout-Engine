@@ -194,7 +194,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
   assert.equal(definition.version, '1.0.1');
-  assert.ok(!definition.permissions.includes('service:session-pages'));
+  assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
     signal: controller.signal,
