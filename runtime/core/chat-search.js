@@ -4,7 +4,7 @@ export function createSearchProcessor() {
   const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', ndash: '–', mdash: '—', hellip: '…', laquo: '«', raquo: '»', copy: '©' };
   const cache = new Map();
   let bytes = 0;
-  function plain(raw) {
+  function plain(raw, stripDetails = false) {
     let source = String(raw ?? '').replace(/(^|\n)[ \t]*(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)(?:\n[ \t]*\2[ \t]*(?=\n|$)|$)/g,
       (_, before, fence, language, body) => /^(?:js|javascript|ts|typescript|css|scss|sass|less)\b/i.test(language.trim()) ? before : before + body);
     const parts = [], excluded = new Set(['script','style','head','iframe','object','svg','canvas']);
@@ -14,6 +14,22 @@ export function createSearchProcessor() {
     while ((match = tags.exec(source))) {
       parts.push(source.slice(at, match.index));
       const tag = match[1]?.toLowerCase();
+      if (stripDetails && tag === 'details' && !match[0].startsWith('</') && !/\/\s*>$/.test(match[0])) {
+        const detailTags = /<\/?details\b[^>]*>/gi;
+        detailTags.lastIndex = tags.lastIndex;
+        let depth = 1, nested;
+        while ((nested = detailTags.exec(source))) {
+          if (nested[0].startsWith('</')) depth--;
+          else if (!/\/\s*>$/.test(nested[0])) depth++;
+          if (depth === 0) break;
+        }
+        if (depth === 0) {
+          parts.push('\n');
+          tags.lastIndex = detailTags.lastIndex;
+          at = tags.lastIndex;
+          continue;
+        }
+      }
       if (tag && excluded.has(tag) && !match[0].startsWith('</') && !match[0].endsWith('/>')) {
         const close = new RegExp('</' + tag + '\\s*>', 'gi'); close.lastIndex = tags.lastIndex;
         tags.lastIndex = close.exec(source) ? close.lastIndex : source.length;
@@ -32,32 +48,52 @@ export function createSearchProcessor() {
       .replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   function pattern(query) { return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'); }
-  return ({ kind, entries, query = '' }) => entries.flatMap(({ id, raw, name }) => {
-    let record = cache.get(id);
-    if (record && record.raw === raw) {
-      cache.delete(id);
-      cache.set(id, record);
-    } else {
-      if (record) { bytes -= record.bytes; cache.delete(id); }
-      const text = plain(raw);
-      record = { raw, text, bytes: (raw.length + text.length) * 2 };
-      if (record.bytes <= 8_000_000) {
-        while (bytes + record.bytes > 8_000_000 && cache.size) {
-          const first = cache.keys().next().value; bytes -= cache.get(first).bytes; cache.delete(first);
-        }
-        cache.set(id, record); bytes += record.bytes;
+  return ({ kind, entries = [], query = '' }) => {
+    if (kind === 'clear-page-cache') {
+      for (const [key, record] of cache) {
+        if (!String(key).startsWith('page:')) continue;
+        bytes -= record.bytes;
+        cache.delete(key);
       }
+      return [];
     }
-    if (kind === 'full') return [{ id, text: record.text }];
-    const match = query && pattern(query).exec(record.text);
-    if (!match) return [];
-    let start = Math.max(0, match.index - 60);
-    if (start && /[\uDC00-\uDFFF]/.test(record.text[start])) start--;
-    const budget = Math.max(200, match.index - start + query.length);
-    let end = Math.min(record.text.length, start + budget);
-    if (end < record.text.length && /[\uDC00-\uDFFF]/.test(record.text[end])) end++;
-    return [{ id, name, excerpt: (start ? '…' : '') + record.text.slice(start, end) + (end < record.text.length ? '…' : ''), truncated: start > 0 || end < record.text.length }];
-  });
+    return entries.flatMap(({ id, raw, name }) => {
+      const pageMode = kind === 'page' || kind === 'page-full';
+      const cacheKey = (pageMode ? 'page:' : 'search:') + String(id);
+      let record = cache.get(cacheKey);
+      if (record && record.raw === raw) {
+        cache.delete(cacheKey);
+        cache.set(cacheKey, record);
+      } else {
+        if (record) { bytes -= record.bytes; cache.delete(cacheKey); }
+        const text = plain(raw, pageMode);
+        record = { raw, text, bytes: (raw.length + text.length) * 2 };
+        if (record.bytes <= 8_000_000) {
+          while (bytes + record.bytes > 8_000_000 && cache.size) {
+            const first = cache.keys().next().value;
+            bytes -= cache.get(first).bytes;
+            cache.delete(first);
+          }
+          cache.set(cacheKey, record);
+          bytes += record.bytes;
+        }
+      }
+      if (kind === 'full' || kind === 'page-full') return [{ id, text: record.text }];
+      if (kind === 'page') {
+        let end = Math.min(record.text.length, 240);
+        if (end < record.text.length && /[\uD800-\uDBFF]/.test(record.text[end - 1])) end++;
+        return [{ id, name, excerpt: record.text.slice(0, end) + (end < record.text.length ? '…' : ''), truncated: end < record.text.length }];
+      }
+      const match = query && pattern(query).exec(record.text);
+      if (!match) return [];
+      let start = Math.max(0, match.index - 60);
+      if (start && /[\uDC00-\uDFFF]/.test(record.text[start])) start--;
+      const budget = Math.max(200, match.index - start + query.length);
+      let end = Math.min(record.text.length, start + budget);
+      if (end < record.text.length && /[\uDC00-\uDFFF]/.test(record.text[end])) end++;
+      return [{ id, name, excerpt: (start ? '…' : '') + record.text.slice(start, end) + (end < record.text.length ? '…' : ''), truncated: start > 0 || end < record.text.length }];
+    });
+  };;
 }
 function pattern(query) { return new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'); }
 export function appendHighlighted(doc, target, value, query) {
