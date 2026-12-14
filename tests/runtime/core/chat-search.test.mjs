@@ -223,3 +223,17 @@ test('switching back to search cancels an in-flight preview batch and reuses its
     assert.equal(f.previewRows().length,0);
   } finally {f.destroy();}
 });
+
+test('completed search results survive switching to preview and back', async () => {
+  const f=fixture();
+  try {
+    f.submit('关键字');
+    await until(()=>f.rows().length===30 && f.status().startsWith('匹配'));
+    f.button(f.doc,'楼层预览').click();
+    await until(()=>f.previewRows().length===31);
+    f.button(f.doc,'搜索').click();
+    assert.equal(f.rows().length,30);
+    assert.equal(f.rows()[0].querySelector('mark').textContent,'关键字');
+    assert.equal(f.previewRows().length,0);
+  } finally {f.destroy();}
+});
