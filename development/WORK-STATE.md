@@ -120,3 +120,11 @@ release(package): request preset.companion 1.0.4 [release-package:preset.compani
 - The first release attempt ran all 17 infrastructure tests successfully and built the package scope, but the feature test failed because the test queried a data-attribute helper selector instead of locating the helper inside its native label wrapper.
 - The implementation itself renders the prefix/suffix/separator helper nodes; the regression assertion now locates each helper through the corresponding field's native label.
 - Retry the guarded Test-only release for preset.companion@1.0.5; do not change Core, Loader, Stable, or Bootstrap.
+
+
+## Preset Companion 1.0.5 editor-label correction
+
+- Release attempt 49196062177 failed the scoped feature test: `createField()` constructed native label wrappers but returned only the input, so the wrappers (and newly added field-help text) were not attached to the popup.
+- Corrected `createField()` to return both wrapper and input; the editor now appends the full native label wrappers, preserving the input values used by save/bind logic.
+- The existing regression test now verifies that the prefix, suffix and separator explanations are actually rendered inside their fields.
+- Retry only the guarded Test release for preset.companion@1.0.5.
