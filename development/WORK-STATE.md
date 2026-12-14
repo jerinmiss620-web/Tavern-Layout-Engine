@@ -1,6 +1,6 @@
 # Active checkpoint · Mobile debugger incident capture · Test Core 0.3.477
 
-- Branch: `rebuild/mobile-debugger-incident-capture-test-20261214`; base: `integration/phase-3.6.3-scroll-bottom-20261130@7d506c98f802e3ca1434b05485a088a1aab0d354`.
+- Branch: `rebuild/mobile-debugger-incident-capture-test-20261214`; base: `integration/phase-3.6.3-scroll-bottom-20261130@e32971f3e480982bf77c898d5f88023c1e400263`.
 - Test baseline: Core 0.3.476; Test Runtime packages include `preset.companion 1.0.7` and `session.companion 1.0.7`.
 - Scope: capture a read-only incident snapshot before restoring the minimized mobile debugger; exclude the debugger itself from Chat Tools external-modal avoidance; provide a one-tap capture action.
 - Privacy: collect only TLE corner-button state, safe computed styles, ancestor geometry, overlay candidates and hit-test stacks. Do not collect page text, chat content, form values, API keys, cookies or storage contents.
