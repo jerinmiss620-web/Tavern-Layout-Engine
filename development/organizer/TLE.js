@@ -7143,8 +7143,8 @@
     return !!a && !!b && messageText(a) === messageText(b) && String(a.name ?? "") === String(b.name ?? "") && String(a.gen_id ?? "") === String(b.gen_id ?? "") && String(a.send_date ?? "") === String(b.send_date ?? "") && a.is_user === b.is_user;
   }
   function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, hostAdapter, chatContextService, quickUIService, expectedChatKey, onClose }) {
-    const initial = hostAdapter.getChatSnapshot();
-    if (!initial || initial.chatKey !== expectedChatKey || !Array.isArray(initial.chat)) throw new Error("\u5F53\u524D\u804A\u5929\u5DF2\u5207\u6362\u6216\u6CA1\u6709\u5B8C\u6574\u6D88\u606F\u6570\u636E\u3002");
+    const initial = hostAdapter.getChatIdentity?.() || hostAdapter.getChatSnapshot();
+    if (!initial || initial.chatKey !== expectedChatKey) throw new Error("\u5F53\u524D\u804A\u5929\u5DF2\u5207\u6362\u6216\u6CA1\u6709\u5B8C\u6574\u6D88\u606F\u6570\u636E\u3002");
     const lifetime = new win.AbortController();
     const quick = quickUIService.createModuleView({ id: "core.chat-search", signal: lifetime.signal });
     const context = chatContextService.createModuleView({ id: "core.chat-search", signal: lifetime.signal });
@@ -7156,7 +7156,7 @@
       throw error;
     }
     const signal = popup.abort.signal, opts = { signal };
-    let snapshot = initial, revision = 0, timer = 0, hits = [], page = 0, needle = "", composing = false, jumping = false;
+    let snapshot = null, revision = 0, timer = 0, hits = [], page = 0, needle = "", composing = false, jumping = false;
     let run = null, jobController = null;
     function cancelJob() {
       jobController?.abort();
@@ -7294,6 +7294,7 @@
           if (jumping || !valid(token)) return;
           jumping = true;
           go.disabled = true;
+          input.disabled = true;
           const jumpController = new win.AbortController();
           const abortJump = () => jumpController.abort();
           signal.addEventListener("abort", abortJump, { once: true });
@@ -7311,6 +7312,7 @@
             signal.removeEventListener("abort", abortJump);
             jumping = false;
             go.disabled = false;
+            input.disabled = false;
           }
         }, actions);
         head.append(title, actions);
@@ -7372,6 +7374,7 @@
       }
     }
     function queueSearch() {
+      if (jumping || signal.aborted) return;
       clearResults("\u8F93\u5165\u5173\u952E\u8BCD\u641C\u7D22\u5F53\u524D\u804A\u5929");
       if (!composing && input.value.trim()) timer = win.setTimeout(() => void search(), 200);
     }
@@ -7388,12 +7391,17 @@
       queueSearch();
     }, opts);
     input.addEventListener("input", queueSearch, opts);
-    context.subscribeLifecycle((event) => {
-      if (event.chatKey !== expectedChatKey || event.type === "chat-loaded" || event.type === "chat-changed") close();
-    });
-    const invalidate = () => clearResults("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
-    for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
-      if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
+    try {
+      context.subscribeLifecycle((event) => {
+        if (event.chatKey !== expectedChatKey || event.type === "chat-changed" || event.type === "chat-loaded" && !jumping) close();
+      });
+      const invalidate = () => clearResults("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+      for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
+        if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
+      }
+    } catch (error) {
+      close();
+      throw error;
     }
     return { close };
   }
