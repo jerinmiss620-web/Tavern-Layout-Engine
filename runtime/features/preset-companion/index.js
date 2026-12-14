@@ -190,7 +190,7 @@ export function createPresetCompanionModule(context) {
     });
   }
 
-  function createField(label, fieldName, value, multiline = false) {
+  function createField(label, fieldName, value, multiline = false, helpText = '') {
     const wrapper = quickUI.node('label', 'text_label');
     const caption = quickUI.node('span', '', label);
     const input = quickUI.node(multiline ? 'textarea' : 'input', 'text_pole');
@@ -204,6 +204,11 @@ export function createPresetCompanionModule(context) {
     input.value = String(value ?? '');
     input.dataset.tleReasoningField = fieldName;
     wrapper.append(caption, input);
+    if (helpText) {
+      const help = quickUI.node('small', 'notes', helpText);
+      help.dataset.tleReasoningFieldHelp = fieldName;
+      wrapper.appendChild(help);
+    }
     return input;
   }
 
@@ -221,14 +226,19 @@ export function createPresetCompanionModule(context) {
       const content = quickUI.node('div', '');
       const note = quickUI.node('p', 'notes',
         '新格式会保存到高级格式化的原生推理格式列表，并自动绑定到当前预设。创建过程不会切换当前全局推理格式。');
+      const purpose = quickUI.node('p', 'notes',
+        '用途：定义酒馆如何标记和组织推理区块。开启高级格式化中的「自动解析」后，若模型回复以此前缀开头并以此后缀结束，酒馆会把两者之间的文本提取为独立推理内容；这只整理模型实际返回的文本，不会强制模型输出隐藏思维链。');
       const fields = quickUI.node('div', 'popup-inputs');
       const defaultName = defaults.sourceName ? defaults.sourceName + ' 副本' : '新建推理格式';
       const nameInput = createField('格式名称', 'name', defaultName);
-      const prefixInput = createField('前缀', 'prefix', defaults.prefix, true);
-      const suffixInput = createField('后缀', 'suffix', defaults.suffix, true);
-      const separatorInput = createField('分隔符', 'separator', defaults.separator, true);
+      const prefixInput = createField('前缀', 'prefix', defaults.prefix, true,
+        '推理区块的开始标记，须与模型实际输出一致，例如 <think>。');
+      const suffixInput = createField('后缀', 'suffix', defaults.suffix, true,
+        '推理区块的结束标记，须与模型实际输出一致，例如 </think>。');
+      const separatorInput = createField('分隔符', 'separator', defaults.separator, true,
+        '酒馆拼接对话上下文时，插在推理区块与普通回复之间；通常使用换行，不参与推理区块识别。');
       fields.append(nameInput, prefixInput, suffixInput, separatorInput);
-      content.append(note, fields);
+      content.append(note, purpose, fields);
 
       const dialog = openNativePopup(content, 'CONFIRM', {
         okButton: '创建并绑定',
