@@ -25,12 +25,11 @@ jobs:
           set -euo pipefail
           core_version="$(node -e "const m=require('./runtime/packages/latest.json'); process.stdout.write(m.version)")"
           revision="$(node -e "const m=require('./runtime/packages/latest.json'); process.stdout.write(String(m.revision))")"
-          if [[ ! "$core_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || [[ ! "$revision" =~ ^[0-9]+$ ]]; then
+          if [[ ! "$core_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$revision" =~ ^[0-9]+$ ]]; then
             echo "Invalid Core version or Runtime feed revision." >&2
             exit 1
           fi
-          core_major="${BASH_REMATCH[1]}"
-          core_minor="${BASH_REMATCH[2]}"
+          IFS='.' read -r core_major core_minor _core_patch <<< "$core_version"
           transport_major="$((core_major + 1))"
           tag="v${transport_major}.${core_minor}.${revision}"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
