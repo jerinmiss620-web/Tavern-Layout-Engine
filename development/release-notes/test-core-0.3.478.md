@@ -6,3 +6,9 @@
 - Preserve Test Core 0.3.477 mobile debugger incident capture and fullscreen avoidance fixes.
 - Keep Stable Core, Stable Loader and Permanent Bootstrap 1.0.6 unchanged.
 - ST/TT real-host acceptance pending; Test only.
+
+## Acceptance checklist
+
+- ST and TT: both toggles unchecked by default, each can be independently enabled and disabled; no extra controls appear with both disabled.
+- Verify persisted groups, search, repeated enable/disable, original-script duplicate guard and native regex transactions.
+- Verify mobile debugger still captures the incident before restoration.
