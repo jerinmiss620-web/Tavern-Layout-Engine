@@ -510,7 +510,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.ok(badgeGroup.querySelector('.tle-quick-group-tag'));
     assert.equal(badgeGroup.parentElement.querySelector('.tle-quick-item-title').parentElement, badgeGroup.parentElement);
     assert.match(organizerStyle, /\.tle-resource-badge-group\s*\{\s*display:\s*contents;/);
-    assert.match(organizerStyle, /\.tle-resource-badge-group\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/);
+    assert.match(organizerStyle, /\.tle-resource-badge-group\s*\{[^}]*display:\s*flex;[^}]*margin-inline-start:\s*auto;[^}]*flex-wrap:\s*nowrap;[^}]*overflow-x:\s*auto;/, 'the complete capsule group aligns to the trailing edge on either flex line');
     assert.match(organizerStyle, /\.tle-quick-item-title\s*\{[^}]*flex:\s*1 1 max-content;/);
     const scriptBadge = boundThemeRow.querySelector('.tle-quick-group-tag + .tle-binding-status');
     assert.match(scriptBadge.title, /已绑定 1 个脚本 · 自动配套开启/);
