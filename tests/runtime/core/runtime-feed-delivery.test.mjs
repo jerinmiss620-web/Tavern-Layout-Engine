@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runtimeFeedTransportTag, stableJson } from '../../../scripts/publish-runtime-feed-alias.mjs';
+import { runtimeFeedTransportTag, compareTransportTags, stableJson } from '../../../scripts/publish-runtime-feed-alias.mjs';
 
 test('Runtime feed transport tags advance monotonically above Core SemVer tags', () => {
   assert.equal(runtimeFeedTransportTag({ version: '0.3.485', revision: 20 }), 'v1.3.20');
@@ -17,4 +17,12 @@ test('Runtime feed equality ignores JSON object key order but preserves every fi
   assert.equal(stableJson({ version: '0.3.486', packages: [{ id: 'a', version: '1.0.0' }] }),
     stableJson({ packages: [{ version: '1.0.0', id: 'a' }], version: '0.3.486' }));
   assert.notEqual(stableJson({ version: '0.3.486', revision: 21 }), stableJson({ version: '0.3.486', revision: 20 }));
+});
+
+test('Runtime feed transport aliases cannot move backwards', () => {
+  assert.equal(compareTransportTags('v1.3.21', 'v1.3.20'), 1);
+  assert.equal(compareTransportTags('v1.4.22', 'v1.3.21'), 1);
+  assert.equal(compareTransportTags('v2.0.23', 'v1.4.22'), 1);
+  assert.equal(compareTransportTags('v1.3.21', 'v1.3.21'), 0);
+  assert.equal(compareTransportTags('v1.3.20', 'v1.3.21'), -1);
 });
