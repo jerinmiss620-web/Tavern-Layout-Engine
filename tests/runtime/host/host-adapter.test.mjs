@@ -380,9 +380,9 @@ test('Core resolves TT host identity from the Loader handshake and canonical doc
     defaultView: host,
   };
   const parentWrapper = { document: parentDocument };
-  Object.defineProperty(host, 'parent', { configurable: true, get: () => parentWrapper });
+  Object.defineProperty(helperDom.window, 'parent', { configurable: true, get: () => parentWrapper });
 
-  const resolved = resolveCoreHostContext(host, helperDom.window, parentWrapper);
+  const resolved = resolveCoreHostContext(helperDom.window, helperDom.window, parentWrapper);
   assert.equal(resolved.scriptWindow, helperDom.window);
   assert.equal(resolved.hostWindow, host);
   assert.equal(resolved.hostDocument, host.document);
