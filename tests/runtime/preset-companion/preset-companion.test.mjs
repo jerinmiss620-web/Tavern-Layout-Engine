@@ -193,7 +193,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.6');
+  assert.equal(definition.version, '1.0.7');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -278,6 +278,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const separatorInput = createPopup.content.querySelector('[data-tle-reasoning-field="separator"]');
   assert.ok(nameInput && prefixInput && suffixInput && separatorInput);
   assert.equal(createPopup.content.style.textAlign, 'left');
+  const purposeParagraph = [...createPopup.content.querySelectorAll('p')].find(p => p.textContent.startsWith('用途：'));
+  assert.ok(purposeParagraph?.querySelector('small'), 'Only the purpose guidance uses native small text.');
+  assert.ok([...createPopup.content.querySelectorAll('p')].filter(p => p !== purposeParagraph).every(p => !p.querySelector('small')));
   for (const paragraph of createPopup.content.querySelectorAll('p')) {
     assert.equal(paragraph.style.textAlign, 'left');
   }
