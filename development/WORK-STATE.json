@@ -28,5 +28,6 @@
     "Stable Loader unchanged",
     "Permanent Bootstrap 1.0.6 unchanged",
     "Read-only incident capture; exclude page text, form values and secrets"
-  ]
+  ],
+  "recorded_at_commit": "c2818120c6b8022bab27367b26f9b1b87bf34200"
 }
