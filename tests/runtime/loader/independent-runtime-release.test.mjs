@@ -16,7 +16,10 @@ const catalog = read('runtime/packages.json');
 catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
 const stableCatalog = structuredClone(catalog);
 const stableCore = read('channels/stable.json');
-const stableFeed = read('runtime/packages/latest.json');
+const stableHistory = read('loader/stable-v2/free-history.json');
+// The working feed may already stage a newer Core candidate before Stable promotion.
+// This fixture models the currently published Stable feed, so pin its header to signed history.
+const stableFeed = { ...read('runtime/packages/latest.json'), version: stableHistory.version, revision: stableHistory.revision };
 const localCore = read('channels/test.json');
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
