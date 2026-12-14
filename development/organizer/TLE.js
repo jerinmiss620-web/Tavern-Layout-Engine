@@ -7732,8 +7732,8 @@
         previewRange.disabled = true;
         previewPrevious.disabled = true;
         previewNext.disabled = true;
-        previewReload.disabled = true;
-        previewStatus.textContent = "\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u697C\u5C42\u9884\u89C8\u3002";
+        previewReload.disabled = false;
+        previewStatus.textContent = "\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u70B9\u51FB\u300C\u91CD\u65B0\u8BFB\u53D6\u300D\u5237\u65B0\u697C\u5C42\u9884\u89C8\u3002";
         clearPageCache();
       };
       for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "MORE_MESSAGES_LOADED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
