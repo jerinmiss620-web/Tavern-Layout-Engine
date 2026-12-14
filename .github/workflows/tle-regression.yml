@@ -24,10 +24,12 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Regenerate the Core API v3 bundle before rebuild regression
+      - name: Regenerate Core API v3 bundles for Core-impacting fix/rebuild branches
         if: >-
-          (github.event_name == 'pull_request' && startsWith(github.head_ref, 'rebuild/')) ||
-          (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/rebuild/'))
+          (github.event_name == 'pull_request' &&
+            (startsWith(github.head_ref, 'rebuild/') || startsWith(github.head_ref, 'fix/'))) ||
+          (github.event_name != 'pull_request' &&
+            (startsWith(github.ref, 'refs/heads/rebuild/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: |
           node scripts/build-core.mjs
           node scripts/build-core.mjs --output development/organizer/TLE.js

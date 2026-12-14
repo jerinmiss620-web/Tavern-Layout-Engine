@@ -33,8 +33,45 @@ export function nextFreeRevision(feed, history) {
   assert.ok(Number.isSafeInteger(next), '整包修订号溢出');
   return next;
 }
+
+export function validateSigningHistoryAgainstFeed(history, publishedFeed) {
+  const compareCoreVersion = (left, right) => {
+    const a = String(left).split('.').map(Number);
+    const b = String(right).split('.').map(Number);
+    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  };
+  const historyVsFeed = compareCoreVersion(history.version, publishedFeed.version);
+  // Signing history may be ahead because a signed candidate can fail device
+  // acceptance. It must never trail the production package feed.
+  assert.ok(historyVsFeed >= 0,
+    '签名历史 Core 版本不得落后当前独立功能包清单');
+  if (historyVsFeed === 0) {
+    assert.ok(history.revision >= publishedFeed.revision,
+      '同一 Core 版本下签名历史整包修订号不得落后于独立功能包清单');
+  }
+  return true;
+}
+
+export function createStagedRevisionFeed(publishedFeed, coreVersion, history) {
+  const compareCoreVersion = (left, right) => {
+    const a = String(left).split('.').map(Number);
+    const b = String(right).split('.').map(Number);
+    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  };
+  assert.ok(compareCoreVersion(coreVersion, publishedFeed.version) >= 0,
+    'Staged Core must not be older than the published package feed');
+  if (history) {
+    assert.ok(compareCoreVersion(coreVersion, history.version) >= 0,
+      '禁止降级正式整包 Core');
+  }
+  const revision = coreVersion === publishedFeed.version
+    ? publishedFeed.revision
+    : Math.max(publishedFeed.revision, (history?.revision ?? -1) + 1);
+  return { ...publishedFeed, version: coreVersion, revision };
+}
+
 const browser = { bundle: true, platform: 'browser', write: false, target: 'es2022', format: 'iife', legalComments: 'none' };
-export async function buildStable({ key, origins, revision, initialOrigins, free } = {}) {
+export async function buildStable({ key, origins, revision, initialOrigins, free, production = false } = {}) {
   const config = json('loader/stable-v2/config.json');
   const { legacy } = config;
   delete config.legacy;
@@ -47,9 +84,28 @@ export async function buildStable({ key, origins, revision, initialOrigins, free
   assert.equal(previous.version, '0.3.369');
   const rescue = check(read(previous.source_path), previous);
   const base = await buildCoreV3();
-  assert.equal(base.version, stable.version);
-  check(base.source, stable);
-  const feed = validateManifest(json('runtime/packages/latest.json'));
+  const compareCoreVersion = (left, right) => {
+    const a = String(left).split('.').map(Number);
+    const b = String(right).split('.').map(Number);
+    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  };
+  if (base.version === stable.version) {
+    check(base.source, stable);
+  } else {
+    assert.ok(compareCoreVersion(base.version, stable.version) > 0,
+      'Candidate Core must be newer than the immutable Stable baseline');
+    assert.ok(!production, 'A newer unpromoted Core candidate cannot be production-signed before device acceptance');
+  }
+  const publishedFeed = validateManifest(json('runtime/packages/latest.json'));
+  let feed = publishedFeed;
+  if (feed.version !== base.version) {
+    assert.ok(compareCoreVersion(base.version, feed.version) > 0,
+      'Runtime package feed cannot be newer than the Core being built');
+    assert.ok(!production, 'Production signing requires the package feed to be staged at the exact Core version');
+    const history = free?.history ?? json('loader/stable-v2/free-history.json');
+    const nextRevision = Math.max(feed.revision, (history?.revision ?? -1) + 1);
+    feed = { ...feed, version: base.version, revision: nextRevision };
+  }
   assert.equal(feed.version, base.version);
   assert.equal(feed.channel, 'stable');
   assert.deepEqual(feed.packages.map(p => p.id), base.requiredPackageIds);
@@ -118,8 +174,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // The unsigned staging build and signed build must produce exactly the
   // same bundle bytes. Both derive the revision from the published history.
   if (!production && json('loader/latest.json').latest_version.startsWith('2.')) {
+    const currentManifest = json('loader/latest.json');
     history = json('loader/stable-v2/free-history.json');
-    assert.equal(history.loader, json('loader/latest.json').latest_version);
+    const compareLoaderVersion = (left, right) => {
+      const a = String(left).split('.').map(Number);
+      const b = String(right).split('.').map(Number);
+      return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    };
+    assert.ok(compareLoaderVersion(history.loader, currentManifest.latest_version) >= 0,
+      '签名历史 Loader 版本不得落后于正式清单');
+    const publishedFeed = json('runtime/packages/latest.json');
+    // Before staging, history must cover the production feed. During the
+    // free signed rehearsal the feed is intentionally staged ahead of history;
+    // the new signature will advance history after the immutable bundle is built.
+    if (!free) validateSigningHistoryAgainstFeed(history, publishedFeed);
   }
   if (free) {
     const ref = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -130,8 +198,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const initialOrigins = production && process.env.TLE_INITIAL_ORIGINS
     ? JSON.parse(process.env.TLE_INITIAL_ORIGINS) : routes;
-  const revision = production ? undefined : nextFreeRevision(json('runtime/packages/latest.json'), history);
-  const result = await buildStable({ key, origins: routes, initialOrigins, revision, free: free ? { history } : null });
+  const runtimeManifest = json('runtime/packages.json');
+  const stagedCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.ok(stagedCoreVersion, 'Runtime build manifest must declare the staged Core version');
+  const revisionFeed = createStagedRevisionFeed(
+    json('runtime/packages/latest.json'), stagedCoreVersion, history,
+  );
+  const revision = production ? undefined : nextFreeRevision(revisionFeed, history);
+  const result = await buildStable({ key, origins: routes, initialOrigins, revision, free: free ? { history } : null, production });
   const { loader, config, header, proof, source } = result;
   if (free) {
     const committed = execFileSync('git', ['show', 'HEAD:distribution/stable/' + header.sha256 + '.json'], { maxBuffer: 9 * 1024 * 1024 });

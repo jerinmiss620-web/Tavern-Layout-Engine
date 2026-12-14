@@ -24,7 +24,7 @@ const sameFile = (path, source) => {
   return true;
 };
 
-export async function validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest }) {
+export async function validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest, previousHistory = null }) {
   assert.ok(checksums?.header && checksums?.loader, '缺少构建校验清单');
   assert.equal(typeof proof?.payload, 'string', '缺少签名发行清单');
   assert.match(checksums.publicKey || '', /^[a-f0-9]{64}$/, '缺少本次发行公钥');
@@ -45,10 +45,18 @@ export async function validateFreeArtifacts({ checksums, proof, source, loader, 
   assert.equal(history.version, header.version, '免费发行历史 Core 版本不匹配');
   assert.equal(history.revision, header.revision, '免费发行历史修订号不匹配');
 
-  const oldVersion = String(currentManifest.latest_version || '');
-  const previousPatch = oldVersion.match(/^2\.0\.(\d+)$/);
+  // A signed candidate reserves its Loader version even before production
+  // manifest promotion. Advance from the immutable signing history, not only
+  // from the still-public manifest, so a failed device candidate is never reused.
+  const previousLoaderVersion = String(previousHistory?.loader || currentManifest.latest_version || '');
+  const previousPatch = previousLoaderVersion.match(/^2\.0\.(\d+)$/);
   const expectedVersion = previousPatch ? '2.0.' + (Number(previousPatch[1]) + 1) : '2.0.0';
-  assert.equal(checksums.loader.version, expectedVersion, 'Loader 补丁版本必须连续递增');
+  assert.equal(checksums.loader.version, expectedVersion, 'Loader 补丁版本必须按签名历史连续递增');
+  if (previousHistory) {
+    const packageFeed = json('runtime/packages/latest.json');
+    const expectedRevision = Math.max(packageFeed.revision, previousHistory.revision + 1);
+    assert.equal(header.revision, expectedRevision, '整包修订号必须按已签名发行历史单调递增');
+  }
 
   const distribution = createDistribution({
     config: {
@@ -90,6 +98,30 @@ export function createLoaderManifest({ currentManifest, checksums, artifactCommi
   };
 }
 
+function stageRuntimeFeed() {
+  const runtimeManifest = json('runtime/packages.json');
+  const coreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.match(coreVersion || '', /^\d+\.\d+\.\d+$/, 'Runtime manifest 缺少 Core 版本');
+  const feed = json('runtime/packages/latest.json');
+  const history = json('loader/stable-v2/free-history.json');
+  assert.ok(compareVersion(coreVersion, feed.version) >= 0, '不能把 Runtime package feed 降级');
+  const coreVsHistory = compareVersion(coreVersion, history.version);
+  assert.ok(coreVsHistory >= 0, '不能把 Runtime package feed 降级到已签名候选之前');
+  const minimumRevision = coreVsHistory === 0 && feed.version === coreVersion && feed.revision >= history.revision
+    ? history.revision
+    : history.revision + 1;
+  const nextRevision = Math.max(feed.revision, minimumRevision);
+  const changed = feed.version !== coreVersion || feed.revision !== nextRevision;
+  if (changed) {
+    feed.version = coreVersion;
+    feed.revision = nextRevision;
+    writeFileSync('runtime/packages/latest.json', JSON.stringify(feed, null, 2) + '\n');
+  }
+  process.stdout.write(JSON.stringify({
+    action: 'stage-feed', version: feed.version, revision: feed.revision, changed,
+  }) + '\n');
+}
+
 function prepareBundle() {
   const checksums = json('work/candidate-v2/checksums.json');
   const header = checksums.header;
@@ -109,7 +141,8 @@ async function stageRelease() {
   const loader = read('work/free-v2/TLE-Remote-Loader.js');
   const history = json('work/free-v2/free-history.json');
   const currentManifest = json('loader/latest.json');
-  await validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest });
+  const previousHistory = json('loader/stable-v2/free-history.json');
+  await validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest, previousHistory });
 
   const offlineName = 'TLE-offline-' + header.version + '-r' + header.revision + '.json';
   const offline = json('work/free-v2/' + offlineName);
@@ -164,18 +197,20 @@ function writeManifest(artifactCommit) {
 
   const plan = json('release-plan.json');
   const header = json('work/free-v2/checksums.json').header;
-  assert.equal(plan.core, header.version, 'release-plan Core 与整包版本不一致');
+  assert.ok(compareVersion(header.version, plan.core) >= 0,
+    'release-plan Core 不得高于已签名整包 Core');
   plan.loader = version;
   writeFileSync('release-plan.json', JSON.stringify(plan, null, 2) + '\n');
   process.stdout.write(JSON.stringify({ action: 'write-manifest', loaderVersion: version, artifactCommit }) + '\n');
 }
 
 const action = process.argv[2];
-if (action === 'stage-bundle') prepareBundle();
+if (action === 'stage-feed') stageRuntimeFeed();
+else if (action === 'stage-bundle') prepareBundle();
 else if (action === 'stage-release') await stageRelease();
 else if (action === 'write-manifest') {
   if (!process.argv[3]) throw new Error('write-manifest 需要 Loader 产物 Commit SHA');
   writeManifest(process.argv[3]);
 } else if (process.argv[1]?.endsWith('promote-stable-v2-free.mjs')) {
-  throw new Error('用法：stage-bundle | stage-release | write-manifest <artifact-commit>');
+  throw new Error('用法：stage-feed | stage-bundle | stage-release | write-manifest <artifact-commit>');
 }

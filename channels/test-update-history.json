@@ -3,6 +3,76 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.476",
+      "title": "TLE",
+      "version": "0.3.476",
+      "published_at": "2026-12-14T02:55:34.350Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.7",
+      "title": "预设配套",
+      "version": "1.0.7",
+      "published_at": "2026-12-14T02:41:37.080Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.6",
+      "title": "预设配套",
+      "version": "1.0.6",
+      "published_at": "2026-12-14T02:32:58.336Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.5",
+      "title": "预设配套",
+      "version": "1.0.5",
+      "published_at": "2026-12-14T02:07:15.239Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.4",
+      "title": "预设配套",
+      "version": "1.0.4",
+      "published_at": "2026-12-14T01:57:29.389Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.3",
+      "title": "预设配套",
+      "version": "1.0.3",
+      "published_at": "2026-12-14T01:42:14.994Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.2",
+      "title": "预设配套",
+      "version": "1.0.2",
+      "published_at": "2026-12-14T01:29:43.424Z",
+      "items": []
+    },
+    {
+      "id": "preset.companion@1.0.1",
+      "title": "预设配套",
+      "version": "1.0.1",
+      "published_at": "2026-12-14T00:49:25.105Z",
+      "items": []
+    },
+    {
+      "id": "core@0.3.475",
+      "title": "TLE",
+      "version": "0.3.475",
+      "published_at": "2026-12-13T23:15:21.609Z",
+      "items": []
+    },
+    {
+      "id": "session.companion@1.0.6",
+      "title": "配套侠",
+      "version": "1.0.6",
+      "published_at": "2026-12-13T19:52:45.489Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.474",
       "title": "TLE",
       "version": "0.3.474",
@@ -81,93 +151,6 @@
       "title": "记录预览",
       "version": "1.0.4",
       "published_at": "2026-12-12T20:38:10.388Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.468",
-      "title": "TLE",
-      "version": "0.3.468",
-      "published_at": "2026-12-12T19:24:08.345Z",
-      "items": [
-        "新增 · 整理侠的背景目录可按「已绑定主题」或具体主题筛选壁纸，一张图片可以属于多个主题。",
-        "优化 · 刷新背景列表时重新读取绑定。遇到相同文件名或失效引用时不会猜测关联，不改动原脚本的设置。"
-      ]
-    },
-    {
-      "id": "organizer@1.0.59",
-      "title": "整理侠",
-      "version": "1.0.59",
-      "published_at": "2026-12-13T03:18:35+08:00",
-      "items": [
-        "修复 · 启动失败回滚时，已关闭的整理侠面板不再继续刷新。"
-      ]
-    },
-    {
-      "id": "organizer@1.0.58",
-      "title": "整理侠",
-      "version": "1.0.58",
-      "published_at": "2026-12-12T19:05:38.524Z",
-      "items": [
-        "优化 · 移动端资源列表和网格切换按钮恢复酒馆主题的默认间距。"
-      ]
-    },
-    {
-      "id": "organizer@1.0.57",
-      "title": "整理侠",
-      "version": "1.0.57",
-      "published_at": "2026-12-12T19:04:47.990Z",
-      "items": [
-        "优化 · 手机端角色目录的三个切换入口保留少量左右间距。"
-      ]
-    },
-    {
-      "id": "session.shortcuts@1.0.8",
-      "title": "自定义快捷入口",
-      "version": "1.0.8",
-      "published_at": "2026-12-12T19:04:05.803Z",
-      "items": [
-        "优化 · 调整脚本分组箭头的大小和对齐方式。"
-      ]
-    },
-    {
-      "id": "organizer@1.0.56",
-      "title": "整理侠",
-      "version": "1.0.56",
-      "published_at": "2026-12-12T18:55:51.594Z",
-      "items": [
-        "优化 · 手机端的标签、分组、世界书与目录标题同行显示。"
-      ]
-    },
-    {
-      "id": "session.shortcuts@1.0.7",
-      "title": "自定义快捷入口",
-      "version": "1.0.7",
-      "published_at": "2026-12-12T18:54:48.206Z",
-      "items": [
-        "优化 · 脚本开关和分组箭头可直接点击，也支持键盘操作。"
-      ]
-    },
-    {
-      "id": "session.shortcuts@1.0.6",
-      "title": "自定义快捷入口",
-      "version": "1.0.6",
-      "published_at": "2026-12-12T17:56:17.652Z",
-      "items": [
-        "优化 · 脚本、分组和搜索结果统一使用酒馆助手同款开关图标。"
-      ]
-    },
-    {
-      "id": "core@0.3.467",
-      "title": "TLE",
-      "version": "0.3.467",
-      "published_at": "2026-12-12T17:55:10.026Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.466",
-      "title": "TLE",
-      "version": "0.3.466",
-      "published_at": "2026-12-12T16:47:38.118Z",
       "items": []
     }
   ]

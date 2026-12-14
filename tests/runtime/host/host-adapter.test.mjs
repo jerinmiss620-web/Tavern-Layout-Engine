@@ -5,6 +5,7 @@ import {
   createSillyTavernAdapter,
   createTauriTavernAdapter,
   resolveHostAdapter,
+  resolveCoreHostContext,
 } from '../../../runtime/core/host-adapter.js';
 
 function makeContext() {
@@ -277,14 +278,37 @@ test('Host Adapter permits the verified root /script.js module and rejects arbit
   dom.window.close();
 });
 
+test('TT ABI 1 is accepted for the verified base host while ABI 2 extension storage remains unavailable', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
+  const { context } = makeContext();
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  let mainReady = false;
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 1,
+    ready: null,
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  dom.window.__TAURITAVERN_MAIN_READY__ = Promise.resolve().then(() => { mainReady = true; });
+  const adapter = await resolveHostAdapter(dom.window);
+  assert.equal(mainReady, true, 'ABI 1 must await the public main-ready fallback when runtime.ready is null');
+  assert.equal(adapter.id, 'tt');
+  assert.equal(adapter.getInfo().runtimeAbi, 1);
+  assert.equal(adapter.getInfo().hostKind, 'mobile');
+  assert.equal(adapter.getInfo().extensionStoreAvailable, false);
+  assert.throws(() => adapter.getExtensionStore(), /缺少已验证方法/);
+  dom.window.close();
+});
+
 test('host resolution fails closed for unknown Tauri runtimes and unsupported TT ABI', async () => {
   const unknown = new JSDOM('<!doctype html><html><body></body></html>');
   unknown.window.__TAURI_INTERNALS__ = {};
   await assert.rejects(resolveHostAdapter(unknown.window), /未知 Tauri/);
   const unsupported = new JSDOM('<!doctype html><html><body></body></html>');
-  unsupported.window.__TAURITAVERN__ = { abiVersion: 1, ready: Promise.resolve(true) };
+  unsupported.window.__TAURITAVERN__ = {
+    abiVersion: 3, ready: Promise.resolve(true), invoke: { safeInvoke: async () => ({}) },
+  };
   unsupported.window.__TAURITAVERN_HOST__ = { kind: 'desktop' };
-  unsupported.window.SillyTavern = { getContext: () => makeContext().context };
   await assert.rejects(resolveHostAdapter(unsupported.window), /未验证的 TT ABI/);
   unknown.window.close();
   unsupported.window.close();
@@ -334,4 +358,46 @@ test('ST and TT adapters read only the Tavern Helper global-variable scope', asy
   assert.deepEqual(ttCalls, [{ type: 'global' }]);
   ttDom.window.close();
   stDom.window.close();
+});
+
+
+test('Core resolves TT host identity from the Loader handshake and canonical document.defaultView, not window.parent', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
+  const helperDom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://helper.test/' });
+  const host = dom.window;
+  const { context } = makeContext();
+  host.SillyTavern = { getContext: () => context };
+  host.fetch = async () => ({ ok: true });
+  host.__TAURITAVERN__ = { abiVersion: 1, ready: null };
+  host.__TAURITAVERN_MAIN_READY__ = Promise.resolve(true);
+  host.__TAURITAVERN_HOST__ = { platform: 'ios', kind: 'mobile' };
+
+  // Model the WebKit wrapper seen by the Loader: parent.document is valid,
+  // but the actual host identity is attached to document.defaultView. The
+  // child frame's parent WindowProxy is not itself proof of host identity.
+  const parentDocument = {
+    documentElement: host.document.documentElement,
+    body: host.document.body,
+    defaultView: host,
+  };
+  const parentWrapper = { document: parentDocument };
+  Object.defineProperty(helperDom.window, 'parent', { configurable: true, get: () => parentWrapper });
+
+  const resolved = resolveCoreHostContext(helperDom.window, helperDom.window, parentWrapper);
+  assert.equal(resolved.scriptWindow, helperDom.window);
+  assert.equal(resolved.hostWindow, host);
+  assert.equal(resolved.hostDocument, host.document);
+  const adapter = await resolveHostAdapter(resolved.hostWindow, resolved.hostDocument);
+  assert.equal(adapter.id, 'tt');
+  assert.equal(adapter.getInfo().runtimeAbi, 1);
+  assert.equal(adapter.getInfo().hostKind, 'mobile');
+
+  // Also verify the same canonical resolution if the lexical bridge argument
+  // is absent in a script-evaluation context.
+  const fallbackResolved = resolveCoreHostContext(helperDom.window, helperDom.window, null);
+  assert.equal(fallbackResolved.hostWindow, host);
+  assert.equal(fallbackResolved.hostDocument, host.document);
+
+  helperDom.window.close();
+  dom.window.close();
 });
