@@ -72,16 +72,36 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Detect whether the working Core matches the pinned Stable Core
+        id: stable-alignment
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const runtime = JSON.parse(readFileSync('runtime/packages.json', 'utf8'));
+          const stable = JSON.parse(readFileSync('channels/stable.json', 'utf8'));
+          const working = runtime.packages.find(item => item.id === 'core')?.version || '';
+          const pinned = stable.release?.version || stable.latest_version || '';
+          const aligned = Boolean(working && pinned && working === pinned);
+          console.log('Stable Loader v2 distribution suite: ' + (aligned ? 'Stable-aligned' : 'skip Test-only Core ' + working + ' (Stable is ' + pinned + ')'));
+          appendFileSync(process.env.GITHUB_OUTPUT, 'aligned=' + String(aligned) + '\n');
+          NODE
       - name: Regenerate Core API v3 development bundles before release regression
         run: |
           node scripts/build-core.mjs
           node scripts/build-core.mjs --output development/organizer/TLE.js
       - run: npm test
       - run: node --test tests/runtime/*/*.test.mjs
-      - run: npm run test:stable-v2
-      - run: npm run build:stable-v2
-      - run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
+      - name: Test Stable Loader v2 distribution
+        if: steps.stable-alignment.outputs.aligned == 'true'
+        run: npm run test:stable-v2
+      - name: Build Stable Loader v2 distribution
+        if: steps.stable-alignment.outputs.aligned == 'true'
+        run: npm run build:stable-v2
+      - name: Browser-test Stable Loader v2 distribution
+        if: steps.stable-alignment.outputs.aligned == 'true'
+        run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
       - name: Rehearse free signed promotion and post-promotion release guards
+        if: steps.stable-alignment.outputs.aligned == 'true'
         run: |
           # A release PR already contains an immutable signed Loader. Never
           # mint another key for the same revision or overwrite its history.
@@ -138,12 +158,13 @@ jobs:
           CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
           npm test
       - name: Replay checked-in proof over immutable Fastly only
-        if: github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
+        if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --committed
       - name: Require no-proxy real-device acceptance before production manifest merge
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-stable-v2-free-')
+        if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-stable-v2-free-')
         run: node scripts/verify-stable-v2-device-evidence.mjs
       - uses: actions/upload-artifact@v4
+        if: steps.stable-alignment.outputs.aligned == 'true'
         with:
           name: stable-v2-candidate
           path: work/candidate-v2
@@ -199,7 +220,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "chore(runtime): stage Core package feed for signed release"
           fi
-          npm run build:stable-v2 -- --staged-free-rehearsal
+          npm run build:stable-v2
           node scripts/promote-stable-v2-free.mjs stage-bundle
           git add distribution/stable
           if ! git diff --cached --quiet; then

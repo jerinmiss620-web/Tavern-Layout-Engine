@@ -38,6 +38,221 @@ function rectOf(element) {
   }
 }
 
+function collectChatCornerIncidentSnapshot(hostWindow, hostDocument) {
+  const body = hostDocument.body;
+  const html = hostDocument.documentElement;
+  const viewportWidth = Number(html?.clientWidth || hostWindow.innerWidth || 0);
+  const viewportHeight = Number(html?.clientHeight || hostWindow.innerHeight || 0);
+  const targets = {
+    hamburger: { selector: '#tle-mobile-hamburger', fallback: { x: 20, y: 22 } },
+    workspaceHeader: { selector: '#tle-workspace-header' },
+    sessionButton: { selector: '#tle-chat-tools-toggle', fallback: { x: viewportWidth - 26, y: 22 } },
+    sessionReturnButton: { selector: '#tle-chat-shortcut', fallback: { x: viewportWidth - 26, y: 64 } },
+    sessionPanel: { selector: '#tle-chat-tools-panel' },
+    debuggerRestoreHandle: { selector: '#tle-debugger-restore' },
+    debuggerPanel: { selector: '#tle-mobile-debugger' },
+  };
+
+  function describeNode(node, selector, includeAncestors = true) {
+    if (!node) return { selector, present: false };
+    const rect = rectOf(node);
+    const style = diagnosticSafe(() => hostWindow.getComputedStyle(node), null);
+    const ancestors = [];
+    if (includeAncestors) {
+      for (let current = node, depth = 0; current && current !== hostDocument && depth < 10; current = current.parentElement, depth++) {
+        const currentStyle = diagnosticSafe(() => hostWindow.getComputedStyle(current), null);
+        const currentRect = rectOf(current);
+        ancestors.push({
+          tag: current.tagName || '',
+          id: current.id || '',
+          className: typeof current.className === 'string' ? safeLabel(current.className, 180) : '',
+          display: currentStyle?.display || null,
+          visibility: currentStyle?.visibility || null,
+          opacity: currentStyle?.opacity || null,
+          contentVisibility: currentStyle?.contentVisibility || null,
+          pointerEvents: currentStyle?.pointerEvents || null,
+          position: currentStyle?.position || null,
+          zIndex: currentStyle?.zIndex || null,
+          rect: currentRect,
+        });
+      }
+    }
+    const hiddenByAncestor = ancestors.find(item =>
+      item.display === 'none' || item.visibility === 'hidden'
+      || item.contentVisibility === 'hidden' || Number(item.opacity) === 0
+    ) || null;
+    return {
+      selector,
+      present: true,
+      connected: Boolean(node.isConnected),
+      tag: node.tagName || '',
+      id: node.id || '',
+      className: typeof node.className === 'string' ? safeLabel(node.className, 220) : '',
+      hiddenAttribute: diagnosticSafe(() => node.hasAttribute('hidden'), false),
+      hiddenProperty: Boolean(node.hidden),
+      disabled: Boolean(node.disabled),
+      ariaHidden: diagnosticSafe(() => node.getAttribute('aria-hidden'), null),
+      ariaModal: diagnosticSafe(() => node.getAttribute('aria-modal'), null),
+      openAttribute: diagnosticSafe(() => node.hasAttribute('open'), false),
+      data: {
+        chatToolsBlocked: diagnosticSafe(() => node.getAttribute('data-tle-chat-tools-blocked'), null),
+        chatToolsVisibilityReason: diagnosticSafe(() => node.getAttribute('data-tle-chat-tools-visibility-reason'), null),
+        chatToolsEnabled: diagnosticSafe(() => node.getAttribute('data-tle-chat-tools-enabled'), null),
+        chatContextAvailable: diagnosticSafe(() => node.getAttribute('data-tle-chat-context-available'), null),
+        minimized: diagnosticSafe(() => node.getAttribute('data-tle-minimized'), null),
+        mount: diagnosticSafe(() => node.getAttribute('data-tle-mount'), null),
+        positioning: diagnosticSafe(() => node.getAttribute('data-tle-positioning'), null),
+      },
+      computed: style ? {
+        display: style.display,
+        visibility: style.visibility,
+        opacity: style.opacity,
+        contentVisibility: style.contentVisibility,
+        pointerEvents: style.pointerEvents,
+        position: style.position,
+        zIndex: style.zIndex,
+        transform: style.transform,
+        overflow: style.overflow,
+      } : null,
+      rect,
+      visibleByOwnStyleAndRect: Boolean(
+        style && style.display !== 'none' && style.visibility !== 'hidden'
+        && style.contentVisibility !== 'hidden' && Number(style.opacity || 1) > 0.01
+        && rect?.width > 0 && rect?.height > 0
+      ),
+      hiddenByAncestor,
+      ancestorChain: ancestors,
+    };
+  }
+
+  function describeStackNode(node) {
+    const style = diagnosticSafe(() => hostWindow.getComputedStyle(node), null);
+    return {
+      tag: node?.tagName || '',
+      id: node?.id || '',
+      className: typeof node?.className === 'string' ? safeLabel(node.className, 160) : '',
+      position: style?.position || null,
+      zIndex: style?.zIndex || null,
+      display: style?.display || null,
+      visibility: style?.visibility || null,
+      opacity: style?.opacity || null,
+      pointerEvents: style?.pointerEvents || null,
+      rect: rectOf(node),
+      tleOwned: Boolean(/^tle-/i.test(node?.id || '') || node?.closest?.('[data-tle-runtime-root="3"]')),
+      debuggerSelf: Boolean(node?.id === 'tle-mobile-debugger' || node?.closest?.('#tle-mobile-debugger')),
+    };
+  }
+
+  function hitTest(key, target) {
+    const node = hostDocument.querySelector(target.selector);
+    const rect = rectOf(node);
+    const hasRect = Boolean(rect?.width > 0 && rect?.height > 0);
+    const fallback = target.fallback || { x: 20, y: 20 };
+    const x = Math.max(0, Math.min(Math.max(0, viewportWidth - 1),
+      Math.round(hasRect ? rect.left + rect.width / 2 : fallback.x)));
+    const y = Math.max(0, Math.min(Math.max(0, viewportHeight - 1),
+      Math.round(hasRect ? rect.top + rect.height / 2 : fallback.y)));
+    let stack = [];
+    let method = 'unavailable';
+    try {
+      if (typeof hostDocument.elementsFromPoint === 'function') {
+        stack = hostDocument.elementsFromPoint(x, y).slice(0, 10).map(describeStackNode);
+        method = 'elementsFromPoint';
+      } else if (typeof hostDocument.elementFromPoint === 'function') {
+        const hit = hostDocument.elementFromPoint(x, y);
+        stack = hit ? [describeStackNode(hit)] : [];
+        method = 'elementFromPoint';
+      }
+    } catch (error) {
+      method = 'error: ' + safeLabel(error?.message || error, 120);
+    }
+    return {
+      target: target.selector,
+      targetPresent: Boolean(node),
+      sampleSource: hasRect ? 'visible-target-center' : 'expected-corner-fallback',
+      sample: { x, y },
+      method,
+      stack,
+      topHit: stack[0] || null,
+      targetInStack: Boolean(node && stack.some(item => item.id && item.id === node.id)),
+    };
+  }
+
+  const buttons = Object.fromEntries(Object.entries(targets).map(([key, target]) => [
+    key,
+    describeNode(hostDocument.querySelector(target.selector), target.selector),
+  ]));
+  const overlaySelector = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"], [aria-modal="true"]';
+  const overlayCandidates = [];
+  try {
+    for (const node of [...hostDocument.querySelectorAll(overlaySelector)].slice(0, 80)) {
+      const description = describeNode(node, overlaySelector, false);
+      const isDebuggerSelf = node.id === 'tle-mobile-debugger' || Boolean(node.closest?.('#tle-mobile-debugger'));
+      const tleOwned = Boolean(/^tle-/i.test(node.id || '') || node.closest?.('[data-tle-runtime-root="3"]'));
+      const rect = rectOf(node);
+      const style = diagnosticSafe(() => hostWindow.getComputedStyle(node), null);
+      const visible = Boolean(
+        style && style.display !== 'none' && style.visibility !== 'hidden'
+        && style.contentVisibility !== 'hidden' && Number(style.opacity || 1) > 0.01
+        && rect?.width > 0 && rect?.height > 0
+      );
+      const coversViewport = Boolean(
+        visible && style.position === 'fixed'
+        && rect.width >= viewportWidth * 0.84 && rect.height >= viewportHeight * 0.84
+        && rect.left <= Math.max(8, viewportWidth * 0.08)
+        && rect.top <= Math.max(8, viewportHeight * 0.08)
+        && rect.right >= viewportWidth - Math.max(8, viewportWidth * 0.08)
+        && rect.bottom >= viewportHeight - Math.max(8, viewportHeight * 0.08)
+      );
+      overlayCandidates.push({
+        ...description,
+        visible,
+        tleOwned,
+        debuggerSelf: isDebuggerSelf,
+        coversViewport,
+        classification: isDebuggerSelf ? 'tle-debugger-self'
+          : tleOwned ? 'tle-owned-overlay'
+            : visible ? 'host-or-third-party-overlay-candidate' : 'not-visible',
+      });
+    }
+  } catch {}
+
+  const debuggerPanel = hostDocument.getElementById('tle-mobile-debugger');
+  const sessionButton = hostDocument.getElementById('tle-chat-tools-toggle');
+  return {
+    captureMode: 'read-only; no visibility refresh, DOM/CSS mutation, page navigation, or clipboard access',
+    viewport: { width: viewportWidth, height: viewportHeight },
+    bodyFlags: {
+      externalSurface: Boolean(body?.hasAttribute('data-tle-external-surface')),
+      chatToolsBlocked: Boolean(body?.hasAttribute('data-tle-chat-tools-blocked')),
+      chatToolsBlockedAttribute: body?.getAttribute('data-tle-chat-tools-blocked') || null,
+      overlay: body?.getAttribute('data-tle-overlay') || null,
+      v3Overlay: body?.getAttribute('data-tle-v3-overlay') || null,
+      navigationMode: body?.getAttribute('data-tle-nav') || null,
+    },
+    buttons,
+    sessionButtonState: sessionButton ? {
+      hidden: Boolean(sessionButton.hidden),
+      hiddenAttribute: sessionButton.hasAttribute('hidden'),
+      visibilityReason: sessionButton.dataset?.tleChatToolsVisibilityReason || null,
+      blocked: sessionButton.dataset?.tleChatToolsBlocked || null,
+      enabled: sessionButton.dataset?.tleChatToolsEnabled || null,
+      chatContextAvailable: sessionButton.dataset?.tleChatContextAvailable || null,
+    } : { present: false },
+    debuggerSelf: {
+      present: Boolean(debuggerPanel?.isConnected),
+      open: Boolean(debuggerPanel?.open),
+      minimized: debuggerPanel?.dataset?.tleMinimized === 'true',
+      excludedFromExternalBlockerClassification: true,
+    },
+    hitTests: {
+      hamburger: hitTest('hamburger', targets.hamburger),
+      sessionButton: hitTest('sessionButton', targets.sessionButton),
+    },
+    overlayCandidates,
+  };
+}
+
 function versionFrom(objects) {
   for (const [label, object] of objects) {
     if (!object) continue;
@@ -292,6 +507,8 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
       return { selector, error: safeLabel(error?.message || error, 160) };
     }
   };
+
+  const chatCornerIncident = collectChatCornerIncidentSnapshot(hostWindow, hostDocument);
 
   const keyElements = [];
   for (const selector of KEY_SELECTORS) {
@@ -638,6 +855,7 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
       modules,
     },
     engine,
+    chatCornerIncident,
     drawers,
     keyElements,
     ancestorChains,

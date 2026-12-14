@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.476",
+  "latest_version": "0.3.477",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.476",
-    "source_path": "test-releases/v0.3.476/TLE.js",
-    "source_commit": "6e886c2eaca2e7effeee188ede8444c21a1dca2a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6e886c2eaca2e7effeee188ede8444c21a1dca2a/test-releases/v0.3.476/TLE.js",
-    "changelog_path": "test-releases/v0.3.476/CHANGELOG.md",
-    "sha256": "0559a93147734b18615808f402af638ea6e86c300b75896934b5553058cceef2",
-    "size_bytes": 916894
+    "version": "0.3.477",
+    "source_path": "test-releases/v0.3.477/TLE.js",
+    "source_commit": "57ef748e0da3ddb8ad821f9365eb526b5bd63c45",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/57ef748e0da3ddb8ad821f9365eb526b5bd63c45/test-releases/v0.3.477/TLE.js",
+    "changelog_path": "test-releases/v0.3.477/CHANGELOG.md",
+    "sha256": "284a39b67b3ab47444d6ee44ead25f810d948fc24da4dab5f3e3b88961ca48d7",
+    "size_bytes": 933073
   },
-  "status": "TEST Core v0.3.476 · # TLE Test Core v0.3.476 — Optional preset reasoning - Engine Hub → 可选功能包 → 预设推理配套: default-on check",
+  "status": "TEST Core v0.3.477 · # TLE Test Core 0.3.477 — Mobile debugger incident capture - Exclude the TLE mobile debugger from Ch",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "afa17170f0c3e0241a4b175edad502c0d0e5b999",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/afa17170f0c3e0241a4b175edad502c0d0e5b999/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "c2c3ac06b9de6725b0f566cf6043f9142280e29e",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c2c3ac06b9de6725b0f566cf6043f9142280e29e/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "afa17170f0c3e0241a4b175edad502c0d0e5b999",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/afa17170f0c3e0241a4b175edad502c0d0e5b999/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "c2c3ac06b9de6725b0f566cf6043f9142280e29e",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c2c3ac06b9de6725b0f566cf6043f9142280e29e/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.476：# TLE Test Core v0.3.476 — Optional preset reasoning - Engine Hub → 可选功能包 → 预设推理配套: default-on checkbox using the existing persisted package lifecycle. - Turning off stops the preset companion package, removes its entry, and stops preset automatic application while retaining native formats and stored bindings. - Re-enabling restores the module and bindings; role-plan transitions remain independent. - Retain accepted  Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.477：# TLE Test Core 0.3.477 — Mobile debugger incident capture - Exclude the TLE mobile debugger from Chat Tools' external-modal avoidance gate; opening the diagnostic tool must not hide the hamburger or session button. - When the minimized restore handle is tapped, synchronously capture a read-only incident snapshot before restoring the debugger modal. - Add an explicit `采集现场` action while the debugger is open. - Includ Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.473"
 }
