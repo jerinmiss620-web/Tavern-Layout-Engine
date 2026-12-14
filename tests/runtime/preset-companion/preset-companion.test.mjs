@@ -279,9 +279,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     /开启高级格式化中的「自动解析」后，若模型回复以此前缀开头并以此后缀结束/);
   assert.match(createPopup.content.textContent,
     /不会强制模型输出隐藏思维链/);
-  const prefixHelp = createPopup.content.querySelector('[data-tle-reasoning-field-help="prefix"]');
-  const suffixHelp = createPopup.content.querySelector('[data-tle-reasoning-field-help="suffix"]');
-  const separatorHelp = createPopup.content.querySelector('[data-tle-reasoning-field-help="separator"]');
+  const prefixHelp = prefixInput.closest('label')?.querySelector('small');
+  const suffixHelp = suffixInput.closest('label')?.querySelector('small');
+  const separatorHelp = separatorInput.closest('label')?.querySelector('small');
   assert.ok(prefixHelp && prefixHelp.textContent.includes('开始标记'));
   assert.ok(suffixHelp && suffixHelp.textContent.includes('结束标记'));
   assert.ok(separatorHelp && separatorHelp.textContent.includes('推理区块与普通回复之间'));
