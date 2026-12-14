@@ -193,7 +193,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.2');
+  assert.equal(definition.version, '1.0.3');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -224,12 +224,28 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.match(managerPopup.content.textContent, /切换预设时自动应用；未绑定时保留当前格式/);
   assert.match(managerPopup.content.textContent,
     /新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据/);
+  const modalHeader = managerPopup.content.querySelector('[data-tle-preset-reasoning-header]');
+  const modalHeading = modalHeader?.querySelector('h3');
+  const refreshButton = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '刷新');
+  assert.ok(modalHeader && modalHeading && refreshButton);
+  assert.equal(modalHeading.parentElement, modalHeader);
+  assert.equal(refreshButton.parentElement, modalHeader,
+    'Refresh should sit in the title row rather than occupy a separate toolbar row.');
+  assert.ok([...modalHeader.children].indexOf(modalHeading) < [...modalHeader.children].indexOf(refreshButton));
+  const paragraphs = [...managerPopup.content.querySelectorAll('p')];
+  assert.equal(paragraphs[0].style.textAlign, 'left');
+  assert.equal(paragraphs[1].style.textAlign, 'left');
+  assert.equal(paragraphs[2].style.textAlign, 'left',
+    'Guidance and status text should not inherit centered popup alignment.');
   const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
   assert.equal(bindingSelects.length, presets.length);
   for (const select of bindingSelects) {
     assert.equal(select.options[0].textContent, '未绑定',
       'The unbound option should stay concise; its behavior is explained above the list.');
     assert.ok(!select.options[0].textContent.includes('角色方案'));
+    assert.equal(select.parentElement.querySelector('span').style.textAlign, 'left',
+      'Preset names should be left aligned.');
   }
 
   const createButton = [...managerPopup.content.querySelectorAll('button')]
