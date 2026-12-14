@@ -112,7 +112,7 @@ test('Han-prefix groups preserve explicit parent boundaries and ignore non-Han s
 });
 
 test('group headers reserve 32px and allow theme artwork to extend locally', async () => {
-  const dom=new JSDOM('<!doctype html><html><head><style>#completion_prompt_manager_list{overflow:auto}</style></head><body><div id="top-settings-holder"><div id="left-nav-panel"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></div></body></html>');
+  const dom=new JSDOM('<!doctype html><html><head><style>#completion_prompt_manager_list{overflow:auto;contain:layout style}#completion_prompt_manager_list>li{content-visibility:auto;contain-intrinsic-size:auto 34px;contain:layout style}</style></head><body><div id="top-settings-holder"><div id="left-nav-panel"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></div></body></html>');
   const host=dom.window, doc=host.document;
   host.SillyTavern={getContext:()=>({
     chatCompletionSettings:{prompts:data.map(row=>({identifier:row.id,...row})),prompt_order:[{character_id:7,order:data.map(row=>({identifier:row.id,enabled:row.enabled}))}]},
@@ -127,8 +127,17 @@ test('group headers reserve 32px and allow theme artwork to extend locally', asy
   const toggle=heading.querySelector('.pfg-toggle');
   assert.equal(host.getComputedStyle(toggle).minHeight,'32px');
   for(const node of [heading,drawer,toggle])assert.equal(host.getComputedStyle(node).overflow,'visible');
-  assert.equal(host.getComputedStyle(doc.querySelector('#completion_prompt_manager_list')).overflow,'auto');
-  assert.equal(host.getComputedStyle(doc.querySelector('li[data-pm-identifier="a"]')).display,'none');
+  const list=doc.querySelector('#completion_prompt_manager_list');
+  const nativeRow=doc.querySelector('li[data-pm-identifier="a"]');
+  assert.equal(host.getComputedStyle(list).overflow,'auto');
+  assert.equal(host.getComputedStyle(list).contain,'layout style','host list-level layout/style containment is preserved');
+  assert.equal(host.getComputedStyle(heading).contentVisibility,'visible','synthetic group heading opts out of host content-visibility:auto');
+  assert.equal(host.getComputedStyle(heading).contain,'none','synthetic group heading opts out of paint containment');
+  assert.equal(host.getComputedStyle(toggle).contentVisibility,'visible','nested theme header also opts out of render isolation');
+  assert.equal(host.getComputedStyle(toggle).contain,'none');
+  assert.equal(host.getComputedStyle(nativeRow).contentVisibility,'auto','native preset rows keep host render optimization');
+  assert.equal(host.getComputedStyle(nativeRow).contain,'layout style');
+  assert.equal(host.getComputedStyle(nativeRow).display,'none');
   toggle.click();
   assert.notEqual(host.getComputedStyle(doc.querySelector('li[data-pm-identifier="a"]')).display,'none');
   assert.equal(host.getComputedStyle(toggle).overflow,'visible');
