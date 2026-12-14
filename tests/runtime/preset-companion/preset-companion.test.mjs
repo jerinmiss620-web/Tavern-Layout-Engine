@@ -193,7 +193,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.4');
+  assert.equal(definition.version, '1.0.5');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -275,6 +275,17 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const suffixInput = createPopup.content.querySelector('[data-tle-reasoning-field="suffix"]');
   const separatorInput = createPopup.content.querySelector('[data-tle-reasoning-field="separator"]');
   assert.ok(nameInput && prefixInput && suffixInput && separatorInput);
+  assert.match(createPopup.content.textContent,
+    /开启高级格式化中的「自动解析」后，若模型回复以此前缀开头并以此后缀结束/);
+  assert.match(createPopup.content.textContent,
+    /不会强制模型输出隐藏思维链/);
+  const prefixHelp = createPopup.content.querySelector('[data-tle-reasoning-field-help="prefix"]');
+  const suffixHelp = createPopup.content.querySelector('[data-tle-reasoning-field-help="suffix"]');
+  const separatorHelp = createPopup.content.querySelector('[data-tle-reasoning-field-help="separator"]');
+  assert.ok(prefixHelp && prefixHelp.textContent.includes('开始标记'));
+  assert.ok(suffixHelp && suffixHelp.textContent.includes('结束标记'));
+  assert.ok(separatorHelp && separatorHelp.textContent.includes('推理区块与普通回复之间'));
+  assert.ok(separatorHelp.textContent.includes('不参与推理区块识别'));
   assert.equal(nameInput.value, 'Format X 副本',
     'The new template should start as a copy of the currently active reasoning format.');
   assert.equal(prefixInput.value, '<thinking>');
