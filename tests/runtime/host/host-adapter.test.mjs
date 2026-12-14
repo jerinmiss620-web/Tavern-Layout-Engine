@@ -373,7 +373,8 @@ test('Core resolves TT host identity from the Loader handshake and canonical doc
   host.__TAURITAVERN_HOST__ = { platform: 'ios', kind: 'mobile' };
 
   // Model the WebKit wrapper seen by the Loader: parent.document is valid,
-  // but the actual host identity is attached to document.defaultView.
+  // but the actual host identity is attached to document.defaultView. The
+  // child frame's parent WindowProxy is not itself proof of host identity.
   const parentDocument = {
     documentElement: host.document.documentElement,
     body: host.document.body,
