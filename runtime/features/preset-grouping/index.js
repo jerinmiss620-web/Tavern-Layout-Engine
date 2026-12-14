@@ -362,6 +362,15 @@ export function startPresetGrouping(host, signal) {
     /* Allow theme-owned header pseudo-elements to extend beyond the header. Keep the native scroll container untouched. */
     #completion_prompt_manager_list>.pfg-heading,
     #completion_prompt_manager_list>.pfg-heading>.pfg-drawer{overflow:visible!important}
+    /* Hosts may apply content-visibility:auto + containment to every direct LI for large-preset rendering.
+       TLE headings are synthetic LI rows: paint containment clips theme artwork extending beyond them.
+       Opt out only these generated headings; native prompt rows retain the host's render optimization. */
+    #completion_prompt_manager_list>li.pfg-heading,
+    #completion_prompt_manager_list>li.pfg-heading *{
+      content-visibility:visible!important;
+      contain:none!important;
+      contain-intrinsic-size:none!important;
+    }
     #completion_prompt_manager_list.pfg-grouped>li.completion_prompt_manager_prompt.pfg-member{box-sizing:border-box;width:calc(100% - 5px - var(--pfg-nesting,0px))!important;margin-inline-start:auto!important;margin-inline-end:0!important}
     #completion_prompt_manager_list .pfg-label{display:flex;align-items:center;flex-wrap:nowrap;gap:.4em;flex:1 1 0%;min-width:0;overflow:hidden}
     #completion_prompt_manager_list .pfg-title{display:block;min-width:0;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
