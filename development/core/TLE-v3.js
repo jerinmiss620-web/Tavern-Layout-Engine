@@ -9107,9 +9107,20 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
       }
       if (!relevant && needsSurfaceHitTest) {
-        relevant = hasExternalFullscreenSurfaceAtChatToolsButton();
+        relevant = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true || hasExternalFullscreenSurfaceAtChatToolsButton();
       }
       if (relevant) scheduleRefresh();
+    }
+    function onExternalSurfaceMotionEnd(event) {
+      if (!hostDocument2.body?.hasAttribute("data-tle-external-surface")) return;
+      const target = event.target;
+      if (activeExternalSurfaceMutationTargets.has(target) || isWithinExternalRoot(target)) {
+        scheduleRefresh();
+      }
+    }
+    const externalMotionEvents = ["transitionend", "transitioncancel", "animationend", "animationcancel"];
+    for (const type of externalMotionEvents) {
+      hostDocument2.addEventListener(type, onExternalSurfaceMotionEnd, true);
     }
     if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
       overlayObserver = new hostWindow2.MutationObserver(observeOverlayChanges);
@@ -9232,6 +9243,9 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       hostDocument2.removeEventListener("mousedown", onProtectedDrawerPress, true);
       hostDocument2.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
       hostWindow2.removeEventListener("resize", scheduleRefresh);
+      for (const type of externalMotionEvents) {
+        hostDocument2.removeEventListener(type, onExternalSurfaceMotionEnd, true);
+      }
       returnButton.remove();
       button.remove();
       panel.remove();
@@ -19970,7 +19984,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.481";
+  var version = "0.3.482";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
