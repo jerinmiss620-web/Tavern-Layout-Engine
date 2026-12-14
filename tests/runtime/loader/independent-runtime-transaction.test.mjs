@@ -28,7 +28,7 @@ function pinOtherPackages(catalog, feed, targetId) {
     item.permissions = [...pin.permissions];
   }
 }
-pinOtherPackages(catalog, feed, 'organizer');
+pinOtherPackages(catalog, feed, null);
 test('independent release has explicit feature-only scope and rejects Core/Loader/unknown', () => {
   assert.equal(releaseScope('chat.scroll-bottom'), 'chat-scroll-bottom');
   assert.equal(releaseScope('organizer'), 'organizer');

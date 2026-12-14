@@ -34,7 +34,7 @@ function pinOtherPackages(catalog, feed, targetId) {
     item.permissions = [...pin.permissions];
   }
 }
-pinOtherPackages(catalog, current, 'organizer');
+pinOtherPackages(catalog, current, null);
 
 const packageId = 'chat.scroll-bottom';
 function fixture() {
