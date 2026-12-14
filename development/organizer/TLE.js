@@ -2417,7 +2417,7 @@
             throw error;
           }
           const tt = rawWindow.__TAURITAVERN__;
-          const hostKind = rawWindow.__TAURITAVERN_HOST__?.kind;
+          const hostKind = typeof hostAdapter.getHostKind === "function" ? hostAdapter.getHostKind() : "unknown";
           if (!tt || tt.abiVersion !== 2 || !["desktop", "mobile"].includes(hostKind) || typeof tt.invoke?.safeInvoke !== "function") {
             const error = fail2("TT ABI\u3001\u5BBF\u4E3B\u7C7B\u578B\u6216\u8FD0\u884C\u65F6\u8DEF\u5F84\u80FD\u529B\u5C1A\u672A\u9A8C\u8BC1\uFF0C\u5185\u5BB9\u5DE5\u5177\u5DF2\u505C\u6B62\u3002");
             error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
@@ -16925,6 +16925,25 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return Object.freeze({ scriptWindow: scriptWindow2, hostWindow: hostWindow2, hostDocument: hostDocument2 });
   }
   var SUPPORTED_TT_ABI_VERSIONS = Object.freeze([1, 2]);
+  function readTTHostKind(hostWindow2) {
+    const candidates = [hostWindow2];
+    try {
+      candidates.push(hostWindow2?.parent);
+    } catch {
+    }
+    try {
+      candidates.push(hostWindow2?.top);
+    } catch {
+    }
+    for (const candidate of new Set(candidates)) {
+      try {
+        const kind = candidate?.__TAURITAVERN_HOST__?.kind;
+        if (kind === "desktop" || kind === "mobile") return kind;
+      } catch {
+      }
+    }
+    return "unknown";
+  }
   function assertWindow(hostWindow2, hostDocument2) {
     if (!hostWindow2 || !hostDocument2?.documentElement) {
       throw new Error("[TLE Host Adapter] \u5BBF\u4E3B window/document \u4E0D\u53EF\u7528\u3002");
@@ -17409,10 +17428,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     if (!SUPPORTED_TT_ABI_VERSIONS.includes(tt.abiVersion)) {
       throw new Error("[TLE Host Adapter] \u672A\u9A8C\u8BC1\u7684 TT ABI\uFF1A" + String(tt.abiVersion) + "\uFF08\u5F53\u524D\u517C\u5BB9 ABI 1/2\uFF09\u3002");
     }
-    const hostKind = hostWindow2.__TAURITAVERN_HOST__?.kind;
-    if (!["desktop", "mobile"].includes(hostKind)) {
-      throw new Error("[TLE Host Adapter] \u65E0\u6CD5\u786E\u8BA4 TT \u5BBF\u4E3B\u7C7B\u578B\u3002");
-    }
+    const hostKind = readTTHostKind(hostWindow2);
     assertWindow(hostWindow2, hostDocument2);
     return createAdapter("tt", hostWindow2, hostDocument2, {
       runtimeAbi: tt.abiVersion,
