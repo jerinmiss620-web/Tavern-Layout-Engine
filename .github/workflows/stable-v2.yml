@@ -100,6 +100,9 @@ jobs:
       - name: Browser-test Stable Loader v2 distribution
         if: steps.stable-alignment.outputs.aligned == 'true'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
+      - name: Require no-proxy real-device acceptance before production manifest merge
+        if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-stable-v2-free-')
+        run: node scripts/verify-stable-v2-device-evidence.mjs
       - name: Rehearse free signed promotion and post-promotion release guards
         if: steps.stable-alignment.outputs.aligned == 'true'
         run: |
@@ -160,9 +163,6 @@ jobs:
       - name: Replay checked-in proof over immutable Fastly only
         if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --committed
-      - name: Require no-proxy real-device acceptance before production manifest merge
-        if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-stable-v2-free-')
-        run: node scripts/verify-stable-v2-device-evidence.mjs
       - uses: actions/upload-artifact@v4
         if: steps.stable-alignment.outputs.aligned == 'true'
         with:
