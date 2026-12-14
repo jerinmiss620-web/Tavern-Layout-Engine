@@ -282,7 +282,7 @@ test('unsigned free-release staging rejects any mismatch among staged Core, Stab
 });
 
 
-test('Stable package promotion advances one package and pins its exact immutable artifact', () => {
+test('Stable package promotion advances one package using the previous Core signed history', () => {
   const oldRecord = {
     id: 'preset.grouping', name: '预设分组', version: '1.0.0', api_version: 3,
     settings_schema_version: 1, enabled_by_default: false, permissions: ['service:quick-ui'],
@@ -296,13 +296,13 @@ test('Stable package promotion advances one package and pins its exact immutable
   const otherRecord = { ...oldRecord, id: 'navigation', name: '导航侠', version: '1.0.1', order: 10 };
   const currentFeed = {
     schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
-    version: '0.3.484', channel: 'stable', revision: 17,
+    version: '0.3.485', channel: 'stable', revision: 19,
     packages: [otherRecord, oldRecord],
   };
   const catalog = {
     schema_version: 1,
     packages: [
-      { id: 'core', version: '0.3.484' },
+      { id: 'core', version: '0.3.485' },
       {
         id: 'preset.grouping', name: '预设分组', version: '1.0.3', api_version: 3,
         settings_schema_version: 1, enabled_by_default: false,
@@ -318,17 +318,17 @@ test('Stable package promotion advances one package and pins its exact immutable
   };
   const promoted = createStablePackagePromotion({
     currentFeed, catalog,
-    stableManifest: { latest_version: '0.3.484', release: { version: '0.3.484' } },
-    history: { version: '0.3.484', revision: 17 },
+    stableManifest: { latest_version: '0.3.485', release: { version: '0.3.485' } },
+    history: { version: '0.3.484', revision: 18 },
     pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.3' },
     artifact, sourceCommit: 'c'.repeat(40),
   });
-  assert.equal(promoted.revision, 18);
-  assert.equal(promoted.version, '0.3.484');
+  assert.equal(promoted.revision, 20);
+  assert.equal(promoted.version, '0.3.485');
   assert.equal(promoted.packages.find(item => item.id === 'preset.grouping').version, '1.0.3');
   assert.equal(promoted.packages.find(item => item.id === 'preset.grouping').source_commit, 'c'.repeat(40));
   assert.deepEqual(promoted.packages.find(item => item.id === 'navigation'), otherRecord);
-  assert.equal(currentFeed.revision, 17, 'promotion must not mutate the published baseline object');
+  assert.equal(currentFeed.revision, 19, 'promotion must not mutate the published baseline object');
   assert.equal(currentFeed.packages.find(item => item.id === 'preset.grouping').version, '1.0.0');
 });
 
@@ -377,4 +377,7 @@ test('Stable package promotion refuses a mismatched Core or non-advancing packag
   assert.throws(() => createStablePackagePromotion({
     ...input, pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.2' },
   }));
+  assert.throws(() => createStablePackagePromotion({
+    ...input, history: { version: '0.3.485', revision: 17 },
+  }), /Signed history must not be newer than the Stable Core/);
 });
