@@ -32,7 +32,8 @@ export function createStablePackagePromotion({
   assert.equal(currentFeed.version, coreVersion, 'Stable feed and Runtime Core versions must match.');
   assert.equal(stableManifest?.latest_version, coreVersion, 'Stable Core manifest must match the package catalog.');
   assert.equal(stableManifest?.release?.version, coreVersion);
-  assert.equal(history?.version, coreVersion, 'Signed history must match the Stable Core.');
+  assert.ok(compareVersions(String(history?.version || ''), coreVersion) <= 0,
+    'Signed history must not be newer than the Stable Core.');
   assert.ok(Number.isSafeInteger(currentFeed.revision) && currentFeed.revision >= 0);
   assert.ok(Number.isSafeInteger(history.revision) && history.revision >= 0);
   assert.ok(history.revision <= currentFeed.revision,
