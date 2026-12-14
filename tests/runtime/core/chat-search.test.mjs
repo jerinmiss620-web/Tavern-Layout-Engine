@@ -70,9 +70,12 @@ function fixture({ worker = false } = {}) {
   const input = doc.querySelector('input');
   function submit(value) { input.value=value; input.closest('form').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true})); }
   const rows=()=>[...doc.querySelectorAll('[data-tle-chat-search-results] article')];
+  const previewRows=()=>[...doc.querySelectorAll('[data-tle-chat-preview-results] article')];
+  const previewStatus=()=>doc.querySelector('#tle-chat-search-panel-preview [role=status]')?.textContent || '';
+  const previewRange=()=>doc.querySelector('#tle-chat-search-panel-preview select');
   const button=(root,label)=>[...root.querySelectorAll('button')].find(b=>b.textContent===label);
   const status=()=>doc.querySelector('[role=status]')?.textContent || '';
-  return {dom,doc,win,chat,session,calls,submit,rows,button,input,status,reads:()=>reads,closed:()=>closed,
+  return {dom,doc,win,chat,session,calls,submit,rows,previewRows,previewStatus,previewRange,button,input,status,reads:()=>reads,closed:()=>closed,
     workerCreations:()=>workerCreations,workerTerminations:()=>workerTerminations,objectUrlRevocations:()=>objectUrlRevocations,
     switchChat:()=>{key='b'; lifecycle({chatKey:key,type:'chat-changed'});},
     destroy:()=>{session.close();quickUIService.destroy();win.close();}};
@@ -129,5 +132,62 @@ test('search rejects stale results, cancels on chat switch, and does not search 
     f.switchChat();
     assert.equal(f.closed(),1);
     assert.equal(f.doc.querySelector('#tle-quick-picker'),null);
+  } finally {f.destroy();}
+});
+
+test('dehydrated floor processor removes complete nested details blocks without changing search text', () => {
+  const run = createSearchProcessor();
+  const raw = '<p>可见开头</p><details><summary>小剧场</summary><p>secret theatre</p><details><p>nested secret</p></details></details><p>可见结尾</p>';
+  const page = run({kind:'page',entries:[{id:7,name:'角色',raw}]})[0];
+  assert.match(page.excerpt,/可见开头/);
+  assert.match(page.excerpt,/可见结尾/);
+  assert.doesNotMatch(page.excerpt,/小剧场|secret|nested/);
+  const full = run({kind:'page-full',entries:[{id:7,name:'角色',raw}]})[0].text;
+  assert.match(full,/可见开头/);
+  assert.match(full,/可见结尾/);
+  assert.doesNotMatch(full,/小剧场|secret|nested/);
+  assert.deepEqual(run({kind:'search',entries:[{id:7,name:'角色',raw}],query:'secret'}).map(x=>x.id),[7]);
+  assert.deepEqual(run({kind:'clear-page-cache',entries:[]}),[]);
+});
+test('floor preview is lazy, uses non-overlapping 0–30 then 31–60 ranges, and unloads when returning to search', async () => {
+  const f=fixture();
+  try {
+    assert.equal(f.reads(),0);
+    assert.equal(f.previewRows().length,0);
+    f.button(f.doc,'楼层预览').click();
+    await until(()=>f.previewRows().length===31 && f.previewStatus().includes('当前 0–30'));
+    assert.equal(f.previewRows()[0].dataset.messageId,'0');
+    assert.equal(f.previewRows().at(-1).dataset.messageId,'30');
+    f.button(f.doc,'下一批').click();
+    await until(()=>f.previewRows().length===30 && f.previewStatus().includes('当前 31–60'));
+    assert.equal(f.previewRows()[0].dataset.messageId,'31');
+    assert.equal(f.previewRows().at(-1).dataset.messageId,'60');
+    f.previewRange().value='2';
+    f.previewRange().dispatchEvent(new f.win.Event('change',{bubbles:true}));
+    await until(()=>f.previewRows().length===30 && f.previewStatus().includes('当前 61–90'));
+    assert.equal(f.previewRows()[0].dataset.messageId,'61');
+    f.button(f.doc,'搜索').click();
+    assert.equal(f.previewRows().length,0);
+    assert.equal(f.doc.querySelector('#tle-chat-search-panel-preview').hidden,true);
+    f.submit('关键字');
+    await until(()=>f.rows().length===30 && f.status().startsWith('匹配'));
+    assert.equal(f.rows()[0].dataset.messageId,'0');
+  } finally {f.destroy();}
+});
+test('floor preview safely expands dehydrated text and jumps through the native host command', async () => {
+  const f=fixture();
+  f.chat[0].mes='<p>可见开头</p><details><summary>小剧场</summary><p>secret theatre</p></details><p>'+'正文'.repeat(180)+'</p><p>可见结尾</p>';
+  try {
+    f.button(f.doc,'楼层预览').click();
+    await until(()=>f.previewRows().length===31);
+    const first=f.previewRows()[0];
+    assert.match(first.querySelector('p').textContent,/可见开头/);
+    assert.doesNotMatch(first.querySelector('p').textContent,/secret|小剧场/);
+    f.button(first,'展开').click();
+    await until(()=>first.querySelector('p').textContent.includes('可见结尾'));
+    assert.doesNotMatch(first.querySelector('p').textContent,/secret|小剧场/);
+    f.button(first,'跳转').click();
+    await until(()=>f.closed()===1);
+    assert.deepEqual(f.calls,[['/chat-jump 0','a']]);
   } finally {f.destroy();}
 });
