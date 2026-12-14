@@ -7901,7 +7901,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     }
     function hasOpenModal() {
       for (const element of hostDocument2.querySelectorAll(MODAL_SELECTOR)) {
-        if (element.closest?.("#" + PANEL_ID2) || element.matches?.(NATIVE_DRAWER_SELECTOR)) continue;
+        if (element.closest?.("#" + PANEL_ID2) || element.closest?.("#tle-mobile-debugger") || element.matches?.(NATIVE_DRAWER_SELECTOR)) continue;
         try {
           if (isActuallyVisible(element)) return true;
         } catch {
@@ -8489,6 +8489,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     const onReport = typeof options.onReport === "function" ? options.onReport : null;
+    const onCapture = typeof options.onCapture === "function" ? options.onCapture : null;
     if (!hostWindow2 || !hostDocument2?.createElement) {
       throw new Error("[TLE Mobile Debugger] \u7F3A\u5C11\u5BBF\u4E3B window/document\u3002");
     }
@@ -8605,6 +8606,58 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       hostDocument2.addEventListener("webkitfullscreenchange", syncRestoreButtonMount);
       fullscreenListenersAttached = true;
     }
+    function captureIncidentSnapshot(trigger) {
+      if (!onCapture) return null;
+      const capturedAt = (/* @__PURE__ */ new Date()).toISOString();
+      const debuggerPanelOpenAtCapture = Boolean(panel?.open);
+      try {
+        const report2 = onCapture({
+          trigger,
+          capturedAt,
+          debuggerPanelOpenAtCapture,
+          minimizedAtCapture: minimized
+        });
+        if (!report2 || typeof report2 !== "object") {
+          throw new Error("\u5F15\u64CE\u8BCA\u65AD\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002");
+        }
+        return {
+          ...report2,
+          incidentCapture: {
+            capturedAt,
+            trigger,
+            debuggerPanelOpenAtCapture,
+            minimizedAtCapture: minimized,
+            captureOrder: "read-only snapshot before debugger restore or clipboard access",
+            clipboardUsed: false
+          }
+        };
+      } catch (error) {
+        return {
+          incidentCapture: {
+            capturedAt,
+            trigger,
+            debuggerPanelOpenAtCapture,
+            minimizedAtCapture: minimized,
+            captureOrder: "read-only snapshot before debugger restore or clipboard access",
+            clipboardUsed: false
+          },
+          captureError: String(error?.message || error)
+        };
+      }
+    }
+    function renderIncidentSnapshot(snapshot) {
+      if (!snapshot || !panel) return false;
+      const output = panel.querySelector("[data-debug-output]");
+      if (!output) return false;
+      try {
+        output.textContent = JSON.stringify(snapshot, null, 2);
+      } catch {
+        output.textContent = String(snapshot);
+      }
+      output.dataset.debugOutputKind = "incident-snapshot";
+      output.scrollTop = 0;
+      return true;
+    }
     function restore() {
       if (destroyed || !panel) return null;
       minimized = false;
@@ -8636,13 +8689,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       button.id = RESTORE_BUTTON_ID;
       button.className = "menu_button interactable tle-debug-restore";
       button.type = "button";
-      button.setAttribute("aria-label", "\u5C55\u5F00 TLE \u8C03\u8BD5\u53F0");
-      button.title = "\u5C55\u5F00 TLE \u8C03\u8BD5\u53F0";
+      button.setAttribute("aria-label", "\u4FDD\u5B58\u6545\u969C\u73B0\u573A\u5E76\u5C55\u5F00 TLE \u8C03\u8BD5\u53F0");
+      button.title = "\u4FDD\u5B58\u6545\u969C\u73B0\u573A\u5E76\u5C55\u5F00 TLE \u8C03\u8BD5\u53F0";
+      button.dataset.tleIncidentCapture = "before-restore";
       button.innerHTML = '<i class="fa-solid fa-code" aria-hidden="true"></i>';
       button.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
+        const snapshot = captureIncidentSnapshot("minimized-restore-handle");
         restore();
+        if (snapshot) renderIncidentSnapshot(snapshot);
       });
       const mount = getRestoreMount();
       mount.root.appendChild(button);
@@ -8711,10 +8767,11 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         "</div>",
         "</header>",
         '<div class="tle-debug-body">',
-        '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u53EF\u4F7F\u7528 window\u3001document\uFF0C\u4EE5\u53CA TLE \u8F85\u52A9\u67E5\u8BE2\u5BF9\u8C61\u3002</p>',
+        '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u6700\u5C0F\u5316\u540E\u70B9\u51FB\u60AC\u6D6E\u5165\u53E3\uFF0C\u4F1A\u5148\u4FDD\u5B58\u6545\u969C\u73B0\u573A\uFF0C\u518D\u6253\u5F00\u8C03\u8BD5\u53F0\uFF1B\u91C7\u96C6\u4E0D\u5237\u65B0\u9875\u9762\u3001\u4E0D\u6539\u53D8\u88AB\u8C03\u67E5\u6309\u94AE\u72B6\u6001\uFF0C\u4E5F\u4E0D\u9700\u8981\u526A\u8D34\u677F\u3002</p>',
         '<textarea class="text_pole interactable" data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// \u793A\u4F8B\uFF1A&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
         '<div class="tle-debug-actions">',
         '<button class="menu_button interactable" type="button" data-debug-action="run">\u8FD0\u884C JS</button>',
+        '<button class="menu_button interactable" type="button" data-debug-action="capture">\u91C7\u96C6\u73B0\u573A</button>',
         '<button class="menu_button interactable" type="button" data-debug-action="copy">\u590D\u5236\u7ED3\u679C</button>',
         '<button class="menu_button interactable" type="button" data-debug-action="clear">\u6E05\u7A7A</button>',
         '<button class="menu_button interactable" type="button" data-debug-action="report">\u590D\u5236\u5B8C\u6574\u8BCA\u65AD</button>',
@@ -8749,6 +8806,13 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
         }
         if (action === "clear") {
           output.textContent = "";
+          delete output.dataset.debugOutputKind;
+          return;
+        }
+        if (action === "capture") {
+          const snapshot = captureIncidentSnapshot("debugger-panel");
+          if (snapshot) renderIncidentSnapshot(snapshot);
+          else output.textContent = "\u73B0\u573A\u91C7\u96C6\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002";
           return;
         }
         if (action === "copy") {
@@ -10839,13 +10903,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u62A5\u544A\u8F93\u51FA\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
       return false;
     }
+    function collectDiagnosticsSnapshot() {
+      const report2 = options.diagnostics?.collectReport?.();
+      if (!report2) throw new Error("\u5F15\u64CE\u8BCA\u65AD\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002");
+      return report2;
+    }
     async function copyDiagnosticsReport() {
       try {
-        const report2 = options.diagnostics?.collectReport?.();
-        if (!report2) {
-          diagnosticsStatus.textContent = "\u5F15\u64CE\u8BCA\u65AD\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002";
-          return false;
-        }
+        const report2 = collectDiagnosticsSnapshot();
         const reportText = JSON.stringify(report2, null, 2);
         const copied = await copyDiagnosticsText(reportText, "\u8BCA\u65AD\u62A5\u544A");
         if (copied) {
@@ -10861,7 +10926,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return false;
       }
     }
-    const mobileDebugger = createMobileDebugger({ hostWindow: hostWindow2, hostDocument: hostDocument2, onReport: copyDiagnosticsReport });
+    const mobileDebugger = createMobileDebugger({
+      hostWindow: hostWindow2,
+      hostDocument: hostDocument2,
+      onCapture: collectDiagnosticsSnapshot,
+      onReport: copyDiagnosticsReport
+    });
     async function performCoreSafetyAction(action) {
       if (destroyed) return false;
       if (action === "emergency-restore") {
@@ -13983,6 +14053,208 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return null;
     }
   }
+  function collectChatCornerIncidentSnapshot(hostWindow2, hostDocument2) {
+    const body = hostDocument2.body;
+    const html = hostDocument2.documentElement;
+    const viewportWidth = Number(html?.clientWidth || hostWindow2.innerWidth || 0);
+    const viewportHeight = Number(html?.clientHeight || hostWindow2.innerHeight || 0);
+    const targets = {
+      hamburger: { selector: "#tle-mobile-hamburger", fallback: { x: 20, y: 22 } },
+      workspaceHeader: { selector: "#tle-workspace-header" },
+      sessionButton: { selector: "#tle-chat-tools-toggle", fallback: { x: viewportWidth - 26, y: 22 } },
+      sessionReturnButton: { selector: "#tle-chat-shortcut", fallback: { x: viewportWidth - 26, y: 64 } },
+      sessionPanel: { selector: "#tle-chat-tools-panel" },
+      debuggerRestoreHandle: { selector: "#tle-debugger-restore" },
+      debuggerPanel: { selector: "#tle-mobile-debugger" }
+    };
+    function describeNode(node, selector, includeAncestors = true) {
+      if (!node) return { selector, present: false };
+      const rect = rectOf(node);
+      const style = diagnosticSafe(() => hostWindow2.getComputedStyle(node), null);
+      const ancestors = [];
+      if (includeAncestors) {
+        for (let current = node, depth = 0; current && current !== hostDocument2 && depth < 10; current = current.parentElement, depth++) {
+          const currentStyle = diagnosticSafe(() => hostWindow2.getComputedStyle(current), null);
+          const currentRect = rectOf(current);
+          ancestors.push({
+            tag: current.tagName || "",
+            id: current.id || "",
+            className: typeof current.className === "string" ? safeLabel(current.className, 180) : "",
+            display: currentStyle?.display || null,
+            visibility: currentStyle?.visibility || null,
+            opacity: currentStyle?.opacity || null,
+            contentVisibility: currentStyle?.contentVisibility || null,
+            pointerEvents: currentStyle?.pointerEvents || null,
+            position: currentStyle?.position || null,
+            zIndex: currentStyle?.zIndex || null,
+            rect: currentRect
+          });
+        }
+      }
+      const hiddenByAncestor = ancestors.find(
+        (item) => item.display === "none" || item.visibility === "hidden" || item.contentVisibility === "hidden" || Number(item.opacity) === 0
+      ) || null;
+      return {
+        selector,
+        present: true,
+        connected: Boolean(node.isConnected),
+        tag: node.tagName || "",
+        id: node.id || "",
+        className: typeof node.className === "string" ? safeLabel(node.className, 220) : "",
+        hiddenAttribute: diagnosticSafe(() => node.hasAttribute("hidden"), false),
+        hiddenProperty: Boolean(node.hidden),
+        disabled: Boolean(node.disabled),
+        ariaHidden: diagnosticSafe(() => node.getAttribute("aria-hidden"), null),
+        ariaModal: diagnosticSafe(() => node.getAttribute("aria-modal"), null),
+        openAttribute: diagnosticSafe(() => node.hasAttribute("open"), false),
+        data: {
+          chatToolsBlocked: diagnosticSafe(() => node.getAttribute("data-tle-chat-tools-blocked"), null),
+          chatToolsVisibilityReason: diagnosticSafe(() => node.getAttribute("data-tle-chat-tools-visibility-reason"), null),
+          chatToolsEnabled: diagnosticSafe(() => node.getAttribute("data-tle-chat-tools-enabled"), null),
+          chatContextAvailable: diagnosticSafe(() => node.getAttribute("data-tle-chat-context-available"), null),
+          minimized: diagnosticSafe(() => node.getAttribute("data-tle-minimized"), null),
+          mount: diagnosticSafe(() => node.getAttribute("data-tle-mount"), null),
+          positioning: diagnosticSafe(() => node.getAttribute("data-tle-positioning"), null)
+        },
+        computed: style ? {
+          display: style.display,
+          visibility: style.visibility,
+          opacity: style.opacity,
+          contentVisibility: style.contentVisibility,
+          pointerEvents: style.pointerEvents,
+          position: style.position,
+          zIndex: style.zIndex,
+          transform: style.transform,
+          overflow: style.overflow
+        } : null,
+        rect,
+        visibleByOwnStyleAndRect: Boolean(
+          style && style.display !== "none" && style.visibility !== "hidden" && style.contentVisibility !== "hidden" && Number(style.opacity || 1) > 0.01 && rect?.width > 0 && rect?.height > 0
+        ),
+        hiddenByAncestor,
+        ancestorChain: ancestors
+      };
+    }
+    function describeStackNode(node) {
+      const style = diagnosticSafe(() => hostWindow2.getComputedStyle(node), null);
+      return {
+        tag: node?.tagName || "",
+        id: node?.id || "",
+        className: typeof node?.className === "string" ? safeLabel(node.className, 160) : "",
+        position: style?.position || null,
+        zIndex: style?.zIndex || null,
+        display: style?.display || null,
+        visibility: style?.visibility || null,
+        opacity: style?.opacity || null,
+        pointerEvents: style?.pointerEvents || null,
+        rect: rectOf(node),
+        tleOwned: Boolean(/^tle-/i.test(node?.id || "") || node?.closest?.('[data-tle-runtime-root="3"]')),
+        debuggerSelf: Boolean(node?.id === "tle-mobile-debugger" || node?.closest?.("#tle-mobile-debugger"))
+      };
+    }
+    function hitTest(key, target) {
+      const node = hostDocument2.querySelector(target.selector);
+      const rect = rectOf(node);
+      const hasRect = Boolean(rect?.width > 0 && rect?.height > 0);
+      const fallback = target.fallback || { x: 20, y: 20 };
+      const x = Math.max(0, Math.min(
+        Math.max(0, viewportWidth - 1),
+        Math.round(hasRect ? rect.left + rect.width / 2 : fallback.x)
+      ));
+      const y = Math.max(0, Math.min(
+        Math.max(0, viewportHeight - 1),
+        Math.round(hasRect ? rect.top + rect.height / 2 : fallback.y)
+      ));
+      let stack = [];
+      let method = "unavailable";
+      try {
+        if (typeof hostDocument2.elementsFromPoint === "function") {
+          stack = hostDocument2.elementsFromPoint(x, y).slice(0, 10).map(describeStackNode);
+          method = "elementsFromPoint";
+        } else if (typeof hostDocument2.elementFromPoint === "function") {
+          const hit = hostDocument2.elementFromPoint(x, y);
+          stack = hit ? [describeStackNode(hit)] : [];
+          method = "elementFromPoint";
+        }
+      } catch (error) {
+        method = "error: " + safeLabel(error?.message || error, 120);
+      }
+      return {
+        target: target.selector,
+        targetPresent: Boolean(node),
+        sampleSource: hasRect ? "visible-target-center" : "expected-corner-fallback",
+        sample: { x, y },
+        method,
+        stack,
+        topHit: stack[0] || null,
+        targetInStack: Boolean(node && stack.some((item) => item.id && item.id === node.id))
+      };
+    }
+    const buttons = Object.fromEntries(Object.entries(targets).map(([key, target]) => [
+      key,
+      describeNode(hostDocument2.querySelector(target.selector), target.selector)
+    ]));
+    const overlaySelector = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"], [aria-modal="true"]';
+    const overlayCandidates = [];
+    try {
+      for (const node of [...hostDocument2.querySelectorAll(overlaySelector)].slice(0, 80)) {
+        const description = describeNode(node, overlaySelector, false);
+        const isDebuggerSelf = node.id === "tle-mobile-debugger" || Boolean(node.closest?.("#tle-mobile-debugger"));
+        const tleOwned = Boolean(/^tle-/i.test(node.id || "") || node.closest?.('[data-tle-runtime-root="3"]'));
+        const rect = rectOf(node);
+        const style = diagnosticSafe(() => hostWindow2.getComputedStyle(node), null);
+        const visible = Boolean(
+          style && style.display !== "none" && style.visibility !== "hidden" && style.contentVisibility !== "hidden" && Number(style.opacity || 1) > 0.01 && rect?.width > 0 && rect?.height > 0
+        );
+        const coversViewport = Boolean(
+          visible && style.position === "fixed" && rect.width >= viewportWidth * 0.84 && rect.height >= viewportHeight * 0.84 && rect.left <= Math.max(8, viewportWidth * 0.08) && rect.top <= Math.max(8, viewportHeight * 0.08) && rect.right >= viewportWidth - Math.max(8, viewportWidth * 0.08) && rect.bottom >= viewportHeight - Math.max(8, viewportHeight * 0.08)
+        );
+        overlayCandidates.push({
+          ...description,
+          visible,
+          tleOwned,
+          debuggerSelf: isDebuggerSelf,
+          coversViewport,
+          classification: isDebuggerSelf ? "tle-debugger-self" : tleOwned ? "tle-owned-overlay" : visible ? "host-or-third-party-overlay-candidate" : "not-visible"
+        });
+      }
+    } catch {
+    }
+    const debuggerPanel = hostDocument2.getElementById("tle-mobile-debugger");
+    const sessionButton = hostDocument2.getElementById("tle-chat-tools-toggle");
+    return {
+      captureMode: "read-only; no visibility refresh, DOM/CSS mutation, page navigation, or clipboard access",
+      viewport: { width: viewportWidth, height: viewportHeight },
+      bodyFlags: {
+        externalSurface: Boolean(body?.hasAttribute("data-tle-external-surface")),
+        chatToolsBlocked: Boolean(body?.hasAttribute("data-tle-chat-tools-blocked")),
+        chatToolsBlockedAttribute: body?.getAttribute("data-tle-chat-tools-blocked") || null,
+        overlay: body?.getAttribute("data-tle-overlay") || null,
+        v3Overlay: body?.getAttribute("data-tle-v3-overlay") || null,
+        navigationMode: body?.getAttribute("data-tle-nav") || null
+      },
+      buttons,
+      sessionButtonState: sessionButton ? {
+        hidden: Boolean(sessionButton.hidden),
+        hiddenAttribute: sessionButton.hasAttribute("hidden"),
+        visibilityReason: sessionButton.dataset?.tleChatToolsVisibilityReason || null,
+        blocked: sessionButton.dataset?.tleChatToolsBlocked || null,
+        enabled: sessionButton.dataset?.tleChatToolsEnabled || null,
+        chatContextAvailable: sessionButton.dataset?.tleChatContextAvailable || null
+      } : { present: false },
+      debuggerSelf: {
+        present: Boolean(debuggerPanel?.isConnected),
+        open: Boolean(debuggerPanel?.open),
+        minimized: debuggerPanel?.dataset?.tleMinimized === "true",
+        excludedFromExternalBlockerClassification: true
+      },
+      hitTests: {
+        hamburger: hitTest("hamburger", targets.hamburger),
+        sessionButton: hitTest("sessionButton", targets.sessionButton)
+      },
+      overlayCandidates
+    };
+  }
   function versionFrom(objects) {
     for (const [label, object] of objects) {
       if (!object) continue;
@@ -14248,6 +14520,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return { selector, error: safeLabel(error?.message || error, 160) };
       }
     };
+    const chatCornerIncident = collectChatCornerIncidentSnapshot(hostWindow2, hostDocument2);
     const keyElements = [];
     for (const selector of KEY_SELECTORS) {
       try {
@@ -14614,6 +14887,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         modules
       },
       engine,
+      chatCornerIncident,
       drawers,
       keyElements,
       ancestorChains,
@@ -18869,7 +19143,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.477";
+  var version = "0.3.478";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
