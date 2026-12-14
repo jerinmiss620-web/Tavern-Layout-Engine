@@ -12,8 +12,8 @@ const HISTORY_PATH = 'loader/stable-v2/free-history.json';
 const RAW = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 
 function compareVersions(left, right) {
-  const a = String(left).split(/[.+-]/, 1)[0].split('.').map(Number);
-  const b = String(right).split(/[.+-]/, 1)[0].split('.').map(Number);
+  const a = String(left).split(/[+-]/, 1)[0].split('.').map(Number);
+  const b = String(right).split(/[+-]/, 1)[0].split('.').map(Number);
   for (let index = 0; index < 3; index++) {
     if ((a[index] || 0) !== (b[index] || 0)) return (a[index] || 0) > (b[index] || 0) ? 1 : -1;
   }
