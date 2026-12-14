@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.478",
+  "latest_version": "0.3.479",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.478",
-    "source_path": "test-releases/v0.3.478/TLE.js",
-    "source_commit": "cbc526f59086c61cbe1435caa57770d0439207f5",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cbc526f59086c61cbe1435caa57770d0439207f5/test-releases/v0.3.478/TLE.js",
-    "changelog_path": "test-releases/v0.3.478/CHANGELOG.md",
-    "sha256": "d4a494d05941df97b58c42e546396397ff04fc5196f1eb1badd6d633311052c3",
-    "size_bytes": 936088
+    "version": "0.3.479",
+    "source_path": "test-releases/v0.3.479/TLE.js",
+    "source_commit": "66f3e371ed280998b37f3b54f9d020855c6c97d5",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/66f3e371ed280998b37f3b54f9d020855c6c97d5/test-releases/v0.3.479/TLE.js",
+    "changelog_path": "test-releases/v0.3.479/CHANGELOG.md",
+    "sha256": "67086658f4039b7c20411c5b077f10a5a8957fcbd01f0b1b635fa497d2b69c6a",
+    "size_bytes": 958659
   },
-  "status": "TEST Core v0.3.478 · # TLE Test Core 0.3.478 — Optional native grouping (Issue #181) - Add independent regex.grouping 1.0",
+  "status": "TEST Core v0.3.479 · # Test Core 0.3.479 — Current chat search (#222) - Add 搜索 alongside 新建 / 关闭 / 文件 in Session Tools. O",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "9a3a6804c427a03311dfca82c3f8d5b87930d22f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9a3a6804c427a03311dfca82c3f8d5b87930d22f/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "8547ee653025970cfb0fea4a1fd20cdc51130d72",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8547ee653025970cfb0fea4a1fd20cdc51130d72/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "9a3a6804c427a03311dfca82c3f8d5b87930d22f",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/9a3a6804c427a03311dfca82c3f8d5b87930d22f/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "8547ee653025970cfb0fea4a1fd20cdc51130d72",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8547ee653025970cfb0fea4a1fd20cdc51130d72/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.478：# TLE Test Core 0.3.478 — Optional native grouping (Issue #181) - Add independent regex.grouping 1.0.0 and preset.grouping 1.0.0, both disabled by default in Engine Hub → 可选功能包. - Migrate original regex v2.10 and prompt folding v0.5.2; retain their original storage keys and native operations. - Refuse simultaneous activation with the corresponding original script; users of third-party grouping extensions should leave Stable Core 0.3.473、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.473"
+  "notes": "Test Core v0.3.479：# Test Core 0.3.479 — Current chat search (#222) - Add 搜索 alongside 新建 / 关闭 / 文件 in Session Tools. Open an independent Quick UI popup. - Literal case-insensitive current-chat search, highlighted excerpts, full preview, 30 results per page and native floor jump. - Search-only work starts on demand; bounded serial batches, optional Worker, cooperative fallback, cancellation and chat identity checks. No renderer takeove Stable Core 0.3.475、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.475"
 }
