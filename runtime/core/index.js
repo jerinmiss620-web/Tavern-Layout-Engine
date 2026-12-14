@@ -1041,6 +1041,7 @@ export function createTLECoreRuntime(options = {}) {
     getCoreState,
     emergencyRestore: () => destroy(),
     updatePackages: () => updatePackages(),
+    setPackageEnabled,
   });
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');

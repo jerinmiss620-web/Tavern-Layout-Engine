@@ -1,0 +1,359 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { JSDOM } from 'jsdom';
+import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
+import { definition } from '../../../runtime/features/preset-companion/entry.js';
+
+function tick() {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+async function waitFor(predicate, message) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (predicate()) return;
+    await tick();
+  }
+  assert.fail(message || 'Timed out waiting for the expected UI state.');
+}
+
+test('preset companion mounts 推理 beside the native preset actions and uses Tavern popups', async () => {
+  const dom = new JSDOM('<!doctype html><body>' +
+    '<section id="openai_api-presets">' +
+      '<div class="standoutHeader">' +
+        '<span>对话补全预设</span>' +
+        '<div class="flex-container gap3px">' +
+          '<label><input id="bind_preset_to_connection" type="checkbox">绑定</label>' +
+          '<button id="import_preset">导入</button>' +
+          '<button id="export_preset">导出</button>' +
+          '<button id="delete_preset">删除</button>' +
+        '</div>' +
+      '</div>' +
+      '<select id="settings_preset_openai">' +
+        '<option value="0" selected>Preset A</option>' +
+        '<option value="1">Preset B</option>' +
+      '</select>' +
+    '</section>' +
+    '<select id="reasoning_select">' +
+      '<option value="Format X" selected>Format X</option>' +
+      '<option value="Format Y">Format Y</option>' +
+    '</select>' +
+    '</body>', { url: 'https://tle.test/' });
+
+  const { window } = dom;
+  const { document } = window;
+  const controller = new window.AbortController();
+  const reasoningSelect = document.getElementById('reasoning_select');
+  const reasoningChanges = [];
+  reasoningSelect.addEventListener('change', () => reasoningChanges.push(reasoningSelect.value));
+
+  const preset = {
+    selectId: 'settings_preset_openai',
+    value: '0',
+    identity: 'Preset A',
+    label: 'Preset A',
+    selected: true,
+    disabled: false,
+  };
+  const presets = [
+    preset,
+    { ...preset, value: '1', identity: 'Preset B', label: 'Preset B', selected: false },
+  ];
+  const reasoningTemplates = [
+    { name: 'Format X', prefix: '<thinking>', suffix: '</thinking>', separator: '\n\n' },
+    { name: 'Format Y', prefix: '<analysis>', suffix: '</analysis>', separator: '\n' },
+  ];
+  const savedTemplates = [];
+  const bindings = new Map();
+  const bindingWrites = [];
+  let activationCount = 0;
+
+  const manager = {
+    getPresetList() {
+      return {
+        presets: reasoningTemplates,
+        preset_names: reasoningTemplates.map(item => item.name),
+      };
+    },
+    getCompletionPresetByName(name) {
+      return reasoningTemplates.find(item => item.name === name) || null;
+    },
+    async savePreset(name, settings, options) {
+      savedTemplates.push({ name, settings: structuredClone(settings), options });
+    },
+  };
+
+  const popupInstances = [];
+  class FakePopup {
+    constructor(content, type, inputValue, options) {
+      this.content = content;
+      this.type = type;
+      this.inputValue = inputValue;
+      this.options = options;
+      this.resolved = false;
+      popupInstances.push(this);
+    }
+    show() {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'popup';
+      const body = document.createElement('div');
+      body.className = 'popup-content';
+      body.appendChild(this.content);
+      wrapper.appendChild(body);
+      document.body.appendChild(wrapper);
+      this.wrapper = wrapper;
+      return new Promise(resolve => { this.resolve = resolve; });
+    }
+    complete(result) {
+      if (this.resolved) return;
+      this.resolved = true;
+      this.wrapper?.remove();
+      this.resolve?.(result);
+    }
+    completeCancelled() {
+      this.complete(0);
+    }
+  }
+
+  const nativeContext = {
+    Popup: FakePopup,
+    POPUP_TYPE: { TEXT: 1, CONFIRM: 2 },
+    POPUP_RESULT: { AFFIRMATIVE: 1, CANCELLED: 0 },
+    powerUserSettings: {
+      reasoning: { name: 'Format X', prefix: '<thinking>', suffix: '</thinking>', separator: '\n\n' },
+    },
+    getPresetManager(apiId) {
+      return apiId === 'reasoning' ? manager : null;
+    },
+  };
+  window.SillyTavern = { getContext: () => nativeContext };
+
+  const resourceCatalog = {
+    activatePresetBindings() {
+      activationCount++;
+      return () => { activationCount--; };
+    },
+    async list(id) {
+      if (id === 'preset') return presets;
+      if (id === 'reasoning') {
+        return [...reasoningSelect.options].map(option => ({
+          selectId: 'reasoning_select',
+          value: option.value,
+          label: option.textContent.trim(),
+          selected: option.selected,
+          disabled: option.disabled,
+        }));
+      }
+      return [];
+    },
+    getPresetBinding(selectedPreset) {
+      return bindings.get(selectedPreset.identity) || null;
+    },
+    async setPresetBinding(selectedPreset, selectedFormat) {
+      const value = selectedFormat?.value ?? null;
+      if (value == null) bindings.delete(selectedPreset.identity);
+      else bindings.set(selectedPreset.identity, { selectId: 'reasoning_select', value });
+      bindingWrites.push({ preset: selectedPreset.identity, format: value });
+      return { changed: true };
+    },
+  };
+
+  const quickUI = {
+    node(tag, className = '', text = '') {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = String(text ?? '');
+      return node;
+    },
+    button(label, action, className = 'menu_button') {
+      const button = document.createElement('button');
+      button.className = className;
+      if (button.classList.contains('menu_button')) button.classList.add('menu_button_icon');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', action, { signal: controller.signal });
+      return button;
+    },
+    select(id) {
+      const element = document.getElementById(id);
+      return element?.isConnected ? element : null;
+    },
+    async importScript(path) {
+      assert.equal(path, '/scripts/utils.js');
+      return {
+        async getSanitizedFilename(value) {
+          return String(value || '').replace(/[\\/]/g, '_').trim();
+        },
+      };
+    },
+  };
+
+  const services = new Map([
+    ['resource-catalog', resourceCatalog],
+    ['quick-ui', quickUI],
+  ]);
+  assert.equal(definition.id, 'preset.companion');
+  assert.equal(definition.name, '预设配套');
+  assert.equal(definition.version, '1.0.7');
+  assert.ok(definition.permissions.includes('service:session-pages'));
+
+  const destroy = createPresetCompanionModule({
+    signal: controller.signal,
+    services: { get(name) { return services.get(name); } },
+  });
+  assert.equal(activationCount, 1);
+
+  const actions = document.querySelector('#openai_api-presets .standoutHeader .flex-container');
+  const entry = actions.querySelector('[data-tle-preset-reasoning-entry]');
+  const bindingLabel = actions.querySelector('#bind_preset_to_connection').closest('label');
+  assert.ok(entry, 'The native preset header must receive the reasoning entry.');
+  assert.equal(entry.textContent, '推理');
+  assert.ok(entry.querySelector('.fa-brain'));
+  assert.equal(entry.nextElementSibling, bindingLabel,
+    'The entry belongs immediately before the existing connection-binding action.');
+
+  entry.click();
+  await waitFor(() => popupInstances.length === 1 && popupInstances[0].wrapper,
+    'The native Tavern popup should open from the preset header entry.');
+  await waitFor(() => popupInstances[0].content.querySelector('select'),
+    'The preset/reasoning binding list should render inside the native popup.');
+  const managerPopup = popupInstances[0];
+  assert.equal(managerPopup.type, nativeContext.POPUP_TYPE.TEXT);
+  assert.equal(managerPopup.options.large, true);
+  assert.equal(managerPopup.options.cancelButton, '关闭');
+  assert.match(managerPopup.content.textContent, /预设推理格式/);
+  assert.match(managerPopup.content.textContent, /切换预设时自动应用；未绑定时保留当前格式/);
+  assert.match(managerPopup.content.textContent,
+    /新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据/);
+  const modalHeader = managerPopup.content.querySelector('[data-tle-preset-reasoning-header]');
+  const modalHeading = modalHeader?.querySelector('h3');
+  const refreshButton = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '刷新');
+  assert.ok(modalHeader && modalHeading && refreshButton);
+  assert.equal(modalHeading.parentElement, modalHeader);
+  assert.equal(refreshButton.parentElement, modalHeader,
+    'Refresh should sit in the title row rather than occupy a separate toolbar row.');
+  assert.ok([...modalHeader.children].indexOf(modalHeading) < [...modalHeader.children].indexOf(refreshButton));
+  const paragraphs = [...managerPopup.content.querySelectorAll('p')];
+  assert.equal(paragraphs[0].style.textAlign, 'left');
+  assert.equal(paragraphs[1].style.textAlign, 'left');
+  assert.equal(paragraphs[2].style.textAlign, 'left',
+    'Guidance and status text should not inherit centered popup alignment.');
+  const mobileLayout = managerPopup.content.querySelector('style[data-tle-preset-reasoning-mobile]');
+  assert.ok(mobileLayout, 'The manager should include scoped mobile-only layout rules.');
+  assert.match(mobileLayout.textContent, /@media\s*\(max-width:\s*700px\)/);
+  assert.match(mobileLayout.textContent, /grid-template-areas:\s*"name name"\s*"select create"/);
+  assert.match(mobileLayout.textContent, /row-gap:\s*0\.15rem/);
+  assert.match(mobileLayout.textContent, /margin-bottom:\s*0\.8rem/);
+  const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
+  assert.equal(bindingSelects.length, presets.length);
+  for (const select of bindingSelects) {
+    assert.equal(select.options[0].textContent, '未绑定',
+      'The unbound option should stay concise; its behavior is explained above the list.');
+    assert.ok(!select.options[0].textContent.includes('角色方案'));
+    const row = select.parentElement;
+    const presetName = row.querySelector('[data-tle-preset-reasoning-name]');
+    const createAction = row.querySelector('[data-tle-preset-reasoning-create]');
+    assert.equal(row.dataset.tlePresetReasoningRow, 'true');
+    assert.equal(presetName.style.textAlign, 'left',
+      'Preset names should be left aligned.');
+    assert.equal(createAction.parentElement, row);
+    assert.equal(presetName, row.children[0]);
+    assert.equal(select, row.children[1]);
+    assert.equal(createAction, row.children[2]);
+  }
+
+  const createButton = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '新建');
+  assert.ok(createButton, 'Each preset row should offer a native-format creation action.');
+  createButton.click();
+  await waitFor(() => popupInstances.length === 2 && popupInstances[1].wrapper,
+    'The new-format editor should use a second native Tavern popup.');
+
+  const createPopup = popupInstances[1];
+  assert.equal(createPopup.type, nativeContext.POPUP_TYPE.CONFIRM);
+  assert.equal(createPopup.options.okButton, '创建并绑定');
+  const nameInput = createPopup.content.querySelector('[data-tle-reasoning-field="name"]');
+  const prefixInput = createPopup.content.querySelector('[data-tle-reasoning-field="prefix"]');
+  const suffixInput = createPopup.content.querySelector('[data-tle-reasoning-field="suffix"]');
+  const separatorInput = createPopup.content.querySelector('[data-tle-reasoning-field="separator"]');
+  assert.ok(nameInput && prefixInput && suffixInput && separatorInput);
+  assert.equal(createPopup.content.style.textAlign, 'left');
+  const purposeParagraph = [...createPopup.content.querySelectorAll('p')].find(p => p.textContent.startsWith('用途：'));
+  assert.ok(purposeParagraph?.querySelector('small'), 'Only the purpose guidance uses native small text.');
+  assert.ok([...createPopup.content.querySelectorAll('p')].filter(p => p !== purposeParagraph).every(p => !p.querySelector('small')));
+  for (const paragraph of createPopup.content.querySelectorAll('p')) {
+    assert.equal(paragraph.style.textAlign, 'left');
+  }
+  for (const [input, label] of [[nameInput, '格式名称'], [prefixInput, '前缀'], [suffixInput, '后缀'], [separatorInput, '分隔符']]) {
+    const row = input.closest('label');
+    assert.equal(row.style.display, 'grid');
+    assert.match(row.style.gridTemplateColumns, /^4em minmax\(0(?:px)?,\s*1fr\)$/);
+    assert.equal(row.style.textAlign, 'left');
+    assert.equal(row.children[0].textContent, label);
+    assert.equal(row.children[1], input);
+    assert.equal(row.children[2].tagName, 'SMALL');
+    assert.equal(row.children[2].style.gridColumn, '1 / -1');
+    assert.equal(row.children[2].style.textAlign, 'left');
+    assert.match(input.style.minWidth, /^0(?:px)?$/);
+    assert.equal(input.style.textAlign, 'left');
+  }
+  assert.match(createPopup.content.textContent,
+    /开启高级格式化中的「自动解析」后，若模型回复以前缀开头，且推理区块以后缀结束/);
+  assert.match(createPopup.content.textContent,
+    /不会强制模型输出隐藏思维链/);
+  const prefixHelp = prefixInput.closest('label')?.querySelector('small');
+  const suffixHelp = suffixInput.closest('label')?.querySelector('small');
+  const separatorHelp = separatorInput.closest('label')?.querySelector('small');
+  assert.ok(prefixHelp && prefixHelp.textContent.includes('开始标记'));
+  assert.ok(suffixHelp && suffixHelp.textContent.includes('结束标记'));
+  assert.ok(separatorHelp && separatorHelp.textContent.includes('推理区块与普通回复之间'));
+  assert.ok(separatorHelp.textContent.includes('不参与推理区块识别'));
+  assert.equal(nameInput.value, 'Format X 副本',
+    'The new template should start as a copy of the currently active reasoning format.');
+  assert.equal(prefixInput.value, '<thinking>');
+  assert.equal(suffixInput.value, '</thinking>');
+  assert.equal(separatorInput.value, '\n\n');
+
+  nameInput.value = 'Format Z';
+  prefixInput.value = '<thought>';
+  suffixInput.value = '</thought>';
+  separatorInput.value = '\n---\n';
+  createPopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
+
+  await waitFor(() => bindingWrites.length === 1 && savedTemplates.length === 1,
+    'The new native format should be saved and bound to the selected preset.');
+  await waitFor(() => {
+    const select = managerPopup.content.querySelector('select');
+    return [...select.options].some(option => option.value === 'Format Z') && select.value === 'Format Z';
+  }, 'The new format should appear in the binding selector and become the preset binding.');
+
+  assert.deepEqual(savedTemplates[0], {
+    name: 'Format Z',
+    settings: {
+      name: 'Format Z',
+      prefix: '<thought>',
+      suffix: '</thought>',
+      separator: '\n---\n',
+    },
+    options: { skipUpdate: true },
+  });
+  assert.deepEqual(bindingWrites, [{ preset: 'Preset A', format: 'Format Z' }]);
+  assert.deepEqual(bindings.get('Preset A'), { selectId: 'reasoning_select', value: 'Format Z' });
+  assert.equal(reasoningSelect.value, 'Format X',
+    'Creating a bound format must not change the active global reasoning format.');
+  assert.deepEqual(reasoningChanges, [],
+    'Creating a bound format must not dispatch a global reasoning change event.');
+
+  createButton.click();
+  await waitFor(() => popupInstances.length === 3 && popupInstances[2].wrapper,
+    'A second nested editor should open before the module is stopped.');
+  const pendingChildPopup = popupInstances[2];
+  destroy();
+  await waitFor(() => managerPopup.resolved && pendingChildPopup.resolved,
+    'Stopping the module should close both the manager and its nested native editor.');
+  assert.equal(entry.getAttribute('aria-expanded'), 'false');
+  assert.equal(activationCount, 0);
+  assert.equal(entry.isConnected, false);
+  controller.abort();
+  dom.window.close();
+});

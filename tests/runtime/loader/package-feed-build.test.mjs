@@ -22,6 +22,7 @@ const EXPECTED_FEATURE_PACKAGE_IDS = Object.freeze([
   'navigation',
   'information-station',
   'organizer',
+  'preset.companion',
   'session.companion',
   'session.floor',
   'session.shortcuts',

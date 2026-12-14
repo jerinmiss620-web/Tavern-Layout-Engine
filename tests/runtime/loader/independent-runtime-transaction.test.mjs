@@ -9,6 +9,10 @@ const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 
 const core = JSON.parse(read('channels/test.json'));
 const feed = JSON.parse(read('channels/test-runtime-packages.json'));
 const catalog = JSON.parse(read('runtime/packages.json'));
+const publishedIds = new Set(['core', ...feed.packages.map(item => item.id)]);
+// Independent publication fixtures intentionally model only packages already
+// present in the published feed; new local packages are not part of that baseline.
+catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
 function pinOtherPackages(catalog, feed, targetId) {
@@ -28,6 +32,7 @@ pinOtherPackages(catalog, feed, 'organizer');
 test('independent release has explicit feature-only scope and rejects Core/Loader/unknown', () => {
   assert.equal(releaseScope('chat.scroll-bottom'), 'chat-scroll-bottom');
   assert.equal(releaseScope('organizer'), 'organizer');
+  assert.equal(releaseScope('preset.companion'), 'preset-companion');
   for (const id of ['core', 'loader', 'unknown', 'constructor', '../core']) assert.throws(() => releaseScope(id));
 });
 test('issue-branch publication is explicit, feature-only and cannot combine release types', () => {

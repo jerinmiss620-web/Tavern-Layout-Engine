@@ -4,12 +4,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createIndependentRuntimeCandidate, buildIndependentRuntimeArtifact } from '../../../scripts/prepare-runtime-package-release.mjs';
-import { assertIndependentReleaseBaseline } from '../../../scripts/release-runtime-package-test.mjs';
+import { assertIndependentReleaseBaseline, releaseScope } from '../../../scripts/release-runtime-package-test.mjs';
 import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '../../../scripts/sync-test-feed-compat.mjs';
 
 const read = name => JSON.parse(readFileSync(new URL('../../../' + name, import.meta.url), 'utf8'));
 const current = read('channels/test-runtime-packages.json');
+const publishedIds = new Set(['core', ...current.packages.map(item => item.id)]);
 const catalog = read('runtime/packages.json');
+// Independent-release fixtures model only packages already present in the published feed.
+// Newly introduced local packages are reserved for the next full Core/catalog release.
+catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
+const stableCatalog = structuredClone(catalog);
+const stableCore = read('channels/stable.json');
+const stableFeed = read('runtime/packages/latest.json');
 const localCore = read('channels/test.json');
 // Give each single-package fixture its own baseline. Release code still
 // rejects unrelated upgrades, including the negative cases below.
@@ -50,6 +57,10 @@ function fixture() {
     size_bytes: Buffer.byteLength(source, 'utf8') };
   return { current: pinned, catalog: working, artifact, sourceCommit: 'a'.repeat(40), packageId };
 }
+test('new preset companion is registered for independent updates after its initial catalog release', () => {
+  assert.equal(releaseScope('preset.companion'), 'preset-companion');
+});
+
 test('independent package baseline accepts a newer published Runtime feed than the local Core manifest', () => {
   const { remoteCore, remoteFeed } = newerBaseline(localCore, current);
   assert.notEqual(localCore.latest_version, remoteFeed.version);
@@ -63,6 +74,76 @@ test('independent package baseline accepts a newer published Runtime feed than t
     packageId: 'organizer',
   }), true);
 });
+test('independent package release rejects a newly introduced unpublished package', () => {
+  const expanded = structuredClone(catalog);
+  expanded.packages.push({
+    id: 'unpublished.fixture',
+    name: 'Unpublished fixture',
+    version: '1.0.0',
+    api_version: 3,
+    settings_schema_version: 1,
+    enabled_by_default: true,
+    permissions: [],
+    globalName: 'TLEUnpublishedFixture',
+    order: 999,
+  });
+  pinOtherPackages(expanded, current, 'organizer');
+  assert.throws(() => assertIndependentReleaseBaseline({
+    localCore,
+    remoteCore: localCore,
+    localFeed: current,
+    remoteFeed: current,
+    catalog: expanded,
+    packageId: 'organizer',
+  }), /published package IDs and order/,
+  'The real preset.companion package is now published; this negative fixture must add a synthetic unpublished package.');
+});
+
+test('independent package baseline accepts a Stable catalog while Test Core is newer', () => {
+  const working = structuredClone(stableCatalog);
+  // Model the Stable catalog explicitly, independent of the checkout's active Test catalog.
+  working.version = stableCore.latest_version;
+  working.packages.find(item => item.id === 'core').version = stableCore.latest_version;
+  for (const item of working.packages) {
+    // Packages not yet present in Stable must retain their published Test pin;
+    // otherwise a newer local Test candidate is misclassified as unrelated.
+    const pin = stableFeed.packages.find(record => record.id === item.id)
+      || current.packages.find(record => record.id === item.id);
+    if (pin) { item.version = pin.version; item.permissions = [...pin.permissions]; }
+  }
+  const target = working.packages.find(item => item.id === 'session.companion');
+  const published = current.packages.find(item => item.id === 'session.companion');
+  assert.ok(target && published);
+  const parts = published.version.split('.').map(Number);
+  parts[2] += 1;
+  target.version = parts.join('.');
+  const compareVersion = (left, right) => {
+    const a = left.split('.').map(Number);
+    const b = right.split('.').map(Number);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const difference = (a[i] || 0) - (b[i] || 0);
+      if (difference) return difference;
+    }
+    return 0;
+  };
+  assert.equal(stableFeed.channel, 'stable');
+  assert.equal(stableFeed.version, stableCore.latest_version);
+  assert.equal(working.version, stableCore.latest_version);
+  assert.equal(working.packages.find(item => item.id === 'core').version, stableCore.latest_version);
+  assert.ok(compareVersion(localCore.latest_version, stableCore.latest_version) > 0,
+    'This fixture must exercise a Stable catalog older than the published Test Core.');
+  assert.equal(assertIndependentReleaseBaseline({
+    localCore,
+    remoteCore: localCore,
+    localFeed: current,
+    remoteFeed: current,
+    catalog: working,
+    packageId: 'session.companion',
+    stableCoreVersion: stableCore.latest_version,
+    stableFeed,
+  }), true);
+});
+
 test('single-package build returns only the requested independent artifact', async () => {
   const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId });
   assert.equal(artifact.id, packageId);
@@ -92,6 +173,7 @@ test('candidate advances only target package and feed revision; no Core version 
 test('Organizer can publish on the newer remote Test baseline without changing Core or Information Station', () => {
   const { remoteFeed: remote } = newerBaseline(localCore, current);
   const catalog = read('runtime/packages.json');
+  catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
   pinOtherPackages(catalog, remote, 'organizer');
   const target = catalog.packages.find(item => item.id === 'organizer');
   const parts = remote.packages.find(item => item.id === 'organizer').version.split('.').map(Number);
@@ -153,6 +235,10 @@ test('compatibility selection rejects revision collisions, downgrades and mutati
 test('only session.shortcuts 1.0.4 → 1.0.5 can add the helper menu Quick UI service', () => {
   const packageId = 'session.shortcuts';
   const catalog = read('runtime/packages.json');
+  // Keep this historical independent-release fixture pinned to the packages
+  // that already exist in the published feed; new local packages are tested
+  // separately and must not change the expected permission-migration failure.
+  catalog.packages = catalog.packages.filter(item => publishedIds.has(item.id));
   const { remoteCore, remoteFeed: current } = newerBaseline(localCore, read('channels/test-runtime-packages.json'));
   pinOtherPackages(catalog, current, packageId);
   const old = current.packages.find(item => item.id === packageId);

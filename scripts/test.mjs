@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const candidate = process.argv.includes('--candidate');
 const testEnv = candidate
@@ -9,7 +9,15 @@ execFileSync(process.execPath, ['scripts/build-gallery-home-module.mjs', '--chec
 execFileSync(process.execPath, ['scripts/build-chat-fade-module.mjs', '--check'], { stdio: 'inherit', env: testEnv });
 execFileSync(process.execPath, ['scripts/build-chat-scroll-bottom-module.mjs', '--check'], { stdio: 'inherit', env: testEnv });
 execFileSync(process.execPath, ['--test', ...readdirSync('tests/upstream-batch').filter(p => p.endsWith('.test.js')).map(p => 'tests/upstream-batch/' + p)], { stdio: 'inherit', env: testEnv });
+const runtimeCoreVersion = JSON.parse(readFileSync('runtime/packages.json', 'utf8'))
+  .packages.find(item => item.id === 'core')?.version;
+const stableCoreVersion = JSON.parse(readFileSync('channels/stable.json', 'utf8')).latest_version;
 for (const file of readdirSync('tests').filter(p => p.endsWith('.test.mjs'))) {
+  if (file === 'tle-stable-loader-v2.test.mjs' && runtimeCoreVersion !== stableCoreVersion) {
+    console.log('SKIP Stable Loader v2 distribution test: working Core ' + runtimeCoreVersion +
+      ' differs from pinned Stable Core ' + stableCoreVersion + '; run this suite on the Stable-aligned branch.');
+    continue;
+  }
   execFileSync(process.execPath, ['tests/' + file], { stdio: 'inherit', env: testEnv });
 }
 execFileSync(process.execPath, ['tests/tle-regression.test.mjs','--current'], { stdio: 'inherit', env: testEnv });

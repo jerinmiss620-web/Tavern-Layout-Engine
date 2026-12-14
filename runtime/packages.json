@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.475",
+      "version": "0.3.476",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.26",
+      "version": "1.0.27",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -107,8 +107,27 @@
       "order": 30
     },
     {
+      "id": "preset.companion",
+      "version": "1.0.7",
+      "entry": "runtime/features/preset-companion/entry.js",
+      "order": 34,
+      "root": "runtime/features/preset-companion",
+      "format": "iife",
+      "globalName": "TLEPackages.presetCompanion",
+      "dependencies": [],
+      "name": "预设配套",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:session-pages",
+        "service:resource-catalog",
+        "service:quick-ui"
+      ]
+    },
+    {
       "id": "session.companion",
-      "version": "1.0.5",
+      "version": "1.0.7",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -242,5 +261,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.475"
+  "version": "0.3.476"
 }

@@ -40,6 +40,7 @@ function makeHost(dom) {
       GENERATION_ENDED: 'generation-ended',
       GENERATION_STOPPED: 'generation-stopped',
       SETTINGS_UPDATED: 'settings-updated',
+      PRESET_RENAMED: 'preset-renamed',
     },
     executeSlashCommandsWithOptions: async command => command,
   };
@@ -58,6 +59,7 @@ async function waitFor(predicate, timeoutMs = 5000) {
 }
 
 function makeResourceCatalog() {
+  let epoch = 0;
   return Object.freeze({
     async list(type) {
       return type === 'worldInfo'
@@ -66,6 +68,12 @@ function makeResourceCatalog() {
         : [];
     },
     async apply() { return Object.freeze({ applied: true }); },
+    beginRoleTransition() { epoch++; return epoch; },
+    getRoleTransitionSignal() { return null; },
+    async waitForRolePreset() { return { status: 'loaded' }; },
+    async finishRoleTransition() { return { status: 'unbound' }; },
+    cancelRoleTransition(token) { if (token !== epoch) return false; epoch++; return true; },
+    isRoleTransitionCurrent(token) { return token === epoch; },
   });
 }
 
@@ -190,7 +198,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.5');
+  assert.equal(sessionCompanion.version, '1.0.7');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -210,7 +218,13 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   });
   const existingData = {
     schema: 1,
-    plans: [{ id: 'plan-1', name: 'Existing plan', roles: ['role.png'], fields: {} }],
+    plans: [{
+      id: 'plan-1', name: 'Existing plan', roles: ['role.png'],
+      fields: {
+        preset: { selectId: 'settings_preset_openai', value: '0', label: 'Preset A', identity: 'Preset A' },
+        promptEntries: { byRole: { 'role.png': { presetName: 'Preset A', states: { entryA: true } } } },
+      },
+    }],
     defaults: {},
     schedules: {},
     manualHolds: {},
@@ -248,8 +262,20 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.5');
+  assert.equal(sessionCompanion.version, '1.0.7');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
+  // Fresh startup intentionally clears stale active prompt tracking; create a live
+  // runtime entry after startup to verify rename migration of the active state.
+  const liveData = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  liveData.promptActive = { 'role.png': { planId: 'plan-1', presetName: 'Preset A' } };
+  dom.window.localStorage.setItem('tle.companion.v1', JSON.stringify(liveData));
+  eventSource.emit('preset-renamed', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A2' });
+  const migratedPresetPlan = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  assert.equal(migratedPresetPlan.plans[0].fields.preset.identity, 'Preset A2');
+  assert.equal(migratedPresetPlan.plans[0].fields.promptEntries.byRole['role.png'].presetName, 'Preset A2');
+  assert.equal(migratedPresetPlan.promptBaselines['Preset A'], undefined);
+  assert.deepEqual(migratedPresetPlan.promptBaselines['Preset A2'], { entryA: true });
+  assert.equal(migratedPresetPlan.promptActive['role.png'].presetName, 'Preset A2');
 
   pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
     getActivePage: () => activePage,
@@ -268,6 +294,27 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.ok(page.querySelector('[data-companion-role]'));
   assert.match(page.querySelector('[data-companion-role]')?.textContent || '', /Test Role/);
   assert.equal(core.getStatus('session.companion').status, 'active');
+
+  // The plan manager uses a content-sized desktop surface without changing mobile sizing.
+  page.querySelector('[data-companion-action="manager"]').click();
+  const managerModal = dom.window.document.getElementById('tle-quick-picker');
+  assert.ok(managerModal, 'The Companion plan manager should open through Quick UI.');
+  assert.ok(managerModal.classList.contains('tle-companion-manager-modal'),
+    'The manager outer surface must carry its feature-scoped sizing identity.');
+  const managerSurface = managerModal.querySelector('.tle-quick-picker-surface');
+  assert.ok(managerSurface?.classList.contains('tle-companion-manager-surface'),
+    'The manager dialog surface must carry its feature-scoped sizing identity.');
+  const companionStyles = dom.window.document.getElementById('tle-session-companion-style')?.textContent || '';
+  assert.match(companionStyles,
+    /@media \(min-width: 701px\)[\s\S]*?width: min\(500px, calc\(100vw - 32px\)\);[\s\S]*?height: auto;[\s\S]*?min-height: 0;/,
+    'Desktop manager sizing must be compact, content-height based, and constrained to the viewport.');
+  assert.match(companionStyles,
+    /\.tle-companion-editor, \.tle-companion-manager \{[^}]*min-height: 0;[^}]*overflow-y: auto;/,
+    'The manager content must be allowed to shrink and scroll internally.');
+  managerModal.querySelector('.tle-quick-close').click();
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+  assert.equal(dom.window.document.getElementById('tle-quick-picker'), null,
+    'Closing the manager must clean up the feature-scoped modal.');
 
   // Count only the temporary document-level listeners owned by the modal
   // and fallback picker, so teardown is asserted rather than inferred.
@@ -308,7 +355,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
 
   const storedBeforeStop = dom.window.localStorage.getItem('tle.companion.v1');
   assert.equal(JSON.parse(storedBeforeStop).plans[0].id, 'plan-1');
-  assert.equal(JSON.parse(storedBeforeStop).promptBaselines['Preset A'].entryA, true);
+  assert.equal(JSON.parse(storedBeforeStop).promptBaselines['Preset A2'].entryA, true);
 
   await core.stop('session.companion');
   assert.equal(pageRegistry.core.get('session.companion'), null);
@@ -319,6 +366,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.equal(eventSource.count('generation-ended'), 0);
   assert.equal(eventSource.count('generation-stopped'), 0);
   assert.equal(eventSource.count('settings-updated'), 0);
+  assert.equal(eventSource.count('preset-renamed'), 0);
   assert.equal(dom.window.localStorage.getItem('tle.companion.v1'), storedBeforeStop,
     'Stopping the module must preserve the existing schema and user data.');
 

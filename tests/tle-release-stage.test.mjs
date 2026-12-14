@@ -38,7 +38,7 @@ assert.equal(existsSync('releases/v' + developmentCoreVersion), existedBefore,
 
 const built = await buildCoreV3({ version: developmentCoreVersion });
 assert.equal(built.version, developmentCoreVersion);
-assert.equal(built.requiredPackageIds.length, 11);
+assert.equal(built.requiredPackageIds.length, 12);
 assert.match(built.source, /__TAVERN_LAYOUT_ENGINE_V02__/);
 assert.doesNotMatch(built.source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/);
 console.log('TLE release guard passed: Stable v2 promotion is blocked, Bootstrap and release pointers are unchanged, and the v3 candidate builds independently.');

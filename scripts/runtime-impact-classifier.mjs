@@ -5,6 +5,7 @@ const PACKAGE_SCOPE = Object.freeze({
   organizer: 'organizer',
   'session.floor': 'session-floor',
   'session.companion': 'session-companion',
+  'preset.companion': 'preset-companion',
   'session.shortcuts': 'session-shortcuts',
   'session.mask': 'session-mask',
   'gallery.home': 'gallery-home',
@@ -62,6 +63,7 @@ function moduleScopeForPath(file) {
     ['runtime/features/information-station/', 'information-station'],
     ['runtime/features/session-floor/', 'session-floor'],
     ['runtime/features/session-companion/', 'session-companion'],
+    ['runtime/features/preset-companion/', 'preset-companion'],
     ['runtime/features/session-mask/', 'session-mask'],
     ['runtime/features/session-shortcuts/', 'session-shortcuts'],
     ['runtime/features/gallery-home/', 'gallery-home'],
@@ -74,6 +76,7 @@ function moduleScopeForPath(file) {
     ['tests/runtime/information-station/', 'information-station'],
     ['tests/runtime/session-floor/', 'session-floor'],
     ['tests/runtime/session-companion/', 'session-companion'],
+    ['tests/runtime/preset-companion/', 'preset-companion'],
     ['tests/runtime/session-mask/', 'session-mask'],
     ['tests/runtime/session-shortcuts/', 'session-shortcuts'],
     ['tests/runtime/gallery-home/', 'gallery-home'],
@@ -117,6 +120,7 @@ export function classifyRuntimeChanges(changedFiles, catalogChange = null) {
     if (file.startsWith('runtime/features/') || file.startsWith('tests/runtime/organizer/') ||
         file.startsWith('tests/runtime/navigation/') || file.startsWith('tests/runtime/information-station/') ||
         file.startsWith('tests/runtime/session-floor/') || file.startsWith('tests/runtime/session-companion/') ||
+        file.startsWith('tests/runtime/preset-companion/') ||
         file.startsWith('tests/runtime/session-mask/') || file.startsWith('tests/runtime/session-shortcuts/') ||
         file.startsWith('tests/runtime/gallery-home/') || file.startsWith('tests/runtime/chat-fade/') ||
         file.startsWith('tests/runtime/chat-scroll-bottom/') || file.startsWith('tests/runtime/host-workspaces/') ||

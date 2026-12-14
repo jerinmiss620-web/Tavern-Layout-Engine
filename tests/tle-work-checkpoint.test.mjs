@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  assertApprovedCheckpointBase,
   assertResumeCompatible,
   buildWorkCheckpoint,
+  selectCheckpointBaseRef,
   parseCheckpointList,
   validateWorkCheckpoint,
 } from '../scripts/work-checkpoint.mjs';
@@ -39,6 +41,56 @@ assert.deepEqual(checkpoint.completed, [
 assert.deepEqual(checkpoint.pending, ['resource group persistence', 'parent Organizer module']);
 assert.deepEqual(parseCheckpointList('one||two|  |three'), ['one', 'two', 'three']);
 assert.deepEqual(parseCheckpointList(['one', '', 'two']), ['one', 'two']);
+const selectedIntegrationBase = selectCheckpointBaseRef([
+  { name: 'main', mergeBase: baseCommit, timestamp: 100 },
+  { name: 'integration/phase-3.6.3-scroll-bottom-20261130', mergeBase: sourceCommit, timestamp: 200 },
+]);
+assert.equal(selectedIntegrationBase.name, 'integration/phase-3.6.3-scroll-bottom-20261130');
+assert.throws(() => selectCheckpointBaseRef([
+  { name: 'main', mergeBase: null, timestamp: 0 },
+]), /approved TLE Test integration\/rebuild baseline/);
+const approvedIssueBranch = 'rebuild/issue-131-preset-reasoning-20261214';
+const approvedBaseCommit = '5afa879fdbbac8a61a5b3bcd33a72e8628549d27';
+const rebuildState = {
+  repository: 'jerinmiss620-web/Tavern-Layout-Engine',
+  branch: approvedIssueBranch,
+  base_branch: 'rebuild/tle-runtime-20261206',
+  base_commit: approvedBaseCommit,
+};
+const workState = {
+  repository: 'jerinmiss620-web/Tavern-Layout-Engine',
+  branch: approvedIssueBranch,
+  base_commit: approvedBaseCommit,
+};
+assert.equal(assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: rebuildState,
+  workCheckpoint: workState,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), approvedBaseCommit);
+assert.throws(() => assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: rebuildState,
+  workCheckpoint: workState,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 11,
+}), /more than 10 commits behind/);
+assert.throws(() => assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: { ...rebuildState, base_branch: 'feature/unapproved' },
+  workCheckpoint: workState,
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), /approved TLE rebuild\/Test integration base/);
+assert.throws(() => assertApprovedCheckpointBase({
+  branch: approvedIssueBranch,
+  checkpoint: rebuildState,
+  workCheckpoint: { ...workState, base_commit: 'b'.repeat(40) },
+  mergeBase: approvedBaseCommit,
+  mainAheadCount: 5,
+}), /disagree on the approved base commit/);
+
 assert.equal(validateWorkCheckpoint(checkpoint), checkpoint);
 
 assert.equal(assertResumeCompatible(
@@ -95,6 +147,15 @@ try {
   git(repositoryPath, 'remote', 'set-url', '--push', 'origin', 'file://' + barePath);
   git(repositoryPath, 'push', '-u', 'origin', 'main');
   git(repositoryPath, 'update-ref', 'refs/remotes/origin/main', git(repositoryPath, 'rev-parse', 'HEAD'));
+  git(repositoryPath, 'checkout', '--orphan', 'integration/phase-3.6.3-scroll-bottom-20261130');
+  git(repositoryPath, 'rm', '-rf', '.');
+  writeFileSync(join(repositoryPath, 'integration-baseline.txt'), 'integration baseline\\n');
+  git(repositoryPath, 'add', 'integration-baseline.txt');
+  git(repositoryPath, 'commit', '-m', 'test: create isolated Test integration baseline');
+  git(repositoryPath, 'push', '-u', 'origin', 'integration/phase-3.6.3-scroll-bottom-20261130');
+  git(repositoryPath, 'update-ref',
+    'refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130',
+    git(repositoryPath, 'rev-parse', 'HEAD'));
   git(repositoryPath, 'checkout', '-b', 'feature/checkpoint-test');
 
   mkdirSync(join(repositoryPath, 'scripts'), { recursive: true });
@@ -112,7 +173,7 @@ try {
   writeFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), JSON.stringify({
     schema_version: 1,
     branch: 'feature/checkpoint-test',
-    base_commit: git(repositoryPath, 'rev-parse', 'origin/main'),
+    base_commit: git(repositoryPath, 'rev-parse', 'origin/integration/phase-3.6.3-scroll-bottom-20261130'),
     preserved_history: ['existing rebuild evidence'],
   }, null, 2) + '\n');
   git(repositoryPath, 'add', 'development/REBUILD-STATE.json');
@@ -154,10 +215,11 @@ try {
   assert.equal(legacyReplacement.status, 0, legacyReplacement.stderr);
   const replacedState = JSON.parse(readFileSync(join(repositoryPath, 'development/WORK-STATE.json'), 'utf8'));
   assert.equal(replacedState.task_id, 'checkpoint-integration');
-  assert.match(replacedState.base_commit, /^[a-f0-9]{40}$/i);
+  assert.equal(replacedState.base_commit, git(repositoryPath, 'rev-parse', 'origin/integration/phase-3.6.3-scroll-bottom-20261130'));
   assert.match(replacedState.recorded_at_commit, /^[a-f0-9]{40}$/i);
   const replacedRebuildState = JSON.parse(readFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), 'utf8'));
   assert.equal(replacedRebuildState.branch, 'feature/checkpoint-test');
+  assert.equal(replacedRebuildState.base_commit, git(repositoryPath, 'rev-parse', 'origin/integration/phase-3.6.3-scroll-bottom-20261130'));
   assert.equal(replacedRebuildState.latest_checkpoint.task_id, 'checkpoint-integration');
   assert.equal(replacedRebuildState.latest_checkpoint.recorded_at_commit, replacedState.recorded_at_commit);
   assert.deepEqual(replacedRebuildState.preserved_history, ['existing rebuild evidence']);

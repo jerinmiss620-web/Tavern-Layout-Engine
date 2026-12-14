@@ -76,7 +76,7 @@ function makeHarness(options = {}) {
               ? { status: 'inactive', enabled: false }
               : { status: 'active', enabled: true });
           }
-          return { failed: [] };
+          return { failed: options.updateFailures || [] };
         },
         getStatus(id) { return statuses.get(id) || null; },
         activate() { order.push('core.activate'); },
@@ -207,6 +207,19 @@ test('v3 startup rejects missing required packages and restores the old Core ref
   assert.equal(harness.coreDestroyed, true);
   assert.equal(harness.hostWindow[KEY], harness.previous);
   assert.equal(harness.previousState.destroyed, true);
+});
+
+test('v3 startup includes per-package verification failures in the rollback reason', async () => {
+  const harness = makeHarness({
+    missingOrganizer: true,
+    updateFailures: [{ id: 'organizer', error: '当前宿主缺少 Package SHA-256 验证能力。' }],
+  });
+  const readyResult = harness.ready.then(() => null, error => error);
+  const core = await harness.startup;
+  const error = await readyResult;
+  assert.equal(core, null);
+  assert.match(error.message, /功能包错误：organizer：当前宿主缺少 Package SHA-256 验证能力/);
+  assert.equal(harness.hostWindow[KEY], harness.previous);
 });
 
 test('host-adapter failure leaves the old Core untouched', async () => {

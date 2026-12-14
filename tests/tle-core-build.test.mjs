@@ -225,15 +225,15 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
     'Core API v3 candidate must not embed the legacy API v2 Module Kernel or Module Loader');
   assert.doesNotMatch(testCore, /main\/modules\/(?:test|stable-v2)\.json/,
     'Core API v3 candidate must not route through API v2 module manifests');
-  const packageIdsMatch = testCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
-  assert.ok(packageIdsMatch, 'Core API v3 candidate must declare its required independent Runtime packages');
+  const packageIdsMatch = developmentCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
+  assert.ok(packageIdsMatch, 'Development Core API v3 must declare its required independent Runtime packages');
   const requiredPackageIds = [
-    'host.workspaces', 'navigation', 'information-station', 'organizer', 'session.companion',
-    'session.floor', 'session.shortcuts', 'session.mask', 'gallery.home',
-    'chat.fade', 'chat.scroll-bottom',
+    'host.workspaces', 'navigation', 'information-station', 'organizer', 'preset.companion',
+    'session.companion', 'session.floor', 'session.shortcuts', 'session.mask',
+    'gallery.home', 'chat.fade', 'chat.scroll-bottom',
   ];
   assert.deepEqual(JSON.parse(packageIdsMatch[1]), requiredPackageIds,
-    'Core API v3 must require the eleven migrated independent Runtime packages');
+    'Development Core API v3 must require all migrated independent Runtime packages');
   const runtimeBuildManifest = JSON.parse(read('runtime/packages.json'));
   const workingCoreVersion = runtimeBuildManifest.packages.find(item => item.id === 'core')?.version;
   const versionParts = value => String(value || '').split('.').map(part => Number.parseInt(part, 10) || 0);
@@ -249,8 +249,11 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
     'Test Runtime package manifest version must match the pinned Test Core');
   assert.equal(runtimeTestManifest.api_version, 3);
   assert.equal(runtimeTestManifest.channel, 'test');
-  assert.deepEqual(runtimeTestManifest.packages.map(item => item.id).sort(), [...requiredPackageIds].sort(),
-    'Test Runtime package manifest must contain exactly the eleven migrated feature packages');
+  const pinnedTestPackageIdsMatch = testCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
+  assert.ok(pinnedTestPackageIdsMatch, 'Pinned Test Core must declare its immutable required Runtime packages');
+  const pinnedTestPackageIds = JSON.parse(pinnedTestPackageIdsMatch[1]);
+  assert.deepEqual(runtimeTestManifest.packages.map(item => item.id).sort(), [...pinnedTestPackageIds].sort(),
+    'Test Runtime package manifest must match its own immutable pinned Test Core, not the newer development package set');
   assert.equal(coreVersion(stableCore, 'Stable Core'), stable.latest_version,
     'The Stable Core pointer must remain on its immutable published source');
   const releaseScript = read('scripts/release.mjs');
@@ -258,7 +261,7 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
     'Stable Core API v2 promotion must remain blocked during the v3 rebuild');
   assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
     'The Stable release path must not build a new API v2 Core');
-  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, eleven required packages, no legacy API v2 runtime, and frozen Stable release boundary.');
+  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, twelve development packages, immutable Test-feed parity, no legacy API v2 runtime, and frozen Stable release boundary.');
   process.exit(0);
 }
 

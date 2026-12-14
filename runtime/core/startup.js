@@ -151,7 +151,9 @@ export function startTLECore(options = {}) {
       hostWindow[globalKey] = exposedCore;
       core.setPackageUpdater(packageUpdater);
       let restoreError = null;
-      try { await startupTrace.measure('core.packages.restore', () => core.restorePackages()); } catch (error) { restoreError = error; }
+      let restoreResult = null;
+      try { restoreResult = await startupTrace.measure('core.packages.restore', () => core.restorePackages()); }
+      catch (error) { restoreError = error; }
       assertActive();
 
       const checkUnavailable = () => startupTrace.measure('core.required-package-check', () => requiredPackageIds.filter(id => {
@@ -176,8 +178,24 @@ export function startTLECore(options = {}) {
       const navigation = core.getStatus('navigation');
       if (unavailable.length || navigation?.status !== 'active') {
         const details = unavailable.length ? '未就绪功能包：' + unavailable.join(', ') : '侧边导航未进入 active 状态';
+        const failures = [...(restoreResult?.failed || []), ...(updateResult?.failed || [])];
+        const failureGroups = new Map();
+        for (const item of failures) {
+          const id = String(item?.id || 'unknown-package');
+          const reason = String(item?.error || item?.message || '未知错误').slice(0, 180);
+          if (!failureGroups.has(reason)) failureGroups.set(reason, new Set());
+          failureGroups.get(reason).add(id);
+        }
+        const packageFailureDetails = [...failureGroups]
+          .map(([reason, ids]) => [...ids].join(', ') + '：' + reason)
+          .join('；');
+        const diagnostics = [
+          restoreError ? '缓存恢复错误：' + String(restoreError?.message || restoreError) : '',
+          updateError ? '远程更新错误：' + String(updateError?.message || updateError) : '',
+          packageFailureDetails ? '功能包错误：' + packageFailureDetails : '',
+        ].filter(Boolean).join('；');
         throw new Error('[TLE Core v3] 必需功能包未通过启动检查：' + details +
-          (updateError ? '；更新错误：' + String(updateError?.message || updateError) : ''));
+          (diagnostics ? '；诊断：' + diagnostics : ''));
       }
 
       const updateFailureDetail = (error, result) => error?.message ||

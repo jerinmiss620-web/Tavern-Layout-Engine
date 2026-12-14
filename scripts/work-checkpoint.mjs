@@ -67,6 +67,38 @@ export function validateWorkCheckpoint(checkpoint) {
   return checkpoint;
 }
 
+export function assertApprovedCheckpointBase({
+  branch,
+  mainIsAncestor = false,
+  checkpoint,
+  workCheckpoint,
+  mergeBase,
+  mainAheadCount,
+} = {}) {
+  if (mainIsAncestor) return 'main';
+  assert.match(branch || '', /^rebuild\/issue-[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Checkpoint must be written from a canonical issue branch.');
+  assert.equal(checkpoint?.repository, REPOSITORY,
+    'Rebuild checkpoint belongs to a different repository.');
+  assert.equal(workCheckpoint?.repository, REPOSITORY,
+    'Work checkpoint belongs to a different repository.');
+  assert.equal(checkpoint?.branch, branch,
+    'Rebuild checkpoint branch does not match the current branch.');
+  assert.equal(workCheckpoint?.branch, branch,
+    'Work checkpoint branch does not match the current branch.');
+  assert.ok(['rebuild/tle-runtime-20261206', 'integration/phase-3.6.3-scroll-bottom-20261130'].includes(checkpoint?.base_branch),
+    'Issue branch does not record an approved TLE rebuild/Test integration base.');
+  assert.match(checkpoint?.base_commit || '', SHA_RE,
+    'Issue branch must record a full approved base commit SHA.');
+  assert.equal(workCheckpoint?.base_commit, checkpoint.base_commit,
+    'Work and rebuild checkpoints disagree on the approved base commit.');
+  assert.equal(mergeBase, checkpoint.base_commit,
+    'Issue branch must share exactly its recorded approved base with current main.');
+  assert.ok(Number.isSafeInteger(mainAheadCount) && mainAheadCount >= 0 && mainAheadCount <= 10,
+    'Issue branch is more than 10 commits behind current main; refresh before writing a checkpoint.');
+  return checkpoint.base_commit;
+}
+
 export function assertResumeCompatible(checkpoint, current, isAncestor) {
   validateWorkCheckpoint(checkpoint);
   assert.equal(current.branch, checkpoint.branch,
@@ -99,17 +131,45 @@ function normalizeRemote(value) {
     .replace(/\/$/, '');
 }
 
+export function selectCheckpointBaseRef(candidates) {
+  const selected = candidates
+    .filter(candidate => SHA_RE.test(candidate.mergeBase || '') && Number.isFinite(Number(candidate.timestamp)))
+    .sort((left, right) => Number(right.timestamp) - Number(left.timestamp))[0];
+  assert.ok(selected,
+    'Feature branch must share an approved history with origin/main or an approved TLE Test integration/rebuild baseline.');
+  return selected;
+}
+
 function assertProjectBranch() {
   const branch = git('branch', '--show-current');
   assert.ok(branch && branch !== 'main', 'Checkpoint commits are allowed only on a feature/work branch, never main.');
   const remote = normalizeRemote(git('remote', 'get-url', 'origin'));
   assert.equal(remote, 'https://github.com/' + REPOSITORY,
     'Unexpected origin remote. Refusing to write a checkpoint to another repository.');
-  const mainRef = gitTry('rev-parse', '--verify', 'refs/remotes/origin/main');
-  assert.ok(mainRef, 'origin/main is unavailable. Run git fetch origin main before saving a checkpoint.');
-  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
-  const baseCommit = git('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
-  assert.match(baseCommit, SHA_RE, 'origin/main must resolve to a full Git commit SHA.');
+  const baseCandidates = [
+    {
+      name: 'integration/phase-3.6.3-scroll-bottom-20261130',
+      ref: 'refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130',
+    },
+    {
+      name: 'rebuild/tle-runtime-20261206',
+      ref: 'refs/remotes/origin/rebuild/tle-runtime-20261206',
+    },
+    {
+      name: 'main',
+      ref: 'refs/remotes/origin/main',
+    },
+  ].map(candidate => {
+    const sha = gitTry('rev-parse', '--verify', candidate.ref + '^{commit}');
+    if (!sha) return null;
+    const mergeBase = gitTry('merge-base', sha, 'HEAD');
+    if (!mergeBase) return null;
+    const timestamp = Number(gitTry('show', '-s', '--format=%ct', mergeBase));
+    return { name: candidate.name, sha, mergeBase, timestamp };
+  }).filter(Boolean);
+  const selectedBase = selectCheckpointBaseRef(baseCandidates);
+  const baseCommit = selectedBase.mergeBase;
+  assert.match(baseCommit, SHA_RE, 'Selected checkpoint base must resolve to a full Git commit SHA.');
   return { branch, baseCommit };
 }
 
@@ -170,6 +230,8 @@ function parseOptions(argv) {
       options.replace = true;
       continue;
     }
+    // The legacy release caller still supplies this flag; approved refs are now selected by ancestry.
+    if (token === '--allow-approved-rebuild-base') continue;
     assert.ok(token.startsWith('--'), 'Unexpected argument: ' + token);
     const key = token.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
     assert.ok(index + 1 < argv.length && !argv[index + 1].startsWith('--'),
@@ -303,7 +365,7 @@ function help() {
     '  npm run checkpoint -- show',
     '  npm run checkpoint -- push',
     '',
-    'Save requires a clean feature branch based on origin/main. It commits development/WORK-STATE.json and, when present, a synchronized latest_checkpoint mirror in development/REBUILD-STATE.json.',
+    'Save requires a clean feature branch with a common ancestor on origin/main or an approved TLE Test integration/rebuild baseline. The checkpoint records the latest shared base commit. Fetch the approved base refs before saving.',
     'Resume verifies branch identity and Git ancestry before reporting the exact next step.',
   ].join('\n') + '\n');
 }
