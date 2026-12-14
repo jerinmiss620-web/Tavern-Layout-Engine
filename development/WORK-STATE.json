@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T02:53:44.595Z",
+  "updated_at": "2026-12-14T02:55:31.195Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.476",
   "task": "Test Core v0.3.476 release",
   "branch": "rebuild/issue-131-preset-reasoning-20261214",
   "base_commit": "5afa879fdbbac8a61a5b3bcd33a72e8628549d27",
-  "recorded_at_commit": "31231effaadfc1eca028819f95834500b66aee29",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "cfb55598b91d398ee0bfa5cac77d1c4ab0531083",
+  "phase": "local-regression-passed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 49201490839",
+  "ci": "GitHub Actions run 49201571774",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed"
+    "Candidate source and immutable artifact commit verified",
+    "Full npm test passed",
+    "Local Test channel verification passed"
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Compatibility feed synchronization",
+    "Remote byte verification",
+    "Remote Loader verification"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
