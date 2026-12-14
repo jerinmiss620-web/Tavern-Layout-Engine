@@ -46,3 +46,11 @@
 - The release workflow passed all 17 independent-release infrastructure tests, the Preset Companion scope test (1/1), isolated package build, atomic source/feed publication, and remote SHA-256 / byte-length verification.
 - Test Core 0.3.475 and Test Loader were not changed. Stable Core, Stable Loader, and Permanent Bootstrap 1.0.6 remain unchanged.
 - PR #207 remains Draft pending real-host acceptance on ST Windows, ST iPhone and TT iPhone. The visible preset-header action is **🧠 推理**; package identity remains `预设配套` to preserve the published feed contract.
+
+
+## Preset Companion UI copy refinement · Test 1.0.2
+
+- Keep the full transition and native-save explanations in the popup's top guidance.
+- Shorten every preset binding dropdown's unbound option to exactly `未绑定`; do not repeat role-plan explanation in each option.
+- Regression test asserts both top guidance paragraphs and the concise first option for every preset dropdown.
+- Release only `preset.companion@1.0.2` to Test after the package scope test passes.
