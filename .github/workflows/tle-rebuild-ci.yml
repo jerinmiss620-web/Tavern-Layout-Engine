@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'rebuild/**'
+      - 'fix/**'
     paths:
       - 'runtime/core/**'
       - 'runtime/loader/**'
@@ -42,6 +43,7 @@ on:
   pull_request:
     branches:
       - 'rebuild/**'
+      - 'fix/**'
     paths:
       - 'runtime/core/**'
       - 'runtime/loader/**'
