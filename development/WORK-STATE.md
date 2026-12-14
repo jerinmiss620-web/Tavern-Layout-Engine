@@ -101,3 +101,15 @@
 - Publish only `preset.companion@1.0.4` to Test after package-scope CI passes.
 
 release(package): request preset.companion 1.0.4 [release-package:preset.companion]
+
+
+## Preset Companion reasoning-format help · Test 1.0.5 release request
+
+- New-format popup now explains the native reasoning-format behavior:
+  - With Advanced Formatting `自动解析` enabled, a response beginning with the configured prefix and closing with the suffix can be parsed into a separate reasoning block; remaining text stays as the normal reply.
+  - Explicitly clarifies that formatting does not force the model to generate hidden chain-of-thought or reveal reasoning the model did not return.
+  - Prefix and suffix field help identify the opening and closing markers and require matching the model's actual output.
+  - Separator field help explains it is inserted between reasoning and normal reply when Tavern assembles conversation context, commonly a newline, and is not a parsing marker.
+- The same package retains the mobile two-row preset layout: preset name on its own line, dropdown and Create button on the next line.
+- Regression tests cover the explanatory copy, field-level help, and mobile layout rules.
+- Publish only `preset.companion@1.0.5` to Test after the scoped CI passes.
