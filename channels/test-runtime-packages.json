@@ -262,7 +262,7 @@
     {
       "id": "regex.grouping",
       "name": "正则分组",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": false,
@@ -270,11 +270,11 @@
         "service:quick-ui"
       ],
       "global_name": "TLEPackages.regexGrouping",
-      "source_path": "runtime/packages/regex.grouping/v1.0.0/regex.grouping.js",
-      "source_commit": "cbc526f59086c61cbe1435caa57770d0439207f5",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cbc526f59086c61cbe1435caa57770d0439207f5/runtime/packages/regex.grouping/v1.0.0/regex.grouping.js",
-      "sha256": "5c16139c3e8d50eb7d3066c6c15d7045b1719608a8f97496b49cf03df28e3fcd",
-      "size_bytes": 89048,
+      "source_path": "runtime/packages/regex.grouping/v1.0.1/regex.grouping.js",
+      "source_commit": "908e8f674984a0d32773ca56e39da803386c7ce4",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/908e8f674984a0d32773ca56e39da803386c7ce4/runtime/packages/regex.grouping/v1.0.1/regex.grouping.js",
+      "sha256": "9d45ad782d4a65f288f3eac48fb4709169606de178fe6293f329061ae5ba2f49",
+      "size_bytes": 89361,
       "order": 61
     },
     {
@@ -296,5 +296,5 @@
       "order": 62
     }
   ],
-  "revision": 2
+  "revision": 3
 }

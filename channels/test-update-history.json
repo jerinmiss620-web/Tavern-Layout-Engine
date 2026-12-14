@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "regex.grouping@1.0.1",
+      "title": "正则分组",
+      "version": "1.0.1",
+      "published_at": "2026-12-14T05:46:05.625Z",
+      "items": []
+    },
+    {
       "id": "organizer@1.0.68",
       "title": "整理侠",
       "version": "1.0.68",
@@ -145,13 +152,6 @@
         "新增 · 经用户授权后，按当前 UI 主题自动启停指定全局脚本，保留用户原有脚本状态及共享脚本。",
         "优化 · 主题脚本接口按 Organizer 权限隔离，仅修改脚本启用状态；壁纸绑定保持只读。"
       ]
-    },
-    {
-      "id": "organizer@1.0.63",
-      "title": "整理侠",
-      "version": "1.0.63",
-      "published_at": "2026-12-13T00:35:01.869Z",
-      "items": []
     }
   ]
 }
