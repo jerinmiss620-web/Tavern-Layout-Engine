@@ -51,6 +51,21 @@ export function validateSigningHistoryAgainstFeed(history, publishedFeed) {
   }
   return true;
 }
+
+export function createStagedRevisionFeed(publishedFeed, coreVersion, history) {
+  const compareCoreVersion = (left, right) => {
+    const a = String(left).split('.').map(Number);
+    const b = String(right).split('.').map(Number);
+    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  };
+  assert.ok(compareCoreVersion(coreVersion, publishedFeed.version) >= 0,
+    'Staged Core must not be older than the published package feed');
+  const revision = coreVersion === publishedFeed.version
+    ? publishedFeed.revision
+    : Math.max(publishedFeed.revision, (history?.revision ?? -1) + 1);
+  return { ...publishedFeed, version: coreVersion, revision };
+}
+
 const browser = { bundle: true, platform: 'browser', write: false, target: 'es2022', format: 'iife', legalComments: 'none' };
 export async function buildStable({ key, origins, revision, initialOrigins, free, production = false } = {}) {
   const config = json('loader/stable-v2/config.json');
@@ -176,7 +191,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const initialOrigins = production && process.env.TLE_INITIAL_ORIGINS
     ? JSON.parse(process.env.TLE_INITIAL_ORIGINS) : routes;
-  const revision = production ? undefined : nextFreeRevision(json('runtime/packages/latest.json'), history);
+  const runtimeManifest = json('runtime/packages.json');
+  const stagedCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.ok(stagedCoreVersion, 'Runtime build manifest must declare the staged Core version');
+  const revisionFeed = createStagedRevisionFeed(
+    json('runtime/packages/latest.json'), stagedCoreVersion, history,
+  );
+  const revision = production ? undefined : nextFreeRevision(revisionFeed, history);
   const result = await buildStable({ key, origins: routes, initialOrigins, revision, free: free ? { history } : null, production });
   const { loader, config, header, proof, source } = result;
   if (free) {
