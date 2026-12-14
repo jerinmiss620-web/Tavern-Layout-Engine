@@ -161,12 +161,12 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
         quickUiSource,
         '.tle-quick-picker-surface {',
         'translate: 0 clamp(16px, 2.5dvh, 24px);',
-      ).replace(/border-radius:\s*12px;/g, ''),
+      ).replace(/border-radius:\s*12px;/g, '').replace(/\s+/g, ' '),
       extractStablePickerRule(
         stableCoreSource,
         '.tle-quick-picker-surface {',
         'translate: 0 clamp(16px, 2.5dvh, 24px);',
-      ).replace(/border-radius:\s*12px;/g, ''),
+      ).replace(/border-radius:\s*12px;/g, '').replace(/\s+/g, ' '),
       'mobile Quick Picker geometry remains identical to Stable 0.3.369 apart from the inherited native popup radius',
     );
     const mobileQuickStyle = quickStyle.split('@media (max-width: 700px)')[1] || '';
