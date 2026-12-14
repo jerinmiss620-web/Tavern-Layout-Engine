@@ -549,8 +549,8 @@ export function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, host
     const invalidate = () => {
       clearResults('聊天内容已变化，请重新搜索。');
       previewRevision++; previewSnapshot = null; previewResults.replaceChildren(); previewRange.replaceChildren(); previewRange.disabled = true;
-      previewPrevious.disabled = true; previewNext.disabled = true; previewReload.disabled = true;
-      previewStatus.textContent = '聊天内容已变化，请重新读取楼层预览。';
+      previewPrevious.disabled = true; previewNext.disabled = true; previewReload.disabled = false;
+      previewStatus.textContent = '聊天内容已变化，请点击「重新读取」刷新楼层预览。';
       clearPageCache();
     };
     for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED','MORE_MESSAGES_LOADED','GENERATION_ENDED','GENERATION_STOPPED']) {
