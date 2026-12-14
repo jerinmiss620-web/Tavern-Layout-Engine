@@ -401,7 +401,8 @@ async function verifyPublishedBundle() {
   const signer = history.trust[createHash('sha256').update(proof.payload).digest('hex')];
   const historyPatch = Number(history.loader.match(/^2\.0\.(\d+)$/)?.[1] ?? -1);
   const publishedPatch = Number(publishedPlan.loader.match(/^2\.0\.(\d+)$/)?.[1] ?? -1);
-  assert.equal(history.version, header.version);
+  assert.ok(compareCoreVersion(history.version, header.version) >= 0,
+    'Signing history may reserve a newer unpromoted Core candidate, but must not trail production');
   assert.ok(historyPatch >= publishedPatch,
     'Signing history may reserve a newer unpromoted candidate, but must not trail production');
   assert.ok(history.revision >= header.revision,
