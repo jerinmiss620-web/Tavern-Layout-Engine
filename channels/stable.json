@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.475",
+  "latest_version": "0.3.484",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.475",
-    "source_path": "releases/v0.3.475/TLE.js",
-    "source_commit": "007cb5e48bf1071d7c73ac3bf01f2334cec050d9",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/007cb5e48bf1071d7c73ac3bf01f2334cec050d9/releases/v0.3.475/TLE.js",
-    "changelog_path": "releases/v0.3.475/CHANGELOG.md",
-    "sha256": "798ff8771041a50c36b925e8bf831877baa5235729324fe0bafc9ca396989899",
-    "size_bytes": 879057
+    "version": "0.3.484",
+    "source_path": "releases/v0.3.484/TLE.js",
+    "source_commit": "2887e79518c02cee06d53590dda77068e00bc9ff",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2887e79518c02cee06d53590dda77068e00bc9ff/releases/v0.3.484/TLE.js",
+    "changelog_path": "releases/v0.3.484/CHANGELOG.md",
+    "sha256": "04fe97a5f5dfc73122001ee8c460d24da99359b083c550b7fab96abfdf22a3e2",
+    "size_bytes": 981909
   },
-  "notes": "Core API v3 0.3.475 · TT ABI 1/2 base-host compatibility · Stable Loader signed candidate pending real-device acceptance."
+  "notes": "Core 0.3.484 · 当前聊天搜索、预设配套与可选分组，优化全屏退出时的导航与会话侠恢复。"
 }
