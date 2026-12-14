@@ -7006,7 +7006,10 @@
     }
     return ({ kind, entries, query = "" }) => entries.flatMap(({ id, raw, name }) => {
       let record = cache.get(id);
-      if (!record || record.raw !== raw) {
+      if (record && record.raw === raw) {
+        cache.delete(id);
+        cache.set(id, record);
+      } else {
         if (record) {
           bytes -= record.bytes;
           cache.delete(id);
@@ -7052,19 +7055,25 @@
     target.append(fragment);
   }
   function createClient(win, signal) {
-    let worker = null, processor = null, pending = null, serial = 0;
+    let worker = null, processor = null, pending = null, serial = 0, objectUrl = null;
     const stopWorker = () => {
-      worker?.terminate();
+      try {
+        worker?.terminate();
+      } catch {
+      }
       worker = null;
+      if (objectUrl) {
+        try {
+          win.URL.revokeObjectURL(objectUrl);
+        } catch {
+        }
+        objectUrl = null;
+      }
     };
     try {
       const js = "const process = (" + createSearchProcessor.toString() + ")(); self.onmessage = e => { try { self.postMessage({ id:e.data.id, rows:process(e.data.payload) }); } catch (error) { self.postMessage({ id:e.data.id, error:String(error.message || error) }); } };";
-      const url = win.URL.createObjectURL(new win.Blob([js], { type: "text/javascript" }));
-      try {
-        worker = new win.Worker(url);
-      } finally {
-        win.URL.revokeObjectURL(url);
-      }
+      objectUrl = win.URL.createObjectURL(new win.Blob([js], { type: "text/javascript" }));
+      worker = new win.Worker(objectUrl);
     } catch {
       stopWorker();
     }
@@ -7140,7 +7149,14 @@
   var PAGE_SIZE = 30;
   var messageText = (m) => String(m?.mes ?? m?.message ?? "");
   function sameSearchMessage(a, b) {
-    return !!a && !!b && messageText(a) === messageText(b) && String(a.name ?? "") === String(b.name ?? "") && String(a.gen_id ?? "") === String(b.gen_id ?? "") && String(a.send_date ?? "") === String(b.send_date ?? "") && a.is_user === b.is_user;
+    return !!a && !!b && messageText(a) === messageText(b) && String(a.name ?? "") === String(b.name ?? "") && String(a.name2 ?? "") === String(b.name2 ?? "") && String(a.gen_id ?? "") === String(b.gen_id ?? "") && String(a.send_date ?? "") === String(b.send_date ?? "") && String(a.sendDate ?? "") === String(b.sendDate ?? "") && a.is_user === b.is_user && a.is_system === b.is_system;
+  }
+  function sameSearchMessageAt(currentChat, expectedChat, id) {
+    if (!Array.isArray(currentChat) || !Array.isArray(expectedChat) || currentChat.length !== expectedChat.length || !Number.isSafeInteger(id) || id < 0 || id >= expectedChat.length) return false;
+    for (let index = Math.max(0, id - 1); index <= Math.min(expectedChat.length - 1, id + 1); index++) {
+      if (!sameSearchMessage(currentChat[index], expectedChat[index])) return false;
+    }
+    return true;
   }
   function openCurrentChatSearch({ hostWindow: win, hostDocument: doc, hostAdapter, chatContextService, quickUIService, expectedChatKey, onClose }) {
     const initial = hostAdapter.getChatIdentity?.() || hostAdapter.getChatSnapshot();
@@ -7158,6 +7174,13 @@
     const signal = popup.abort.signal, opts = { signal };
     let snapshot = null, revision = 0, timer = 0, hits = [], page = 0, needle = "", composing = false, jumping = false;
     let run = null, jobController = null;
+    function getRunner() {
+      if (!run) {
+        jobController = new win.AbortController();
+        run = createClient(win, jobController.signal);
+      }
+      return run;
+    }
     function cancelJob() {
       jobController?.abort();
       jobController = null;
@@ -7221,7 +7244,6 @@
     function clearResults(message) {
       revision++;
       win.clearTimeout(timer);
-      cancelJob();
       hits = [];
       results.replaceChildren();
       pager.replaceChildren();
@@ -7229,7 +7251,7 @@
     }
     function checkCurrent(id) {
       const now = hostAdapter.getChatSnapshot();
-      if (!now || now.chatKey !== expectedChatKey || now.chat.length !== snapshot.chat.length || !sameSearchMessage(now.chat[id], snapshot.chat[id])) throw new Error("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
+      if (!now || now.chatKey !== expectedChatKey || !sameSearchMessageAt(now.chat, snapshot.chat, id)) throw new Error("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
       return now;
     }
     function render() {
@@ -7264,7 +7286,7 @@
           content.textContent = "\u6B63\u5728\u5C55\u5F00\u2026";
           try {
             checkCurrent(hit.id);
-            const [full] = await run({ kind: "full", entries: [entry(hit.id)] });
+            const [full] = await getRunner()({ kind: "full", entries: [entry(hit.id)] });
             if (!valid(token) || !row.isConnected || serial !== expandRevision) return;
             content.replaceChildren();
             for (let at = 0; at < full.text.length && valid(token) && row.isConnected && serial === expandRevision; ) {
@@ -7347,21 +7369,25 @@
           return;
         }
         snapshot = current;
-        jobController = new win.AbortController();
-        run = createClient(win, jobController.signal);
+        const processBatch = getRunner();
         status.textContent = "\u641C\u7D22\u4E2D\u2026 0 / " + snapshot.chat.length;
         const found = [];
         for (let id = 0; id < snapshot.chat.length && valid(token); ) {
           const batch = [];
           let bytes = 0;
           while (id < snapshot.chat.length && batch.length < 20 && bytes < 5e5) {
-            const item = entry(id++);
+            const messageId = id++;
+            const message = snapshot.chat[messageId];
+            if (message?.is_system === true || message?.is_system === "true" || message?.is_system === 1) continue;
+            const item = entry(messageId);
             batch.push(item);
             bytes += item.raw.length;
           }
-          const matches = await run({ kind: "search", entries: batch, query });
-          if (!valid(token)) return;
-          found.push(...matches);
+          if (batch.length) {
+            const matches = await processBatch({ kind: "search", entries: batch, query });
+            if (!valid(token)) return;
+            found.push(...matches);
+          }
           status.textContent = "\u641C\u7D22\u4E2D\u2026 " + id + " / " + snapshot.chat.length;
           await pause();
         }
@@ -7393,12 +7419,13 @@
     input.addEventListener("input", queueSearch, opts);
     try {
       context.subscribeLifecycle((event) => {
-        if (event.chatKey !== expectedChatKey || event.type === "chat-changed" || event.type === "chat-loaded" && !jumping) close();
+        if (event.chatKey !== expectedChatKey || event.type === "chat-changed" || event.type === "chat-root-changed" || event.type === "chat-loaded" && !jumping) close();
       });
       const invalidate = () => clearResults("\u804A\u5929\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u641C\u7D22\u3002");
-      for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
+      for (const key of ["MESSAGE_SENT", "MESSAGE_RECEIVED", "MESSAGE_UPDATED", "MESSAGE_SWIPED", "MESSAGE_DELETED", "MORE_MESSAGES_LOADED", "GENERATION_ENDED", "GENERATION_STOPPED"]) {
         if (hostAdapter.supportsEvent?.(key)) context.subscribeEvents([key], invalidate);
       }
+      if (hostAdapter.supportsEvent?.("CHAT_DELETED")) context.subscribeEvents(["CHAT_DELETED"], close);
     } catch (error) {
       close();
       throw error;
