@@ -357,8 +357,16 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'the resource title bar has no display:block override');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
       'resource group tags retain the Stable compact right-side label style');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:\s*999px/,
-      'resource group tags retain the original compact outlined treatment');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-quick-group-tag,\s*#tle-organizer-panel \.tle-quick-item-status\s*\{[^}]*height:\s*22px;[^}]*min-height:\s*22px;[^}]*padding:\s*1px 8px;[^}]*border-radius:\s*999px;[^}]*font-size:\s*\.75em;[^}]*line-height:\s*1\.2;/,
+      'group, binding and state capsules share the same medium height, padding, font and radius');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-binding-status\s*\{[^}]*gap:\s*\.35em;/,
+      'binding capsule icon and text use a consistent gap');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-binding-status > i\s*\{[^}]*font-size:\s*1em;[^}]*line-height:\s*1;/,
+      'binding icons inherit the unified capsule font size');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*font-size:\s*\.76em;/,
+      'no legacy smaller font overrides group capsules');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-item-status\s*\{[^}]*padding:\s*1px 6px;/,
+      'no legacy compact padding overrides status capsules');
     assert.equal(panel.querySelector('[data-role="group-tools"] [data-action="add-group"]')?.isConnected, true,
       'the create-group action stays in the original group-action toolbar');
     assert.equal(panel.querySelector('.tle-search-heading .tle-search-title')?.textContent, '整理侠');
