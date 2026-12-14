@@ -16,6 +16,7 @@ import {
   buildRuntimeArtifacts, createTestPackageManifest, verifyPinnedArtifacts,
 } from './build-runtime-feed.mjs';
 import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-publish.mjs';
+import { assertApprovedCheckpointBase } from './work-checkpoint.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'jerinmiss620-web/Tavern-Layout-Engine';
@@ -54,6 +55,7 @@ function checkpointRelease(version, phase, status, completed, pending, nextStep)
     '--next-step', nextStep,
     '--guardrails', 'Stable Core unchanged|Stable Loader unchanged|Permanent Bootstrap 1.0.6 unchanged',
     '--replace',
+    '--allow-approved-rebuild-base',
   ];
   if (process.env.TLE_PR_URL) args.push('--pr', process.env.TLE_PR_URL);
   if (process.env.GITHUB_RUN_ID) args.push('--ci', 'GitHub Actions run ' + process.env.GITHUB_RUN_ID);
@@ -193,10 +195,17 @@ export function shouldResumeTestRelease({ action = 'publish', version, manifest,
   return commitMessages.some(message => parseArtifactCommitMessage(message) === version);
 }
 
-export function findRecoverableArtifactCommit(history = [], checkpoint = null) {
+export function findRecoverableArtifactCommit(history = [], checkpoint = null, candidateVersion = null) {
   const activeVersion = checkpoint?.task_id?.match(/^test-release-v(\d+\.\d+\.\d+)$/)?.[1] || null;
-  if (!activeVersion || !String(checkpoint.phase || '').includes('source-candidate')) return null;
-  return history.find(item => item?.version === activeVersion) || null;
+  let targetVersion = null;
+  if (activeVersion) {
+    if (!String(checkpoint.phase || '').includes('source-candidate')) return null;
+    targetVersion = activeVersion;
+  } else {
+    targetVersion = candidateVersion;
+  }
+  if (!targetVersion || !versionRE.test(targetVersion)) return null;
+  return history.find(item => item?.version === targetVersion) || null;
 }
 
 export function isArtifactReleaseCheckpoint(checkpoint) {
@@ -226,6 +235,20 @@ function fetchRefs() {
     '+refs/heads/' + COMPAT_BRANCH + ':refs/remotes/origin/' + COMPAT_BRANCH);
 }
 
+function assertReleaseBranchBase(branch) {
+  let mainIsAncestor = true;
+  try { git('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); }
+  catch { mainIsAncestor = false; }
+  if (mainIsAncestor) return assertApprovedTestReleaseBase({ branch, mainIsAncestor: true });
+  const checkpoint = json('development/REBUILD-STATE.json');
+  const workCheckpoint = json('development/WORK-STATE.json');
+  const mergeBase = git('merge-base', 'origin/main', 'HEAD');
+  const mainAheadCount = Number(git('rev-list', '--count', checkpoint.base_commit + '..origin/main'));
+  return assertApprovedTestReleaseBase({
+    branch, checkpoint, workCheckpoint, mergeBase, mainAheadCount,
+  });
+}
+
 function assertFeatureBranch() {
   const branch = git('branch', '--show-current');
   assert.ok(branch && branch !== 'main', 'Test releases must be published from a feature branch, never main.');
@@ -233,6 +256,10 @@ function assertFeatureBranch() {
     'https://github.com/' + REPO, 'Unexpected origin repository.');
   assert.equal(git('status', '--porcelain'), '', 'Commit feature changes before creating a Test release.');
   return branch;
+}
+
+export function assertApprovedTestReleaseBase(options = {}) {
+  return assertApprovedCheckpointBase(options);
 }
 
 function readPinnedGitSource(commit, sourcePath) {
@@ -435,7 +462,11 @@ function recoverUncheckpointedArtifactCommit() {
     const [sha, ...parts] = line.split('\t');
     return { sha, version: parseArtifactCommitMessage(parts.join('\t')) };
   });
-  const artifactEntry = findRecoverableArtifactCommit(history, existing);
+  const currentTestVersion = json('channels/test.json').latest_version;
+  const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
+  const candidateVersion = developmentVersion && compareVersions(developmentVersion, currentTestVersion) > 0
+    ? developmentVersion : null;
+  const artifactEntry = findRecoverableArtifactCommit(history, existing, candidateVersion);
   if (!artifactEntry) return;
   git('merge-base', '--is-ancestor', artifactEntry.sha, 'HEAD');
   const version = artifactEntry.version;
@@ -446,7 +477,7 @@ function recoverUncheckpointedArtifactCommit() {
   assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact commit message found but its changelog is missing.');
   const runtimeManifest = json('runtime/packages.json');
   const featurePackages = runtimeManifest.packages.filter(item => item.api_version === 3 && item.globalName);
-  assert.equal(featurePackages.length, 11, 'Expected all eleven independent Runtime feature packages in the artifact commit.');
+  assert.equal(featurePackages.length, 12, 'Expected all twelve independent Runtime feature packages in the artifact commit.');
   for (const item of featurePackages) {
     const artifactPath = 'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js';
     assert.ok(existsSync(join(ROOT, artifactPath)), 'Artifact commit is missing Runtime package ' + item.id);
@@ -454,7 +485,7 @@ function recoverUncheckpointedArtifactCommit() {
   const manifestSourceCommit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to source commit ' + manifestSourceCommit +
       ', which contains immutable artifact commit ' + artifactEntry.sha + '.');
@@ -502,9 +533,9 @@ async function resumeManifestAfterArtifactCommit() {
 }
 
 async function syncExistingCandidate() {
-  assertFeatureBranch();
+  const branch = assertFeatureBranch();
   fetchRefs();
-  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  assertReleaseBranchBase(branch);
   const priorCheckpoint = existsSync(join(ROOT, 'development/WORK-STATE.json'))
     ? JSON.parse(read('development/WORK-STATE.json'))
     : null;
@@ -618,16 +649,16 @@ async function publishTestLoader() {
 }
 
 async function publish(version, notesPath) {
-  assertFeatureBranch();
+  const branch = assertFeatureBranch();
   fetchRefs();
-  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  assertReleaseBranchBase(branch);
   const local = json('channels/test.json');
   const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
   const baseline = chooseTestManifest(local, compatibility);
   const { source, notes, runtimeArtifacts } = await stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
   const manifest = await commitCandidateManifest(baseline, version, source, artifactCommit, notes, runtimeArtifacts);

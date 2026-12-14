@@ -38,7 +38,14 @@ assert.equal(existsSync('releases/v' + developmentCoreVersion), existedBefore,
 
 const built = await buildCoreV3({ version: developmentCoreVersion });
 assert.equal(built.version, developmentCoreVersion);
-assert.equal(built.requiredPackageIds.length, 11);
+assert.deepEqual(built.requiredPackageIds, runtimeManifest.packages
+  .filter(item => item.api_version === 3 && typeof item.globalName === 'string' && item.globalName)
+  .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id))
+  .map(item => item.id));
+for (const id of ['regex.grouping', 'preset.grouping']) {
+  assert.ok(built.requiredPackageIds.includes(id), 'Optional grouping package must be present in the catalog: ' + id);
+  assert.equal(runtimeManifest.packages.find(item => item.id === id)?.enabled_by_default, false);
+}
 assert.match(built.source, /__TAVERN_LAYOUT_ENGINE_V02__/);
 assert.doesNotMatch(built.source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/);
 console.log('TLE release guard passed: Stable v2 promotion is blocked, Bootstrap and release pointers are unchanged, and the v3 candidate builds independently.');

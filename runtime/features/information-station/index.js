@@ -578,7 +578,7 @@ export function createInformationStationModule(context) {
       grouped.set('ungrouped', []);
       const groupById = new Map(groups.map(group => [group.id, group]));
       for (const item of entries) {
-        const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key);
+        const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
         const group = groupById.get(groupId) ? groupId : 'ungrouped';
         const haystack = [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
           .filter(Boolean).join(' ').toLocaleLowerCase();

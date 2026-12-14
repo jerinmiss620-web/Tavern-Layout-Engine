@@ -5,12 +5,22 @@ import { readFileSync } from 'node:fs';
 
 const actual = JSON.parse(readFileSync(new URL('../../../channels/test-update-history.json', import.meta.url), 'utf8'));
 
-test('published Test history includes independent updates without changing the Core version', () => {
+test('published Test history keeps independent package updates separate from Core releases', () => {
   const entries = normalizeUpdateHistory(actual, 'test');
   assert.equal(entries.length, 5);
-  assert.equal(entries[0].id, 'information-station@1.0.26');
-  assert.equal(entries[1].id, 'navigation@1.0.31');
-  assert.equal(entries[3].id, 'core@0.3.438');
+  const latest = [...actual.releases].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)).slice(0, 5);
+  assert.deepEqual(entries.map(entry => entry.id), latest.map(entry => entry.id));
+  assert.equal(new Set(entries.map(entry => entry.id)).size, 5);
+  const manifest = JSON.parse(readFileSync(new URL('../../../channels/test.json', import.meta.url), 'utf8'));
+  assert.equal(actual.releases.filter(entry => entry.id.startsWith('core@')).sort((a, b) =>
+    Date.parse(b.published_at) - Date.parse(a.published_at))[0].version, manifest.latest_version);
+  const latestCore = entries.find(entry => entry.id === 'core@' + manifest.latest_version);
+  assert.ok(latestCore, 'The current Test Core must appear in the visible Test history window');
+  assert.ok(latestCore.items.length > 0, 'The current Test Core history entry must include user-facing release notes');
+  assert.ok(actual.releases.some(entry => !entry.id.startsWith('core@')), 'Independent package releases remain in Test history');
+  for (let index = 1; index < entries.length; index++) {
+    assert.ok(Date.parse(entries[index].publishedAt) <= Date.parse(entries[index - 1].publishedAt));
+  }
   assert.throws(() => normalizeUpdateHistory(actual, 'stable'), /通道/);
   const reversed = { ...actual, releases: [...actual.releases].reverse().concat(actual.releases[0]) };
   assert.deepEqual(normalizeUpdateHistory(reversed, 'test'), entries);

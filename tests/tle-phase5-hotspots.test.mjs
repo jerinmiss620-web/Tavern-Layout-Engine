@@ -265,6 +265,23 @@ if (usesRuntimeV3()) {
   assert.equal(surfaceFixture.hasDrawer(), false);
   assert.equal(surfaceFixture.hasModal(), false);
 
+  const debuggerModal = {
+    id: 'tle-mobile-debugger',
+    isConnected: true,
+    hidden: false,
+    parentElement: surfaceBody,
+    style: { display: 'block', visibility: 'visible', contentVisibility: 'visible', opacity: '1' },
+    closest: selector => selector === '#tle-mobile-debugger' ? debuggerModal : null,
+    matches: () => false,
+    getBoundingClientRect: () => ({ width: 900, height: 700 }),
+  };
+  queryResults.set(surfaceFixture.modalSelector, [debuggerModal]);
+  assert.equal(surfaceFixture.hasModal(), false,
+    'the TLE mobile debugger must not classify itself as an external modal');
+  assert.equal(surfaceFixture.blocking(), false,
+    'opening the diagnostic debugger must not make Chat Tools hide itself');
+  queryResults.delete(surfaceFixture.modalSelector);
+
   const popup = {
     isConnected: true,
     hidden: false,

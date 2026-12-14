@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.475",
+      "version": "0.3.484",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.36",
+      "version": "1.0.37",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.26",
+      "version": "1.0.27",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.66",
+      "version": "1.0.71",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -107,8 +107,27 @@
       "order": 30
     },
     {
+      "id": "preset.companion",
+      "version": "1.0.7",
+      "entry": "runtime/features/preset-companion/entry.js",
+      "order": 34,
+      "root": "runtime/features/preset-companion",
+      "format": "iife",
+      "globalName": "TLEPackages.presetCompanion",
+      "dependencies": [],
+      "name": "预设配套",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:session-pages",
+        "service:resource-catalog",
+        "service:quick-ui"
+      ]
+    },
+    {
       "id": "session.companion",
-      "version": "1.0.5",
+      "version": "1.0.7",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -240,7 +259,41 @@
         "service:chat-context"
       ],
       "order": 60
+    },
+    {
+      "id": "regex.grouping",
+      "version": "1.0.1",
+      "root": "runtime/features/regex-grouping",
+      "entry": "runtime/features/regex-grouping/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.regexGrouping",
+      "dependencies": [],
+      "name": "正则分组",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": false,
+      "permissions": [
+        "service:quick-ui"
+      ],
+      "order": 61
+    },
+    {
+      "id": "preset.grouping",
+      "version": "1.0.0",
+      "root": "runtime/features/preset-grouping",
+      "entry": "runtime/features/preset-grouping/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.presetGrouping",
+      "dependencies": [],
+      "name": "预设分组",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": false,
+      "permissions": [
+        "service:quick-ui"
+      ],
+      "order": 62
     }
   ],
-  "version": "0.3.475"
+  "version": "0.3.484"
 }

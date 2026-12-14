@@ -93,6 +93,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     },
   };
   let updateCalls = 0;
+  let presetReasoningEnabled = true;
+  let presetReasoningFail = false;
+  const presetReasoningCalls = [];
+  const groupingCalls = [];
+  const groupingStates = { 'regex.grouping': false, 'preset.grouping': false };
   let stopTestCalls = 0;
   let engine = null;
   window.__TLE_REMOTE_LOADER_TEST_V1__ = {
@@ -312,9 +317,18 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       { id: 'gallery.home', version: '1.0.0', status: 'active', enabled: true },
       { id: 'host.workspaces', version: '1.0.2', status: 'active', enabled: true },
       { id: 'session.companion', name: '配套侠', version: '1.0.5', status: 'active', enabled: true },
+      { id: 'preset.companion', name: '预设配套', version: '1.0.7', status: presetReasoningEnabled ? 'active' : 'inactive', enabled: presetReasoningEnabled },
+      ...Object.entries(groupingStates).map(([id, enabled]) => ({ id, name: id, version: '1.0.0', enabled, enabledByDefault: false, status: enabled ? 'active' : 'registered' })),
       { id: 'avatar.hd', name: '桃mini 高清头像引擎', version: '4.5.14', status: 'active', enabled: true },
     ],
     async updatePackages() { updateCalls++; return { failed: [] }; },
+    async setPackageEnabled(id, enabled) {
+      if (Object.hasOwn(groupingStates, id)) { groupingCalls.push([id, enabled]); groupingStates[id] = enabled; return { id, enabled }; }
+      presetReasoningCalls.push([id, enabled]);
+      if (presetReasoningFail) throw new Error('test failure');
+      presetReasoningEnabled = enabled;
+      return { id, enabled };
+    },
     quickUI,
     nativeFolds,
     optionalScripts,
@@ -672,6 +686,48 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'streaming uses the original provider grid rather than a separate two-column layout');
 
   engine.refresh();
+  const presetReasoningToggle = engine.element.querySelector('[data-tle-setting="preset-reasoning-enabled"]');
+  assert.ok(presetReasoningToggle.closest('[data-tle-engine-section="optional"]'));
+  assert.equal(presetReasoningToggle.checked, true);
+  assert.equal(presetReasoningToggle.disabled, false);
+  presetReasoningToggle.checked = false;
+  presetReasoningToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(presetReasoningToggle.disabled, true);
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(presetReasoningToggle.checked, false);
+  assert.equal(presetReasoningToggle.disabled, false);
+  assert.equal(presetReasoningEnabled, false);
+  engine.refresh();
+  assert.equal(presetReasoningToggle.checked, false);
+  presetReasoningFail = true;
+  presetReasoningToggle.checked = true;
+  presetReasoningToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(presetReasoningToggle.checked, false);
+  presetReasoningFail = false;
+  presetReasoningToggle.checked = true;
+  presetReasoningToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(presetReasoningToggle.checked, true);
+  assert.deepEqual(presetReasoningCalls, [['preset.companion', false], ['preset.companion', true], ['preset.companion', true]]);
+  const regexGroupingToggle = engine.element.querySelector('[data-tle-setting="regex-grouping-enabled"]');
+  const presetGroupingToggle = engine.element.querySelector('[data-tle-setting="preset-grouping-enabled"]');
+  assert.equal(regexGroupingToggle.checked, false);
+  assert.equal(presetGroupingToggle.checked, false);
+  regexGroupingToggle.checked = true;
+  regexGroupingToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(regexGroupingToggle.checked, true);
+  assert.equal(presetGroupingToggle.checked, false);
+  presetGroupingToggle.checked = true;
+  presetGroupingToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  regexGroupingToggle.checked = false;
+  regexGroupingToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(regexGroupingToggle.checked, false);
+  assert.equal(presetGroupingToggle.checked, true);
+  assert.deepEqual(groupingCalls, [['regex.grouping', true], ['preset.grouping', true], ['regex.grouping', false]]);
   const recordPreviewToggle = engine.element.querySelector('[data-tle-setting="record-preview-enabled"]');
   assert.ok(recordPreviewToggle, 'Engine Hub restores the Record Preview enable toggle');
   assert.equal(recordPreviewToggle.checked, true);

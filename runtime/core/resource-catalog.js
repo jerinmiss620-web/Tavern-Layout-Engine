@@ -1,6 +1,10 @@
+import { createTransitionCoordinator, normalizeBindings, renamePresetBinding, resourceIdentity, setBinding } from './preset-reasoning.js';
+
 const QUICK_GROUP_KEY = 'tle.quickGroups.v2';
 const QUICK_GROUP_LEGACY_KEY = 'tle.quickGroups.v1';
 const REASONING_CACHE_KEY = 'tle.sidebarInfo.reasoningFormat.v1';
+const PRESET_BINDINGS_KEY = 'tle.presetReasoningBindings.v1';
+const PRESET_SELECT_ID = 'settings_preset_openai';
 const CATALOG_MODULES = Object.freeze([
   Object.freeze({ id: 'preset', title: '当前预设', jump: true }),
   Object.freeze({ id: 'api', title: 'API 连接与模型', jump: true }),
@@ -86,13 +90,20 @@ export function createResourceCatalogService(options = {}) {
   let characterDirectoryMeta = Object.freeze({ tagsAvailable: false, tags: [], canEditMembership: false });
   let reasoningQueue = Promise.resolve();
   let lastKnownReasoningFormat = '';
+  let presetBindingsEnabled = 0;
+  let presetEventCleanup = null;
+  let presetReasoningCoordinator = null;
+  let presetBindingQueue = Promise.resolve();
+  let reasoningChangeSelect = null;
+  let reasoningChangeHandler = null;
+  let programmaticReasoningChangeDepth = 0;
 
   function assertAlive() {
     if (destroyed) throw fail('Service 已销毁。');
   }
-  function assertSignal(signal) {
+  function assertSignal(signal, transitionSignal = null) {
     assertAlive();
-    if (signal?.aborted) throw fail('模块操作已取消。');
+    if (signal?.aborted || transitionSignal?.aborted) throw fail('模块操作已取消。');
   }
   function requireHost() {
     assertAlive();
@@ -107,6 +118,202 @@ export function createResourceCatalogService(options = {}) {
     requireHost();
     return hostAdapter.getContext();
   }
+  function currentPresetDescriptor(eventData = null) {
+    const hostContext = context();
+    const select = quickSelect(PRESET_SELECT_ID);
+    const options = select ? [...select.options] : [];
+    const eventName = eventData?.apiId === 'openai' ? String(eventData?.name || '').trim() : '';
+    const eventOption = eventData?.target?.selectedOptions?.[0] || null;
+    let selectedName = eventName || String(eventOption?.textContent || select?.selectedOptions?.[0]?.textContent || '').trim();
+    if (!selectedName) {
+      try { selectedName = String(hostContext.getPresetManager?.('openai')?.getSelectedPresetName?.() || '').trim(); } catch {}
+    }
+    if (!selectedName) selectedName = String(hostContext.chatCompletionSettings?.preset_settings_openai || '').trim();
+    const option = eventOption
+      || options.find(item => item.textContent.trim() === selectedName || item.value === selectedName)
+      || select?.selectedOptions?.[0] || null;
+    if (!selectedName && option && !String(option.value || '').trim()) return null;
+    const label = eventName || String(option?.textContent || selectedName || '').trim();
+    const identity = label && label !== '（未选择）' ? label : selectedName;
+    if (!identity) return null;
+    const value = String(option?.value ?? selectedName ?? identity);
+    return { selectId: PRESET_SELECT_ID, value, selectValue: value, identity, label: identity, selected: true, disabled: false };
+  }
+
+  function readPresetBindings() {
+    try { return normalizeBindings(JSON.parse(hostWindow.localStorage.getItem(PRESET_BINDINGS_KEY) || 'null')); }
+    catch { return normalizeBindings(null); }
+  }
+
+  function ensurePresetReasoningCoordinator() {
+    if (presetReasoningCoordinator) return presetReasoningCoordinator;
+    presetReasoningCoordinator = createTransitionCoordinator({
+      async getState(signal, roleFields) {
+        assertSignal(signal);
+        const preset = currentPresetDescriptor();
+        const comparePreset = roleFields == null
+          || roleFields.__tlePresetIntent === true
+          || (roleFields.__tlePresetIntent !== false && Boolean(roleFields.preset || roleFields.promptEntries?.byRole));
+        const raw = presetBindingsEnabled && comparePreset ? readPresetBindings() : normalizeBindings(null);
+        const presetKey = resourceIdentity(preset, PRESET_SELECT_ID);
+        const presets = comparePreset && preset
+          ? await quickCatalog('preset', { mount: false, signal })
+          : [];
+        assertSignal(signal);
+        const needsFormats = Boolean((comparePreset && presetKey && raw.bindings[presetKey]) || roleFields?.reasoning != null);
+        const formats = needsFormats ? await quickCatalog('reasoning', { mount: true, signal }) : [];
+        assertSignal(signal);
+        return { raw, preset, presets, formats,
+          currentReasoning: formats.find(item => item.selected) || null };
+      },
+      async apply(target, { signal }) {
+        const result = await applyQuickChoice('reasoning', target, { signal, coordinatorApply: true });
+        return result?.applied !== false;
+      },
+      onError: options.onError,
+    });
+    return presetReasoningCoordinator;
+  }
+
+  function releasePresetEventListener() {
+    if (presetBindingsEnabled > 0 || presetReasoningCoordinator?.hasRoleTransition()) return false;
+    if (!presetEventCleanup) return false;
+    const cleanup = presetEventCleanup;
+    presetEventCleanup = null;
+    try { cleanup(); } catch {}
+    releaseReasoningChangeListener();
+    return true;
+  }
+
+  function enqueuePresetBindingWrite(work) {
+    const task = presetBindingQueue.then(() => {
+      assertAlive();
+      return work();
+    });
+    presetBindingQueue = task.catch(() => {});
+    return task;
+  }
+
+  function persistPresetBindings(next) {
+    const before = readPresetBindings();
+    if (JSON.stringify(before) === JSON.stringify(next)) return false;
+    hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(next));
+    return true;
+  }
+
+  function ensurePresetEventListener() {
+    if (presetEventCleanup) return;
+    requireHost();
+    const coordinator = ensurePresetReasoningCoordinator();
+    const cleanups = [];
+    const hostContext = context();
+    const eventTypes = hostContext.eventTypes || hostContext.event_types || {};
+    const subscribeEvent = (key, handler) => {
+      if (typeof eventTypes[key] !== 'string' || !eventTypes[key]) return false;
+      try {
+        cleanups.push(hostAdapter.subscribe(key, handler));
+        return true;
+      } catch (error) {
+        try { options.onError?.(error, { type: 'preset-reasoning-optional-event', event: key }); } catch {}
+        return false;
+      }
+    };
+    const handlePresetChanged = eventData => {
+      if (eventData?.apiId && eventData.apiId !== 'openai') return;
+      if (presetBindingsEnabled <= 0 && !coordinator.hasRoleTransition()) {
+        releasePresetEventListener();
+        return;
+      }
+      const preset = currentPresetDescriptor(eventData);
+      if (!preset) return;
+      return Promise.resolve(coordinator.presetLoaded(preset))
+        .then(result => {
+          if (result.status !== 'deferred' && !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
+          return result;
+        })
+        .catch(error => { try { options.onError?.(error, { type: 'preset-reasoning-event' }); } catch {} })
+        .finally(releasePresetEventListener);
+    };
+
+    try {
+      // ST does not expose PRESET_CHANGED in every supported host build.
+      // Prefer the native event when present; otherwise observe the preset
+      // select directly, using its selected option as the authoritative value.
+      const hasPresetEvent = subscribeEvent('PRESET_CHANGED', handlePresetChanged);
+      if (!hasPresetEvent) {
+        const select = quickSelect(PRESET_SELECT_ID);
+        if (select) {
+          select.addEventListener('change', handlePresetChanged);
+          cleanups.push(() => select.removeEventListener('change', handlePresetChanged));
+        }
+      }
+      subscribeEvent('PRESET_RENAMED', eventData => {
+        if (eventData?.apiId && eventData.apiId !== 'openai') return;
+        const oldName = String(eventData?.oldName || '').trim();
+        const newName = String(eventData?.newName || '').trim();
+        if (!oldName || !newName || oldName === newName) return;
+        return enqueuePresetBindingWrite(async () => {
+          const presets = await quickCatalog('preset', { mount: false });
+          if (!presets.length) throw fail('无法确认重命名后的预设身份唯一性，保留原绑定。');
+          const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
+          const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
+          const next = renamePresetBinding(readPresetBindings(), before, after, presets);
+          persistPresetBindings(next);
+        }).catch(error => {
+          try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
+        });
+      });
+      subscribeEvent('PRESET_DELETED', eventData => {
+        if (eventData?.apiId && eventData.apiId !== 'openai') return;
+        const name = String(eventData?.name || '').trim();
+        if (!name) return;
+        return enqueuePresetBindingWrite(() => {
+          const next = readPresetBindings();
+          const key = JSON.stringify([PRESET_SELECT_ID, name]);
+          if (!Object.hasOwn(next.bindings, key)) return false;
+          delete next.bindings[key];
+          return persistPresetBindings(next);
+        }).catch(error => {
+          try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {}
+        });
+      });
+    } catch (error) {
+      for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch {} }
+      throw error;
+    }
+    presetEventCleanup = () => {
+      for (const cleanup of cleanups.splice(0)) {
+        try { cleanup(); } catch {}
+      }
+    };
+  }
+
+  function savePresetBinding(preset, reasoning, signal) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const formats = reasoning === null ? [] : await quickCatalog('reasoning', { mount: true, signal });
+      assertSignal(signal);
+      const before = readPresetBindings();
+      const after = setBinding(before, preset, reasoning, presets, formats);
+      if (JSON.stringify(before) === JSON.stringify(after)) return { changed: false, bindings: after };
+      try { hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(after)); }
+      catch (error) { throw fail('预设推理格式绑定保存失败：' + (error?.message || error)); }
+      return { changed: true, bindings: after };
+    });
+  }
+
+  function readPresetBinding(preset) {
+    const key = resourceIdentity(preset, PRESET_SELECT_ID);
+    const encoded = key ? readPresetBindings().bindings[key] : null;
+    if (!encoded) return null;
+    try {
+      const pair = JSON.parse(encoded);
+      return Array.isArray(pair) && pair[0] === 'reasoning_select' && typeof pair[1] === 'string'
+        ? { selectId: pair[0], value: pair[1] } : null;
+    } catch { return null; }
+  }
+
   function quickSelect(id) {
     if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ''))) return null;
     const select = hostDocument.getElementById(id);
@@ -114,19 +321,58 @@ export function createResourceCatalogService(options = {}) {
     if (/model/i.test(id) && !hostDocument.querySelector('#rm_api_block')?.contains(select)) return null;
     return select;
   }
+  function ensureReasoningChangeListener(select = quickSelect('reasoning_select')) {
+    if (!select) return false;
+    if (reasoningChangeSelect === select) return true;
+    if (reasoningChangeSelect && reasoningChangeHandler) {
+      reasoningChangeSelect.removeEventListener('change', reasoningChangeHandler);
+    }
+    reasoningChangeSelect = select;
+    reasoningChangeHandler = event => {
+      if (programmaticReasoningChangeDepth > 0
+        || (event?.isTrusted === false && presetReasoningCoordinator?.isAwaitingPresetChange())) return;
+      presetReasoningCoordinator?.manualOverride();
+      releaseReasoningChangeListener();
+    };
+    select.addEventListener('change', reasoningChangeHandler);
+    return true;
+  }
+
+  function dispatchProgrammaticReasoningChange(select) {
+    if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
+    programmaticReasoningChangeDepth++;
+    try {
+      select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
+    } finally {
+      programmaticReasoningChangeDepth = Math.max(0, programmaticReasoningChangeDepth - 1);
+    }
+  }
+
+  function releaseReasoningChangeListener() {
+    if (!reasoningChangeSelect || !reasoningChangeHandler) return false;
+    reasoningChangeSelect.removeEventListener('change', reasoningChangeHandler);
+    reasoningChangeSelect = null;
+    reasoningChangeHandler = null;
+    return true;
+  }
   function quickSelectItems(id, section = '') {
     const select = quickSelect(id);
     if (!select) return [];
-    return [...select.options].filter(option => !option.hidden).map(option => ({
-      key: JSON.stringify([id, option.value]),
-      value: option.value,
-      selectId: id,
-      label: option.textContent.trim() || '（未选择）',
-      section: section || option.parentElement?.label || '',
-      selected: option.selected,
-      disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
-      multiple: select.multiple,
-    }));
+    return [...select.options].filter(option => !option.hidden && (id !== PRESET_SELECT_ID || (Boolean(option.value) && Boolean(option.textContent.trim())))).map(option => {
+      const label = option.textContent.trim() || '（未选择）';
+      const identity = id === PRESET_SELECT_ID ? label : null;
+      return {
+        key: JSON.stringify([id, identity || option.value]),
+        value: option.value,
+        selectId: id,
+        label,
+        ...(identity ? { identity, selectValue: option.value, legacyKey: JSON.stringify([id, option.value]) } : {}),
+        section: section || option.parentElement?.label || '',
+        selected: option.selected,
+        disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
+        multiple: select.multiple,
+      };
+    });
   }
   function quickModelSelects() {
     const root = hostDocument.querySelector('#rm_api_block');
@@ -203,6 +449,7 @@ export function createResourceCatalogService(options = {}) {
   function quickReasoningItems() {
     const select = quickSelect('reasoning_select');
     if (!select) return [];
+    if (presetBindingsEnabled > 0 || presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
     const active = currentReasoningName();
     return [...select.options].filter(option => Boolean(option.value)).map(option => ({
       key: JSON.stringify(['reasoning_select', option.value]),
@@ -275,6 +522,7 @@ export function createResourceCatalogService(options = {}) {
         assertSignal(signal);
         select = quickSelect('reasoning_select');
         if (!select) return null;
+        if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
         const result = await action(select);
         assertSignal(signal);
         return result;
@@ -913,8 +1161,8 @@ export function createResourceCatalogService(options = {}) {
     return Object.freeze({ loaded, failed, remaining: meta.unloadedCount, meta, entries: Object.freeze([...entries]) });
   }
 
-  async function applyQuickChoice(id, item, { signal } = {}) {
-    assertSignal(signal);
+  async function applyQuickChoice(id, item, { signal, transitionToken = null, transitionSignal = null, coordinatorApply = false } = {}) {
+    assertSignal(signal, transitionSignal);
     requireHost();
     if (!item || typeof item !== 'object' || typeof item.value !== 'string') throw fail('资源选项格式无效。');
     if (id === 'character') {
@@ -940,6 +1188,7 @@ export function createResourceCatalogService(options = {}) {
     }
     if (id === 'reasoning') {
       const result = await withReasoningControl(select => {
+        if (presetReasoningCoordinator?.hasRoleTransition()) ensureReasoningChangeListener(select);
         const value = String(item.selectValue ?? item.value);
         const option = [...select.options].find(option => option.value === value);
         if (!option || select.disabled || option.disabled || option.parentElement?.disabled) {
@@ -947,7 +1196,8 @@ export function createResourceCatalogService(options = {}) {
         }
         if (select.value !== value) {
           select.value = value;
-          select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
+          if (coordinatorApply) dispatchProgrammaticReasoningChange(select);
+          else select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
         }
         rememberReasoningFormat(option.textContent.trim() || option.value);
         return true;
@@ -982,13 +1232,18 @@ export function createResourceCatalogService(options = {}) {
     if (!option || select.disabled || option.disabled || option.parentElement?.disabled) {
       throw fail('选项已变化或不可用，请刷新列表。');
     }
-    if (select.multiple) option.selected = !option.selected;
-    else {
-      if (select.value === value) return Object.freeze({ applied: false, id, value });
-      select.value = value;
+    if (!select.multiple && select.value === value) return Object.freeze({ applied: false, id, value });
+    assertSignal(signal, transitionSignal);
+    if (id === 'preset' && transitionToken !== null) {
+      ensurePresetEventListener();
+      if (!ensurePresetReasoningCoordinator().expectPresetChange(transitionToken, item)) {
+        throw fail('角色方案的预设切换事务已失效，已阻止过期切换。');
+      }
     }
+    if (select.multiple) option.selected = !option.selected;
+    else select.value = value;
     select.dispatchEvent(new hostWindow.Event('change', { bubbles: true }));
-    assertSignal(signal);
+    assertSignal(signal, transitionSignal);
     return Object.freeze({ applied: true, id, value });
   }
 
@@ -1001,7 +1256,16 @@ export function createResourceCatalogService(options = {}) {
         throw fail('必须绑定有效的模块 AbortSignal。');
       }
       let viewDestroyed = false;
-      const onAbort = () => { viewDestroyed = true; };
+      let roleTransitionToken = null;
+      const onAbort = () => {
+        viewDestroyed = true;
+        if (ownerId === 'session.companion' && roleTransitionToken !== null) {
+          try { presetReasoningCoordinator?.cancelRoleTransition(roleTransitionToken); } catch {}
+          roleTransitionToken = null;
+          releaseReasoningChangeListener();
+          releasePresetEventListener();
+        }
+      };
       const assertActive = () => {
         if (destroyed || viewDestroyed || signal.aborted) throw fail('模块服务引用已失效：' + ownerId);
       };
@@ -1019,7 +1283,13 @@ export function createResourceCatalogService(options = {}) {
           return readThemeWallpaperBindings();
         },
         scanWorldInfo(options = {}) { assertActive(); return scanWorldInfoBindings({ ...options, signal }); },
-        apply(id, item) { assertActive(); return applyQuickChoice(String(id || ''), item, { signal }); },
+        apply(id, item, extra = {}) {
+          assertActive();
+          const options = extra && typeof extra.aborted === 'boolean'
+            ? { signal: extra }
+            : extra && typeof extra === 'object' ? extra : {};
+          return applyQuickChoice(String(id || ''), item, { signal, ...options });
+        },
         listModules() { assertActive(); return CATALOG_MODULES; },
         listGroupModules() { assertActive(); return GROUP_MODULES; },
         getWorldInfoMeta() { assertActive(); return worldInfoCatalogMeta; },
@@ -1046,6 +1316,91 @@ export function createResourceCatalogService(options = {}) {
         groupSummary(data) { assertActive(); return groupSummary(data); },
         groupLabel(group) { assertActive(); return groupLabel(group); },
         getReasoningFormat() { assertActive(); return readReasoningFormat(); },
+        getPresetBindings() {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以读取预设绑定。');
+          return readPresetBindings();
+        },
+        getPresetBinding(preset) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以读取预设绑定。');
+          return readPresetBinding(preset);
+        },
+        setPresetBinding(preset, reasoning) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以修改预设绑定。');
+          return savePresetBinding(preset, reasoning, signal);
+        },
+        activatePresetBindings() {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以启用预设绑定监听。');
+          ensurePresetEventListener();
+          presetBindingsEnabled++;
+          let active = true;
+          const cleanup = () => {
+            if (!active) return false;
+            active = false;
+            presetBindingsEnabled = Math.max(0, presetBindingsEnabled - 1);
+            if (presetBindingsEnabled === 0 && !presetReasoningCoordinator?.hasRoleTransition()) {
+              presetReasoningCoordinator?.manualOverride();
+              releaseReasoningChangeListener();
+            }
+            releasePresetEventListener();
+            return true;
+          };
+          signal.addEventListener('abort', cleanup, { once: true });
+          return () => {
+            signal.removeEventListener('abort', cleanup);
+            return cleanup();
+          };
+        },
+        beginRoleTransition(fields, handlers = {}) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以开始角色推理事务。');
+          const needsReasoningTracking = fields?.reasoning != null || fields?.__tlePresetIntent === true
+            || (fields?.__tlePresetIntent !== false && Boolean(fields?.preset || fields?.promptEntries?.byRole));
+          if (needsReasoningTracking) ensureReasoningChangeListener();
+          roleTransitionToken = ensurePresetReasoningCoordinator().beginRoleTransition(fields, handlers);
+          return roleTransitionToken;
+        },
+        getRoleTransitionSignal(token) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以读取角色推理事务信号。');
+          return ensurePresetReasoningCoordinator().getRoleSignal(token);
+        },
+        waitForRolePreset(token, timeoutMs = 5000) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以等待角色方案预设加载。');
+          return ensurePresetReasoningCoordinator().waitForPresetChange(token, timeoutMs);
+        },
+        finishRoleTransition(token, options = {}) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以完成角色推理事务。');
+          const coordinator = ensurePresetReasoningCoordinator();
+          return coordinator.finishRoleTransition(token, currentPresetDescriptor(), options)
+            .finally(() => {
+              const ownsToken = roleTransitionToken === token;
+              if (ownsToken) roleTransitionToken = null;
+              if (ownsToken || !coordinator.hasRoleTransition()) releaseReasoningChangeListener();
+              releasePresetEventListener();
+            });
+        },
+        cancelRoleTransition(token) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以取消角色推理事务。');
+          const coordinator = ensurePresetReasoningCoordinator();
+          const result = coordinator.cancelRoleTransition(token);
+          const ownsToken = roleTransitionToken === token;
+          if (ownsToken) roleTransitionToken = null;
+          if (result) releaseReasoningChangeListener();
+          releasePresetEventListener();
+          return result;
+        },
+        isRoleTransitionCurrent(token) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以检查角色推理事务。');
+          return ensurePresetReasoningCoordinator().isRoleTransitionCurrent(token);
+        },
         destroy() {
           if (viewDestroyed) return false;
           viewDestroyed = true;
@@ -1056,6 +1411,15 @@ export function createResourceCatalogService(options = {}) {
       signal.addEventListener('abort', onAbort, { once: true });
       return view;
     },
-    destroy() { if (destroyed) return false; destroyed = true; return true; },
+    destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      try { presetReasoningCoordinator?.destroy(); } catch {}
+      try { presetEventCleanup?.(); } catch {}
+      presetEventCleanup = null;
+      presetBindingsEnabled = 0;
+      releaseReasoningChangeListener();
+      return true;
+    },
   });
 }

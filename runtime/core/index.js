@@ -851,6 +851,7 @@ export function createTLECoreRuntime(options = {}) {
     mountTarget: uiRoot.getSlot('overlay'),
     sessionPages: sessionPages.core,
     chatContextService: chatContext,
+    getQuickUI: () => quickUI,
     hostAdapter: options.hostAdapter,
     surfaceRoot: uiRoot.root,
     getActiveSurfaceOwner: () => surfaces.getState().ownerId,
@@ -1041,6 +1042,7 @@ export function createTLECoreRuntime(options = {}) {
     getCoreState,
     emergencyRestore: () => destroy(),
     updatePackages: () => updatePackages(),
+    setPackageEnabled,
   });
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');

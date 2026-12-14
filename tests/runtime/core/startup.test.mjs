@@ -38,7 +38,7 @@ function makeHarness(options = {}) {
   const startup = startTLECore({
     hostWindow, hostDocument: hostWindow.document,
     performanceSampler: options.performanceSampler,
-    version: '0.3.383', requiredPackageIds: ['navigation', 'organizer'],
+    version: '0.3.383', requiredPackageIds: ['navigation', 'organizer', ...(options.optionalGrouping ? ['regex.grouping', 'preset.grouping'] : [])],
     resolveHostAdapter: async (...args) => {
       order.push('host.resolve');
       return options.resolveHostAdapter ? options.resolveHostAdapter(...args) : { kind: 'mock' };
@@ -76,7 +76,8 @@ function makeHarness(options = {}) {
               ? { status: 'inactive', enabled: false }
               : { status: 'active', enabled: true });
           }
-          return { failed: [] };
+          if (options.optionalGrouping) statuses.set('regex.grouping', { status: 'failed', enabled: true });
+          return { failed: options.updateFailures || [] };
         },
         getStatus(id) { return statuses.get(id) || null; },
         activate() { order.push('core.activate'); },
@@ -209,6 +210,19 @@ test('v3 startup rejects missing required packages and restores the old Core ref
   assert.equal(harness.previousState.destroyed, true);
 });
 
+test('v3 startup includes per-package verification failures in the rollback reason', async () => {
+  const harness = makeHarness({
+    missingOrganizer: true,
+    updateFailures: [{ id: 'organizer', error: '当前宿主缺少 Package SHA-256 验证能力。' }],
+  });
+  const readyResult = harness.ready.then(() => null, error => error);
+  const core = await harness.startup;
+  const error = await readyResult;
+  assert.equal(core, null);
+  assert.match(error.message, /功能包错误：organizer：当前宿主缺少 Package SHA-256 验证能力/);
+  assert.equal(harness.hostWindow[KEY], harness.previous);
+});
+
 test('host-adapter failure leaves the old Core untouched', async () => {
   const harness = makeHarness({ resolveHostAdapter: async () => { throw new Error('host adapter unavailable'); } });
   const readyResult = harness.ready.then(() => null, error => error);
@@ -260,3 +274,11 @@ test('cancelling a pending host-adapter start leaves the previous Core untouched
   assert.equal(harness.order.includes('core.create'), false);
 });
 
+
+test('optional grouping startup failure or absence does not roll back the Core', async () => {
+  const harness = makeHarness({ previous: false, optionalGrouping: true, updateFailures: [{ id: 'regex.grouping', error: 'legacy script running' }] });
+  const core = await harness.startup;
+  assert.ok(core);
+  assert.equal(await harness.ready, true);
+  assert.equal(core.state.ready, true);
+});

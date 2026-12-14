@@ -1,0 +1,284 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { JSDOM } from 'jsdom';
+import { createResourceCatalogService } from '../../../runtime/core/resource-catalog.js';
+
+const PRESET = 'settings_preset_openai';
+
+function makeHost() {
+  const html = '<!doctype html><body>' +
+    '<select id="settings_preset_openai"><option value="0" selected>Preset A</option><option value="1">Preset B</option></select>' +
+    '<select id="reasoning_select"><option value="format-x">Format X</option><option value="format-y" selected>Format Y</option></select>' +
+    '</body>';
+  const dom = new JSDOM(html, { url: 'https://tle.test/' });
+  const { window } = dom;
+  const document = window.document;
+  const presetSelect = document.getElementById('settings_preset_openai');
+  const reasoningSelect = document.getElementById('reasoning_select');
+  let currentPresetName = 'Preset A';
+  const context = {
+    chatCompletionSettings: { preset_settings_openai: currentPresetName },
+    powerUserSettings: { reasoning: { name: 'Format Y' } },
+    getPresetManager() {
+      return { getSelectedPresetName: () => currentPresetName };
+    },
+    eventTypes: { PRESET_RENAMED: 'preset-renamed', PRESET_DELETED: 'preset-deleted' },
+  };
+  const listeners = new Map();
+  const subscriptions = [];
+  let eventQueue = Promise.resolve();
+  const hostAdapter = {
+    id: 'st',
+    hostWindow: window,
+    hostDocument: document,
+    getContext: () => context,
+    getPowerUserSettings: () => context.powerUserSettings,
+    subscribe(type, handler) {
+      subscriptions.push(type);
+      const set = listeners.get(type) || new Set();
+      set.add(handler);
+      listeners.set(type, set);
+      return () => set.delete(handler);
+    },
+  };
+  const emit = (type, payload) => {
+    eventQueue = eventQueue.then(async () => {
+      for (const handler of [...(listeners.get(type) || [])]) await handler(payload);
+    });
+    return eventQueue;
+  };
+  presetSelect.addEventListener('change', () => {
+    currentPresetName = presetSelect.selectedOptions[0]?.textContent.trim() || '';
+    context.chatCompletionSettings.preset_settings_openai = currentPresetName;
+    void emit('PRESET_CHANGED', { apiId: 'openai', name: currentPresetName });
+  });
+  reasoningSelect.addEventListener('change', () => {
+    context.powerUserSettings.reasoning.name = reasoningSelect.selectedOptions[0]?.textContent.trim() || '';
+  });
+  const service = createResourceCatalogService({
+    hostAdapter,
+    hostWindow: window,
+    hostDocument: document,
+    nativeNavigation: null,
+  });
+  return {
+    dom, window, document, context, hostAdapter, service, emit, subscriptions,
+    activeSubscriptions() { return [...listeners.values()].reduce((total, set) => total + set.size, 0); },
+    presetSelect, reasoningSelect,
+    get eventQueue() { return eventQueue; },
+    setPresetName(name) { currentPresetName = name; context.chatCompletionSettings.preset_settings_openai = name; },
+  };
+}
+
+test('resource catalog shares one preset coordinator across manual switches and role transactions', async () => {
+  const host = makeHost();
+  const presetController = new host.window.AbortController();
+  const roleController = new host.window.AbortController();
+  const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
+  const roleView = host.service.createModuleView({ id: 'session.companion', signal: roleController.signal });
+  const deactivate = presetView.activatePresetBindings();
+  assert.deepEqual(host.subscriptions, ['PRESET_RENAMED', 'PRESET_DELETED']);
+
+  const presets = await presetView.list('preset', { mount: true });
+  const formats = await presetView.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const presetB = presets.find(item => item.identity === 'Preset B');
+  const formatX = formats.find(item => item.value === 'format-x');
+  const formatY = formats.find(item => item.value === 'format-y');
+  assert.ok(presetA && presetB && formatX && formatY);
+  assert.equal(presetA.legacyKey, JSON.stringify([PRESET, '0']));
+  assert.equal(presetB.legacyKey, JSON.stringify([PRESET, '1']));
+  const legacyGroups = {
+    groupsByModule: { preset: [{ id: 'desserts', name: '甜点' }] },
+    assignments: { preset: {
+      [presetA.legacyKey]: 'desserts',
+      [presetB.legacyKey]: 'desserts',
+    } },
+  };
+  assert.equal(presetView.assignmentFor(legacyGroups, 'preset', presetA.key, presetA.legacyKey), 'desserts',
+    'stable preset identities must continue resolving legacy value-key resource groups');
+  assert.equal(presetView.assignmentFor(legacyGroups, 'preset', presetB.key, presetB.legacyKey), 'desserts',
+    'legacy group assignment fallback must work for every preset, not only the active one');
+  assert.equal(presetView.assignmentFor(legacyGroups, 'preset', presetA.key), '',
+    'legacy value-key fallback is opt-in and cannot guess a group from an unstable identity');
+
+  await Promise.all([
+    presetView.setPresetBinding(presetA, formatX),
+    presetView.setPresetBinding(presetB, formatY),
+  ]);
+  assert.deepEqual(presetView.getPresetBinding(presetA), { selectId: 'reasoning_select', value: 'format-x' });
+  assert.deepEqual(presetView.getPresetBinding(presetB), { selectId: 'reasoning_select', value: 'format-y' });
+
+  let reasoningChanges = 0;
+  host.reasoningSelect.addEventListener('change', () => { reasoningChanges++; });
+
+  host.reasoningSelect.value = 'format-x';
+  host.context.powerUserSettings.reasoning.name = 'Format X';
+  host.presetSelect.value = '1';
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await host.eventQueue;
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(host.reasoningSelect.value, 'format-y');
+  assert.equal(reasoningChanges, 1);
+
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(reasoningChanges, 1);
+
+  host.presetSelect.value = '0';
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await host.eventQueue;
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(host.reasoningSelect.value, 'format-x');
+  host.reasoningSelect.value = 'format-y';
+  host.reasoningSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  const beforeRoleChanges = reasoningChanges;
+  let saves = 0;
+  let rolePrompts = 0;
+  const token = roleView.beginRoleTransition(
+    { preset: presetB, reasoning: formatX },
+    {
+      chooseConflict: async () => { rolePrompts++; return 'role'; },
+      saveRoleReasoning: async () => { saves++; return true; },
+    },
+  );
+  const transitionSignal = roleView.getRoleTransitionSignal(token);
+  await roleView.apply('preset', presetB, { transitionToken: token, transitionSignal });
+  const ready = await roleView.waitForRolePreset(token);
+  assert.equal(ready.status, 'loaded');
+  const result = await roleView.finishRoleTransition(token, { comparePreset: true });
+  assert.equal(result.status, 'applied');
+  assert.equal(result.source, 'role');
+  assert.equal(rolePrompts, 1, 'A direct role transaction with both preset and reasoning must arbitrate a differing binding.');
+  assert.equal(host.reasoningSelect.value, 'format-x');
+  assert.equal(reasoningChanges, beforeRoleChanges + 1);
+  assert.equal(saves, 0);
+
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(host.reasoningSelect.value, 'format-x');
+  assert.equal(reasoningChanges, beforeRoleChanges + 1);
+
+  deactivate();
+  assert.equal(host.activeSubscriptions(), 0, 'deactivating preset bindings must remove optional host event listeners');
+  const reasoningAfterDeactivate = host.reasoningSelect.value;
+  host.presetSelect.value = '1';
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(host.reasoningSelect.value, reasoningAfterDeactivate,
+    'deactivated preset bindings must stop reacting to native preset changes');
+  roleController.abort();
+  presetController.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('manual reasoning selection aborts an open role arbitration before it can overwrite the user', async () => {
+  const host = makeHost();
+  const presetController = new host.window.AbortController();
+  const roleController = new host.window.AbortController();
+  const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
+  const roleView = host.service.createModuleView({ id: 'session.companion', signal: roleController.signal });
+  const deactivate = presetView.activatePresetBindings();
+  const presets = await presetView.list('preset', { mount: true });
+  const formats = await presetView.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatX = formats.find(item => item.value === 'format-x');
+  const formatY = formats.find(item => item.value === 'format-y');
+  await presetView.setPresetBinding(presetA, formatX);
+
+  let promptSignal = null;
+  let resolvePromptReady;
+  const promptReady = new Promise(resolve => { resolvePromptReady = resolve; });
+  const token = roleView.beginRoleTransition(
+    { preset: presetA, reasoning: formatY },
+    {
+      chooseConflict: ({ signal }) => {
+        promptSignal = signal;
+        resolvePromptReady();
+        return new Promise(resolve => {
+          if (signal.aborted) resolve(null);
+          else signal.addEventListener('abort', () => resolve(null), { once: true });
+        });
+      },
+      saveRoleReasoning: async () => { throw new Error('manual override must prevent a role save'); },
+    },
+  );
+  const finishing = roleView.finishRoleTransition(token, { comparePreset: true });
+  await promptReady;
+  assert.equal(promptSignal?.aborted, false);
+
+  host.reasoningSelect.value = 'format-x';
+  host.reasoningSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  const result = await finishing;
+  assert.equal(promptSignal.aborted, true);
+  assert.equal(result.status, 'superseded');
+  assert.equal(host.reasoningSelect.value, 'format-x');
+
+  deactivate();
+  roleController.abort();
+  presetController.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('duplicate preset names keep bindings inert and block ambiguous rename migration', async () => {
+  const host = makeHost();
+  const presetController = new host.window.AbortController();
+  const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
+  const deactivate = presetView.activatePresetBindings();
+  const presets = await presetView.list('preset', { mount: true });
+  const formats = await presetView.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatX = formats.find(item => item.value === 'format-x');
+  await presetView.setPresetBinding(presetA, formatX);
+
+  const originalA = [...host.presetSelect.options].find(option => option.textContent.trim() === 'Preset A');
+  originalA.textContent = 'Preset C';
+  host.presetSelect.add(new host.window.Option('Preset C', '2'));
+  await host.emit('PRESET_RENAMED', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset C' });
+  assert.equal(presetView.getPresetBinding(presetA)?.value, 'format-x',
+    'An ambiguous rename must preserve the old binding rather than migrate it to a duplicate name.');
+
+  host.presetSelect.add(new host.window.Option('Preset A', '3'));
+  host.presetSelect.add(new host.window.Option('Preset A', '4'));
+  let reasoningChanges = 0;
+  host.reasoningSelect.addEventListener('change', () => reasoningChanges++);
+  host.presetSelect.value = '3';
+  host.presetSelect.dispatchEvent(new host.window.Event('change', { bubbles: true }));
+  await host.eventQueue;
+  assert.equal(host.reasoningSelect.value, 'format-y',
+    'A stored binding for a duplicate preset name must not be applied.');
+  assert.equal(reasoningChanges, 0);
+
+  deactivate();
+  presetController.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('preset rename and delete events migrate or remove only the matching binding', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const deactivate = view.activatePresetBindings();
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatX = formats.find(item => item.value === 'format-x');
+  await view.setPresetBinding(presetA, formatX);
+
+  const option = host.document.querySelector('#settings_preset_openai option[value="0"]');
+  option.textContent = 'Preset A Renamed';
+  host.setPresetName('Preset A Renamed');
+  await host.emit('PRESET_RENAMED', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A Renamed' });
+  const renamed = (await view.list('preset', { mount: true })).find(item => item.identity === 'Preset A Renamed');
+  assert.deepEqual(view.getPresetBinding(renamed), { selectId: 'reasoning_select', value: 'format-x' });
+
+  await host.emit('PRESET_DELETED', { apiId: 'openai', name: 'Preset A Renamed' });
+  assert.equal(view.getPresetBinding(renamed), null);
+  deactivate();
+  controller.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});

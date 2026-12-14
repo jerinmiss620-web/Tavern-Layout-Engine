@@ -29,6 +29,7 @@ function makeHost(dom) {
       CHAT_LOADED: 'chat-loaded',
       MESSAGE_RECEIVED: 'message-received',
       SETTINGS_UPDATED: 'settings-updated',
+      PRESET_RENAMED: 'preset-renamed',
     },
     executeSlashCommandsWithOptions: async command => command,
   };
@@ -88,6 +89,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   const lifecycle = [];
   let messageEvents = 0;
   let settingsEvents = 0;
+  let presetRenameEvents = 0;
   core.register({
     id: 'session.floor',
     version: '1.0.0',
@@ -110,6 +112,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
       view.subscribeLifecycle(event => lifecycle.push(event));
       view.subscribeEvents(['MESSAGE_RECEIVED'], () => messageEvents++);
       view.subscribeEvents(['SETTINGS_UPDATED'], () => settingsEvents++);
+      view.subscribeEvents(['PRESET_RENAMED'], () => presetRenameEvents++);
     },
   });
 
@@ -128,6 +131,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(host.source.count('chat-loaded'), 1);
   assert.equal(host.source.count('message-received'), 1);
   assert.equal(host.source.count('settings-updated'), 1);
+  assert.equal(host.source.count('preset-renamed'), 1);
 
   const snapshotsBeforeLifecycle = fullSnapshotReads;
   const identitiesBeforeLifecycle = identityReads;
@@ -135,6 +139,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   host.source.emit('chat-loaded');
   host.source.emit('message-received', { id: 1 });
   host.source.emit('settings-updated');
+  host.source.emit('preset-renamed', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset B' });
   const replacement = dom.window.document.createElement('div');
   replacement.id = 'chat';
   dom.window.document.getElementById('chat').replaceWith(replacement);
@@ -143,6 +148,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.deepEqual(lifecycle.map(event => event.type), ['chat-changed', 'chat-loaded', 'chat-root-changed']);
   assert.equal(messageEvents, 1);
   assert.equal(settingsEvents, 1);
+  assert.equal(presetRenameEvents, 1);
   assert.equal(lifecycle[0].chatKey, 'character:0:chat-a');
   assert.equal(lifecycle[0].lastMessageId, 0);
   assert.equal(fullSnapshotReads, snapshotsBeforeLifecycle,
@@ -155,6 +161,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(host.source.count('chat-loaded'), 1);
   assert.equal(host.source.count('message-received'), 0);
   assert.equal(host.source.count('settings-updated'), 0);
+  assert.equal(host.source.count('preset-renamed'), 0);
   assert.throws(() => view.getActive(), /生命周期已结束|失效/);
   host.source.emit('chat-changed');
   host.source.emit('message-received');
@@ -165,6 +172,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(lifecycle.length, 3);
   assert.equal(messageEvents, 1);
   assert.equal(settingsEvents, 1);
+  assert.equal(presetRenameEvents, 1);
 
   await core.destroy();
   assert.equal(host.source.count('chat-changed'), 0);

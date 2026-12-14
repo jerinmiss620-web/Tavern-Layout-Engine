@@ -1,34 +1,31 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-13T04:18:00+08:00",
+  "updated_at": "2026-12-14T11:35:02.272Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "stable-package-feed-failover-20261213",
-  "task": "Stable Core 0.3.468 · Package manifest multi-origin failover and Gallery Home API v3 repair",
-  "branch": "rebuild/stable-package-feed-failover-20261213",
-  "base_commit": "2b63eda9aa8ca803513dfde49b0317a3d1484e8d",
-  "recorded_at_commit": "d48786fdaa3430607adfc9cb8fd8ef33d730dcc2",
-  "phase": "generated-core-0.3.468-awaiting-full-regression",
-  "status": "in-progress",
+  "task_id": "test-release-v0.3.484",
+  "task": "Test Core v0.3.484 release",
+  "branch": "rebuild/issue-182-corner-paint-20261214",
+  "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
+  "recorded_at_commit": "37be8c05536919dd1a2f48889ba2c62cc65ec9c1",
+  "phase": "remote-verified",
+  "status": "complete",
   "pr": null,
-  "ci": "GitHub Actions run 49025280217 · Core bundle generation passed; branch checkpoint mirror corrected in this commit",
+  "ci": "GitHub Actions run 49276688081",
   "completed": [
-    "Core package manifest now tries jsDelivr, Fastly and GitHub Raw independently with per-route timeout and cancellation.",
-    "Gallery Home exposes the Core API v3 setEnabled control; package 1.0.4 artifact built and pinned in the hotfix branch.",
-    "Runtime catalog and release plan advanced to Core 0.3.468 without changing Bootstrap 1.0.6.",
-    "GitHub Actions generated development/core/TLE-v3.js and development/organizer/TLE.js at 0.3.468."
+    "Core source built",
+    "Immutable Test artifacts committed and pushed",
+    "Pinned Test manifest committed and pushed",
+    "Full npm test passed",
+    "Local Test channel verification passed",
+    "Compatibility feed pushed",
+    "Remote SHA-256 and byte length verified",
+    "Remote Loader verification passed"
   ],
-  "pending": [
-    "Rerun affected Runtime tests after correcting the inherited checkpoint branch metadata.",
-    "Run full regression and remote verification.",
-    "Stage immutable releases/v0.3.468/TLE.js and its changelog from the generated Core bundle.",
-    "Pin Stable Runtime feed to 0.3.468 and Gallery Home 1.0.4.",
-    "Verify Stable manifests and remote immutable bytes, then merge the hotfix PR."
-  ],
-  "next_step": "Re-run rebuild incremental CI with the branch-specific WORK-STATE and REBUILD-STATE checkpoint mirror, then complete package-feed and Stable artifact verification.",
+  "pending": [],
+  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
   "guardrails": [
-    "Do not modify or re-import Permanent Bootstrap 1.0.6.",
-    "Do not overwrite immutable Core 0.3.467 or existing package artifacts.",
-    "Do not alter Test Loader or the Test compatibility feed.",
-    "Do not advance Stable pointers until Core 0.3.468 and Gallery Home 1.0.4 pass full and remote verification."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }

@@ -3,7 +3,7 @@
 import { createTLECoreRuntime } from './index.js';
 import { resolveHostAdapter } from './host-adapter.js';
 import { createPackageCache, createPackageUpdater, validateManifest } from './package-updater.js';
-import { startTLECore, recordCoreStartupRegistration, recordCoreStartupError } from './startup.js';
+import { startTLECore, recordCoreStartupRegistration, recordCoreStartupError, isOptionalGroupingPackage } from './startup.js';
 
 const hostWindow = tleHostWindow || document.defaultView || window;
 const version = __TLE_CORE_VERSION__;
@@ -52,6 +52,7 @@ function createBundledUpdater(options) {
       if (loader.getInfo().updateAvailable && !await loader.loadRemote()) throw new Error('未切换发行包');
       return { failed: [] };
     }
+    const failed = [];
     for (const def of definitions) {
       const enabled = (await preferences.getState('stable', def.id))?.enabled ?? def.enabledByDefault;
       try {
@@ -60,11 +61,13 @@ function createBundledUpdater(options) {
         core.setEnabledState(def.id, enabled);
         if (enabled && core.getStatus(def.id)?.status !== 'active') throw new Error('未进入 active 状态');
       } catch (error) {
-        throw new Error(def.id + ' v' + def.version + ' · ' + error.message);
+        if (!isOptionalGroupingPackage(def.id)) throw new Error(def.id + ' v' + def.version + ' · ' + error.message);
+        // A rejected optional feature does not retire the rest of the verified bundle.
+        failed.push({ id: def.id, error: String(error?.message || error) });
       }
     }
     installed = true;
-    return { failed: [] };
+    return { failed };
   }
   return {
     // Skip the mutable module cache. Startup's required-package path calls

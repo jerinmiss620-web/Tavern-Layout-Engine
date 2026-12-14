@@ -22,6 +22,7 @@ const EXPECTED_FEATURE_PACKAGE_IDS = Object.freeze([
   'navigation',
   'information-station',
   'organizer',
+  'preset.companion',
   'session.companion',
   'session.floor',
   'session.shortcuts',
@@ -29,6 +30,8 @@ const EXPECTED_FEATURE_PACKAGE_IDS = Object.freeze([
   'gallery.home',
   'chat.fade',
   'chat.scroll-bottom',
+  'regex.grouping',
+  'preset.grouping',
 ]);
 const EXPECTED_FEATURE_PACKAGE_COUNT = EXPECTED_FEATURE_PACKAGE_IDS.length;
 

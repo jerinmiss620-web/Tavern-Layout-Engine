@@ -29,7 +29,10 @@ assert.ok(compareCoreVersion(feed.version, plan.core) >= 0,
 const publishedV2 = Boolean(hasStableV2Loader && header.version === feed.version);
 assert.equal(feed.channel, 'stable');
 assert.equal(feed.api_version, 3);
-assert.equal(feed.packages.length, 11);
+assert.equal(feed.packages.length, 14);
+assert.deepEqual(feed.packages.filter(item => !item.enabled_by_default).map(item => item.id),
+  ['regex.grouping', 'preset.grouping']);
+assert.ok(feed.packages.some(item => item.id === 'preset.companion' && item.enabled_by_default));
 const pinned = new Map();
 for (const item of feed.packages) {
   const source = read(item.source_path);
@@ -40,7 +43,7 @@ for (const item of feed.packages) {
   assert.equal(item.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + item.source_commit + '/' + item.source_path);
   pinned.set(item.source_url, source);
 }
-assert.equal(pinned.size, 11);
+assert.equal(pinned.size, feed.packages.length);
 const staleStableManifest = JSON.parse(read('tests/fixtures/stale-stable-manifest-v0.3.351.json'));
 let bootstrap = read(`loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.js`);
 let publishedLoaderSource = read(`loader/runtime/v${publishedPlan.loader}/TLE-Remote-Loader.js`);
@@ -431,7 +434,8 @@ async function verifyPublishedBundle() {
     assert.equal(bundleRequests, 1, 'One full package on migration, no second download on restart');
     for (const item of feed.packages) {
       const mod = host[C].getStatus(item.id);
-      assert.equal(mod?.status, 'active', item.id);
+      assert.equal(mod?.status, item.enabled_by_default ? 'active' : 'inactive', item.id);
+      assert.equal(mod.enabled, item.enabled_by_default, item.id);
       assert.equal(mod.version, item.version);
     }
     storage = new Map(Object.entries(host.localStorage));
@@ -470,7 +474,8 @@ async function verifyStableV3() {
       const status = host[C].getStatus(item.id);
       assert.ok(status, item.id);
       assert.equal(status.version, item.version);
-      assert.equal(status.status, 'active', item.id);
+      assert.equal(status.status, item.enabled_by_default ? 'active' : 'inactive', item.id);
+      assert.equal(status.enabled, item.enabled_by_default, item.id);
     }
     assert.equal((await readLoaderCache('lkg')).sha256, current.release.sha256);
     assert.ok(host.document.querySelector('#tle-organizer-panel'));
@@ -480,7 +485,7 @@ async function verifyStableV3() {
     dom.window.close();
   };
   await boot(); await ready();
-  console.log('PASS Stable fresh install with all eleven pinned API v3 packages');
+  console.log('PASS Stable fresh install with all fourteen pinned API v3 packages');
   offline = true;
   await boot(); await ready();
   console.log('PASS Stable offline reload from verified package cache');
@@ -601,7 +606,7 @@ async function verifyStableV3() {
   assert.equal((await readLoaderCache('previous')).sha256, previous.sha256);
   assert.equal(host[L].diagnostics.lastLoadMethod, 'verified-blob-script-fallback');
   await ready();
-  console.log('PASS TT Raw/CDN abort: GitHub API + verified Blob + 11 active packages, no pending update');
+  console.log('PASS TT Raw/CDN abort: GitHub API + verified Blob + 12 active and 2 opt-in packages, no pending update');
 
   // A recently published official Stable Core must also be adoptable when an older
   // installation has no Loader-managed LKG. Use the exact immutable 0.3.468 artifact.
