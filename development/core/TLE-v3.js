@@ -15865,7 +15865,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   // runtime/core/host-adapter.js
   function resolveCoreHostContext(runtimeWindow2, injectedScriptWindow2 = null, injectedHostWindow2 = null) {
     const scriptWindow2 = injectedScriptWindow2 || runtimeWindow2;
-    const fallbackDocument = injectedHostWindow2?.document || runtimeWindow2?.document || scriptWindow2?.document || null;
+    let parentWindow = null;
+    let parentDocument = null;
+    try {
+      parentWindow = runtimeWindow2?.parent || null;
+      parentDocument = parentWindow?.document || null;
+    } catch {
+    }
+    const fallbackDocument = injectedHostWindow2?.document || parentDocument || runtimeWindow2?.document || scriptWindow2?.document || null;
     const defaultView = fallbackDocument?.defaultView || null;
     let canonicalWindow = null;
     try {
@@ -15874,7 +15881,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (sameDocument) canonicalWindow = defaultView;
     } catch {
     }
-    const hostWindow2 = canonicalWindow || injectedHostWindow2 || runtimeWindow2 || scriptWindow2;
+    const hostWindow2 = canonicalWindow || injectedHostWindow2 || parentWindow || runtimeWindow2 || scriptWindow2;
     const hostDocument2 = hostWindow2?.document || fallbackDocument;
     if (!hostWindow2 || !hostDocument2?.documentElement) {
       throw new Error("[TLE Core] \u65E0\u6CD5\u4ECE Loader \u63E1\u624B\u786E\u8BA4\u5BBF\u4E3B Window/Document\u3002");
