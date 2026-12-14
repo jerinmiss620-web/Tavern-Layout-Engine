@@ -471,8 +471,10 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.ok(unboundThemeScriptAction?.querySelector('i.fa-link'),
       'the compact script label retains its link icon');
     assert.equal(panel.querySelector('[data-group-id="theme-wallpaper-bound"] .tle-quick-filter-label').textContent, '已绑定背景');
-    assert.equal(activeThemeRow.querySelector('.tle-binding-status').textContent, '背景');
-    assert.equal(panel.querySelectorAll('.tle-binding-status').length, 1);
+    assert.deepEqual([...activeThemeRow.querySelectorAll('.tle-binding-status')].map(node => node.textContent), ['脚本', '背景'],
+      'the script action and background status share one compact binding row');
+    assert.equal(activeThemeRow.querySelectorAll('[data-action="edit-theme-scripts"]').length, 1);
+    assert.match(unboundThemeScriptAction.title, /尚未绑定主题脚本/);
     const themePanel = panel.querySelector('[data-role="theme-scripts"]');
     activeThemeRow.querySelector('[data-action="edit-theme-scripts"]').click();
     for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
@@ -490,15 +492,18 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     boundFilter.click();
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 1);
     const boundThemeRow = panel.querySelector('.tle-quick-item');
-    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '编辑配套',
-      'an already-bound theme retains the edit companion label');
+    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '脚本',
+      'bound and unbound themes use the same compact script action label');
     const themeBadges = [...boundThemeRow.querySelectorAll('.tle-quick-item-status')].map(node => node.textContent);
     assert.deepEqual(themeBadges.slice(-2), ['脚本', '背景']);
     const scriptBadge = boundThemeRow.querySelector('.tle-quick-group-tag + .tle-binding-status');
     assert.match(scriptBadge.title, /已绑定 1 个脚本 · 自动配套开启/);
     assert.equal(scriptBadge.nextElementSibling.title, '绑定背景：sky-alt.jpg');
     assert.equal(boundThemeRow.querySelectorAll('.tle-binding-status .fa-link').length, 2);
-    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '编辑配套');
+    assert.equal(boundThemeRow.querySelector('[data-action="edit-theme-scripts"] span')?.textContent, '脚本');
+    assert.equal(boundThemeRow.querySelectorAll('[data-action="edit-theme-scripts"]').length, 1);
+    assert.equal([...boundThemeRow.querySelectorAll('.tle-binding-status')].filter(node => node.textContent.trim() === '脚本').length, 1,
+      'the bound script state is not duplicated by a separate read-only badge');
     panel.querySelector('.tle-quick-item [data-action="edit-theme-scripts"]').click();
     for (let n = 0; n < 25 && !themePanel.querySelector('[data-theme-script-id="theme-test-script"]'); n++) await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(themePanel.querySelector('[data-theme-script-id="theme-test-script"]').checked, true);

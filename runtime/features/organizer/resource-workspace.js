@@ -895,9 +895,10 @@ export function createOrganizerResourceView(options = {}) {
       const hasBindings = Boolean(themeScriptCount || themeBackgrounds?.length || linkedThemes?.length);
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
       let titleRow;
-      if (statusLabel || (hasBindings && !isBackgroundGrid)) {
+      if (statusLabel || (hasBindings && !isBackgroundGrid) || category === 'themes') {
         titleRow = doc.createElement('div');
         titleRow.className = 'tle-quick-item-title-row';
+        if (category === 'themes') titleRow.classList.add('tle-resource-bindings');
         titleRow.appendChild(name);
         if (statusLabel) {
           const badge = doc.createElement('span');
@@ -1053,8 +1054,21 @@ export function createOrganizerResourceView(options = {}) {
         groupTag.textContent = groupLabel;
         groupTag.title = '点击查看该分组中的全部项目';
         groupTag.setAttribute('aria-label', '筛选分组：' + (assignedGroup?.name || '未分组'));
-        const groupParent = backgroundActions || (hasBindings ? titleRow : row);
+        const groupParent = backgroundActions || (hasBindings || category === 'themes' ? titleRow : row);
         groupParent.appendChild(groupTag);
+      }
+      if (category === 'themes') {
+        const count = themeScriptCount;
+        const description = count
+          ? '已绑定 ' + count + ' 个脚本 · ' + (themeScriptsEnabled ? '自动配套开启' : '自动配套关闭') + '；点击管理主题脚本配套'
+          : '尚未绑定主题脚本；点击添加主题脚本配套';
+        const button = chatAction('edit-theme-scripts', description, 'fa-link', item.key);
+        button.classList.add('tle-quick-item-status', 'tle-binding-status');
+        const label = doc.createElement('span');
+        label.textContent = '脚本';
+        button.appendChild(label);
+        button.disabled = busy;
+        titleRow.appendChild(button);
       }
       if (hasBindings) {
         const parent = backgroundActions || titleRow;
@@ -1070,8 +1084,6 @@ export function createOrganizerResourceView(options = {}) {
           badge.append(icon, doc.createTextNode(label));
           parent.appendChild(badge);
         };
-        if (themeScriptCount) addBadge('脚本', '已绑定 ' + themeScriptCount + ' 个脚本 · ' +
-          (themeScriptsEnabled ? '自动配套开启' : '自动配套关闭'));
         if (themeBackgrounds?.length) addBadge('背景', '绑定背景：' + themeBackgrounds.join('、'));
         if (linkedThemes?.length) addBadge('主题', '绑定主题：' + linkedThemes.join('、'));
       }
@@ -1096,16 +1108,6 @@ export function createOrganizerResourceView(options = {}) {
         if (typeof resourceManagement.readCharacterChat === 'function') actions.append(chatAction('preview-chat', '查看聊天正文', 'fa-eye', item.key));
         if (!disabled && !editingChat && typeof resourceManagement.renameCharacterChat === 'function') actions.append(chatAction('rename-chat', '重命名聊天文件', 'fa-pen-to-square', item.key));
         row.appendChild(actions);
-      }
-      if (category === 'themes') {
-        const count = boundScriptThemes.get(item.value)?.length || 0;
-        const button = chatAction('edit-theme-scripts',
-          count ? '编辑主题配套（已绑定 ' + count + ' 个脚本）' : '绑定主题脚本', 'fa-link', item.key);
-        const label = doc.createElement('span');
-        label.textContent = count ? '编辑配套' : '脚本';
-        button.appendChild(label);
-        button.disabled = busy;
-        row.appendChild(button);
       }
       if (backgroundActions?.childElementCount) row.appendChild(backgroundActions);
       fragment.appendChild(row);
