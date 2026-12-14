@@ -284,14 +284,14 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   for (const [input, label] of [[nameInput, '格式名称'], [prefixInput, '前缀'], [suffixInput, '后缀'], [separatorInput, '分隔符']]) {
     const row = input.closest('label');
     assert.equal(row.style.display, 'grid');
-    assert.equal(row.style.gridTemplateColumns, '4em minmax(0, 1fr)');
+    assert.match(row.style.gridTemplateColumns, /^4em minmax\(0(?:px)?,\s*1fr\)$/);
     assert.equal(row.style.textAlign, 'left');
     assert.equal(row.children[0].textContent, label);
     assert.equal(row.children[1], input);
     assert.equal(row.children[2].tagName, 'SMALL');
     assert.equal(row.children[2].style.gridColumn, '1 / -1');
     assert.equal(row.children[2].style.textAlign, 'left');
-    assert.equal(input.style.minWidth, '0');
+    assert.match(input.style.minWidth, /^0(?:px)?$/);
     assert.equal(input.style.textAlign, 'left');
   }
   assert.match(createPopup.content.textContent,
