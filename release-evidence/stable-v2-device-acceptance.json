@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "loader_version": "2.0.6",
-  "core_version": "0.3.484",
-  "revision": 17,
-  "loader_sha256": "d16edadf87ce8241ebb8f844744ccc569a0e0fc7e9fa55397b8fcf4fd6f194d6",
-  "bundle_sha256": "d50f46153efbb478c51a0d5b16cbfc5558a054bf649caf33d657e0c4de8622af",
+  "loader_version": "2.0.8",
+  "core_version": "0.3.485",
+  "revision": 20,
+  "loader_sha256": "8956aeb7d2d10008ddb742ebf7e49b15febc5b657c106f73ef8a2ffb6f50ae6c",
+  "bundle_sha256": "a12a4e51cc26b2da5d1a7c462f88f7fbbfd0841370292bdf9355e2091ce54f05",
   "checks": {
     "st-windows": {
       "pass": true,
@@ -12,36 +12,35 @@
       "proxy": false,
       "host": "ST",
       "device": "Windows 11 PC",
-      "host_version": "not-exposed-by-host",
-      "target_loader_version": "2.0.6",
-      "target_core_version": "0.3.484",
-      "tested_at": "2026-12-14T11:46:28Z",
-      "report": "Windows ST 无代理更新和重启验收通过，依据用户对三端验收的统一确认。"
+      "host_version": "SillyTavern desktop (build version not exposed)",
+      "target_loader_version": "2.0.8",
+      "target_core_version": "0.3.485",
+      "tested_at": "2026-12-14T14:36:32Z",
+      "report": "用户确认该真实 Windows 设备在无代理条件下通过 Stable 更新，Loader 2.0.8 / Core 0.3.485 启动成功并保持版本。确认时间为 2026-12-14T14:36:32Z；单次操作时间未另行记录。"
     },
     "st-iphone": {
       "pass": true,
       "real_device": true,
       "proxy": false,
       "host": "ST",
-      "device": "iPhone browser accessing PC-hosted ST",
-      "host_version": "not-exposed-by-host",
-      "target_loader_version": "2.0.6",
-      "target_core_version": "0.3.484",
-      "tested_at": "2026-12-14T11:46:28Z",
-      "report": "iPhone 访问 PC ST 无代理更新和重启验收通过，依据用户对三端验收的统一确认。"
+      "device": "iPhone 17 · iOS 18.7",
+      "host_version": "SillyTavern mobile web (build version not exposed; iOS 18.7 WebKit)",
+      "target_loader_version": "2.0.8",
+      "target_core_version": "0.3.485",
+      "tested_at": "2026-12-14T14:36:32Z",
+      "report": "用户确认该真实 iPhone 在无代理条件下通过 Stable 更新，Loader 2.0.8 / Core 0.3.485 启动成功并保持版本。确认时间为 2026-12-14T14:36:32Z；单次操作时间未另行记录。"
     },
     "tt-iphone": {
       "pass": true,
       "real_device": true,
       "proxy": false,
       "host": "TT",
-      "device": "iPhone",
-      "host_version": "2.3",
-      "target_loader_version": "2.0.6",
-      "target_core_version": "0.3.484",
-      "tested_at": "2026-12-14T11:46:28Z",
-      "report": "iPhone TT 无代理更新和重启验收通过，依据用户对三端验收的统一确认。"
+      "device": "iPhone 17 · iOS 18.7",
+      "host_version": "TavernAI 2.4 mobile",
+      "target_loader_version": "2.0.8",
+      "target_core_version": "0.3.485",
+      "tested_at": "2026-12-14T14:36:32Z",
+      "report": "用户确认该真实 iPhone 上的 TT 在无代理条件下通过 Stable 更新，Loader 2.0.8 / Core 0.3.485 启动成功并保持版本。确认时间为 2026-12-14T14:36:32Z；单次操作时间未另行记录。"
     }
-  },
-  "acceptance_note": "用户对本次三端无代理更新及重启验收回复「通过」并要求正式发布。时间按收到确认的时间近似记录。设备和版本沿用验收清单，TT 2.3 为指定复现环境，用户未另报版本。"
+  }
 }
