@@ -985,8 +985,22 @@ function addSingleCopyButton(node, binding, id) {
     node.append(trigger, menu);
 }
 
+const nativeSortStates = new Map();
 function sorting(list, enabled) {
-    if ($(list).hasClass('ui-sortable')) $(list).sortable(enabled ? 'enable' : 'disable');
+    if (!$(list).hasClass('ui-sortable')) return;
+    try {
+        const instance = $(list).sortable('instance');
+        if (!instance) return;
+        if (!nativeSortStates.has(list) || nativeSortStates.get(list).instance !== instance)
+            nativeSortStates.set(list, { instance, disabled: !!instance.options.disabled });
+        $(list).sortable(enabled ? 'option' : 'disable', ...(enabled ? ['disabled', nativeSortStates.get(list).disabled] : []));
+    } catch { /* The host may have recreated its sortable. */ }
+}
+function restoreNativeSorting() {
+    for (const [list, snapshot] of nativeSortStates) {
+        try { if ($(list).sortable('instance') === snapshot.instance) $(list).sortable('option', 'disabled', snapshot.disabled); } catch {}
+    }
+    nativeSortStates.clear();
 }
 
 function setGroupSelection(nodes, checked) {
@@ -1193,6 +1207,7 @@ function enhanceRegexManager({ reload }) {
         HOST.clearTimeout(renderTimer);
         for (const { node, event, handler, options } of rootEvents) node.removeEventListener(event, handler, options);
         try { flattenNativeLists(true); } catch { /* The page may already be gone. */ }
+        restoreNativeSorting();
         cleanupManagerChrome(); toolbar?.remove(); document.getElementById('rgm_helper_styles')?.remove();
         const root = document.getElementById('regex_container'); root?.removeAttribute('data-rgm-busy');
         if (HOST[SLOT] === runtime) delete HOST[SLOT];

@@ -38,7 +38,7 @@ function makeHarness(options = {}) {
   const startup = startTLECore({
     hostWindow, hostDocument: hostWindow.document,
     performanceSampler: options.performanceSampler,
-    version: '0.3.383', requiredPackageIds: ['navigation', 'organizer'],
+    version: '0.3.383', requiredPackageIds: ['navigation', 'organizer', ...(options.optionalGrouping ? ['regex.grouping', 'preset.grouping'] : [])],
     resolveHostAdapter: async (...args) => {
       order.push('host.resolve');
       return options.resolveHostAdapter ? options.resolveHostAdapter(...args) : { kind: 'mock' };
@@ -76,6 +76,7 @@ function makeHarness(options = {}) {
               ? { status: 'inactive', enabled: false }
               : { status: 'active', enabled: true });
           }
+          if (options.optionalGrouping) statuses.set('regex.grouping', { status: 'failed', enabled: true });
           return { failed: options.updateFailures || [] };
         },
         getStatus(id) { return statuses.get(id) || null; },
@@ -273,3 +274,11 @@ test('cancelling a pending host-adapter start leaves the previous Core untouched
   assert.equal(harness.order.includes('core.create'), false);
 });
 
+
+test('optional grouping startup failure or absence does not roll back the Core', async () => {
+  const harness = makeHarness({ previous: false, optionalGrouping: true, updateFailures: [{ id: 'regex.grouping', error: 'legacy script running' }] });
+  const core = await harness.startup;
+  assert.ok(core);
+  assert.equal(await harness.ready, true);
+  assert.equal(core.state.ready, true);
+});

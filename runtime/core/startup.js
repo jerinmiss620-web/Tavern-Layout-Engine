@@ -1,6 +1,10 @@
 import { createStartupPerformanceTrace } from './startup-performance.js';
 import { createTLEPerformanceSampler } from './performance-sampler.js';
 
+// These user-selected enhancements are not required for the Core layout to start.
+// Package manifests still verify every distributed artifact.
+export const isOptionalGroupingPackage = id => id === 'regex.grouping' || id === 'preset.grouping';
+
 const TEST_STARTUP_SAMPLE_KEY = 'tle.test.startupPerformanceSampleOnce';
 
 function consumeTestStartupSampleRequest(hostWindow) {
@@ -157,6 +161,7 @@ export function startTLECore(options = {}) {
       assertActive();
 
       const checkUnavailable = () => startupTrace.measure('core.required-package-check', () => requiredPackageIds.filter(id => {
+        if (isOptionalGroupingPackage(id)) return false;
         const status = core.getStatus(id);
         return !status || (status.enabled !== false && status.status !== 'active');
       }));
@@ -210,8 +215,9 @@ export function startTLECore(options = {}) {
         } catch {}
       };
 
-      if (restoreError || updateError || updateResult?.failed?.length) {
-        warnUpdateFailure(updateError || restoreError, updateResult);
+      const startupFailures = [...(restoreResult?.failed || []), ...(updateResult?.failed || [])];
+      if (restoreError || updateError || startupFailures.length) {
+        warnUpdateFailure(updateError || restoreError, { failed: startupFailures });
       }
 
       startupTrace.measure('core.activate', () => core.activate());

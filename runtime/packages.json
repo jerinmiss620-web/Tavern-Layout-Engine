@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.476",
+      "version": "0.3.477",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -259,7 +259,41 @@
         "service:chat-context"
       ],
       "order": 60
+    },
+    {
+      "id": "regex.grouping",
+      "version": "1.0.0",
+      "root": "runtime/features/regex-grouping",
+      "entry": "runtime/features/regex-grouping/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.regexGrouping",
+      "dependencies": [],
+      "name": "正则分组",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": false,
+      "permissions": [
+        "service:quick-ui"
+      ],
+      "order": 61
+    },
+    {
+      "id": "preset.grouping",
+      "version": "1.0.0",
+      "root": "runtime/features/preset-grouping",
+      "entry": "runtime/features/preset-grouping/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.presetGrouping",
+      "dependencies": [],
+      "name": "预设分组",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": false,
+      "permissions": [
+        "service:quick-ui"
+      ],
+      "order": 62
     }
   ],
-  "version": "0.3.476"
+  "version": "0.3.477"
 }
