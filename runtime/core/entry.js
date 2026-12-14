@@ -3,6 +3,7 @@ import { resolveHostAdapter, resolveCoreHostContext } from './host-adapter.js';
 import { createPackageUpdater } from './package-updater.js';
 import { resolvePackageFeed } from './package-channel.js';
 import { startTLECore } from './startup.js';
+// Stable Loader injects Core through its verified bridge; the parent Window may be a WebKit wrapper.
 const runtimeWindow = window;
 const injectedScriptWindow = typeof tleScriptWindow === 'object' && tleScriptWindow ? tleScriptWindow : null;
 const injectedHostWindow = typeof tleHostWindow === 'object' && tleHostWindow ? tleHostWindow : null;
