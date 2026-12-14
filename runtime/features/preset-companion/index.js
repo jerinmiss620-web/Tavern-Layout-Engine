@@ -244,8 +244,10 @@ export function createPresetCompanionModule(context) {
       const note = quickUI.node('p', 'notes',
         '新格式会保存到高级格式化的原生推理格式列表，并自动绑定到当前预设。创建过程不会切换当前全局推理格式。');
       note.style.textAlign = 'left';
-      const purpose = quickUI.node('p', 'notes',
+      const purpose = quickUI.node('p', 'notes');
+      const purposeText = quickUI.node('small', '',
         '用途：定义酒馆如何标记和组织推理区块。开启高级格式化中的「自动解析」后，若模型回复以前缀开头，且推理区块以后缀结束，酒馆会将两者之间的文本提取为独立推理内容，后缀之后的文本仍为普通回复。这只整理模型实际返回的文本，不会强制模型输出隐藏思维链。');
+      purpose.appendChild(purposeText);
       purpose.style.textAlign = 'left';
       const fields = quickUI.node('div', 'popup-inputs');
       Object.assign(fields.style, {
