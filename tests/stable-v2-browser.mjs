@@ -74,7 +74,13 @@ try {
         window.__TLE_REMOTE_LOADER_STABLE_V1__.version, !!crypto.subtle, window.__TAVERN_LAYOUT_ENGINE_V02__.getStatus().filter(m => m.status === 'active').length,
         document.querySelectorAll('#tle-control-panel').length, document.querySelectorAll('[data-tle-offline-import]').length,
       ]);
-      assert.deepEqual(status, [info.version, false, 11, 1, 1]);
+      const legacy = process.argv.includes('--committed');
+      assert.deepEqual(status, [info.version, false, legacy ? 11 : 12, 1, 1]);
+      if (!legacy) {
+        const disabled = await page.evaluate(() => window.__TAVERN_LAYOUT_ENGINE_V02__.getStatus()
+          .filter(m => m.status === 'inactive' && !m.enabled).map(m => m.id).sort());
+        assert.deepEqual(disabled, ['preset.grouping', 'regex.grouping']);
+      }
       assert.deepEqual(errors, []);
       console.log('PASS Chromium HTTP', tt ? 'TT ABI 2 fixture' : 'ST fixture', offline ? 'offline' : 'Raw blocked');
     }

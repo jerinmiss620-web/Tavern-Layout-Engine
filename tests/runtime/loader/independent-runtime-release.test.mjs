@@ -100,6 +100,10 @@ test('independent package release rejects a newly introduced unpublished package
 });
 
 test('independent package baseline accepts a Stable catalog while Test Core is newer', () => {
+  // After promotion the real feeds agree. Keep this scenario strictly newer
+  // by advancing only a cloned Test baseline, including its artifact paths.
+  const { remoteCore: localCore, remoteFeed: current } = newerBaseline(
+    read('channels/test.json'), read('channels/test-runtime-packages.json'));
   const working = structuredClone(stableCatalog);
   // Model the Stable catalog explicitly, independent of the checkout's active Test catalog.
   working.version = stableCore.latest_version;
