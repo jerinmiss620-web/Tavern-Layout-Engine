@@ -288,9 +288,12 @@ export function createPresetCompanionModule(context) {
       const usableFormats = formats.filter(item => !item.disabled);
       for (const preset of presets) {
         const row = quickUI.node('div', 'flex-container alignItemsCenter');
+        row.dataset.tlePresetReasoningRow = 'true';
         const name = quickUI.node('span', 'flex1', preset.label || preset.identity || '未命名预设');
+        name.dataset.tlePresetReasoningName = 'true';
         name.style.textAlign = 'left';
         const select = quickUI.node('select', 'text_pole flex1');
+        select.dataset.tlePresetReasoningSelect = 'true';
         select.setAttribute('aria-label',
           '预设「' + String(preset.label || preset.identity || '') + '」的推理格式');
 
@@ -337,6 +340,7 @@ export function createPresetCompanionModule(context) {
         const createButton = makeTextButton('新建', () =>
           void createAndBindFormat(preset, state, usableFormats, select, createButton));
         createButton.disabled = Boolean(preset.disabled);
+        createButton.dataset.tlePresetReasoningCreate = 'true';
         row.append(name, select, createButton);
         state.list.appendChild(row);
       }
@@ -353,6 +357,40 @@ export function createPresetCompanionModule(context) {
   async function openModal() {
     if (signal.aborted || destroyed || modalState) return;
     const root = quickUI.node('div', '');
+    root.dataset.tlePresetReasoningManager = 'true';
+    const mobileLayout = quickUI.node('style', '');
+    mobileLayout.dataset.tlePresetReasoningMobile = 'true';
+    mobileLayout.textContent = `
+      @media (max-width: 700px) {
+        [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-row="true"] {
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas: "name name" "select create";
+          align-items: center;
+          column-gap: 0.5rem;
+          row-gap: 0.25rem;
+          margin-bottom: 0.5rem;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-name="true"] {
+          grid-area: name;
+          width: 100%;
+          min-width: 0;
+          text-align: left;
+          overflow-wrap: anywhere;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-select="true"] {
+          grid-area: select;
+          width: 100%;
+          min-width: 0;
+          max-width: 100%;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-create="true"] {
+          grid-area: create;
+          justify-self: end;
+          white-space: nowrap;
+        }
+      }
+    `;
     const header = quickUI.node('div', 'flex-container alignItemsCenter');
     header.dataset.tlePresetReasoningHeader = 'true';
     header.style.display = 'flex';
@@ -377,7 +415,7 @@ export function createPresetCompanionModule(context) {
     const refresh = makeTextButton('刷新', () => void render(state));
     state.refresh = refresh;
     header.append(heading, refresh);
-    root.append(header, description, note, status, list);
+    root.append(mobileLayout, header, description, note, status, list);
     modalState = state;
     entryButton?.setAttribute('aria-expanded', 'true');
 
