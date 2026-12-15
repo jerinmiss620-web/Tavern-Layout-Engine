@@ -1398,7 +1398,6 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
 
   async function startup() {
     const previousQuiet = quietAutomaticCheck;
-    let backgroundRefresh = null;
     quietAutomaticCheck = true;
     try {
       setBusy(true);
@@ -1416,11 +1415,23 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       }
     } finally {
       quietAutomaticCheck = previousQuiet;
-      // Core readiness is the Loader startup boundary. Remote update checks
-      // are maintenance work and must not hold the ready promise open.
-      if (!closed) backgroundRefresh = measureStartup('loader.refresh-automatic', refreshAutomatic);
-      // measure() retains its completion callback after stop(), so the
-      // background stage remains measurable without blocking startup.
+    }
+
+    // A healthy, ready Core is already usable. Its remote update check is
+    // maintenance work and must not hold the Loader ready promise open.
+    // If no ready Core exists yet, keep the check on the critical path:
+    // it may be required to install the first Core or restore the rescue Core.
+    let backgroundRefresh = null;
+    try {
+      const active = getActiveInstance();
+      const coreReady = Boolean(active && active.state?.destroyed === false && active.state?.ready === true);
+      if (!closed) {
+        if (coreReady) backgroundRefresh = measureStartup('loader.refresh-automatic', refreshAutomatic);
+        else await measureStartup('loader.refresh-automatic', refreshAutomatic);
+      }
+    } finally {
+      // measure() retains its completion callback after stop(), so a
+      // background stage remains measurable without blocking Core readiness.
       startupTiming.stop();
     }
     if (backgroundRefresh) {
