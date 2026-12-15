@@ -689,6 +689,17 @@ export function createResourceCatalogService(options = {}) {
     } catch { return null; }
   }
 
+  function applyCurrentPresetBinding(preset, signal = null) {
+    assertSignal(signal);
+    const activePreset = currentPresetDescriptor();
+    const requestedKey = resourceIdentity(preset, PRESET_SELECT_ID);
+    if (!requestedKey || resourceIdentity(activePreset, PRESET_SELECT_ID) !== requestedKey) {
+      return Promise.resolve({ status: 'not-current' });
+    }
+    if (!readPresetBinding(activePreset)) return Promise.resolve({ status: 'unbound' });
+    return ensurePresetReasoningCoordinator().presetLoaded(activePreset);
+  }
+
   function quickSelect(id) {
     if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ''))) return null;
     const select = hostDocument.getElementById(id);
@@ -1701,6 +1712,11 @@ export function createResourceCatalogService(options = {}) {
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以读取预设绑定。');
           return readPresetBinding(preset);
         },
+        applyCurrentPresetBinding(preset) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以立即应用当前预设的推理格式绑定。');
+          return applyCurrentPresetBinding(preset, signal);
+        },
         getPromptEntrySchemes(preset = null) {
           assertActive();
           if (!['preset.companion', 'session.companion'].includes(ownerId)) {
@@ -1788,7 +1804,7 @@ export function createResourceCatalogService(options = {}) {
             const preset = currentPresetDescriptor();
             if (preset && readPresetBinding(preset)) {
               const coordinator = ensurePresetReasoningCoordinator();
-              void coordinator.presetLoaded(preset)
+              void applyCurrentPresetBinding(preset, signal)
                 .then(result => {
                   if (result.status !== 'deferred' && !coordinator.hasRoleTransition()) {
                     releaseReasoningChangeListener();
