@@ -159,3 +159,25 @@ test('compatibility feed sync merges both Test Core and Runtime package manifest
   integrationScenario('0.3.371', '0.3.372', '0.3.372');
   integrationScenario('0.3.373', '0.3.372', '0.3.373');
 });
+
+
+test('a newer Core must not downgrade a previously published independent package', () => {
+  const earlier = runtimeManifest('0.3.490');
+  earlier.revision = 8;
+  const raw = earlier.packages[0];
+  const makePackage = version => {
+    const path = 'runtime/packages/preset.grouping/v' + version + '/preset.grouping.js';
+    return { ...raw, id: 'preset.grouping', name: '预设分组', version,
+      global_name: 'TLEPackages.presetGrouping', source_path: path,
+      source_url: RAW + raw.source_commit + '/' + path, order: 62 };
+  };
+  earlier.packages.push(makePackage('1.0.4'));
+  const candidate = runtimeManifest('0.3.491');
+  candidate.packages.push(makePackage('1.0.3'));
+  assert.throws(() => chooseRuntimePackageManifest(earlier, candidate), /cannot downgrade preset.grouping from 1.0.4 to 1.0.3/);
+  assert.throws(() => chooseRuntimePackageManifest(candidate, earlier), /cannot downgrade preset.grouping/);
+  candidate.packages[1] = makePackage('1.0.4');
+  assert.equal(chooseRuntimePackageManifest(earlier, candidate), candidate);
+  candidate.packages[1] = makePackage('1.0.5');
+  assert.equal(chooseRuntimePackageManifest(earlier, candidate), candidate);
+});

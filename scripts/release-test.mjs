@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import {
   COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, chooseRuntimePackageManifest,
+  assertRuntimePackageVersionsDoNotRegress,
   chooseTestManifest, compareVersions, syncTestFeedCompat,
   validateRuntimePackageManifest, validateTestManifest,
 } from './sync-test-feed-compat.mjs';
@@ -655,6 +656,13 @@ async function publish(version, notesPath) {
   const local = json('channels/test.json');
   const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
   const baseline = chooseTestManifest(local, compatibility);
+  const publishedRuntime = validateRuntimePackageManifest(
+    JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':' + RUNTIME_PACKAGE_FEED_PATH)),
+    'Published Test Runtime package feed',
+  );
+  // Check the source catalog before creating immutable artifacts. The final
+  // compatibility sync checks the latest live manifest again before pushing.
+  assertRuntimePackageVersionsDoNotRegress(publishedRuntime, json('runtime/packages.json'));
   const { source, notes, runtimeArtifacts } = await stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
