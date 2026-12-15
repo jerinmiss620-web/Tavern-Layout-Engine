@@ -1398,31 +1398,31 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
 
   async function startup() {
     const previousQuiet = quietAutomaticCheck;
-    quietAutomaticCheck = true;
-    try {
-      setBusy(true);
-      try {
-        measureStartup('loader.host.script-capability', testClassicScriptCapability);
-        if (scriptInjectionAvailable) await measureStartup('loader.restore.total', autoRestore);
-      } catch (error) {
-        scriptInjectionAvailable = false;
-        diagnosticState.scriptInjectionAvailable = false;
-        setStatus('经典 script 引入环境检查失败：' + (error?.message || error) + '。当前不会替换 TLE。', 'error');
-        console.error('[TLE Remote Loader STABLE] 启动环境检查或自动恢复失败。', error);
-      } finally {
-        setBusy(false);
-        refreshButtons();
-      }
-    } finally {
-      quietAutomaticCheck = previousQuiet;
-    }
-
-    // A healthy, ready Core is already usable. Its remote update check is
-    // maintenance work and must not hold the Loader ready promise open.
-    // If no ready Core exists yet, keep the check on the critical path:
-    // it may be required to install the first Core or restore the rescue Core.
     let backgroundRefresh = null;
     try {
+      quietAutomaticCheck = true;
+      try {
+        setBusy(true);
+        try {
+          measureStartup('loader.host.script-capability', testClassicScriptCapability);
+          if (scriptInjectionAvailable) await measureStartup('loader.restore.total', autoRestore);
+        } catch (error) {
+          scriptInjectionAvailable = false;
+          diagnosticState.scriptInjectionAvailable = false;
+          setStatus('经典 script 引入环境检查失败：' + (error?.message || error) + '。当前不会替换 TLE。', 'error');
+          console.error('[TLE Remote Loader STABLE] 启动环境检查或自动恢复失败。', error);
+        } finally {
+          setBusy(false);
+          refreshButtons();
+        }
+      } finally {
+        quietAutomaticCheck = previousQuiet;
+      }
+
+      // A healthy, ready Core is already usable. Its remote update check is
+      // maintenance work and must not hold the Loader ready promise open.
+      // If no ready Core exists yet, keep the check on the critical path:
+      // it may be required to install the first Core or restore the rescue Core.
       const active = getActiveInstance();
       const coreReady = Boolean(active && isHealthy(active, active.version));
       if (!closed) {
