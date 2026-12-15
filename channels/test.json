@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.493",
+  "latest_version": "0.3.494",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.493",
-    "source_path": "test-releases/v0.3.493/TLE.js",
-    "source_commit": "cacd11fb7e32d191477355c2a3e3fba18924cbbf",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cacd11fb7e32d191477355c2a3e3fba18924cbbf/test-releases/v0.3.493/TLE.js",
-    "changelog_path": "test-releases/v0.3.493/CHANGELOG.md",
-    "sha256": "e78a33cf1fea59f1e46c33958eeaa783583924d4cfec26698c153dcc9d540b5e",
+    "version": "0.3.494",
+    "source_path": "test-releases/v0.3.494/TLE.js",
+    "source_commit": "63437de452f75b95b84b471bd62f67d65a57376c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/63437de452f75b95b84b471bd62f67d65a57376c/test-releases/v0.3.494/TLE.js",
+    "changelog_path": "test-releases/v0.3.494/CHANGELOG.md",
+    "sha256": "70b94aa94c1bca0fbcf3ba942a4fc56be725fc5722cb102ce56bbc3fbff738bc",
     "size_bytes": 1009023
   },
-  "status": "TEST Core v0.3.493 · # TLE Test Core v0.3.493 — 性能采样前发行完整性修复 ## 用户可见更新 - 恢复 #249 预设分组 1.0.4 修复：TT 重绘移除分组标题时自动恢复分组，不需要手动重新",
+  "status": "TEST Core v0.3.494 · # TLE Test Core v0.3.494 — 预设条目快捷切换及滚动性能优化 ## 配套侠 - 按 PR #246 最终澄清，只在会话侠的配套方案页增加一行「预设条目方案」及原生下拉框。 - ",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "b2623a7982d4d2a48463fdfaf1aa9f369059e1dc",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b2623a7982d4d2a48463fdfaf1aa9f369059e1dc/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "675811c63caeaddc8c5bb218b576ce21f1a1bad2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/675811c63caeaddc8c5bb218b576ce21f1a1bad2/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "b2623a7982d4d2a48463fdfaf1aa9f369059e1dc",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b2623a7982d4d2a48463fdfaf1aa9f369059e1dc/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "675811c63caeaddc8c5bb218b576ce21f1a1bad2",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/675811c63caeaddc8c5bb218b576ce21f1a1bad2/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.493：# TLE Test Core v0.3.493 — 性能采样前发行完整性修复 ## 用户可见更新 - 恢复 #249 预设分组 1.0.4 修复：TT 重绘移除分组标题时自动恢复分组，不需要手动重新识别。 - Engine Hub 保留预设分组与第三方同类脚本冲突的静态使用说明。 - 保留 0.3.492 的弹窗遮罩与选中标签颜色调整、预设配套 1.0.21 及此前功能。 ## 发行维护 - 整包发行在构建前及最终推送前校验已发布功能包版本，发现降级则阻止发行，而非自动覆盖；没有新增运行时监听或检测。 - 不修改 Stable、Loader、Bootstrap；作为性能采样候选，不再混入新功能。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.494：# TLE Test Core v0.3.494 — 预设条目快捷切换及滚动性能优化 ## 配套侠 - 按 PR #246 最终澄清，只在会话侠的配套方案页增加一行「预设条目方案」及原生下拉框。 - 直接读取当前激活预设，只列出其所属条目方案；支持自定义、跟随默认和已保存方案。显示实际应用状态而非仅显示默认绑定；手动更改条目后显示自定义。 - 选择后即时应用，复用现有条目状态隔离与恢复机制，不修改角色已保存的配置或预设默认绑定。不新增预设、推理格式快捷控件，不增加常驻观察器或轮询。 - Session Companion 1.0.9。 ## 性能 - Navigation 1.0.39：虚拟化消息驻留节点替换不再重复进行楼层零点布局测量，保留现有主题、窗口、聊天与布局变化的更新逻辑。 - Chat Scroll Bottom 1.0.3：仅滚动触发的布局读数采用 80ms 限频和尾部补测，消息、生成与生命周期事件维持即时更新。  Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
