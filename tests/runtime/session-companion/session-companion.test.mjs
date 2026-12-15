@@ -42,7 +42,6 @@ function makeHost(dom) {
       GENERATION_ENDED: 'generation-ended',
       GENERATION_STOPPED: 'generation-stopped',
       SETTINGS_UPDATED: 'settings-updated',
-      PRESET_CHANGED: 'preset-changed',
       PRESET_RENAMED: 'preset-renamed',
     },
     executeSlashCommandsWithOptions: async command => command,
@@ -257,7 +256,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
   context.chatCompletionSettings.preset_settings_openai = 'Preset B';
   order[0].enabled = true;
   order[1].enabled = false;
-  eventSource.emit('preset-changed');
+  eventSource.emit('settings-updated');
   assert.equal(await waitFor(() => order[0].enabled === false && order[1].enabled === true), true,
     'The newly selected preset default scheme should apply once after the host reports the preset change.');
   order[0].enabled = true;
@@ -464,7 +463,6 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.equal(eventSource.count('generation-ended'), 0);
   assert.equal(eventSource.count('generation-stopped'), 0);
   assert.equal(eventSource.count('settings-updated'), 0);
-  assert.equal(eventSource.count('preset-changed'), 0);
   assert.equal(eventSource.count('preset-renamed'), 0);
   assert.equal(dom.window.localStorage.getItem('tle.companion.v1'), storedBeforeStop,
     'Stopping the module must preserve the existing schema and user data.');
