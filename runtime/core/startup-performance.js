@@ -18,6 +18,8 @@ function readLoader(hostWindow) {
         startedAt,
         ready: api?.ready || null,
         diagnostics,
+        injectionIdentity: diagnostics?.injectionIdentity ? { ...diagnostics.injectionIdentity } : null,
+        loaderIdentity: diagnostics?.loaderIdentity ? { ...diagnostics.loaderIdentity } : null,
       };
     }
   }
@@ -140,6 +142,15 @@ export function createStartupPerformanceTrace(hostWindow, coreVersion = null) {
       schemaVersion: 1,
       coreVersion: VERSION_PATTERN.test(String(coreVersion || '')) ? String(coreVersion) : null,
       loader: loader ? { channel: loader.channel, version: loader.version } : null,
+      buildIdentity: loader ? {
+        bundleSha256: /^[a-f0-9]{64}$/.test(loader.injectionIdentity?.sha256 || '') ? loader.injectionIdentity.sha256 : null,
+        revision: Number.isSafeInteger(loader.injectionIdentity?.revision) ? loader.injectionIdentity.revision : null,
+        bundleVersion: VERSION_PATTERN.test(loader.injectionIdentity?.version || '') ? loader.injectionIdentity.version : null,
+        source: ['lkg', 'previous', 'update', 'rollback'].includes(loader.injectionIdentity?.source) ? loader.injectionIdentity.source : null,
+        format: ['signed-bundle', 'legacy'].includes(loader.injectionIdentity?.format) ? loader.injectionIdentity.format : null,
+        loaderSha256: /^[a-f0-9]{64}$/.test(loader.loaderIdentity?.sha256 || '') ? loader.loaderIdentity.sha256 : null,
+        loaderSourceCommit: /^[a-f0-9]{40}$/.test(loader.loaderIdentity?.sourceCommit || '') ? loader.loaderIdentity.sourceCommit : null,
+      } : null,
       startSource: loader ? 'loader.diagnostics.startedAt' : 'core.entry.fallback',
       loaderToCoreEntryMs: round(coreEntryAt - startedAtPerformance),
       coreToReadyMs: coreReadyAt === null ? null : round(coreReadyAt - coreEntryAt),
