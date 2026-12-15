@@ -130,3 +130,30 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.ok(shortcuts.includes('box-shadow:0 0 2px rgba(0 0 0 / 22%)'));
   assert.ok(!shortcuts.includes("button.className='menu_button menu_button_icon tle-session-shortcut-button'"));
 });
+
+test('TLE modal scrims and selected page labels inherit the exact Tavern theme contract (#247, #248)', () => {
+  const scrim = 'background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5);';
+  const quote = 'color: var(--SmartThemeQuoteColor, inherit);';
+  const quick = read('runtime/core/quick-ui.js');
+  const nav = read('runtime/features/navigation/index.js');
+  const engine = read('runtime/core/engine-panel.js');
+  const chat = read('runtime/core/chat-tools.js');
+  const org = read('runtime/features/organizer/resource-styles.js');
+  const search = read('runtime/core/chat-search.js');
+  const helper = read('runtime/features/session-shortcuts/helper-script-menu.js');
+  const preset = read('runtime/features/preset-companion/index.js');
+  const gallery = read('runtime/features/gallery-home/index.js');
+  for (const source of [quick, nav, engine]) assert.ok(source.includes(scrim));
+  for (const source of [quick, nav]) assert.ok(!source.includes('background: rgb(0 0 0 / 48%);'));
+  assert.ok(engine.includes('dialog.popup:has([data-tle-native-popup])::backdrop'));
+  assert.ok(engine.includes('data-tle-gallery-greetings'));
+  assert.ok(engine.includes('freesia-gallery-description-editor-popup'));
+  assert.ok(preset.includes("content.dataset.tleNativePopup = '';"));
+  assert.equal(gallery.split("setAttribute('data-tle-native-popup', '')").length - 1, 2);
+  assert.ok(chat.includes('.tle-chat-tools-tab[aria-pressed="true"] {\n  ' + quote));
+  assert.ok(org.includes('.tle-quick-tab[aria-pressed='));
+  assert.ok(org.includes('.tle-character-directory-tabs > button[aria-pressed='));
+  assert.ok(org.includes(quote));
+  assert.ok(search.includes('.tle-chat-search-tab[aria-selected="true"]{color:var(--SmartThemeQuoteColor,inherit)}'));
+  assert.ok(helper.includes('.thq-group-tab.is-active{color:var(--SmartThemeQuoteColor,inherit);'));
+});
