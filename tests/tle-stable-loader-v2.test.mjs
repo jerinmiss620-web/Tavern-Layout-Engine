@@ -96,7 +96,7 @@ async function boot(tt = false, options = {}) {
   const blobs = new Map();
   let id = 0;
   const later = frame.setTimeout.bind(frame);
-  frame.setTimeout = (fn, ms, ...args) => later(fn, [250,500,900,1000].includes(ms) ? 0 : ms, ...args);
+  frame.setTimeout = (fn, ms, ...args) => later(fn, [250,500,1000].includes(ms) ? 0 : ms, ...args);
   for (const win of [host, frame]) {
     Object.defineProperty(win, 'crypto', { value: {} });
     Object.assign(win, { TextEncoder, TextDecoder, Blob, Response, DecompressionStream });
@@ -130,6 +130,10 @@ async function boot(tt = false, options = {}) {
   while ((!host[L] || host[L].version !== '2.0.0' || host[L].getInfo().busy || host[B].getInfo().busy) && Date.now() < until)
     await new Promise(r => setTimeout(r, 10));
   await host[L]?.ready;
+  const restoreGate = host.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.restoreGate;
+  assert.equal(restoreGate?.mode, 'bootstrap-managed-short-grace');
+  assert.equal(restoreGate?.maxWaitMs, 100);
+  assert.ok(restoreGate?.waitedMs <= 250);
   const report = () => JSON.stringify([host[B]?.getInfo(), host[L]?.getInfo(), host[L]?.diagnostics.delivery, errors]);
   assert.equal(host[L]?.version, '2.0.0', report());
   async function close() {
