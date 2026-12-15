@@ -335,7 +335,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(managerScrollArea.contains(managerPopup.rootContent.querySelector('[data-tle-preset-manager-description]')), true);
   assert.equal(managerScrollArea.contains(managerPopup.rootContent.querySelector('[data-tle-preset-manager-list]')), true);
   assert.equal(managerScrollArea.style.flex, '1 1 auto');
-  assert.equal(managerScrollArea.style.minHeight, '0');
+  assert.equal(managerScrollArea.style.minHeight, '0px');
   assert.equal(managerScrollArea.style.overflowY, 'auto');
   assert.equal(managerPopup.content.style.display, 'flex');
   assert.equal(managerPopup.content.style.flexDirection, 'column');
