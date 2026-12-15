@@ -246,6 +246,9 @@ test('chat search uses header tabs and one native search field with input-driven
     assert.equal(heading.querySelector('[role="tab"][aria-selected="true"]').textContent,'搜索');
     assert.equal(f.input.type,'search');
     assert.equal(f.input.closest('form').querySelectorAll('button').length,0);
+    const searchStyle = f.doc.querySelector('#tle-quick-picker[data-tle-quick-panel="chat-search"] style')?.textContent || '';
+    assert.ok(searchStyle.includes('#tle-quick-picker[data-tle-quick-panel="chat-search"] input{margin-inline:2px}'),
+      'chat-search input receives the requested 2px inline margin');
     assert.equal(f.reads(),0);
     f.input.value='关键字';
     f.input.dispatchEvent(new f.win.Event('input',{bubbles:true}));
