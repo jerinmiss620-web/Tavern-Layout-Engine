@@ -208,7 +208,6 @@ assert.ok(refreshStage?.durationMs >= 1100,
 ctx.healthy();
 await ctx.close();
 console.log('PASS Loader ready does not await delayed automatic Core update checks; background refresh remains measured');
-reset();
 offline = true;
 ctx = await boot();
 ctx.healthy();
