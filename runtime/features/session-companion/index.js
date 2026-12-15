@@ -2182,11 +2182,13 @@ export function createSessionCompanionModule(context) {
       if (resetResult.changed) finished++;
       let presetFieldApplied = false;
       const savedPromptState = plan.fields?.promptEntries?.byRole?.[role.key];
-      const presetIntent = Boolean(plan.fields?.preset || savedPromptState?.presetName);
+      const presetIntent = Boolean(plan.fields?.preset || savedPromptState?.presetName
+        || savedPromptState?.mode === 'followPreset' || savedPromptState?.mode === 'shared');
       let presetReady = false;
       reasoningToken = resourceCatalog.beginRoleTransition({
         ...plan.fields,
         __tlePresetIntent: presetIntent,
+        __tlePromptEntryIntent: Boolean(savedPromptState),
       }, {
         chooseConflict: companionChooseReasoningConflict,
         saveRoleReasoning: (target, meta) => companionSaveRoleReasoning(id, role.key, target, meta),
@@ -2204,12 +2206,13 @@ export function createSessionCompanionModule(context) {
         }
         try {
           if (field.id === 'promptEntries') {
-            const savedPromptState = target?.byRole?.[role.key];
             if (!savedPromptState) continue;
             const promptPresetResult = await companionEnsurePromptPreset(plan, role, savedPromptState, reasoningToken);
             presetReady = true;
             if (promptPresetResult.changed && !presetFieldApplied) finished++;
-            const promptPreflight = await companionPromptPreflight(plan, role, promptPresetResult.prepared);
+            const resolvedState = companionPromptResolveRoleState(savedPromptState, plan);
+            if (!resolvedState) continue;
+            const promptPreflight = await companionPromptPreflight(resolvedState, promptPresetResult.prepared);
             if (signal.aborted || companionCurrentRole()?.key !== role.key
               || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
               const error = new Error('角色方案事务已取消，停止应用旧预设条目。');
@@ -2217,10 +2220,11 @@ export function createSessionCompanionModule(context) {
               throw error;
             }
             if (promptPreflight?.skippedReason) {
-              skipped.push({ name: field.name, target: '角色专属条目', reason: promptPreflight.skippedReason });
+              skipped.push({ name: field.name, target: '角色条目方案', reason: promptPreflight.skippedReason });
               continue;
             }
-            const result = await companionApplyPromptEntries(target, role, id, promptPreflight);
+            if (!promptPreflight) continue;
+            const result = await companionPromptApplyPromptEntries(resolvedState, role, id, promptPreflight);
             if (signal.aborted || companionCurrentRole()?.key !== role.key
               || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
               const error = new Error('角色方案事务已取消，停止应用旧预设条目。');
@@ -2297,6 +2301,30 @@ export function createSessionCompanionModule(context) {
           console.warn('[配套侠] 跳过不可用项目：' + field.name, error);
         }
       }
+      if (!savedPromptState) {
+        const currentPreset = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, companionRuntime.promptManager);
+        if (currentPreset) {
+          try {
+            const prepared = await companionPromptManager(true);
+            const result = await companionPromptApplyPresetDefault(currentPreset, {
+              role, planId: null, resetExisting: false, prepared,
+            });
+            if (result.scheme && result.applied?.length) finished++;
+            const details = [];
+            if (result.missing?.length) details.push('找不到 ' + result.missing.length + ' 个已记录条目标识');
+            if (result.locked?.length) details.push(result.locked.length + ' 个条目当前被原生管理器锁定');
+            if (details.length) skipped.push({
+              name: '预设条目方案',
+              target: result.scheme?.name || currentPreset,
+              reason: details.join('；') + '；其余匹配项已应用',
+            });
+          } catch (error) {
+            if (signal.aborted || companionCurrentRole()?.key !== role.key
+              || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) throw error;
+            skipped.push({ name: '预设条目方案', target: currentPreset, reason: error?.message || '应用失败' });
+          }
+        }
+      }
       if (signal.aborted || companionCurrentRole()?.key !== role.key
         || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
         const error = new Error('角色方案事务已取消，停止应用旧方案。');
@@ -2310,6 +2338,9 @@ export function createSessionCompanionModule(context) {
         throw error;
       }
       if (reasoningResult.status === 'applied' || (reasoningResult.status === 'unchanged' && reasoningResult.roleSaved)) finished++;
+      companionRuntime.promptLastPresetName = companionPromptCurrentPresetName(
+        host.getTavernContext?.() || {}, companionRuntime.promptManager
+      );
       else if (reasoningResult.status === 'cancelled') skipped.push({ name: '推理格式', target: '绑定冲突', reason: '已取消选择，保留原有格式。' });
       else if (reasoningResult.status === 'unavailable') skipped.push({ name: '推理格式', target: '绑定资源', reason: '绑定格式不存在或不可用，未覆盖当前配置。' });
       else if (reasoningResult.status === 'preset-timeout') skipped.push({ name: '推理格式', target: '预设加载', reason: '宿主未确认预设切换完成，未执行推理格式切换。' });
