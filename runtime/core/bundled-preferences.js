@@ -1,6 +1,14 @@
 // Snapshot only the known package preference keys, not the module cache.
 // A failed batch falls back to the original exact-key path; errors there
 // still propagate rather than silently enabling packages.
+export function openBundledStartupPreferenceCache(cache, startupTrace = null) {
+  const open = () => cache.open();
+  return typeof startupTrace?.measure === 'function'
+    ? startupTrace.measure('bundle.preferences.cache-open', open, { source: 'indexeddb' })
+    : open();
+}
+
+// Snapshot only the known package preference keys, not the module cache.
 export async function readBundledStartupPreferences(cache, definitions, measure = (_, fn) => fn()) {
   const ids = definitions.map(def => def.id);
   if (typeof cache.getStates !== 'function') return null;
