@@ -104,10 +104,10 @@ test('stable entry pre-opens preference storage and defers only the measured slo
   const preferenceSource = readFileSync(new URL('../../../runtime/core/bundled-preferences.js', import.meta.url), 'utf8');
   assert.match(preferenceSource, /bundle\.preferences\.cache-open/);
   assert.match(source, /if \(enabled && def\.id === 'regex\.grouping'\)/);
-  assert.match(source, /startDeferredOptionalPackages: \(\) => \{/);
+  assert.match(source, /startDeferredOptionalPackages: \(core\) => \{/);
   assert.match(source, /scheduleOptionalPackageStarts\(hostWindow, core, deferredOptionalStarts/);
   assert.match(source, /signal: options\.startupSignal/);
   const startupSource = readFileSync(new URL('../../../runtime/core/startup.js', import.meta.url), 'utf8');
   assert.match(startupSource, /startupSignal: controller\.signal/);
-  assert.match(startupSource, /packageUpdater\?\.startDeferredOptionalPackages\?\.\(\)/);
+  assert.match(startupSource, /packageUpdater\?\.startDeferredOptionalPackages\?\.\(core\)/);
 });
