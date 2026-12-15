@@ -280,6 +280,9 @@ export function createSessionCompanionModule(context) {
     if (companionRuntime.promptOverlay?.presetName === oldName) {
       companionRuntime.promptOverlay.presetName = newName;
     }
+    if (companionRuntime.promptLastPresetName === oldName) {
+      companionRuntime.promptLastPresetName = newName;
+    }
     if (changed && !companionSave(data)) {
       companionNotice('warning', '预设已重命名，但配套侠方案引用未能同步保存；请重新打开方案管理检查。');
     }
