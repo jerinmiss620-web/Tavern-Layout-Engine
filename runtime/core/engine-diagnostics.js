@@ -170,7 +170,7 @@ export function createEngineDiagnosticsService(options = {}) {
           'display:none;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;',
           'border:1px solid var(--SmartThemeBorderColor,rgba(127,127,127,.4));border-radius:50%;',
           'color:var(--SmartThemeBodyColor,#fff);background:var(--SmartThemeBlurTintColor,#282027);',
-          'box-shadow:0 3px 14px rgba(0,0,0,.22);font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}',
+          'font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}',
           '#' + FLOAT_BUTTON_ID + ':popover-open{' + 'display:grid}',
           '#' + FLOAT_BUTTON_ID + '[data-tle-positioning="fixed-document-root-fallback"]{display:grid}',
           '#' + FLOAT_BUTTON_ID + ':focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}',
