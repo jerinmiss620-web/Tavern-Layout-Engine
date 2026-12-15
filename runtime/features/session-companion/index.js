@@ -1086,6 +1086,11 @@ export function createSessionCompanionModule(context) {
       catalogs.promptEntriesError = error?.message || String(error);
       console.info('[配套侠] 当前无法读取原生预设条目状态：' + catalogs.promptEntriesError);
     }
+    try { catalogs.promptEntrySchemes = resourceCatalog.getPromptEntrySchemes(); }
+    catch (error) {
+      catalogs.promptEntrySchemes = [];
+      console.info('[配套侠] 当前无法读取公共条目方案：' + (error?.message || String(error)));
+    }
     return catalogs;
     };
     return performanceSampler?.measure ? performanceSampler.measure('session.companion.catalogs', run) : run();
@@ -1096,6 +1101,7 @@ export function createSessionCompanionModule(context) {
       if (field.id === 'promptEntries') {
         if (role && catalogs.promptEntries) {
           fields.promptEntries = { byRole: { [role.key]: {
+            mode: 'custom',
             presetName: catalogs.promptEntries.presetName,
             states: companionPromptMergeStateMaps({}, catalogs.promptEntries.states),
           } } };
@@ -1138,7 +1144,11 @@ export function createSessionCompanionModule(context) {
         + (field.id === 'worldInfo' ? ' is-world-info' : ''));
       const label = quickUI.node('span', 'tle-companion-preview-label', field.name);
       const rawValue = field.id === 'promptEntries'
-        ? `${Object.keys(saved.states || {}).length} 项 · ${saved.presetName || '未知预设'}`
+        ? (saved.mode === 'followPreset'
+          ? '跟随预设默认方案'
+          : saved.mode === 'shared'
+            ? ((resourceCatalog.getPromptEntryScheme(saved.schemeId)?.name || '已保存方案') + ' · ' + (saved.presetName || '未知预设'))
+            : ('自定义 · ' + Object.keys(saved.states || {}).length + ' 项 · ' + (saved.presetName || '未知预设')))
         : saved.label ?? saved.value;
       const valueText = Array.isArray(rawValue)
         ? rawValue.map(value => String(value)).join('、')
