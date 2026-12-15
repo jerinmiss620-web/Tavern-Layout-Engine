@@ -9,7 +9,8 @@ export function createPresetCompanionModule(context) {
   if (!signal || signal.aborted || !resourceCatalog?.list || !resourceCatalog?.getPresetBinding
     || !resourceCatalog?.setPresetBinding || !resourceCatalog?.activatePresetBindings
     || !resourceCatalog?.getPromptEntrySchemes || !resourceCatalog?.getPresetPromptEntryScheme
-    || !resourceCatalog?.savePromptEntryScheme || !resourceCatalog?.renamePromptEntryScheme
+    || !resourceCatalog?.savePromptEntryScheme || !resourceCatalog?.savePresetConfiguration
+    || !resourceCatalog?.renamePromptEntryScheme
     || !resourceCatalog?.deletePromptEntryScheme || !resourceCatalog?.setPresetPromptEntryScheme
     || !resourceCatalog?.applyPromptEntryScheme
     || !quickUI?.node || !quickUI?.button || !quickUI?.select || !quickUI?.importScript) {
@@ -243,6 +244,46 @@ export function createPresetCompanionModule(context) {
       id: existing?.id || null,
     });
     return true;
+  }
+
+  async function saveCurrentPresetConfiguration(state, preset) {
+    const manager = await getPromptManager();
+    const actualName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
+      || promptSchemePresetName(preset)).trim();
+    if (actualName !== promptSchemePresetName(preset)) {
+      throw new Error('当前原生条目管理器加载的预设与选中的预设不一致，请刷新后重试。');
+    }
+
+    const name = await promptSchemeNameDialog(
+      state,
+      '同时保存当前推理格式与条目启用状态为该预设的配置方案。',
+      actualName + ' 配置方案'
+    );
+    if (!name) return null;
+
+    const latestName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
+      || promptSchemePresetName(preset)).trim();
+    if (latestName !== promptSchemePresetName(preset)) {
+      throw new Error('保存期间当前预设发生变化，请重新读取后再保存。');
+    }
+
+    const states = readPromptEntryStates(manager);
+    const formats = await resourceCatalog.list('reasoning', { mount: true });
+    const reasoningSelect = quickUI.select('reasoning_select');
+    const selectedValue = String(reasoningSelect?.value || '');
+    const reasoning = formats.find(item => String(item.value) === selectedValue && item.disabled !== true);
+    if (!reasoning) {
+      throw new Error('无法确认当前实际应用的推理格式，请先切换到有效格式后重试。');
+    }
+
+    const finalName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
+      || promptSchemePresetName(preset)).trim();
+    if (finalName !== promptSchemePresetName(preset)
+      || String(quickUI.select('reasoning_select')?.value || '') !== selectedValue) {
+      throw new Error('保存期间当前预设或推理格式发生变化，请重新读取后再保存。');
+    }
+
+    return resourceCatalog.savePresetConfiguration({ preset, reasoning, name, states });
   }
 
   async function renamePromptScheme(state, scheme) {
@@ -516,7 +557,7 @@ export function createPresetCompanionModule(context) {
       }
 
       const description = quickUI.node('p', 'notes',
-        '推理格式按预设独立绑定，切换时自动应用；新建格式保存到酒馆原生高级格式化列表。条目方案只保存条目标识与启用状态，应用后设为该预设默认方案；手动调整需主动保存或覆盖。');
+        '推理格式按预设独立绑定，切换时自动应用；新建格式保存到酒馆原生高级格式化列表。条目方案只保存条目标识与启用状态；「保存当前配置为方案」会同时保存当前推理格式和条目状态，并设为该预设默认方案。手动调整需主动保存或覆盖。');
       description.dataset.tlePresetManagerDescription = 'true';
       description.style.textAlign = 'left';
       description.style.fontSize = 'clamp(12px, 0.85em, 14px)';
@@ -729,12 +770,12 @@ export function createPresetCompanionModule(context) {
           header.appendChild(empty);
         }
         if (isCurrentPreset) {
-          const saveButton = makeTextButton('保存当前状态为方案', async () => {
+          const saveButton = makeTextButton('保存当前配置为方案', async () => {
             saveButton.disabled = true;
             try {
-              const saved = await saveCurrentPromptScheme(state, currentPreset);
+              const saved = await saveCurrentPresetConfiguration(state, currentPreset);
               if (saved && modalState === state && !signal.aborted) {
-                setStatus(state, '已保存当前预设的条目启用方案。');
+                setStatus(state, '已保存当前预设的推理格式与条目方案，并设为默认配置。');
                 await render(state);
               }
             } catch (error) {
