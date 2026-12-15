@@ -774,8 +774,30 @@ export function createSessionCompanionModule(context) {
       return { changed: 0, issue: error?.message || String(error) };
     }
   }
+  function companionPromptPresetDescriptor(presetName) {
+    const name = String(presetName || '').trim();
+    return {
+      selectId: 'settings_preset_openai',
+      identity: name,
+      label: name,
+      value: name,
+    };
+  }
+
   async function companionEnsurePromptPreset(plan, role, saved, reasoningToken = null) {
-    const targetPreset = String(saved?.presetName || '').trim();
+    const mode = saved?.mode || 'custom';
+    let targetPreset = String(saved?.presetName || '').trim();
+    if (mode === 'shared') {
+      const scheme = resourceCatalog.getPromptEntryScheme(saved?.schemeId);
+      if (!scheme) throw new Error('角色配套引用的公共条目方案已不存在，请重新选择方案。');
+      targetPreset = scheme.presetName;
+    } else if (mode === 'followPreset') {
+      const explicit = plan?.fields?.preset;
+      const explicitName = String(explicit?.identity || explicit?.label || explicit?.value || '').trim();
+      targetPreset = explicitName || targetPreset;
+    }
+    let current = await companionPromptManager(true);
+    if (mode === 'followPreset' && !targetPreset) targetPreset = current.presetName;
     if (!targetPreset) throw new Error('角色专属条目没有记录所属预设，无法安全应用。');
     const explicitPreset = plan?.fields?.preset;
     if (explicitPreset) {
@@ -786,7 +808,6 @@ export function createSessionCompanionModule(context) {
           + '」与角色专属条目记录的预设「' + targetPreset + '」不一致。为避免恢复到错误预设，已停止该项。');
       }
     }
-    let current = await companionPromptManager(true);
     if (current.presetName === targetPreset) return { changed: false, prepared: current };
     const catalog = await resourceCatalog.list('preset', { mount: true, signal });
     if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止加载方案预设。');
@@ -815,19 +836,58 @@ export function createSessionCompanionModule(context) {
     }
     current = await companionPromptManager(true);
     if (current.presetName === targetPreset) return { changed: true, prepared: current };
-    throw new Error('宿主已确认预设切换，但原生条目管理器当前读取到「' + (current.presetName || '未知预设') + '」，与目标「' + targetPreset + '」不一致。');
+    throw new Error('宿主已确认预设切换，但原生条目管理器当前读取到「' + (current.presetName || '未知预设')
+      + '」，与目标「' + targetPreset + '」不一致。');
   }
 
-  async function companionPromptPreflight(plan, role, prepared = null) {
-    const saved = plan?.fields?.promptEntries?.byRole?.[role.key];
-    if (!saved) return null;
+  function companionPromptResolveRoleState(saved, plan) {
+    const mode = saved?.mode || 'custom';
+    if (mode === 'shared') {
+      const scheme = resourceCatalog.getPromptEntryScheme(saved?.schemeId);
+      if (!scheme) throw new Error('角色配套引用的公共条目方案已不存在，请重新选择方案。');
+      return {
+        presetName: scheme.presetName,
+        states: companionPromptMergeStateMaps({}, scheme.states),
+        source: 'shared',
+        schemeId: scheme.id,
+      };
+    }
+    if (mode === 'followPreset') {
+      const targetPreset = String(saved?.presetName
+        || plan?.fields?.preset?.identity
+        || plan?.fields?.preset?.label
+        || plan?.fields?.preset?.value
+        || '').trim();
+      const scheme = targetPreset
+        ? resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(targetPreset))
+        : null;
+      if (!scheme) return null;
+      return {
+        presetName: scheme.presetName,
+        states: companionPromptMergeStateMaps({}, scheme.states),
+        source: 'preset-default',
+        schemeId: scheme.id,
+      };
+    }
+    return {
+      presetName: String(saved?.presetName || '').trim(),
+      states: companionPromptMergeStateMaps({}, saved?.states),
+      source: 'custom',
+    };
+  }
+
+  async function companionPromptPreflight(resolvedState, prepared = null) {
+    if (!resolvedState?.presetName || !resolvedState?.states
+      || !Object.keys(resolvedState.states).length) return null;
     try {
-      const resolved = prepared?.manager && prepared.presetName === saved.presetName
+      const resolved = prepared?.manager && prepared.presetName === resolvedState.presetName
         ? prepared
         : await companionPromptManager(true);
       const { manager, presetName, strategy } = resolved;
-      if (!saved.presetName || saved.presetName !== presetName) {
-        return { skippedReason: '方案记录的预设为「' + (saved.presetName || '未知') + '」，当前加载的是「' + (presetName || '未知') + '」。请先加载方案对应的预设，或重新读取当前条目状态。' };
+      if (resolvedState.presetName !== presetName) {
+        return { skippedReason: '方案记录的预设为「' + resolvedState.presetName
+          + '」，当前加载的是「' + (presetName || '未知预设')
+          + '」。请先加载方案对应的预设，或重新读取当前条目状态。' };
       }
       if (strategy === 'global') {
         companionPromptEnsureBaseline(manager, presetName);
@@ -838,154 +898,19 @@ export function createSessionCompanionModule(context) {
         presetName,
         strategy,
         signature: companionPromptContextSignature(manager),
+        baselinePrepared: strategy === 'global',
       };
     } catch (error) {
       if (error?.code === 'TLE_PROMPT_BASELINE_RESTORE_FAILED') throw error;
       return { skippedReason: error?.message || '当前无法读取原生预设条目状态。' };
     }
   }
-  function companionPromptReapplyActiveOverlay() {
-    const overlay = companionRuntime.promptOverlay;
-    const manager = companionRuntime.promptManager;
-    if (!overlay || !manager) return;
-    const context = host.getTavernContext?.() || {};
-    const role = companionCurrentRole();
-    const presetName = companionPromptCurrentPresetName(context, manager);
-    if (role?.key !== overlay.roleKey || presetName !== overlay.presetName) return;
-    const plan = companionRead().plans.find(item => item.id === overlay.planId && item.roles.includes(overlay.roleKey));
-    const saved = plan?.fields?.promptEntries?.byRole?.[overlay.roleKey];
-    if (!saved) {
-      companionRuntime.promptOverlay = null;
-      companionPromptClearActive(overlay);
-      return;
+
+  async function companionPromptApplyPromptEntries(resolvedState, role, planId, prepared = null) {
+    if (!resolvedState?.states || !Object.keys(resolvedState.states).length) {
+      return { noRoleState: true, applied: [], changed: [], missing: [], locked: [], newEntries: [] };
     }
-    try {
-      companionPromptApplyToManager(manager, saved.states || {});
-      manager.render?.(false);
-    } catch (error) {
-      console.warn('[配套侠] 无法重新应用角色专属条目状态', error);
-    }
-  }
-  function companionPromptPersistCurrentSettings(manager, context) {
-    const save = typeof context?.saveSettingsDebounced === 'function'
-      ? context.saveSettingsDebounced.bind(context)
-      : typeof manager?.saveServiceSettings === 'function'
-        ? manager.saveServiceSettings.bind(manager)
-        : null;
-    if (!save) return false;
-    companionRuntime.promptSuppressSettingsEvent = true;
-    try {
-      const result = save();
-      if (result && typeof result.catch === 'function') {
-        result.catch(error => {
-          companionRuntime.promptSuppressSettingsEvent = false;
-          console.warn('[配套侠] 保存预设基础条目状态失败', error);
-          companionPromptReapplyActiveOverlay();
-        });
-      }
-      return true;
-    } catch (error) {
-      companionRuntime.promptSuppressSettingsEvent = false;
-      console.warn('[配套侠] 保存预设基础条目状态失败', error);
-      return false;
-    }
-  }
-  function companionPromptOnSettingsUpdated() {
-    if (signal.aborted) return;
-    if (companionRuntime.promptSuppressSettingsEvent) {
-      companionRuntime.promptSuppressSettingsEvent = false;
-      companionPromptReapplyActiveOverlay();
-      return;
-    }
-    if (companionRuntime.applying) return;
-    const manager = companionRuntime.promptManager;
-    if (!manager) {
-      if (!companionRuntime.promptOverlay) return;
-      void companionPromptManager(false).catch(() => {});
-      return;
-    }
-    const context = host.getTavernContext?.() || {};
-    const role = companionCurrentRole();
-    const presetName = companionPromptCurrentPresetName(context, manager);
-    const strategy = manager.configuration?.promptOrder?.strategy || 'global';
-    const overlay = companionRuntime.promptOverlay;
-    if (overlay && strategy !== 'global' && role?.key === overlay.roleKey && presetName === overlay.presetName) {
-      if (!companionPromptRoleStateExists(overlay)) {
-        companionRuntime.promptOverlay = null;
-        companionPromptClearActive(overlay);
-        return;
-      }
-      try {
-        const snapshot = companionPromptSnapshotFromManager(manager, presetName);
-        companionPromptSaveRoleState(overlay, snapshot);
-      } catch {}
-      return;
-    }
-    if (overlay && strategy === 'global' && role?.key === overlay.roleKey && presetName === overlay.presetName) {
-      if (!companionPromptRoleStateExists(overlay)) {
-        try { companionPromptRestoreBaseline(manager, presetName); }
-        catch (error) {
-          companionNotice('error', '无法完整恢复预设原始条目状态；已保留角色隔离标记，阻止原生保存。');
-          console.warn('[配套侠] 设置更新时恢复预设原始条目状态失败', error);
-          return;
-        }
-        manager.render?.(false);
-        companionRuntime.promptOverlay = null;
-        companionPromptClearActive(overlay);
-        companionPromptPersistCurrentSettings(manager, context);
-        return;
-      }
-      let snapshot;
-      try { snapshot = companionPromptSnapshotFromManager(manager, presetName); }
-      catch { return; }
-      const baseline = companionRead().promptBaselines[presetName];
-      if (!baseline) return;
-      if (!companionPromptStoreBaseline(presetName, snapshot.states, true)) {
-        companionNotice('warning', '新增条目的原始状态未能记录；已保留当前角色方案，未执行原生保存。');
-        companionPromptReapplyActiveOverlay();
-        return;
-      }
-      try {
-        companionPromptRestoreBaseline(manager, presetName);
-        manager.render?.(false);
-        if (!companionPromptPersistCurrentSettings(manager, context)) companionPromptReapplyActiveOverlay();
-      } catch (error) {
-        companionNotice('error', '无法完整恢复预设原始条目状态；已保留当前角色隔离状态，并阻止原生保存。');
-        console.warn('[配套侠] 设置更新时恢复预设原始条目状态失败', error);
-        companionPromptReapplyActiveOverlay();
-      }
-      return;
-    }
-    if (overlay) {
-      const samePreset = presetName === overlay.presetName;
-      if (strategy === 'global' && samePreset) {
-        try { companionPromptRestoreBaseline(manager, overlay.presetName); }
-        catch (error) {
-          companionNotice('error', '无法完整恢复预设原始条目状态；已保留旧角色隔离标记，阻止后续角色方案继续应用。');
-          console.warn('[配套侠] 设置更新时恢复预设原始条目状态失败', error);
-          return;
-        }
-        manager.render?.(false);
-        companionRuntime.promptOverlay = null;
-        companionPromptClearActive(overlay);
-        if (companionPromptPersistCurrentSettings(manager, context)) return;
-      } else {
-        companionRuntime.promptOverlay = null;
-        companionPromptClearActive(overlay);
-      }
-    }
-    if (strategy === 'global' && presetName) {
-      try {
-        const snapshot = companionPromptSnapshotFromManager(manager, presetName);
-        companionPromptStoreBaseline(presetName, snapshot.states, false);
-      } catch {}
-    }
-  }
-  async function companionApplyPromptEntries(target, role, planId, prepared = null) {
-    const saved = target?.byRole?.[role.key];
-    if (!saved) return { noRoleState: true, applied: [], changed: [], missing: [], locked: [], newEntries: [] };
     let resolved = null;
-    let baselinePrepared = false;
     if (prepared?.manager) {
       try {
         const module = await companionPromptLoadModule();
@@ -1001,7 +926,6 @@ export function createSessionCompanionModule(context) {
             && signature && signature === prepared.signature) {
             resolved = { manager, context, order, presetName, strategy };
             companionInstallPromptSaveBridge(manager);
-            baselinePrepared = strategy === 'global';
           }
         }
       } catch {}
@@ -1011,16 +935,24 @@ export function createSessionCompanionModule(context) {
     if (signal.aborted || companionCurrentRole()?.key !== role.key) {
       throw new Error('角色已切换，停止应用旧方案。');
     }
-    if (!saved.presetName || saved.presetName !== presetName) {
-      throw new Error('方案记录的预设为「' + (saved.presetName || '未知') + '」，当前加载的是「' + (presetName || '未知') + '」。请先加载方案对应的预设，或重新读取当前条目状态。');
+    if (!resolvedState.presetName || resolvedState.presetName !== presetName) {
+      throw new Error('方案记录的预设为「' + (resolvedState.presetName || '未知')
+        + '」，当前加载的是「' + (presetName || '未知预设')
+        + '」。请先加载方案对应的预设，或重新读取当前条目状态。');
     }
-    if (strategy === 'global' && !baselinePrepared) {
+    if (strategy === 'global' && !prepared?.baselinePrepared) {
       companionPromptEnsureBaseline(manager, presetName);
       companionPromptRestoreBaseline(manager, presetName);
     }
-    const result = companionPromptApplyToManager(manager, saved.states || {});
+    const result = companionPromptApplyToManager(manager, resolvedState.states);
     manager.render?.(false);
-    const overlay = { roleKey: role.key, planId, presetName };
+    const overlay = {
+      roleKey: role.key,
+      planId,
+      presetName,
+      source: resolvedState.source || 'custom',
+      ...(resolvedState.schemeId ? { schemeId: resolvedState.schemeId } : {}),
+    };
     if (result.applied.length) {
       companionRuntime.promptOverlay = overlay;
       companionPromptMarkActive(overlay);
@@ -1030,6 +962,112 @@ export function createSessionCompanionModule(context) {
     }
     return result;
   }
+
+  async function companionPromptApplyPresetDefault(presetName, options = {}) {
+    const targetPreset = String(presetName || '').trim();
+    if (!targetPreset) return { noScheme: true, applied: [], changed: [], missing: [], locked: [] };
+    if (options.resetExisting !== false && companionRuntime.promptOverlay) {
+      const reset = await companionPromptResetOverlay();
+      if (reset.issue) throw new Error(reset.issue);
+    }
+    const scheme = resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(targetPreset));
+    if (!scheme) return { noScheme: true, applied: [], changed: [], missing: [], locked: [] };
+    const resolved = options.prepared?.manager
+      ? options.prepared
+      : await companionPromptManager(true);
+    const { manager, presetName: loadedPreset, strategy } = resolved;
+    if (loadedPreset !== scheme.presetName) {
+      throw new Error('默认条目方案属于预设「' + scheme.presetName + '」，当前加载的是「' + (loadedPreset || '未知') + '」。');
+    }
+    if (strategy === 'global') {
+      companionPromptEnsureBaseline(manager, loadedPreset);
+      companionPromptRestoreBaseline(manager, loadedPreset);
+    }
+    const result = companionPromptApplyToManager(manager, scheme.states);
+    manager.render?.(false);
+    const role = options.role || companionCurrentRole();
+    if (result.applied.length && role?.key) {
+      const overlay = {
+        roleKey: role.key,
+        planId: options.planId || null,
+        presetName: loadedPreset,
+        source: 'preset-default',
+        schemeId: scheme.id,
+      };
+      companionRuntime.promptOverlay = overlay;
+      companionPromptMarkActive(overlay);
+    }
+    if (strategy !== 'global' && result.changed.length && typeof manager.saveServiceSettings === 'function') {
+      await manager.saveServiceSettings();
+    }
+    return { ...result, scheme };
+  }
+
+  async function companionPromptApplySharedScheme(schemeId, options = {}) {
+    const scheme = resourceCatalog.getPromptEntryScheme(schemeId);
+    if (!scheme) throw new Error('所选公共条目方案已不存在，请刷新方案列表。');
+    if (options.resetExisting !== false && companionRuntime.promptOverlay) {
+      const reset = await companionPromptResetOverlay();
+      if (reset.issue) throw new Error(reset.issue);
+    }
+    const resolved = options.prepared?.manager
+      ? options.prepared
+      : await companionPromptManager(true);
+    const { manager, presetName, strategy } = resolved;
+    if (presetName !== scheme.presetName) {
+      throw new Error('方案「' + scheme.name + '」属于预设「' + scheme.presetName
+        + '」，当前加载的是「' + (presetName || '未知预设') + '」。');
+    }
+    if (strategy === 'global') {
+      companionPromptEnsureBaseline(manager, presetName);
+      companionPromptRestoreBaseline(manager, presetName);
+    }
+    const result = companionPromptApplyToManager(manager, scheme.states);
+    manager.render?.(false);
+    const role = options.role || companionCurrentRole();
+    if (result.applied.length && role?.key) {
+      const overlay = {
+        roleKey: role.key,
+        planId: options.planId || null,
+        presetName,
+        source: 'shared',
+        schemeId: scheme.id,
+      };
+      companionRuntime.promptOverlay = overlay;
+      companionPromptMarkActive(overlay);
+    }
+    if (strategy !== 'global' && result.changed.length && typeof manager.saveServiceSettings === 'function') {
+      await manager.saveServiceSettings();
+    }
+    return { ...result, scheme };
+  }
+
+  function companionPromptOnSettingsUpdated() {
+    if (signal.aborted) return;
+    if (companionRuntime.promptSuppressSettingsEvent) {
+      companionRuntime.promptSuppressSettingsEvent = false;
+      return;
+    }
+    if (companionRuntime.applying) return;
+    const context = host.getTavernContext?.() || {};
+    const presetName = companionPromptCurrentPresetName(context, companionRuntime.promptManager);
+    if (!presetName) return;
+    if (!companionRuntime.promptLastPresetName) {
+      companionRuntime.promptLastPresetName = presetName;
+      return;
+    }
+    if (presetName === companionRuntime.promptLastPresetName) return;
+    const previousPreset = companionRuntime.promptLastPresetName;
+    companionRuntime.promptLastPresetName = presetName;
+    void companionPromptApplyPresetDefault(presetName).catch(error => {
+      if (signal.aborted) return;
+      if (companionPromptCurrentPresetName(host.getTavernContext?.() || {}, companionRuntime.promptManager) === presetName) {
+        companionRuntime.promptLastPresetName = previousPreset;
+      }
+      companionNotice('warning', '预设「' + presetName + '」的默认条目方案未能应用：' + (error?.message || String(error)));
+    });
+  }
+
   async function companionCatalogs() {
     const run = async () => {
     const catalogs = {};
