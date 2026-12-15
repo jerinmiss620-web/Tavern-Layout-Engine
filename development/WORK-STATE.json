@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T03:12:48.005Z",
+  "updated_at": "2026-12-15T03:15:26.762Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-246-preset-entry-schemes-20261215",
   "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "144a1801651722b6fbcd2adc5a23c109377ae84e",
-  "phase": "host-acceptance",
-  "status": "test-candidate-published-awaiting-host-acceptance",
+  "recorded_at_commit": "4947970d370f325c47e429ac407a74da55db5f94",
+  "phase": "post-release-verification",
+  "status": "test-candidate-published-awaiting-final-history-ci-and-host-acceptance",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-  "ci": "PASS: Test Core 0.3.488 release workflow 49452123843; full npm test; local Test channel verification; compatibility feed push; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification. TLE rebuild incremental checks 49452989833 passed.",
+  "ci": "PASS: Test Core 0.3.488 release workflow 49452123843; full npm test; local Test channel verification; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification; affected-runtime incremental CI 49452989833. Test history notes corrected; final history regression pending.",
   "completed": [
     "Unified the original Preset Companion reasoning-format entry into one 「方案」 entry with 推理格式 / 条目方案 tabs.",
     "Added reusable preset-scoped prompt-entry schemes and per-preset default bindings.",
@@ -18,14 +18,16 @@
     "Manual prompt-entry changes do not automatically rewrite saved schemes; explicit save and overwrite remain available.",
     "Redesigned scheme management: group by preset, show enabled/total counts, use icon-only overwrite/rename/delete actions, and place apply/save actions on one row.",
     "Test Core 0.3.488 and fourteen Runtime packages published and remotely verified through Test Loader 0.3.14.",
-    "Post-release affected-runtime incremental CI passed after syncing the Test update-history snapshot."
+    "Post-release affected-runtime incremental CI passed after syncing the Test update-history snapshot.",
+    "Test Core 0.3.488 user-facing update-history notes populated; regression assertions added."
   ],
   "pending": [
+    "Final incremental CI for the corrected Test update-history entry and its user-facing notes.",
     "Real-host acceptance on ST Windows: custom/shared/follow modes, manual toggles, native save and preset switching.",
     "Real-host acceptance on ST iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching.",
     "Real-host acceptance on TT iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching."
   ],
-  "next_step": "Install Test Core 0.3.488 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
+  "next_step": "Verify the corrected Test history regression, then install Test Core 0.3.488 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
   "guardrails": [
     "Do not change Stable Core 0.3.485, Stable Loader 2.0.8 or Bootstrap 1.0.6.",
     "Do not promote this candidate to Stable until all three real-host acceptance checks pass.",
