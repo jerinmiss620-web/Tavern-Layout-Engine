@@ -588,12 +588,7 @@ export function createPresetCompanionModule(context) {
       };
 
       const appendSchemeRows = (container, schemeList, preset, isCurrentPreset) => {
-        if (!schemeList.length) {
-          const empty = quickUI.node('small', 'notes', '无');
-          empty.dataset.tlePromptEntryEmpty = 'true';
-          container.appendChild(empty);
-          return;
-        }
+        if (!schemeList.length) return;
 
         for (const scheme of schemeList) {
           const row = quickUI.node('div', 'flex-container alignItemsCenter');
@@ -607,6 +602,8 @@ export function createPresetCompanionModule(context) {
           const totalCount = stateValues.length;
           const detail = quickUI.node('small', 'notes', enabledCount + '/' + totalCount);
           detail.dataset.tlePromptEntrySchemeCount = 'true';
+          detail.style.marginLeft = '0.45rem';
+          detail.style.whiteSpace = 'nowrap';
           detail.title = '开启条目数/条目总数';
           detail.setAttribute('aria-label', enabledCount + ' 个已开启，' + totalCount + ' 个条目');
           copy.append(name, detail);
@@ -717,13 +714,20 @@ export function createPresetCompanionModule(context) {
         }
       };
 
-      const createEntryHeader = (isCurrentPreset) => {
+      const createEntryHeader = (isCurrentPreset, hasSchemes) => {
         const header = quickUI.node('div', 'flex-container alignItemsCenter');
         header.dataset.tlePromptEntryHeading = 'true';
         header.style.justifyContent = 'space-between';
         header.style.gap = '0.5rem';
         header.style.margin = '0.35rem 0 0.15rem';
         header.appendChild(quickUI.node('strong', '', '条目方案'));
+        if (!hasSchemes) {
+          const empty = quickUI.node('small', 'notes', '无');
+          empty.dataset.tlePromptEntryEmpty = 'true';
+          empty.style.marginLeft = 'auto';
+          empty.style.whiteSpace = 'nowrap';
+          header.appendChild(empty);
+        }
         if (isCurrentPreset) {
           const saveButton = makeTextButton('保存当前状态为方案', async () => {
             saveButton.disabled = true;
@@ -764,7 +768,7 @@ export function createPresetCompanionModule(context) {
         }
         section.appendChild(heading);
         section.appendChild(createReasoningRow(preset, isCurrentPreset));
-        section.appendChild(createEntryHeader(isCurrentPreset));
+        section.appendChild(createEntryHeader(isCurrentPreset, schemeList.length > 0));
         appendSchemeRows(section, schemeList, preset, isCurrentPreset);
         return section;
       };
@@ -830,7 +834,7 @@ export function createPresetCompanionModule(context) {
           heading.style.margin = '0.4rem 0 0.15rem';
           heading.appendChild(quickUI.node('strong', '', group.name));
           section.appendChild(heading);
-          section.appendChild(createEntryHeader(false));
+          section.appendChild(createEntryHeader(false, true));
           appendSchemeRows(section, group.schemes, null, false);
           state.list.appendChild(section);
         }
@@ -894,6 +898,11 @@ export function createPresetCompanionModule(context) {
     header.style.paddingBlock = '2px';
     header.style.marginBottom = '0.2rem';
     header.style.width = '100%';
+    header.style.position = 'sticky';
+    header.style.top = '0px';
+    header.style.zIndex = '2';
+    header.style.backgroundColor =
+      'rgb(from var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, currentColor)) r g b / 1)';
 
     const heading = quickUI.node('h3', '', '预设方案管理');
     heading.style.margin = '0';

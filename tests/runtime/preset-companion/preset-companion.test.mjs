@@ -314,6 +314,10 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(modalHeader.style.flexWrap, 'wrap');
   assert.equal(modalHeader.style.gap, '0.35rem');
   assert.equal(modalHeader.style.paddingBlock, '2px');
+  assert.equal(modalHeader.style.position, 'sticky',
+    'The manager title bar should stay visible while the native popup content scrolls.');
+  assert.equal(modalHeader.style.top, '0px');
+  assert.equal(modalHeader.style.zIndex, '2');
   const managerDescription = managerPopup.content.querySelector('[data-tle-preset-manager-description]');
   assert.ok(managerDescription);
   assert.equal(managerDescription.style.textAlign, 'left');
@@ -468,14 +472,28 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent),
   ['当前预设：Preset A', 'Preset B', 'Preset C']);
   assert.equal(presetGroups[0].querySelectorAll('[data-tle-prompt-entry-scheme-row]').length, 0);
-  assert.match(presetGroups[0].textContent, /无/,
-    'The current preset without saved schemes should show an explicit empty state.');
+  const currentPresetEntryHeading = presetGroups[0].querySelector('[data-tle-prompt-entry-heading]');
+  const currentPresetEmpty = currentPresetEntryHeading?.querySelector('[data-tle-prompt-entry-empty]');
+  assert.ok(currentPresetEmpty);
+  assert.equal(currentPresetEmpty.parentElement, currentPresetEntryHeading,
+    'The current preset empty state should share the entry-scheme heading row.');
+  assert.equal(currentPresetEmpty.style.marginLeft, 'auto');
+  assert.equal(currentPresetEntryHeading.nextElementSibling, null,
+    'The current preset empty state must not consume a separate row.');
   assert.equal(presetGroups[0].nextElementSibling.dataset.tlePromptEntryDivider, 'true',
     'A native hr should separate the current preset group from the other preset groups.');
   assert.equal(presetGroups[1].nextElementSibling, presetGroups[2],
     'Lower preset groups should not be separated by another hr.');
   assert.match(presetGroups[2].textContent, /条目方案无/,
     'An other preset without saved schemes must explicitly show 无.');
+  const otherPresetEntryHeading = presetGroups[2].querySelector('[data-tle-prompt-entry-heading]');
+  const otherPresetEmpty = otherPresetEntryHeading?.querySelector('[data-tle-prompt-entry-empty]');
+  assert.ok(otherPresetEmpty);
+  assert.equal(otherPresetEmpty.parentElement, otherPresetEntryHeading,
+    'An other preset empty state should share the entry-scheme heading row.');
+  assert.equal(otherPresetEmpty.style.marginLeft, 'auto');
+  assert.equal(otherPresetEntryHeading.nextElementSibling, null,
+    'An other preset empty state must not consume a separate row.');
   assert.equal(presetGroups[2].dataset.tlePromptEntryGroupBorder, 'true');
   assert.equal(presetGroups[2].style.borderTop, '1px solid var(--SmartThemeBorderColor, currentColor)',
     'Subsequent non-current preset groups should use a plain theme-inheriting solid border.');
@@ -515,6 +533,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(presetACount.textContent, '1/2');
   assert.equal(presetACount.title, '开启条目数/条目总数');
   assert.equal(presetACount.getAttribute('aria-label'), '1 个已开启，2 个条目');
+  assert.equal(presetACount.style.marginLeft, '0.45rem',
+    'The enabled/total count should have visible separation from the scheme name.');
+  assert.equal(presetACount.style.whiteSpace, 'nowrap');
   const presetAActions = [...presetARow.querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
   const applySchemeButton = presetAActions.find(button => button.textContent.trim() === '应用');
   const presetAIconActions = presetAActions.filter(button => button !== applySchemeButton);
