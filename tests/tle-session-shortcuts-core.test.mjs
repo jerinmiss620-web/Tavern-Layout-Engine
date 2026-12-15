@@ -21,7 +21,8 @@ if (usesRuntimeV3()) {
   const manifest = JSON.parse(readFileSync(new URL('../runtime/packages.json', import.meta.url), 'utf8'));
   const packageRecord = manifest.packages.find(item => item.id === 'session.shortcuts');
 
-  assert.equal(packageRecord?.version, '1.0.8');
+  assert.match(packageRecord?.version || '', /^\d+\.\d+\.\d+$/);
+  assert.ok(entry.includes("version: '" + packageRecord.version + "'"), 'Shortcut entry and manifest versions must match.');
   assert.equal(packageRecord?.entry, 'runtime/features/session-shortcuts/entry.js');
   assert.deepEqual(packageRecord?.dependencies || [], []);
   assert.ok(entry.includes("id: 'session.shortcuts'"));
