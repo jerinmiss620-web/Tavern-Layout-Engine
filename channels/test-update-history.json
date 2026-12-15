@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "regex.grouping@1.0.2",
+      "title": "正则分组",
+      "version": "1.0.2",
+      "published_at": "2026-12-15T13:06:02.628Z",
+      "items": []
+    },
+    {
       "id": "chat.scroll-bottom@1.0.4",
       "title": "回底侠",
       "version": "1.0.4",
@@ -163,13 +170,6 @@
       "title": "TLE",
       "version": "0.3.487",
       "published_at": "2026-12-15T02:20:23.368Z",
-      "items": []
-    },
-    {
-      "id": "preset.grouping@1.0.3",
-      "title": "预设分组",
-      "version": "1.0.3",
-      "published_at": "2026-12-14T13:01:58.565Z",
       "items": []
     }
   ]
