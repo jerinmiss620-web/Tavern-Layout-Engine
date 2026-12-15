@@ -1807,20 +1807,53 @@ export function createSessionCompanionModule(context) {
             ? { ...(source.fields?.promptEntries?.byRole || {}) }
             : {};
           if (row.toggle.checked) {
-            const snapshot = row.promptState?.value;
-            if (!snapshot?.presetName || !snapshot.states || !Object.keys(snapshot.states).length) {
-              companionNotice('warning', '尚未读取有效的预设条目状态。请先加载目标预设，再点击读取。');
+            const mode = row.modeSelect?.value || row.promptState?.mode || 'custom';
+            const targetPreset = String(nextFields.preset?.identity
+              || nextFields.preset?.label
+              || nextFields.preset?.value
+              || catalogs.promptEntries?.presetName
+              || '').trim();
+            if (mode === 'custom') {
+              const snapshot = row.promptState?.snapshot;
+              if (!snapshot?.presetName || !snapshot.states || !Object.keys(snapshot.states).length) {
+                companionNotice('warning', '自定义方案尚未读取有效的预设条目状态。请先加载目标预设，再点击读取。');
+                return;
+              }
+              if (targetPreset && targetPreset !== snapshot.presetName) {
+                companionNotice('warning', '方案选择的预设为「' + targetPreset + '」，但读取状态来自「'
+                  + snapshot.presetName + '」。请先加载目标预设，再重新读取条目状态。');
+                return;
+              }
+              baseByRole[role.key] = {
+                mode: 'custom',
+                presetName: snapshot.presetName,
+                states: companionPromptMergeStateMaps({}, snapshot.states),
+              };
+            } else if (mode === 'shared') {
+              const scheme = resourceCatalog.getPromptEntryScheme(row.promptState?.schemeId);
+              if (!scheme) {
+                companionNotice('warning', '请先选择一套有效的已保存条目方案。');
+                return;
+              }
+              if (targetPreset && targetPreset !== scheme.presetName) {
+                companionNotice('warning', '所选公共方案属于预设「' + scheme.presetName
+                  + '」，但角色方案选择的是「' + targetPreset + '」。请统一预设后再保存。');
+                return;
+              }
+              baseByRole[role.key] = {
+                mode: 'shared',
+                presetName: scheme.presetName,
+                schemeId: scheme.id,
+              };
+            } else if (mode === 'followPreset') {
+              baseByRole[role.key] = {
+                mode: 'followPreset',
+                ...(targetPreset ? { presetName: targetPreset } : {}),
+              };
+            } else {
+              companionNotice('warning', '无法识别预设条目方案模式，请重新选择。');
               return;
             }
-            const targetPreset = nextFields.preset?.label;
-            if (targetPreset && targetPreset !== snapshot.presetName) {
-              companionNotice('warning', '方案选择的预设为「' + targetPreset + '」，但读取状态来自「' + snapshot.presetName + '」。请先在酒馆加载目标预设，再重新读取条目状态。');
-              return;
-            }
-            baseByRole[role.key] = {
-              presetName: snapshot.presetName,
-              states: companionPromptMergeStateMaps({}, snapshot.states),
-            };
           } else {
             delete baseByRole[role.key];
           }
