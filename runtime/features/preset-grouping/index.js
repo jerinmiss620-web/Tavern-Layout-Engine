@@ -587,7 +587,16 @@ export function startPresetGrouping(host, signal) {
   observer=new host.MutationObserver(records=>{
     const relevant=records.some(r=>{
       if(r.target.nodeType===1 && r.target.closest?.(`[${OWN}]`))return false;
-      if(r.target===list || list?.contains(r.target))return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType!==1||!n.hasAttribute(OWN));
+      if(r.target===list || list?.contains(r.target)) {
+        const added=[...r.addedNodes], removed=[...r.removedNodes];
+        const removedHeading=removed.some(node=>
+          node.nodeType===1 && node.matches?.('li.pfg-heading['+OWN+']'));
+        // TLE mutations run inside pauseObserve() while this observer is disconnected.
+        // A host removing only an owned heading is therefore an external redraw, not
+        // an internal TLE mutation: native members may still carry pfg-hidden.
+        return removedHeading || [...added,...removed].some(node=>
+          node.nodeType!==1 || !node.hasAttribute(OWN));
+      }
       return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.hasAttribute(OWN)&&(n.id==='completion_prompt_manager_list'||n.querySelector?.('#completion_prompt_manager_list')));
     });
     if(relevant)schedule();
