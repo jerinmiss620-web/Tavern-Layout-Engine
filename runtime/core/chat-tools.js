@@ -26,6 +26,7 @@ const STYLE_TEXT = String.raw`
   color: var(--SmartThemeBodyColor, inherit);
   background-color: var(--SmartThemeBlurTintColor, #282027);
   background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -47,6 +48,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   color: var(--SmartThemeBodyColor, inherit);
   background-color: var(--SmartThemeBlurTintColor, #282027);
   background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
