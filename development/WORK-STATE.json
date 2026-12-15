@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T02:14:18.604Z",
+  "updated_at": "2026-12-15T02:18:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.487",
   "task": "Test Core v0.3.487 release",
@@ -10,20 +10,21 @@
   "phase": "local-regression-passed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 49444847890",
+  "ci": "GitHub Actions run 49444847890: Core 0.3.487 build, immutable artifacts, pinned manifest, full npm test and local Test verification passed. Initial compatibility merge conflict resolved by merging main into the integration branch; resume from this checkpoint.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
     "Pinned Test manifest committed and pushed",
     "Full npm test passed",
-    "Local Test channel verification passed"
+    "Local Test channel verification passed",
+    "Stable 0.3.485 and Stable Loader 2.0.8 baselines merged into the Test compatibility branch without replacing Test manifests or history."
   ],
   "pending": [
-    "Compatibility feed",
-    "Remote byte verification",
-    "Remote Loader verification"
+    "Resume Test compatibility feed synchronization from the local-regression-passed checkpoint.",
+    "Verify remote immutable Core, Loader and Runtime package bytes.",
+    "Verify the remote Test Loader 0.3.14 compatibility feed."
   ],
-  "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed.",
+  "next_step": "Resume the guarded Test-only release and complete compatibility synchronization plus remote byte verification.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
