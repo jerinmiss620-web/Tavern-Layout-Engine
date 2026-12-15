@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "chat.scroll-bottom@1.0.4",
+      "title": "回底侠",
+      "version": "1.0.4",
+      "published_at": "2026-12-15T12:37:42.885Z",
+      "items": []
+    },
+    {
       "id": "session.companion@1.0.10",
       "title": "配套侠",
       "version": "1.0.10",
@@ -163,13 +170,6 @@
       "title": "预设分组",
       "version": "1.0.3",
       "published_at": "2026-12-14T13:01:58.565Z",
-      "items": []
-    },
-    {
-      "id": "preset.grouping@1.0.2",
-      "title": "预设分组",
-      "version": "1.0.2",
-      "published_at": "2026-12-14T12:39:53.831Z",
       "items": []
     }
   ]
