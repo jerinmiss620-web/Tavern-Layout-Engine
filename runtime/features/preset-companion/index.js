@@ -841,6 +841,7 @@ export function createPresetCompanionModule(context) {
     header.style.justifyContent = 'space-between';
     header.style.gap = '0.35rem';
     header.style.flexWrap = 'wrap';
+    header.style.paddingBlock = '2px';
     header.style.marginBottom = '0.2rem';
     header.style.width = '100%';
 

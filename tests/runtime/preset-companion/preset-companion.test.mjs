@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.13');
+assert.equal(definition.version, '1.0.14');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -268,7 +268,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.13');
+  assert.equal(definition.version, '1.0.14');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -320,6 +320,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(modalHeader.style.justifyContent, 'space-between');
   assert.equal(modalHeader.style.flexWrap, 'wrap');
   assert.equal(modalHeader.style.gap, '0.35rem');
+  assert.equal(modalHeader.style.paddingBlock, '2px');
   assert.equal(tabsBar.style.justifyContent, 'flex-start');
   assert.equal(tabsBar.style.width, '100%');
   assert.equal(tabsBar.style.gap, '0.25rem');
