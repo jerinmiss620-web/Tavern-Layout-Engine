@@ -143,3 +143,41 @@ test('group headers reserve 32px and allow theme artwork to extend locally', asy
   assert.equal(host.getComputedStyle(toggle).overflow,'visible');
   stop();dom.window.close();
 });
+
+
+test('automatically restores grouping when TT removes only TLE-owned group headings', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const host = dom.window, doc = host.document, list = doc.querySelector('ul');
+  const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings,
+    getPresetManager: () => ({ getSelectedPresetName: () => 'Test' }),
+    accountStorage: { getItem: () => null, setItem: () => {} },
+    eventTypes: {}, eventSource: { on() {}, removeListener() {} },
+  }) };
+  const wait = ms => new Promise(resolve => host.setTimeout(resolve, ms));
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  await wait(130);
+
+  const originalHeading = list.querySelector('.pfg-heading[data-pfg-owned]');
+  const members = [...list.querySelectorAll('li[data-pm-identifier]')];
+  assert.ok(originalHeading, 'the initial grouping creates its synthetic heading');
+  assert.ok(members.every(node => node.classList.contains('pfg-hidden')),
+    'collapsed group members are hidden beneath the heading');
+
+  // TT redraw path: the host removes only TLE-generated headings while keeping
+  // the native prompt nodes and their copied pfg-hidden classes in place.
+  originalHeading.remove();
+  await wait(180);
+
+  assert.equal(list.querySelectorAll('.pfg-heading[data-pfg-owned]').length, 1,
+    'the observer detects removal of an owned heading and remounts it automatically');
+  assert.ok(members.every(node => node.isConnected && node.classList.contains('pfg-hidden')),
+    'native grouped members remain attached and correctly folded after automatic recovery');
+  assert.ok(members.every(node => node.classList.contains('pfg-member')),
+    'native members retain their grouping membership');
+
+  stop();
+  assert.equal(list.querySelectorAll('.pfg-hidden, .pfg-member, .pfg-heading').length, 0);
+  dom.window.close();
+});

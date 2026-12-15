@@ -712,6 +712,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.deepEqual(presetReasoningCalls, [['preset.companion', false], ['preset.companion', true], ['preset.companion', true]]);
   const regexGroupingToggle = engine.element.querySelector('[data-tle-setting="regex-grouping-enabled"]');
   const presetGroupingToggle = engine.element.querySelector('[data-tle-setting="preset-grouping-enabled"]');
+  assert.ok(Array.from(engine.element.querySelectorAll('.tle-muted')).some(node => node.textContent.includes('预设绑定脚本内置的同类功能') && node.textContent.includes('分组条目无法展开')), 'Engine Hub explains the conflict with preset-bound scripts that also group or hide native prompt rows');
   assert.equal(regexGroupingToggle.checked, false);
   assert.equal(presetGroupingToggle.checked, false);
   regexGroupingToggle.checked = true;
