@@ -243,7 +243,7 @@
     {
       "id": "chat.scroll-bottom",
       "name": "回底侠",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -252,11 +252,11 @@
         "service:chat-context"
       ],
       "global_name": "TLEPackages.chatScrollBottom",
-      "source_path": "runtime/packages/chat.scroll-bottom/v1.0.3/chat.scroll-bottom.js",
-      "source_commit": "63437de452f75b95b84b471bd62f67d65a57376c",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/63437de452f75b95b84b471bd62f67d65a57376c/runtime/packages/chat.scroll-bottom/v1.0.3/chat.scroll-bottom.js",
-      "sha256": "c06e282d21fed02801884eff7756bbbd6bfa6a3ed68c808669369846da52006c",
-      "size_bytes": 23457,
+      "source_path": "runtime/packages/chat.scroll-bottom/v1.0.4/chat.scroll-bottom.js",
+      "source_commit": "ec126a4374ce20ab6760c1df5e7d24fdb5002917",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ec126a4374ce20ab6760c1df5e7d24fdb5002917/runtime/packages/chat.scroll-bottom/v1.0.4/chat.scroll-bottom.js",
+      "sha256": "7b2cd1457c73f058a6185664bebd8479555f0b573c240121b7f8063f325af41b",
+      "size_bytes": 24273,
       "order": 60
     },
     {
@@ -296,5 +296,5 @@
       "order": 62
     }
   ],
-  "revision": 1
+  "revision": 2
 }
