@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.487",
+  "latest_version": "0.3.488",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.487",
-    "source_path": "test-releases/v0.3.487/TLE.js",
-    "source_commit": "fd13561eb50bee48a4a67afb20c613a32e45dcff",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fd13561eb50bee48a4a67afb20c613a32e45dcff/test-releases/v0.3.487/TLE.js",
-    "changelog_path": "test-releases/v0.3.487/CHANGELOG.md",
-    "sha256": "0f843fed497b68ebdfd40e8191d3aa3fe3d0f2e8e73db68e01faf98cf5783696",
+    "version": "0.3.488",
+    "source_path": "test-releases/v0.3.488/TLE.js",
+    "source_commit": "0aecf2f4c094f989cc3a2f31c8bbe684be114437",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0aecf2f4c094f989cc3a2f31c8bbe684be114437/test-releases/v0.3.488/TLE.js",
+    "changelog_path": "test-releases/v0.3.488/CHANGELOG.md",
+    "sha256": "ba153252688ed6df385e9301645c90c43ff584cdd1813431744fb21f081653ad",
     "size_bytes": 998223
   },
-  "status": "TEST Core v0.3.487 · # TLE Test Core v0.3.487 — 统一预设方案与条目启用方案 - **预设配套**：将原来的入口整合为「方案」，在同一处管理「推理格式」和「条目方案」。 - **条目方案**：可保",
+  "status": "TEST Core v0.3.488 · # TLE Test Core v0.3.488 — 预设条目方案管理界面优化 - **方案分组**：已保存的条目方案按所属预设归组显示，不再混合平铺。 - **状态统计**：每套方案显示开启条目数/",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "7678b28e3aa4143438d77678c1fc80469e5d9528",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7678b28e3aa4143438d77678c1fc80469e5d9528/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "7678b28e3aa4143438d77678c1fc80469e5d9528",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7678b28e3aa4143438d77678c1fc80469e5d9528/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.487：# TLE Test Core v0.3.487 — 统一预设方案与条目启用方案 - **预设配套**：将原来的入口整合为「方案」，在同一处管理「推理格式」和「条目方案」。 - **条目方案**：可保存多套可重复使用的条目启用方案，并为不同预设指定默认方案。 - **配套侠**：角色条目方案支持「自定义方案」「已保存方案」「跟随预设默认方案」三种模式。 - **手动调整**：方案应用后只执行一次。之后手动开关条目不会被旧方案覆盖，也不会自动改写已保存方案；需要保留时请主动保存或覆盖。 - **兼容旧配置**：保留已有角色配套的条目设置，不要求重新配置。 本次仅发布 Test 候选供验收，不晋升 Stable；Stable Core、Stable Loader 与 Bootstrap 1.0.6 的公开发布指针不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.488：# TLE Test Core v0.3.488 — 预设条目方案管理界面优化 - **方案分组**：已保存的条目方案按所属预设归组显示，不再混合平铺。 - **状态统计**：每套方案显示开启条目数/条目总数，例如 74/80。 - **紧凑操作**：覆盖、重命名、删除改为仅图标按钮；保留按钮提示和辅助名称。只有当前加载预设所属的方案可以被当前状态覆盖。 - **布局优化**：「立即应用」与「保存当前状态为方案」并排显示；使用说明字号调整为 clamp(12px, 0.85em, 14px)。 - **功能保持**：保留预设默认方案绑定、推理格式管理、配套侠三种角色方案模式，以及应用后允许手动调整的行为。 本次仅发布 Test 候选供界面与功能验收；不晋升 Stable，不修改 Stable Core、Stable Loader 或 Bootstrap 1.0.6。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
