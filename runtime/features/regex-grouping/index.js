@@ -1,4 +1,36 @@
 /* Self-contained Tavern Helper global script; native modules stay in the host realm. */
+// Load the host entry first. Desktop ST can overlap two independent cached
+// native imports at a time; keep mobile and TT on the existing serial path.
+export async function loadRegexNativeModules(load, parallel = false) {
+    const tavern = await load('/script.js');
+    let extensions, groupModule, utils, presets;
+    if (parallel) {
+        [extensions, groupModule] = await Promise.all([
+            load('/scripts/extensions.js'), load('/scripts/group-chats.js'),
+        ]);
+        [utils, presets] = await Promise.all([
+            load('/scripts/utils.js'), load('/scripts/preset-manager.js'),
+        ]);
+    } else {
+        extensions = await load('/scripts/extensions.js');
+        groupModule = await load('/scripts/group-chats.js');
+        utils = await load('/scripts/utils.js');
+        presets = await load('/scripts/preset-manager.js');
+    }
+    const engine = await load('/scripts/extensions/regex/engine.js');
+    return { tavern, extensions, groupModule, utils, presets, engine };
+}
+
+// Skip the preliminary flattening pass when the native renderer has already
+// supplied the exact flat list in the correct order. Never move nodes just to
+// move them back into grouped fragments a second time.
+export function isNativeRegexListAlreadyFlat(list, rows) {
+    if (list.childNodes.length !== rows.length) return false;
+    return rows.every((row, index) => {
+        const node = list.childNodes[index];
+        return node?.nodeType === 1 && node.id === row.id && node.classList.contains('regex-script-label');
+    });
+}
 export async function startRegexGrouping(HOST, signal) {
     'use strict';
     // Startup compatibility for scripts running inside a Tavern Helper iframe.
@@ -151,13 +183,13 @@ function cloneRegexData(value, host) {
     let tavern, extensions, groupModule, utils, presets, engine;
     try {
     await startup.ready();
-    // Avoid flooding the mobile asset protocol with simultaneous imports.
-    tavern = await moduleFromHost('/script.js');
-    extensions = await moduleFromHost('/scripts/extensions.js');
-    groupModule = await moduleFromHost('/scripts/group-chats.js');
-    utils = await moduleFromHost('/scripts/utils.js');
-    presets = await moduleFromHost('/scripts/preset-manager.js');
-    engine = await moduleFromHost('/scripts/extensions/regex/engine.js');
+    // Do not change WebView import concurrency; the desktop ST path uses two
+    // concurrent imports only after the native app entry has resolved.
+    const parallelImports = !HOST.__TAURI_RUNNING__ && !HOST.__TAURITAVERN__
+        && !HOST.__TAURITAVERN_MAIN_READY__
+        && HOST.matchMedia?.('(min-width: 1000px)')?.matches === true;
+    ({ tavern, extensions, groupModule, utils, presets, engine } =
+        await loadRegexNativeModules(moduleFromHost, parallelImports));
     if (runtime.disposed) throw new Error('正则分组已停用。');
     const $ = HOST.jQuery || HOST.$;
     const Event = HOST.Event;
@@ -1139,9 +1171,10 @@ function enhanceRegexManager({ reload }) {
     function flattenNativeLists(cleanup = false) {
         for (const type of TYPES) {
             const list = document.getElementById(LIST[type]); if (!list) continue;
+            const currentRows = getScriptsByType(type);
+            if (!cleanup && isNativeRegexListAlreadyFlat(list, currentRows)) continue;
             const nodes = [...list.querySelectorAll('.regex-script-label')];
             const byId = new Map(nodes.map(node => [node.id, node]));
-            const currentRows = getScriptsByType(type);
             if (!cleanup && (nodes.length !== currentRows.length || currentRows.some(row => !byId.has(row.id)))) continue;
             const fragment = document.createDocumentFragment();
             for (const row of currentRows) {
