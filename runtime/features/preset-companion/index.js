@@ -114,7 +114,12 @@ export function createPresetCompanionModule(context) {
 
   async function getPromptManager() {
     assertActive();
-    if (!promptModulePromise) promptModulePromise = quickUI.importScript('/scripts/openai.js');
+    if (!promptModulePromise) {
+      promptModulePromise = quickUI.importScript('/scripts/openai.js').catch(error => {
+        promptModulePromise = null;
+        throw error;
+      });
+    }
     const module = await promptModulePromise;
     await module?.getPresetApplicationPromise?.();
     assertActive();
@@ -573,7 +578,7 @@ export function createPresetCompanionModule(context) {
       const currentHeading = quickUI.node('p', '', '当前预设：' + currentName);
       currentHeading.style.textAlign = 'left';
       const bindingRow = quickUI.node('div', 'flex-container alignItemsCenter');
-      const bindingLabel = quickUI.node('span', '', '默认条目方案');
+      const bindingLabel = quickUI.node('span', '', '当前预设默认方案');
       const bindingSelect = quickUI.node('select', 'text_pole');
       bindingSelect.setAttribute('aria-label', '预设「' + currentName + '」的默认条目方案');
       const none = quickUI.node('option', '', '不绑定');
@@ -645,7 +650,7 @@ export function createPresetCompanionModule(context) {
       state.list.append(currentHeading, bindingRow, saveButton);
 
       const description = quickUI.node('p', 'notes',
-        '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。为预设设置默认方案后，切换到该预设时应用一次；配套侠也可选择自定义方案、已保存方案或跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
+        '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。设置默认方案后，手动切换到该预设时应用一次；「立即应用」只改变当前运行状态，不修改默认绑定。配套侠也可选择自定义方案、已保存方案或跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
       description.style.textAlign = 'left';
       state.list.appendChild(description);
 
