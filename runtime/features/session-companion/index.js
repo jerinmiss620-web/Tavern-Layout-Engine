@@ -180,7 +180,7 @@ export function createSessionCompanionModule(context) {
     { id: 'profile', name: '连接配置', type: 'api' },
     { id: 'model', name: '模型', type: 'api' },
     { id: 'preset', name: '预设', type: 'preset' },
-    { id: 'promptEntries', name: '预设条目开关', type: 'promptEntries' },
+    { id: 'promptEntries', name: '条目方案', type: 'promptEntries' },
     { id: 'reasoning', name: '推理格式', type: 'reasoning' },
     { id: 'worldInfo', name: '全局世界书', type: 'worldInfo' },
     { id: 'theme', name: 'UI 主题', type: 'theme' },
