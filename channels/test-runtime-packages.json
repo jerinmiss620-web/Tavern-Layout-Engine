@@ -100,7 +100,7 @@
     {
       "id": "preset.companion",
       "name": "预设配套",
-      "version": "1.0.21",
+      "version": "1.0.22",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -110,11 +110,11 @@
         "service:quick-ui"
       ],
       "global_name": "TLEPackages.presetCompanion",
-      "source_path": "runtime/packages/preset.companion/v1.0.21/preset.companion.js",
-      "source_commit": "0b434ba9ff6ab3f19787e581e31c81cb22fac880",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0b434ba9ff6ab3f19787e581e31c81cb22fac880/runtime/packages/preset.companion/v1.0.21/preset.companion.js",
-      "sha256": "231b2f6669d15a18fab3202fc4ccd32d1783945370a9afbce3efd54be2079a27",
-      "size_bytes": 58463,
+      "source_path": "runtime/packages/preset.companion/v1.0.22/preset.companion.js",
+      "source_commit": "406c7826b4cfe9ddba90fc2e807cbc2843493cf3",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/406c7826b4cfe9ddba90fc2e807cbc2843493cf3/runtime/packages/preset.companion/v1.0.22/preset.companion.js",
+      "sha256": "77a97ce3b89a4aa0ada85516a1e01e7299dc011e09a877f12bcba959ddc58b1a",
+      "size_bytes": 59923,
       "order": 34
     },
     {
@@ -296,5 +296,5 @@
       "order": 62
     }
   ],
-  "revision": 1
+  "revision": 2
 }
