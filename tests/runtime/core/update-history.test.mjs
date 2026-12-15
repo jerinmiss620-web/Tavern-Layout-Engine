@@ -17,11 +17,11 @@ test('published Test history keeps independent package updates separate from Cor
   const latestCore = entries.find(entry => entry.id === 'core@' + manifest.latest_version);
   assert.ok(latestCore, 'The current Test Core must appear in the visible Test history window');
   assert.ok(latestCore.items.length > 0, 'The current Test Core history entry must include user-facing release notes');
-  assert.ok(latestCore.items.some(item => item.includes('当前预设的方案组置顶')),
+  assert.ok(latestCore.items.some(item => item.includes('当前预设的条目方案组置顶')),
     'The current Test Core history must describe current-preset-first scheme ordering.');
   assert.ok(latestCore.items.some(item => item.includes('应用并设为该预设的默认方案')),
     'The current Test Core history must describe the one-click apply-and-bind action.');
-  assert.ok(latestCore.items.some(item => item.includes('不同预设分组之间使用分隔线')),
+  assert.ok(latestCore.items.some(item => item.includes('不同预设分组之间增加分隔线')),
     'The current Test Core history must describe clear separators between preset groups.');
   assert.ok(actual.releases.some(entry => !entry.id.startsWith('core@')), 'Independent package releases remain in Test history');
   for (let index = 1; index < entries.length; index++) {
