@@ -4,10 +4,9 @@
   "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
-  "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "base_commit": "fdf9221f4c84caaafa4beb9a8068055916e20700",
-  "phase": "implementation-and-ci",
-  "status": "in-progress",
+  "phase": "host-acceptance",
+  "status": "automated-tests-passed-awaiting-host-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -354,7 +353,7 @@
     "Permanent Bootstrap 1.0.6 unchanged",
     "No polling or additional MutationObserver"
   ],
-  "next_step": "Rerun TLE incremental checks from this Issue #246 checkpoint; resolve failures before preparing a Test release.",
+  "next_step": "Run real-host acceptance on ST Windows, ST iPhone, and TT iPhone; only then decide whether to publish the Test candidate.",
   "latest_verified_commit": "a8ade0975744b54dbc84618dcbac9f4887c777c4",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -684,7 +683,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "da46b545eb1feae8dd59f021a64062e2e2c6c3b2",
+  "latest_checkpoint_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
   "latest_verified_run": 48874448699,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -891,38 +890,39 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T00:42:00.000Z",
+  "updated_at": "2026-12-15T02:08:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T00:42:00.000Z",
+    "updated_at": "2026-12-15T02:08:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-246-preset-entry-schemes-20261215",
     "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_commit": "fdf9221f4c84caaafa4beb9a8068055916e20700",
-    "recorded_at_commit": "da46b545eb1feae8dd59f021a64062e2e2c6c3b2",
-    "phase": "implementation-and-ci",
-    "status": "in-progress",
+    "recorded_at_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
+    "phase": "host-acceptance",
+    "status": "automated-tests-passed-awaiting-host-acceptance",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-    "ci": "Push incremental checks reached the clean-clone resume stage; the prior checkpoint still referenced Issue #182. This checkpoint mirror is being migrated to Issue #246 before rerunning CI.",
+    "ci": "PASS: Core-impacting full regression (run 49442145145); follow-up Session Companion suite (run 49442404320); Preset Companion suite (run 49441609677); Core API v3 artifact, Test Loader compatibility, clean-clone checkpoint resume, and PR full-source update simulation (run 49442153742).",
     "completed": [
-      "Created unified Preset Scheme entry and manager tabs while preserving the original reasoning-format manager.",
-      "Added shared preset-scoped entry scheme storage and per-preset default bindings.",
-      "Added role-plan modes: custom, shared saved scheme, and follow preset default.",
-      "Reworked one-time application and removed automatic role-scheme replay from ordinary settings updates and native saves.",
-      "Added regression coverage for manual toggles, shared scheme application, preset defaults, and storage migration."
+      "Unified the original Preset Companion reasoning-format entry with a single Preset Scheme manager entry and two tabs.",
+      "Added reusable preset-scoped prompt-entry schemes, per-preset default bindings, rename/delete lifecycle handling, and Core API v3 service access.",
+      "Added role-plan modes: custom role snapshot (legacy-compatible), shared saved scheme, and follow preset default.",
+      "Changed prompt-entry application to one-shot behavior; ordinary entry toggles, theme changes, and reasoning-format changes do not replay role schemes.",
+      "Removed automatic write-back of manual prompt-entry changes into saved role schemes; explicit save/overwrite remains available.",
+      "Added regression coverage for custom/shared/follow modes, manual toggle persistence in the live session, preset default application, and storage lifecycle.",
+      "Generated Core API v3 classic-script bundles for Core 0.3.487 and passed automated full regression."
     ],
     "pending": [
-      "Rerun incremental checks after checkpoint migration and fix any code/test failures.",
-      "Run focused and full runtime regression suites, including generated Core API v3 artifact checks.",
-      "Verify package manifests and Test Core 0.3.487 candidate consistency.",
-      "Complete real-host acceptance on ST Windows, ST iPhone, and TT iPhone before any Test publication."
+      "Real-host acceptance on ST Windows: role custom/shared/follow application, manual entry toggles, native save behavior, and preset default switching.",
+      "Real-host acceptance on ST iPhone and TT iPhone: popup layout, scheme dropdown interaction, and role/preset switching.",
+      "Only after host acceptance, prepare and publish the Test Core 0.3.487 plus Preset Companion / Session Companion 1.0.8 candidate; do not touch Stable or Bootstrap."
     ],
-    "next_step": "Rerun TLE incremental checks from this Issue #246 checkpoint; resolve failures before preparing a Test release.",
+    "next_step": "Run real-host acceptance on ST Windows, ST iPhone, and TT iPhone; only then decide whether to publish the Test candidate.",
     "guardrails": [
       "Do not change Stable Core, Stable Loader, or Bootstrap 1.0.6.",
-      "Do not publish Test or Stable artifacts before automated tests and real-host acceptance.",
+      "Do not publish Test or Stable artifacts before real-host acceptance.",
       "Preserve existing role-bound preset behavior and all legacy tle.companion.v1 prompt data.",
       "No continuous prompt-entry enforcement, polling, global MutationObserver, or duplicate state writes.",
       "Do not introduce new custom CSS or replace native Tavern popup/theme styling."
@@ -1088,9 +1088,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "da46b545eb1feae8dd59f021a64062e2e2c6c3b2",
+  "recorded_at_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-  "ci": "Push incremental checks reached the clean-clone resume stage; the prior checkpoint still referenced Issue #182. This checkpoint mirror is being migrated to Issue #246 before rerunning CI.",
+  "ci": "PASS: Core-impacting full regression (run 49442145145); follow-up Session Companion suite (run 49442404320); Preset Companion suite (run 49441609677); Core API v3 artifact, Test Loader compatibility, clean-clone checkpoint resume, and PR full-source update simulation (run 49442153742).",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1514,18 +1514,18 @@
   },
   "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "latest_incremental_run": 48793185655,
-  "nextStep": "Rerun TLE incremental checks from this Issue #246 checkpoint; resolve failures before preparing a Test release.",
+  "nextStep": "Run real-host acceptance on ST Windows, ST iPhone, and TT iPhone; only then decide whether to publish the Test candidate.",
   "active_feature_pr": {
     "number": 246,
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
-    "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "source_commit": "da46b545eb1feae8dd59f021a64062e2e2c6c3b2",
+    "source_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
     "issues": [
       246
     ],
-    "status": "draft-pr · implementation-and-ci",
+    "status": "draft · automated-tests-passed · awaiting-host-acceptance",
     "candidate_core": "0.3.487",
-    "scope": "Unified preset scheme manager; custom/shared/follow-preset role entry modes; one-time application; no continuous prompt-state enforcement."
+    "companion_packages": "1.0.8",
+    "scope": "Unified preset scheme manager; custom/shared/follow-preset role entry modes; one-shot application; manual changes do not rewrite saved schemes."
   },
   "latest_source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
   "latest_test_release_0_3_416": {
@@ -2092,18 +2092,18 @@
   "test_loader_artifact_size_bytes": 54161,
   "working_core_bundle_version": "0.3.487 · generated Core API v3 bundles synced",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "SOURCE UPDATED · generated bundle sync complete · focused/full tests pending",
-  "latest_incremental_status": "checkpoint-migration-pending-rerun",
+  "candidate_core_build_status": "BUILD AND FULL REGRESSION PASS · awaiting real-host acceptance",
+  "latest_incremental_status": "full-regression-pass",
   "stable_promotion": false,
   "latest_validation_run": 48793185655,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 246,
   "latest_feature_branch": "rebuild/issue-246-preset-entry-schemes-20261215",
-  "latest_feature_source_commit": "da46b545eb1feae8dd59f021a64062e2e2c6c3b2",
+  "latest_feature_source_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": true,
-  "latest_validation_status": "pending",
+  "latest_validation_status": "full-source-simulation-pass",
   "latest_release_regression_status": "PASS",
   "latest_test_release_status": "remote-verified · Test Core 0.3.482 / Test Loader 0.3.14 / 14 Runtime packages",
   "user_confirmed_on_0_3_451": [

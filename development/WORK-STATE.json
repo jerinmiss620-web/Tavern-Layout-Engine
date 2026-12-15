@@ -1,33 +1,34 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T00:42:00.000Z",
+  "updated_at": "2026-12-15T02:08:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-246-preset-entry-schemes-20261215",
   "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "fdf9221f4c84caaafa4beb9a8068055916e20700",
-  "recorded_at_commit": "da46b545eb1feae8dd59f021a64062e2e2c6c3b2",
-  "phase": "implementation-and-ci",
-  "status": "in-progress",
+  "recorded_at_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
+  "phase": "host-acceptance",
+  "status": "automated-tests-passed-awaiting-host-acceptance",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-  "ci": "Push incremental checks reached the clean-clone resume stage; the prior checkpoint still referenced Issue #182. This checkpoint mirror is being migrated to Issue #246 before rerunning CI.",
+  "ci": "PASS: Core-impacting full regression (run 49442145145); follow-up Session Companion suite (run 49442404320); Preset Companion suite (run 49441609677); Core API v3 artifact, Test Loader compatibility, clean-clone checkpoint resume, and PR full-source update simulation (run 49442153742).",
   "completed": [
-    "Created unified Preset Scheme entry and manager tabs while preserving the original reasoning-format manager.",
-    "Added shared preset-scoped entry scheme storage and per-preset default bindings.",
-    "Added role-plan modes: custom, shared saved scheme, and follow preset default.",
-    "Reworked one-time application and removed automatic role-scheme replay from ordinary settings updates and native saves.",
-    "Added regression coverage for manual toggles, shared scheme application, preset defaults, and storage migration."
+    "Unified the original Preset Companion reasoning-format entry with a single Preset Scheme manager entry and two tabs.",
+    "Added reusable preset-scoped prompt-entry schemes, per-preset default bindings, rename/delete lifecycle handling, and Core API v3 service access.",
+    "Added role-plan modes: custom role snapshot (legacy-compatible), shared saved scheme, and follow preset default.",
+    "Changed prompt-entry application to one-shot behavior; ordinary entry toggles, theme changes, and reasoning-format changes do not replay role schemes.",
+    "Removed automatic write-back of manual prompt-entry changes into saved role schemes; explicit save/overwrite remains available.",
+    "Added regression coverage for custom/shared/follow modes, manual toggle persistence in the live session, preset default application, and storage lifecycle.",
+    "Generated Core API v3 classic-script bundles for Core 0.3.487 and passed automated full regression."
   ],
   "pending": [
-    "Rerun incremental checks after checkpoint migration and fix any code/test failures.",
-    "Run focused and full runtime regression suites, including generated Core API v3 artifact checks.",
-    "Verify package manifests and Test Core 0.3.487 candidate consistency.",
-    "Complete real-host acceptance on ST Windows, ST iPhone, and TT iPhone before any Test publication."
+    "Real-host acceptance on ST Windows: role custom/shared/follow application, manual entry toggles, native save behavior, and preset default switching.",
+    "Real-host acceptance on ST iPhone and TT iPhone: popup layout, scheme dropdown interaction, and role/preset switching.",
+    "Only after host acceptance, prepare and publish the Test Core 0.3.487 plus Preset Companion / Session Companion 1.0.8 candidate; do not touch Stable or Bootstrap."
   ],
-  "next_step": "Rerun TLE incremental checks from this Issue #246 checkpoint; resolve failures before preparing a Test release.",
+  "next_step": "Run real-host acceptance on ST Windows, ST iPhone, and TT iPhone; only then decide whether to publish the Test candidate.",
   "guardrails": [
     "Do not change Stable Core, Stable Loader, or Bootstrap 1.0.6.",
-    "Do not publish Test or Stable artifacts before automated tests and real-host acceptance.",
+    "Do not publish Test or Stable artifacts before real-host acceptance.",
     "Preserve existing role-bound preset behavior and all legacy tle.companion.v1 prompt data.",
     "No continuous prompt-entry enforcement, polling, global MutationObserver, or duplicate state writes.",
     "Do not introduce new custom CSS or replace native Tavern popup/theme styling."
