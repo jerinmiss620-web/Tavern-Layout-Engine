@@ -351,6 +351,131 @@ export function createResourceCatalogService(options = {}) {
     });
   }
 
+  function savePresetConfiguration({ preset, reasoning, name, states, id = null } = {}, signal = null) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const selectedPreset = findUniquePreset(preset, presets);
+      const presetKey = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+      if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey) {
+        throw fail('当前预设已变化，请刷新后重新保存配置。');
+      }
+
+      if (!reasoning || reasoning.selectId !== 'reasoning_select') {
+        throw fail('无法确认当前实际应用的推理格式，请先选择有效格式。');
+      }
+      const formats = await quickCatalog('reasoning', { mount: true, signal });
+      assertSignal(signal);
+      const reasoningKey = resourceIdentity(reasoning, 'reasoning_select');
+      const selectedFormat = formats.find(item =>
+        resourceIdentity(item, 'reasoning_select') === reasoningKey && item.disabled !== true);
+      if (!selectedFormat) throw fail('当前推理格式不存在或不可用，请刷新后重试。');
+      const reasoningSelect = quickSelect('reasoning_select');
+      if (!reasoningSelect || String(reasoningSelect.value) !== String(selectedFormat.value)) {
+        throw fail('保存期间当前推理格式发生变化，请重新读取后保存。');
+      }
+      const activeReasoningName = currentReasoningName();
+      if ((activeReasoningName && activeReasoningName !== selectedFormat.label
+          && activeReasoningName !== selectedFormat.value) || selectedFormat.selected !== true) {
+        throw fail('当前推理格式尚未确认应用完成，请稍后重试。');
+      }
+
+      const normalizedName = String(name || '').trim();
+      if (!normalizedName) throw fail('配置方案名称不能为空。');
+      if (!states || typeof states !== 'object' || Array.isArray(states)) {
+        throw fail('条目方案状态无效。');
+      }
+      const cleanStates = Object.create(null);
+      for (const [entryId, enabled] of Object.entries(states)) {
+        if (entryId && typeof enabled === 'boolean') cleanStates[entryId] = enabled;
+      }
+      if (!Object.keys(cleanStates).length) throw fail('当前预设没有可保存的可切换条目。');
+
+      const beforeSchemes = readPromptEntrySchemeStore();
+      const existing = id ? beforeSchemes.schemes.find(item => item.id === String(id)) : null;
+      if (id && !existing) throw fail('要更新的条目方案已不存在，请刷新后重试。');
+      if (existing && existing.presetIdentity !== presetKey) {
+        throw fail('不能将一个预设的条目方案改绑到另一个预设。');
+      }
+      const duplicate = beforeSchemes.schemes.find(item => item.presetIdentity === presetKey
+        && item.id !== existing?.id
+        && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+      if (duplicate) throw fail('该预设已经存在同名配置方案。');
+
+      const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || '').trim();
+      const schemeId = existing?.id || hostWindow.crypto?.randomUUID?.()
+        || ('prompt-' + Date.now().toString(36) + '-' + (++promptEntrySchemeSequence).toString(36));
+      const scheme = {
+        id: schemeId,
+        name: normalizedName,
+        presetIdentity: presetKey,
+        presetName,
+        states: cleanStates,
+      };
+      const nextSchemes = {
+        ...beforeSchemes,
+        schemes: existing
+          ? beforeSchemes.schemes.map(item => item.id === schemeId ? scheme : item)
+          : [...beforeSchemes.schemes, scheme],
+        bindings: { ...beforeSchemes.bindings, [presetKey]: schemeId },
+      };
+      const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
+      if (!normalizedSchemes.schemes.some(item => item.id === schemeId)
+        || normalizedSchemes.bindings[presetKey] !== schemeId) {
+        throw fail('配置方案校验失败，未写入任何数据。');
+      }
+
+      const beforeBindings = readPresetBindings();
+      const nextBindings = setBinding(beforeBindings, selectedPreset, selectedFormat, presets, formats);
+      const bindingsChanged = JSON.stringify(beforeBindings) !== JSON.stringify(nextBindings);
+      const schemesChanged = JSON.stringify(beforeSchemes) !== JSON.stringify(normalizedSchemes);
+
+      if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey
+        || String(quickSelect('reasoning_select')?.value || '') !== String(selectedFormat.value)) {
+        throw fail('保存期间当前预设或推理格式发生变化，请重新保存。');
+      }
+
+      const previousRaw = {
+        [PRESET_BINDINGS_KEY]: hostWindow.localStorage.getItem(PRESET_BINDINGS_KEY),
+        [PROMPT_ENTRY_SCHEMES_KEY]: hostWindow.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY),
+      };
+      const written = [];
+      try {
+        if (bindingsChanged) {
+          hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(nextBindings));
+          written.push(PRESET_BINDINGS_KEY);
+        }
+        if (schemesChanged) {
+          hostWindow.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalizedSchemes));
+          written.push(PROMPT_ENTRY_SCHEMES_KEY);
+        }
+      } catch (error) {
+        const rollbackErrors = [];
+        for (const key of written.reverse()) {
+          try {
+            const previous = previousRaw[key];
+            if (previous === null) hostWindow.localStorage.removeItem(key);
+            else hostWindow.localStorage.setItem(key, previous);
+          } catch (rollbackError) {
+            rollbackErrors.push(rollbackError?.message || String(rollbackError));
+          }
+        }
+        const rollbackNote = rollbackErrors.length
+          ? '；回滚也未能完全完成：' + rollbackErrors.join('；')
+          : '；已恢复原有配置。';
+        throw fail('预设配置保存失败：' + (error?.message || String(error)) + rollbackNote);
+      }
+
+      return Object.freeze({
+        changed: bindingsChanged || schemesChanged,
+        bindingChanged: bindingsChanged,
+        schemeChanged: schemesChanged,
+        binding: { selectId: 'reasoning_select', value: selectedFormat.value },
+        scheme: promptEntrySchemeCopy(scheme),
+      });
+    });
+  }
+
   function renamePromptEntrySchemePreset(before, after) {
     const from = resourceIdentity(before, PRESET_SELECT_ID);
     const to = resourceIdentity(after, PRESET_SELECT_ID);
@@ -1597,6 +1722,11 @@ export function createResourceCatalogService(options = {}) {
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以保存公共预设条目方案。');
           return savePromptEntryScheme(input, signal);
         },
+        savePresetConfiguration(input) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以同时保存预设推理格式与条目方案。');
+          return savePresetConfiguration(input, signal);
+        },
         renamePromptEntryScheme(id, name) {
           assertActive();
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以重命名公共预设条目方案。');
@@ -1646,8 +1776,25 @@ export function createResourceCatalogService(options = {}) {
         activatePresetBindings() {
           assertActive();
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以启用预设绑定监听。');
+          const shouldApplyInitialBinding = presetBindingsEnabled === 0;
           ensurePresetEventListener();
           presetBindingsEnabled++;
+          if (shouldApplyInitialBinding) {
+            const preset = currentPresetDescriptor();
+            if (preset && readPresetBinding(preset)) {
+              const coordinator = ensurePresetReasoningCoordinator();
+              void coordinator.presetLoaded(preset)
+                .then(result => {
+                  if (result.status !== 'deferred' && !coordinator.hasRoleTransition()) {
+                    releaseReasoningChangeListener();
+                  }
+                  return result;
+                })
+                .catch(error => {
+                  try { options.onError?.(error, { type: 'preset-reasoning-initial-activation' }); } catch {}
+                });
+            }
+          }
           let active = true;
           const cleanup = () => {
             if (!active) return false;
