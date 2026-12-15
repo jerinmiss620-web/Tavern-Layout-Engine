@@ -5490,20 +5490,27 @@
             ensurePresetEventListener();
             presetBindingsEnabled++;
             if (shouldApplyInitialBinding) {
-              const preset = currentPresetDescriptor();
-              if (preset && readPresetBinding(preset)) {
-                const coordinator = ensurePresetReasoningCoordinator();
-                void applyCurrentPresetBinding(preset, signal).then((result) => {
-                  if (result.status !== "deferred" && !coordinator.hasRoleTransition()) {
-                    releaseReasoningChangeListener();
-                  }
-                  return result;
-                }).catch((error) => {
-                  try {
-                    options.onError?.(error, { type: "preset-reasoning-initial-activation" });
-                  } catch {
-                  }
-                });
+              try {
+                const preset = currentPresetDescriptor();
+                if (preset && readPresetBinding(preset)) {
+                  const coordinator = ensurePresetReasoningCoordinator();
+                  void applyCurrentPresetBinding(preset, signal).then((result) => {
+                    if (result.status !== "deferred" && !coordinator.hasRoleTransition()) {
+                      releaseReasoningChangeListener();
+                    }
+                    return result;
+                  }).catch((error) => {
+                    try {
+                      options.onError?.(error, { type: "preset-reasoning-initial-activation" });
+                    } catch {
+                    }
+                  });
+                }
+              } catch (error) {
+                try {
+                  options.onError?.(error, { type: "preset-reasoning-initial-activation" });
+                } catch {
+                }
               }
             }
             let active = true;
