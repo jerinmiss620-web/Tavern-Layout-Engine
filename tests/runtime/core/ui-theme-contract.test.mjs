@@ -159,18 +159,18 @@ test('TLE preserves proprietary control styling and delegates only native contro
     ['Generated Organizer', read('development/organizer/TLE.js')],
   ];
   const allowedThemeShadowValues = [
-    /^none(?:\\s*!important)?$/i,
-    /^0 0 0 1px var\\(--SmartThemeBlurTintColor,\\s*#282027\\)$/i,
-    /^0 0 12px color-mix\\(in srgb, var\\(--SmartThemeQuoteColor, #888\\) 18%, transparent\\)$/i,
-    /^0 0 12px color-mix\\(in srgb, var\\(--SmartThemeQuoteColor, #888\\) 16%, transparent\\)$/i,
-    /^0 0 0 5px rgb\\(120 183 255 \\/ 22%\\) !important$/i,
+    /^none(?:\s*!important)?$/i,
+    /^0 0 0 1px var\(--SmartThemeBlurTintColor,\s*#282027\)$/i,
+    /^0 0 12px color-mix\(in srgb, var\(--SmartThemeQuoteColor, #888\) 18%, transparent\)$/i,
+    /^0 0 12px color-mix\(in srgb, var\(--SmartThemeQuoteColor, #888\) 16%, transparent\)$/i,
+    /^0 0 0 5px rgb\(120 183 255 \/ 22%\) !important$/i,
   ];
   for (const [owner, source] of shadowStyleSources) {
-    for (const match of source.matchAll(/\\b(?:box-shadow|text-shadow)\\s*:\\s*([^;]+);/gi)) {
+    for (const match of source.matchAll(/\b(?:box-shadow|text-shadow)\s*:\s*([^;]+);/gi)) {
       assert.ok(allowedThemeShadowValues.some(pattern => pattern.test(match[1].trim())),
         owner + ' must not introduce a custom dark box or text shadow: ' + match[0]);
     }
-    assert.doesNotMatch(source, /drop-shadow\\s*\\(/i,
+    assert.doesNotMatch(source, /drop-shadow\s*\(/i,
       owner + ' must not introduce a drop-shadow filter.');
   }
 });
