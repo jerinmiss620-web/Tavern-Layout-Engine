@@ -464,6 +464,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.equal(eventSource.count('generation-ended'), 0);
   assert.equal(eventSource.count('generation-stopped'), 0);
   assert.equal(eventSource.count('settings-updated'), 0);
+  assert.equal(eventSource.count('preset-changed'), 0);
   assert.equal(eventSource.count('preset-renamed'), 0);
   assert.equal(dom.window.localStorage.getItem('tle.companion.v1'), storedBeforeStop,
     'Stopping the module must preserve the existing schema and user data.');
