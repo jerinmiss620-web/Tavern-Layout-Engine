@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.grouping@1.0.4",
+      "title": "预设分组",
+      "version": "1.0.4",
+      "published_at": "2026-12-15T05:28:00.525Z",
+      "items": []
+    },
+    {
       "id": "preset.companion@1.0.14",
       "title": "预设配套",
       "version": "1.0.14",
@@ -171,13 +178,6 @@
         "新增 · 搜索结果支持预览、展开完整纯文本消息、分页及原生楼层跳转。",
         "优化 · 搜索按需处理，采用分批任务、可用时使用 Worker，并在不可用时回退主线程；校验聊天身份与消息位置。"
       ]
-    },
-    {
-      "id": "regex.grouping@1.0.1",
-      "title": "正则分组",
-      "version": "1.0.1",
-      "published_at": "2026-12-14T05:46:05.625Z",
-      "items": []
     }
   ]
 }
