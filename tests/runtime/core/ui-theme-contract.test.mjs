@@ -18,6 +18,7 @@ test('TLE preserves proprietary control styling and delegates only native contro
   const gallery = read('runtime/features/gallery-home/index.js');
   const companion = read('runtime/features/session-companion/index.js');
   const shortcuts = read('runtime/features/session-shortcuts/index.js');
+  const scrollBottom = read('runtime/features/chat-scroll-bottom/engine.js');
 
   // Button text remains on one line; scrollbar appearance belongs to the active host UI theme.
   assert.ok(engine.includes('white-space: nowrap;'));
@@ -68,14 +69,14 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.doesNotMatch(engine, /flex-wrap:\s*nowrap/);
   assert.ok(engine.includes('${tleSurfaceSelector} .menu_button,'));
 
-  // Proprietary chat controls keep their Stable circular appearance.
+  // Proprietary chat controls retain their Stable circular geometry without custom shadows.
   assert.ok(chat.includes('border-radius: 50%'));
-  assert.ok(chat.includes('box-shadow: 0 0 2px rgba(0 0 0 / 22%)'));
+  assert.doesNotMatch(chat, /box-shadow\s*:\s*0 0 2px/i);
   assert.ok(chat.includes('padding: 5px 7px'));
   assert.ok(!chat.includes("classList.add('menu_button', 'menu_button_icon')"));
 
-  // The diagnostics escape-hatch button is TLE-owned.
-  assert.ok(diagnostics.includes('box-shadow:0 3px 14px rgba(0,0,0,.22)'));
+  // The diagnostics escape-hatch button inherits the theme surface without a custom shadow.
+  assert.doesNotMatch(diagnostics, /box-shadow\s*:\s*0 3px 14px/i);
   assert.ok(!diagnostics.includes("button.className = 'menu_button menu_button_icon'"));
 
   // Quick UI keeps its own option, close-button and popup-surface skin.
@@ -122,11 +123,43 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.ok(gallery.includes('background: transparent !important; background-image: none !important;'));
   assert.ok(!gallery.includes('menu_button menu_button_icon freesia-gallery-description-edit'));
 
-  // Companion worldbook menu and session shortcuts retain their original styling.
+  // Companion worldbook menu and session shortcuts retain theme-aware styling without custom shadows.
   assert.ok(companion.includes('background: var(--SmartThemeBlurTintColor'));
   assert.ok(companion.includes('border-radius: 6px'));
   assert.ok(!companion.includes("quickUI.node('div', 'popup tle-companion-worldbook-menu')"));
   assert.ok(shortcuts.includes('border-radius:50%'));
-  assert.ok(shortcuts.includes('box-shadow:0 0 2px rgba(0 0 0 / 22%)'));
+  assert.doesNotMatch(shortcuts, /box-shadow\s*:\s*0 0 2px/i);
   assert.ok(!shortcuts.includes("button.className='menu_button menu_button_icon tle-session-shortcut-button'"));
+
+  // TLE-owned surfaces may explicitly cancel host shadows, but must not invent their own.
+  const shadowStyleSources = [
+    ['Engine Panel', engine],
+    ['Core chat tools', chat],
+    ['Diagnostics', diagnostics],
+    ['Quick UI', quick],
+    ['Information Station', info],
+    ['Navigation', navigation],
+    ['Workspace Header', workspaceHeader],
+    ['Organizer', organizer],
+    ['Resource Workspace', resourceWorkspace],
+    ['Host Workspaces', hostWorkspaces],
+    ['Gallery runtime', gallery],
+    ['Gallery source', read('development/gallery-home/gallery-home.js')],
+    ['Gallery module', read('modules/src/gallery-home.js')],
+    ['Session Companion runtime', companion],
+    ['Session Companion module', read('modules/src/session-companion.js')],
+    ['Session Shortcuts runtime', shortcuts],
+    ['Session Shortcuts module', read('modules/src/session-shortcuts.js')],
+    ['Scroll Bottom runtime', scrollBottom],
+    ['Scroll Bottom source', read('development/chat-scroll-bottom/chat-scroll-bottom.js')],
+    ['Scroll Bottom module', read('modules/src/chat-scroll-bottom.js')],
+  ];
+  for (const [owner, source] of shadowStyleSources) {
+    for (const match of source.matchAll(/\\b(?:box-shadow|text-shadow)\\s*:\\s*([^;]+);/gi)) {
+      assert.match(match[1].trim(), /^none(?:\\s*!important)?$/i,
+        owner + ' must not introduce a custom box or text shadow.');
+    }
+    assert.doesNotMatch(source, /drop-shadow\\s*\\(/i,
+      owner + ' must not introduce a drop-shadow filter.');
+  }
 });
