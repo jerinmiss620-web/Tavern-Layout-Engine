@@ -315,6 +315,424 @@ export function createSessionCompanionModule(context) {
     }
     return extended;
   }
+  function companionPromptBuildIndex(order, prompts) {
+    const entries = Array.isArray(order) ? order : [];
+    const promptList = Array.isArray(prompts) ? prompts : [];
+    const byId = new Map();
+    const promptMap = new Map();
+    for (const entry of entries) {
+      if (entry?.identifier == null) continue;
+      const id = String(entry.identifier);
+      if (!byId.has(id)) byId.set(id, entry);
+    }
+    for (const prompt of promptList) {
+      if (prompt?.identifier == null) continue;
+      promptMap.set(String(prompt.identifier), prompt);
+    }
+    return { byId, promptMap };
+  }
+  function companionPromptApplyStateMap(order, states, promptMap, canToggle, indexedById = null) {
+    const entries = Array.isArray(order) ? order : [];
+    const byId = indexedById || companionPromptBuildIndex(entries, []).byId;
+    const result = { applied: [], changed: [], missing: [], locked: [], newEntries: [] };
+    for (const [id, enabled] of Object.entries(states || {})) {
+      const entry = byId.get(id);
+      const prompt = promptMap.get(id);
+      if (!entry || !prompt) { result.missing.push(id); continue; }
+      if (!canToggle(prompt)) { result.locked.push(id); continue; }
+      result.applied.push(id);
+      const next = Boolean(enabled);
+      if (Boolean(entry.enabled) !== next) { entry.enabled = next; result.changed.push(id); }
+    }
+    for (const entry of entries) {
+      if (entry?.identifier == null) continue;
+      const id = String(entry.identifier);
+      if (!Object.prototype.hasOwnProperty.call(states || {}, id) && promptMap.has(id) && canToggle(promptMap.get(id))) {
+        result.newEntries.push(id);
+      }
+    }
+    return result;
+  }
+  function companionPromptBaselineRestoreIssue(order, prompts, states, canToggle, indexed = null) {
+    const entries = Array.isArray(order) ? order : [];
+    const maps = indexed || companionPromptBuildIndex(entries, prompts);
+    const byId = maps.byId;
+    const promptMap = maps.promptMap;
+    const missing = [];
+    const locked = [];
+    for (const [id, enabled] of Object.entries(states || {})) {
+      const entry = byId.get(id);
+      const prompt = promptMap.get(id);
+      if (!entry || !prompt) {
+        missing.push(id);
+        continue;
+      }
+      if (!canToggle(prompt) && Boolean(entry.enabled) !== Boolean(enabled)) locked.push(id);
+    }
+    return { missing, locked };
+  }
+  function companionPromptCurrentPresetName(context, manager) {
+    try {
+      const presetManager = context?.getPresetManager?.('openai');
+      const selected = presetManager?.getSelectedPresetName?.();
+      if (typeof selected === 'string' && selected.trim()) return selected.trim();
+    } catch {}
+    const configured = context?.chatCompletionSettings?.preset_settings_openai
+      ?? manager?.serviceSettings?.preset_settings_openai;
+    if (typeof configured === 'string' && configured.trim()) return configured.trim();
+    const select = quickUI.select('settings_preset_openai');
+    const option = select?.selectedOptions?.[0] || select?.options[select.selectedIndex];
+    const label = String(option?.textContent || '').trim();
+    return label && label !== '—' ? label : '';
+  }
+  function companionPromptOrder(manager) {
+    if (!manager) return null;
+    const strategy = manager.configuration?.promptOrder?.strategy || 'global';
+    if (strategy === 'global') {
+      const dummyId = manager.configuration?.promptOrder?.dummyId;
+      const promptOrders = manager.serviceSettings?.prompt_order;
+      const list = Array.isArray(promptOrders) ? promptOrders.find(item =>
+        dummyId != null && String(item?.character_id) === String(dummyId)) : null;
+      if (Array.isArray(list?.order)) return list.order;
+    }
+    try {
+      const order = manager.getPromptOrderForCharacter?.(manager.activeCharacter);
+      if (Array.isArray(order)) return order;
+    } catch {}
+    return null;
+  }
+  function companionPromptCanToggle(manager, prompt) {
+    if (!prompt || !prompt.identifier) return false;
+    try {
+      if (typeof manager.isPromptToggleAllowed === 'function') return Boolean(manager.isPromptToggleAllowed(prompt));
+    } catch { return false; }
+    if (prompt.marker) return false;
+    const disabled = manager.configuration?.toggleDisabled;
+    return !(Array.isArray(disabled) ? disabled : []).includes(prompt.identifier);
+  }
+  function companionPromptSnapshotFromManager(manager, presetName) {
+    const order = companionPromptOrder(manager);
+    const prompts = manager?.serviceSettings?.prompts;
+    if (!Array.isArray(order) || !Array.isArray(prompts) || !prompts.length) {
+      throw new Error('原生预设条目列表尚未就绪。请先在酒馆加载一个对话补全预设。');
+    }
+    const promptMap = new Map(prompts.filter(prompt => prompt?.identifier != null)
+      .map(prompt => [String(prompt.identifier), prompt]));
+    const states = Object.create(null);
+    for (const entry of order) {
+      if (entry?.identifier == null) continue;
+      const id = String(entry.identifier);
+      const prompt = promptMap.get(id);
+      if (!prompt || !companionPromptCanToggle(manager, prompt)) continue;
+      states[id] = Boolean(entry.enabled);
+    }
+    if (!Object.keys(states).length) throw new Error('当前预设没有可记录的可切换条目。');
+    return { presetName, states };
+  }
+  function companionPromptApplyToManager(manager, states, indexed = null) {
+    const order = companionPromptOrder(manager);
+    const prompts = manager?.serviceSettings?.prompts;
+    if (!Array.isArray(order) || !Array.isArray(prompts)) throw new Error('原生预设条目列表尚未就绪。');
+    const maps = indexed || companionPromptBuildIndex(order, prompts);
+    return companionPromptApplyStateMap(order, states, maps.promptMap,
+      prompt => companionPromptCanToggle(manager, prompt), maps.byId);
+  }
+  function companionPromptStoreBaseline(presetName, states, extend = false) {
+    if (!presetName) return false;
+    const data = companionRead();
+    const next = extend
+      ? companionPromptExtendStateMap(data.promptBaselines[presetName], states)
+      : companionPromptMergeStateMaps({}, states);
+    if (JSON.stringify(data.promptBaselines[presetName] || {}) === JSON.stringify(next)) return true;
+    data.promptBaselines[presetName] = next;
+    return companionSave(data);
+  }
+  function companionPromptEnsureBaseline(manager, presetName) {
+    const current = companionPromptSnapshotFromManager(manager, presetName);
+    const data = companionRead();
+    const existing = data.promptBaselines[presetName];
+    const baseline = existing
+      ? companionPromptExtendStateMap(existing, current.states)
+      : companionPromptMergeStateMaps({}, current.states);
+    if (JSON.stringify(existing || {}) !== JSON.stringify(baseline)) {
+      data.promptBaselines[presetName] = baseline;
+      if (!companionSave(data)) throw new Error('无法保存预设原始条目状态，已停止覆盖。');
+    }
+    return baseline;
+  }
+  function companionPromptRestoreBaseline(manager, presetName, fallbackBaseline = null, snapshot = null) {
+    const fail = message => {
+      const error = new Error(message);
+      error.code = 'TLE_PROMPT_BASELINE_RESTORE_FAILED';
+      return error;
+    };
+    let baseline = null;
+    try { baseline = (snapshot || companionRead()).promptBaselines[presetName]; } catch {}
+    if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) baseline = fallbackBaseline;
+    if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) {
+      throw fail('找不到预设「' + (presetName || '未知') + '」的原始条目状态。');
+    }
+    const order = companionPromptOrder(manager);
+    const prompts = manager?.serviceSettings?.prompts;
+    if (!Array.isArray(order) || !Array.isArray(prompts)) {
+      throw fail('预设「' + (presetName || '未知') + '」的原始条目列表尚未就绪，无法安全恢复。');
+    }
+    const canToggle = prompt => companionPromptCanToggle(manager, prompt);
+    const index = companionPromptBuildIndex(order, prompts);
+    const issue = companionPromptBaselineRestoreIssue(order, prompts, baseline, canToggle, index);
+    if (issue.missing.length || issue.locked.length) {
+      const details = [];
+      if (issue.missing.length) details.push('找不到条目标识：' + issue.missing.slice(0, 8).join('、') + (issue.missing.length > 8 ? ' 等' : ''));
+      if (issue.locked.length) details.push('条目被锁定且当前状态与原始状态不同：' + issue.locked.slice(0, 8).join('、') + (issue.locked.length > 8 ? ' 等' : ''));
+      throw fail('预设「' + (presetName || '未知') + '」的原始条目状态无法完整恢复（' + details.join('；') + '）。为避免角色专属状态串用，已停止后续操作。');
+    }
+    const result = companionPromptApplyStateMap(order, baseline, index.promptMap, canToggle, index.byId);
+    const verify = companionPromptBaselineRestoreIssue(order, prompts, baseline, canToggle, index);
+    if (verify.missing.length || verify.locked.length) {
+      const details = [];
+      if (verify.missing.length) details.push('找不到条目标识：' + verify.missing.join('、'));
+      if (verify.locked.length) details.push('无法恢复的锁定条目标识：' + verify.locked.join('、'));
+      throw fail('预设「' + (presetName || '未知') + '」恢复后核验失败（' + details.join('；') + '）。为避免角色专属状态串用，已停止后续操作。');
+    }
+    return { baseline, result };
+  }
+
+  function companionPromptMarkActive(overlay) {
+    if (!overlay?.roleKey || !overlay.presetName) return;
+    const data = companionRead();
+    data.promptActive[overlay.roleKey] = {
+      planId: overlay.planId || null,
+      presetName: overlay.presetName,
+      source: overlay.source || 'custom',
+      ...(overlay.schemeId ? { schemeId: overlay.schemeId } : {}),
+    };
+    companionSave(data);
+  }
+  function companionPromptClearActive(overlay, snapshot = null) {
+    if (!overlay?.roleKey) return;
+    const data = snapshot || companionRead();
+    const active = data.promptActive[overlay.roleKey];
+    const sameIdentity = overlay.planId
+      ? active?.planId === overlay.planId
+      : !active?.planId && (!overlay.source || active?.source === overlay.source);
+    if (active && sameIdentity) {
+      delete data.promptActive[overlay.roleKey];
+      companionSave(data);
+    }
+  }
+  function companionInstallPromptSaveBridge(manager) {
+    if (!manager || typeof manager.saveServiceSettings !== 'function') return;
+    const previous = manager[COMPANION_PROMPT_BRIDGE_KEY];
+    if (previous?.wrapper === manager.saveServiceSettings && previous.owner === state) {
+      companionRuntime.promptManager = manager;
+      companionRuntime.promptBridge = { manager, ...previous };
+      return;
+    }
+    if (previous?.wrapper === manager.saveServiceSettings && typeof previous.original === 'function') {
+      manager.saveServiceSettings = previous.original;
+    }
+    const original = manager.saveServiceSettings;
+    const wrapper = function (...args) {
+      if (signal.aborted || companionRuntime.applying || companionRuntime.promptSuppressSettingsEvent) {
+        return original.apply(this, args);
+      }
+      const context = host.getTavernContext?.() || {};
+      const role = companionCurrentRole();
+      const presetName = companionPromptCurrentPresetName(context, manager);
+      const strategy = manager.configuration?.promptOrder?.strategy || 'global';
+      const overlay = companionRuntime.promptOverlay;
+      const ownsOverlay = Boolean(overlay && role?.key === overlay.roleKey
+        && presetName === overlay.presetName);
+
+      if (strategy !== 'global') {
+        if (overlay && !ownsOverlay) {
+          companionRuntime.promptOverlay = null;
+          companionPromptClearActive(overlay);
+        }
+        return original.apply(this, args);
+      }
+      if (!presetName) {
+        if (overlay) {
+          companionNotice('warning', '无法识别当前预设名称；已取消原生保存，以免角色专属条目开关污染预设。');
+          return Promise.reject(new Error('无法识别当前预设名称，已取消保存。'));
+        }
+        return original.apply(this, args);
+      }
+
+      const restoreBaseline = (fallback = null) => {
+        const restored = companionPromptRestoreBaseline(manager, presetName, fallback);
+        manager.render?.(false);
+        return restored.baseline;
+      };
+      const restoreLiveSnapshot = snapshot => {
+        if (signal.aborted || !overlay || companionRuntime.promptOverlay !== overlay) return;
+        const currentRole = companionCurrentRole();
+        const currentPreset = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, manager);
+        if (currentRole?.key !== overlay.roleKey || currentPreset !== overlay.presetName) return;
+        companionPromptApplyToManager(manager, snapshot.states);
+        manager.render?.(false);
+      };
+      const callOriginal = () => {
+        companionRuntime.promptSuppressSettingsEvent = true;
+        let pending;
+        try { pending = original.apply(this, args); }
+        catch (error) {
+          companionRuntime.promptSuppressSettingsEvent = false;
+          throw error;
+        }
+        return Promise.resolve(pending).finally(() => {
+          if (companionRuntime.promptSuppressSettingsEvent) companionRuntime.promptSuppressSettingsEvent = false;
+        });
+      };
+
+      if (overlay && !ownsOverlay) {
+        if (presetName === overlay.presetName) {
+          try { restoreBaseline(); }
+          catch (error) {
+            companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
+            return Promise.reject(error);
+          }
+          manager.render?.(false);
+        }
+        companionRuntime.promptOverlay = null;
+        companionPromptClearActive(overlay);
+      }
+
+      let snapshot;
+      try { snapshot = companionPromptSnapshotFromManager(manager, presetName); }
+      catch (error) {
+        if (!ownsOverlay) return original.apply(this, args);
+        try { restoreBaseline(); }
+        catch (restoreError) {
+          companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
+          console.warn('[配套侠] 保存前恢复预设原始条目状态失败', restoreError);
+          return Promise.reject(restoreError);
+        }
+        companionNotice('warning', '当前条目列表暂不可读取；已恢复预设原始开关，本次只保存原始状态。');
+        return callOriginal();
+      }
+
+      if (!ownsOverlay) {
+        companionPromptStoreBaseline(presetName, snapshot.states, false);
+        return callOriginal();
+      }
+
+      try {
+        const baseline = companionRead().promptBaselines[presetName];
+        if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) {
+          throw new Error('找不到预设原始条目状态，已取消保存。');
+        }
+        if (!companionPromptStoreBaseline(presetName, snapshot.states, true)) {
+          throw new Error('无法记录新条目的原始状态，已取消保存。');
+        }
+        const nextBaseline = companionRead().promptBaselines[presetName] || baseline;
+        restoreBaseline(nextBaseline);
+      } catch (error) {
+        companionNotice('error', '无法安全恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
+        console.warn('[配套侠] 保存前恢复原始预设条目状态失败', error);
+        return Promise.reject(error);
+      }
+
+      manager.render?.(false);
+      companionRuntime.promptSuppressSettingsEvent = true;
+      let pending;
+      try { pending = original.apply(this, args); }
+      catch (error) {
+        companionRuntime.promptSuppressSettingsEvent = false;
+        restoreLiveSnapshot(snapshot);
+        throw error;
+      }
+      return Promise.resolve(pending).finally(() => {
+        if (companionRuntime.promptSuppressSettingsEvent) companionRuntime.promptSuppressSettingsEvent = false;
+        // Persist the preset baseline, then restore the exact live state the user was editing.
+        // Never re-read or reapply a saved role scheme after an ordinary settings save.
+        restoreLiveSnapshot(snapshot);
+      });
+    };
+    const bridge = { owner: state, original, wrapper };
+    try {
+      manager[COMPANION_PROMPT_BRIDGE_KEY] = bridge;
+      manager.saveServiceSettings = wrapper;
+      companionRuntime.promptManager = manager;
+      companionRuntime.promptBridge = { manager, ...bridge };
+    } catch (error) {
+      console.warn('[配套侠] 无法接入原生提示词保存接口', error);
+    }
+  }
+  async function companionPromptLoadModule() {
+    if (companionRuntime.promptModule) return companionRuntime.promptModule;
+    if (!companionRuntime.promptModulePromise) {
+      companionRuntime.promptModulePromise = Promise.resolve()
+        .then(() => quickUI.importScript('/scripts/openai.js'));
+    }
+    const pending = companionRuntime.promptModulePromise;
+    try {
+      const module = await pending;
+      if (!module) throw new Error('原生对话补全管理器模块为空。');
+      companionRuntime.promptModule = module;
+      return module;
+    } catch (error) {
+      if (companionRuntime.promptModulePromise === pending) companionRuntime.promptModulePromise = null;
+      throw error;
+    }
+  }
+  async function companionPromptManager(waitForReady = true) {
+    const active = companionRuntime.promptManagerRequest;
+    if (active && (active.waitForReady || !waitForReady)) return active.promise;
+    const request = (async () => {
+      let module;
+      try { module = await companionPromptLoadModule(); }
+      catch (error) { throw new Error('无法读取酒馆原生对话补全管理器：' + (error?.message || error)); }
+      try { await module?.getPresetApplicationPromise?.(); }
+      catch (error) { throw new Error('预设切换尚未完成：' + (error?.message || error)); }
+      const attempts = waitForReady ? 20 : 1;
+      for (let i = 0; i < attempts && !signal.aborted; i++) {
+        const manager = module?.promptManager;
+        const order = companionPromptOrder(manager);
+        if (manager && Array.isArray(manager.serviceSettings?.prompts) && Array.isArray(order) && order.length) {
+          companionInstallPromptSaveBridge(manager);
+          const context = host.getTavernContext?.() || {};
+          return {
+            manager, context, order,
+            presetName: companionPromptCurrentPresetName(context, manager),
+            strategy: manager.configuration?.promptOrder?.strategy || 'global',
+          };
+        }
+        if (i + 1 < attempts) await new Promise(resolve => HOST_WIN.setTimeout(resolve, 50));
+      }
+      throw new Error('原生对话补全条目管理器尚未就绪。请先在酒馆加载对话补全预设，再重试。');
+    })();
+    const record = { waitForReady, promise: request };
+    companionRuntime.promptManagerRequest = record;
+    try { return await request; }
+    finally {
+      if (companionRuntime.promptManagerRequest === record) companionRuntime.promptManagerRequest = null;
+    }
+  }
+  function companionPromptContextSignature(manager, order = companionPromptOrder(manager)) {
+    const prompts = manager?.serviceSettings?.prompts;
+    if (!Array.isArray(order) || !Array.isArray(prompts)) return '';
+    const configuration = manager.configuration || {};
+    const promptOrder = configuration.promptOrder || {};
+    const toggleDisabled = Array.isArray(configuration.toggleDisabled)
+      ? configuration.toggleDisabled.map(id => String(id)).sort()
+      : [];
+    return JSON.stringify({
+      strategy: promptOrder.strategy || 'global',
+      dummyId: promptOrder.dummyId == null ? null : String(promptOrder.dummyId),
+      activeCharacter: manager.activeCharacter == null ? null : String(manager.activeCharacter),
+      toggleDisabled,
+      order: order.map(entry => [
+        entry?.identifier == null ? null : String(entry.identifier),
+        Boolean(entry?.enabled),
+      ]),
+      prompts: prompts.map(prompt => [
+        prompt?.identifier == null ? null : String(prompt.identifier),
+        Boolean(prompt?.marker),
+        companionPromptCanToggle(manager, prompt),
+      ]),
+    });
+  }
   async function companionPromptReadCurrentState() {
     const { manager, presetName } = await companionPromptManager(true);
     if (!presetName) throw new Error('无法识别当前加载的对话补全预设名称。');
