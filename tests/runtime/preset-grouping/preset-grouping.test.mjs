@@ -145,7 +145,7 @@ test('group headers reserve 32px and allow theme artwork to extend locally', asy
 });
 
 
-test('automatically restores grouping when the host removes only TLE-owned group headings', async () => {
+test('automatically restores grouping when TT removes only TLE-owned group headings', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
   const host = dom.window, doc = host.document, list = doc.querySelector('ul');
   const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
