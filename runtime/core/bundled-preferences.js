@@ -1,6 +1,4 @@
-// Snapshot only the known package preference keys, not the module cache.
-// A failed batch falls back to the original exact-key path; errors there
-// still propagate rather than silently enabling packages.
+// Open the preference database once and include its latency in startup diagnostics.
 export function openBundledStartupPreferenceCache(cache, startupTrace = null) {
   const open = () => cache.open();
   return typeof startupTrace?.measure === 'function'
