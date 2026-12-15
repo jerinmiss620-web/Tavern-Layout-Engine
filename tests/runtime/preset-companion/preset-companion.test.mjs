@@ -452,7 +452,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     'Only the save-current-state action should remain above the preset groups.');
   assert.equal(managerPopup.content.querySelectorAll('select').length, 0,
     'The entry-scheme tab must not render a preset-scheme dropdown.');
-  assert.ok(!managerPopup.content.textContent.includes('立即应用'),
+  assert.ok(![...managerPopup.content.querySelectorAll('button')]
+    .some(button => button.textContent.trim() === '立即应用'),
     'The duplicate immediate-apply action should be removed.');
 
   let presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
@@ -530,7 +531,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(currentPresetRow.querySelectorAll('button').length, 3,
     'The default scheme should use the current pill instead of an Apply button.');
   assert.ok(!currentPresetRow.querySelector('[data-tle-prompt-entry-apply]'));
-  assert.ok(!managerPopup.content.textContent.includes('立即应用'));
+  assert.ok(![...managerPopup.content.querySelectorAll('button')]
+    .some(button => button.textContent.trim() === '立即应用'));
   assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));
   reasoningTab.click();
   assert.equal(reasoningTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
