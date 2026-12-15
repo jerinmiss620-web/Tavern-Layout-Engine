@@ -1,7 +1,7 @@
 // TLE Session Companion module — extracted without changing the v1 local data schema.
 const PAGE_ID = 'session.companion';
 const STYLE_ID = 'tle-session-companion-style';
-const PAGE_HTML = "<small class=\"tle-companion-description\">为不同角色保存专属配置；切换角色时自动应用，也可设置默认方案和日夜时段方案。</small>\n<div class=\"tle-companion-toolbar\">\n  <strong data-companion-role>当前角色</strong>\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"save\">保存当前</button>\n</div>\n<div data-companion-list class=\"tle-companion-list\"></div>\n<div class=\"tle-companion-actions\">\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"manager\">管理方案</button>\n</div>";
+const PAGE_HTML = "<small class=\"tle-companion-description\">为不同角色保存专属配置；切换角色时自动应用，也可设置默认方案和日夜时段方案。</small>\n<div class=\"tle-companion-toolbar\">\n  <strong data-companion-role>当前角色</strong>\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"save\">保存当前</button>\n</div>\n<label class=\"flex-container alignItemsCenter\" data-companion-prompt-quick-row><span class=\"flex1\">预设条目方案</span><select class=\"text_pole flex1\" aria-label=\"预设条目方案\" data-companion-prompt-quick disabled><option value=\"\">读取中</option></select></label>\n<div data-companion-list class=\"tle-companion-list\"></div>\n<div class=\"tle-companion-actions\">\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"manager\">管理方案</button>\n</div>";
 const STYLE_TEXT = String.raw`[data-chat-tools-page="session.companion"] { flex: 1 1 auto; overflow-y: auto; }
 [data-chat-tools-page="session.companion"] .tle-companion-description { display:block; margin-top:8px; font-size:.82em; line-height:1.45; opacity:.78; }
 [data-chat-tools-page="session.companion"] .tle-companion-toolbar,
@@ -1068,16 +1068,21 @@ export function createSessionCompanionModule(context) {
       companionRuntime.promptLastPresetName = presetName;
       return;
     }
-    if (presetName === companionRuntime.promptLastPresetName) return;
+    if (presetName === companionRuntime.promptLastPresetName) {
+      if (state.chatTools.open && companionRuntime.promptOverlay?.schemeId) void companionRefreshQuickPrompt();
+      return;
+    }
     const previousPreset = companionRuntime.promptLastPresetName;
     companionRuntime.promptLastPresetName = presetName;
+    quickCustom = null;
+    if (state.chatTools.open) { const select = pageRoot?.querySelector('[data-companion-prompt-quick]'); if (select) select.disabled = true; }
     void companionPromptApplyPresetDefault(presetName).catch(error => {
       if (signal.aborted) return;
       if (companionPromptCurrentPresetName(host.getTavernContext?.() || {}, companionRuntime.promptManager) === presetName) {
         companionRuntime.promptLastPresetName = previousPreset;
       }
       companionNotice('warning', '预设「' + presetName + '」的默认条目方案未能应用：' + (error?.message || String(error)));
-    });
+    }).finally(() => { if (state.chatTools.open) void companionRefreshQuickPrompt(); });
   }
 
   async function companionCatalogs() {
@@ -1325,10 +1330,117 @@ export function createSessionCompanionModule(context) {
     return true;
   }
 
+  // Quick selection never writes role plans or changes preset default bindings.
+  let quickPromptRevision = 0, quickPromptBusy = false, quickPromptPreset = '';
+  let quickCustom = null;
+  function quickPromptChoices(presetName) {
+    return (resourceCatalog.getPromptEntrySchemes(companionPromptPresetDescriptor(presetName)) || [])
+      .filter(scheme => scheme.presetName === presetName);
+  }
+  function quickPromptMatches(states, scheme) {
+    const keys = Object.keys(scheme?.states || {});
+    return keys.length > 0 && keys.length === Object.keys(states || {}).length
+      && keys.every(id => Object.hasOwn(states, id) && states[id] === scheme.states[id]);
+  }
+  async function companionRefreshQuickPrompt() {
+    const select = pageRoot?.querySelector('[data-companion-prompt-quick]');
+    if (!select || !state.chatTools.open || signal.aborted || quickPromptBusy) return;
+    const revision = ++quickPromptRevision;
+    const role = companionCurrentRole();
+    const name = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, companionRuntime.promptManager);
+    function option(value, label, disabled = false) {
+      const node = quickUI.node('option', '', label);
+      node.value = value; node.disabled = disabled; return node;
+    }
+    function unavailable(label) {
+      select.replaceChildren(option('', label)); select.disabled = true; quickPromptPreset = '';
+    }
+    if (!role?.key || !name) { unavailable('当前预设不可用'); return; }
+    if (companionRuntime.applying) { unavailable('方案应用中'); return; }
+    select.disabled = true;
+    try {
+      const prepared = await companionPromptManager(false);
+      if (revision !== quickPromptRevision || signal.aborted || !state.chatTools.open
+        || pageRoot?.querySelector('[data-companion-prompt-quick]') !== select
+        || companionCurrentRole()?.key !== role.key) return;
+      if (prepared.presetName !== name
+        || companionPromptCurrentPresetName(host.getTavernContext?.() || {}, prepared.manager) !== name) {
+        unavailable('预设已切换，请重新打开'); return;
+      }
+      const schemes = quickPromptChoices(name);
+      const defaultScheme = resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(name));
+      const states = companionPromptSnapshotFromManager(prepared.manager, name).states;
+      const overlay = companionRuntime.promptOverlay;
+      const current = overlay?.roleKey === role.key && overlay.presetName === name ? overlay : null;
+      const isCustom = quickCustom?.roleKey === role.key && quickCustom.presetName === name && quickCustom.overlay === current;
+      const applied = !isCustom && current?.schemeId
+        ? schemes.find(scheme => scheme.id === current.schemeId && quickPromptMatches(states, scheme)) : null;
+      const follows = applied && current.source === 'preset-default' && defaultScheme?.id === applied.id;
+      select.replaceChildren(option('custom', '自定义方案'),
+        option('default', '跟随预设默认方案' + (defaultScheme ? '' : '（无）'), !defaultScheme),
+        ...schemes.map(scheme => option('scheme:' + scheme.id, scheme.name)));
+      select.value = follows ? 'default' : applied ? 'scheme:' + applied.id : 'custom';
+      quickPromptPreset = name;
+      select.disabled = companionRuntime.applying || chatContext.isGenerating();
+    } catch {
+      if (revision === quickPromptRevision && !signal.aborted) unavailable('条目尚未就绪');
+    }
+  }
+  async function companionChangeQuickPrompt(select) {
+    if (quickPromptBusy || signal.aborted) return;
+    const value = select.value, expectedPreset = quickPromptPreset, role = companionCurrentRole();
+    ++quickPromptRevision;
+    quickPromptBusy = true;
+    select.disabled = true;
+    try {
+      if (!role?.key || !expectedPreset || companionRuntime.applying || chatContext.isGenerating()) {
+        throw new Error('当前正在切换角色或生成，请稍后重试。');
+      }
+      const prepared = await companionPromptManager(false);
+      if (signal.aborted || companionRuntime.applying || chatContext.isGenerating()
+        || companionCurrentRole()?.key !== role.key || prepared.presetName !== expectedPreset
+        || companionPromptCurrentPresetName(host.getTavernContext?.() || {}, prepared.manager) !== expectedPreset) {
+        throw new Error('当前角色或预设已变化，未应用旧方案。');
+      }
+      const overlay = companionRuntime.promptOverlay;
+      if (overlay && (overlay.roleKey !== role.key || overlay.presetName !== expectedPreset)) {
+        throw new Error('上一角色或预设的条目状态尚未恢复，请稍后重试。');
+      }
+      if (value === 'custom') {
+        // Keep live state and baseline ownership. No role plan or preset write.
+        quickCustom = { roleKey: role.key, presetName: expectedPreset, overlay: overlay || null };
+        return;
+      }
+      const schemes = quickPromptChoices(expectedPreset);
+      const scheme = value === 'default'
+        ? resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(expectedPreset))
+        : value.startsWith('scheme:') ? schemes.find(item => item.id === value.slice(7)) : null;
+      if (!scheme || !schemes.some(item => item.id === scheme.id)) throw new Error('当前预设没有该条目方案。');
+      const currentStates = companionPromptSnapshotFromManager(prepared.manager, expectedPreset).states;
+      const source = value === 'default' ? 'preset-default' : 'shared';
+      if (overlay?.schemeId === scheme.id && overlay.source === source && quickPromptMatches(currentStates, scheme)) {
+        quickCustom = null; return;
+      }
+      const opts = { prepared, role, resetExisting: false };
+      const result = value === 'default'
+        ? await companionPromptApplyPresetDefault(expectedPreset, opts)
+        : await companionPromptApplySharedScheme(scheme.id, opts);
+      quickCustom = null;
+      if (result.missing?.length || result.locked?.length || !result.applied?.length) {
+        companionNotice('warning', '条目方案未完全应用，请检查缺失或锁定条目。');
+      }
+    } catch (error) {
+      if (!signal.aborted) companionNotice('warning', error?.message || String(error));
+    } finally {
+      quickPromptBusy = false;
+      void companionRefreshQuickPrompt();
+    }
+  }
   function companionRefreshList(data = null, role = undefined) {
     const list = state.chatTools.panel?.querySelector('[data-companion-list]');
     const heading = state.chatTools.panel?.querySelector('[data-companion-role]');
     if (!list) return;
+    void companionRefreshQuickPrompt();
     if (role === undefined) role = companionCurrentRole();
     data ||= companionRead();
     const plans = role ? data.plans.filter(p => p.roles.includes(role.key)) : [];
@@ -2533,9 +2645,11 @@ export function createSessionCompanionModule(context) {
     const optionalEvents = [
       ['GENERATION_ENDED', () => {
         if (companionRuntime.pending || companionRuntime.promptResetPending) companionOnChatChanged(true);
+        if (state.chatTools.open) void companionRefreshQuickPrompt();
       }],
       ['GENERATION_STOPPED', () => {
         if (companionRuntime.pending || companionRuntime.promptResetPending) companionOnChatChanged(true);
+        if (state.chatTools.open) void companionRefreshQuickPrompt();
       }],
       ['SETTINGS_UPDATED', () => companionPromptOnSettingsUpdated()],
       ['PRESET_RENAMED', event => companionOnPresetRenamed(event)],
@@ -2646,9 +2760,15 @@ export function createSessionCompanionModule(context) {
       if (action === 'save') void companionOpenEditor();
       if (action === 'manager') companionOpenManager();
     };
+    const handleChange = event => {
+      if (event.target?.matches?.('[data-companion-prompt-quick]')) void companionChangeQuickPrompt(event.target);
+    };
     container.addEventListener('click', handleClick);
+    container.addEventListener('change', handleChange);
     return () => {
+      ++quickPromptRevision;
       container.removeEventListener('click', handleClick);
+      container.removeEventListener('change', handleChange);
       if (pageRoot === container) pageRoot = null;
     };
   }

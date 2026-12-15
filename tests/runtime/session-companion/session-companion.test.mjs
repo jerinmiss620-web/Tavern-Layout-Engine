@@ -178,6 +178,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
   const pageRegistry = createSessionPageRegistry();
   const resourceCatalog = makeResourceCatalog();
+  resourceCatalog.bindPresetPromptEntryScheme('Preset A', 'scheme-shared');
   const core = createCoreRuntime({
     coreVersion: '0.3.380',
     storage: dom.window.localStorage,
@@ -212,7 +213,31 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.ok(renderCount > 0);
   assert.equal(saveCount, 0, 'Applying a global-strategy role overlay must not save the overlay into the shared preset.');
 
-  await resourceCatalog.applyPromptEntryScheme('scheme-shared');
+  const panel = dom.window.document.createElement('div');
+  panel.id = 'tle-chat-tools-panel';
+  dom.window.document.body.append(panel);
+  const pageUI = pageRegistry.core.mountUI(panel, { getActivePage: () => 'session.companion', onFallback() {} });
+  pageUI.setActive('session.companion');
+  const quick = panel.querySelector('[data-companion-prompt-quick]');
+  assert.ok(quick);
+  assert.equal(quick.getAttribute('aria-label'), '预设条目方案');
+  assert.equal(await waitFor(() => !quick.disabled), true);
+  assert.equal(quick.value, 'custom', 'a default binding is not proof that it is applied');
+  assert.equal([...quick.options].some(o => o.value === 'scheme:scheme-b'), false);
+  quick.value = 'scheme:scheme-shared';
+  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-shared'), true);
+  assert.equal(saveCount, 0);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans, existingData.plans);
+  quick.value = 'default';
+  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'default'), true);
+  quick.value = 'scheme:scheme-shared';
+  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-shared'), true);
+  assert.equal(resourceCatalog.getPresetPromptEntryScheme('Preset A').id, 'scheme-shared');
+  resourceCatalog.bindPresetPromptEntryScheme('Preset A', '');
+
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', false], ['entryB', false],
   ]);
@@ -225,6 +250,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
   order[1].enabled = true;
   eventSource.emit('settings-updated');
   await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(await waitFor(() => quick.value === 'custom'), true, 'manual edits are not presented as the previously applied scheme');
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', true], ['entryB', true],
   ], 'A normal settings update must not reapply the saved role or shared scheme.');
