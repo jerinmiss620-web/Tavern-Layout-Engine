@@ -369,8 +369,8 @@ export function createPresetCompanionModule(context) {
     };
 
     // Save through the native PresetManager without updateList(): its default
-    // update path selects the new format and fires a global reasoning change.
-    // A companion binding must not alter the currently active global format.
+    // update path would select the new format as an unrelated global side effect.
+    // The preset coordinator applies it explicitly only when this is the active preset.
     await manager.savePreset(name, template, { skipUpdate: true });
     assertActive();
 
@@ -438,6 +438,7 @@ export function createPresetCompanionModule(context) {
     if (signal.aborted || modalState !== state) return;
     button.disabled = true;
     let created = null;
+    let bindingSaved = false;
     try {
       const sourceFormat = formats.find(item => String(item.value) === String(select.value))
         || formats.find(item => item.selected)
@@ -449,7 +450,7 @@ export function createPresetCompanionModule(context) {
       content.dataset.tleReasoningEditor = 'true';
       content.style.textAlign = 'left';
       const note = quickUI.node('p', 'notes',
-        '新格式会保存到高级格式化的原生推理格式列表，并自动绑定到当前预设。创建过程不会切换当前全局推理格式。');
+        '新格式会保存到高级格式化的原生推理格式列表，并自动绑定到所选预设；如果是当前预设，会立即切换到新格式，其他预设则在切换时自动应用。');
       note.style.textAlign = 'left';
       const purpose = quickUI.node('p', 'notes');
       const purposeText = quickUI.node('small', '',
@@ -501,12 +502,28 @@ export function createPresetCompanionModule(context) {
       if (signal.aborted || modalState !== state) return;
 
       await resourceCatalog.setPresetBinding(preset, created);
+      bindingSaved = true;
+      if (signal.aborted || modalState !== state) return;
+      const applied = await resourceCatalog.applyCurrentPresetBinding(preset);
+      if (applied.status === 'failed') {
+        throw new Error('绑定已保存，但立即应用失败：' +
+          (applied.error?.message || '酒馆未能确认推理格式切换。'));
+      }
+      if (applied.status === 'unavailable') {
+        throw new Error('绑定已保存，但新格式当前不可用；当前格式未切换。');
+      }
       if (signal.aborted || modalState !== state) return;
       await render(state);
+      const applyMessage = applied.status === 'applied' || applied.status === 'unchanged'
+        ? '当前预设已立即切换到新格式。'
+        : '切换到该预设时会自动应用新格式。';
       setStatus(state, '已创建推理格式「' + created.label + '」，并绑定到预设「' +
-        String(preset.label || preset.identity || '当前预设') + '」。当前全局推理格式未改变。');
+        String(preset.label || preset.identity || '当前预设') + '」。' + applyMessage);
     } catch (error) {
-      if (created) {
+      if (created && bindingSaved) {
+        setStatus(state, '格式「' + created.label + '」已创建并绑定，但立即应用失败：' +
+          (error?.message || String(error)));
+      } else if (created) {
         setStatus(state, '格式「' + created.label + '」已创建，但绑定失败：' +
           (error?.message || String(error)));
       } else {
