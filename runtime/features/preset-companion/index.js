@@ -102,6 +102,16 @@ export function createPresetCompanionModule(context) {
     return button;
   }
 
+  function makeIconButton(label, iconClass, action) {
+    const button = quickUI.button('', action, 'menu_button menu_button_icon');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const icon = quickUI.node('i', iconClass);
+    icon.setAttribute('aria-hidden', 'true');
+    button.appendChild(icon);
+    return button;
+  }
+
   function normalizeName(value) {
     return String(value || '').trim().normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
@@ -647,78 +657,110 @@ export function createPresetCompanionModule(context) {
           if (modalState === state && !signal.aborted) saveButton.disabled = false;
         }
       });
-      bindingRow.append(bindingLabel, bindingSelect, applyButton);
-      state.list.append(currentHeading, bindingRow, saveButton);
+      bindingRow.append(bindingLabel, bindingSelect);
+      const actionsRow = quickUI.node('div', 'flex-container alignItemsCenter');
+      actionsRow.dataset.tlePromptEntryActions = 'true';
+      actionsRow.style.flexWrap = 'nowrap';
+      actionsRow.append(applyButton, saveButton);
+      state.list.append(currentHeading, bindingRow, actionsRow);
 
       const description = quickUI.node('p', 'notes',
         '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。设置默认方案后，手动切换到该预设时应用一次；「立即应用」只改变当前运行状态，不修改默认绑定。手动调整不会自动回写已保存方案，需要保留时请主动保存或覆盖。配套侠也可选择自定义方案、已保存方案或跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
       description.style.textAlign = 'left';
+      description.style.fontSize = 'clamp(12px, 0.85em, 14px)';
       state.list.appendChild(description);
 
       if (!schemes.length) {
         state.list.appendChild(quickUI.node('small', 'notes', '还没有保存的条目方案。先加载一个预设，再点击「保存当前状态为方案」。'));
       }
+
+      const presetGroups = new Map();
       for (const scheme of schemes) {
-        const row = quickUI.node('div', 'flex-container alignItemsCenter');
-        row.dataset.tlePromptEntrySchemeRow = 'true';
-        const copy = quickUI.node('div', 'flex1');
-        const name = quickUI.node('strong', '', scheme.name);
-        const detail = quickUI.node('small', 'notes',
-          scheme.presetName + ' · ' + Object.keys(scheme.states || {}).length + ' 项');
-        copy.append(name, detail);
-        const actions = quickUI.node('div', 'flex-container alignItemsCenter');
-        if (scheme.presetIdentity === currentPreset.key || scheme.presetName === currentName) {
-          const useButton = makeTextButton('应用', async () => {
-            useButton.disabled = true;
-            try {
-              const result = await resourceCatalog.applyPromptEntryScheme(scheme.id);
-              setStatus(state, '已应用「' + scheme.name + '」：成功 ' +
-                (result?.applied?.length ?? 0) + ' 项。');
-            } catch (error) {
-              setStatus(state, '应用失败：' + (error?.message || String(error)));
-            } finally { if (modalState === state && !signal.aborted) useButton.disabled = false; }
-          });
-          actions.appendChild(useButton);
+        const key = String(scheme.presetIdentity || scheme.presetName || '');
+        let group = presetGroups.get(key);
+        if (!group) {
+          group = { key, presetName: String(scheme.presetName || key), schemes: [] };
+          presetGroups.set(key, group);
         }
-        const overwriteButton = makeTextButton('覆盖', async () => {
-          if (scheme.presetIdentity !== currentPreset.key && scheme.presetName !== currentName) {
-            setStatus(state, '只能用该方案所属预设的当前条目状态覆盖方案。');
-            return;
-          }
-          overwriteButton.disabled = true;
-          try {
-            await saveCurrentPromptScheme(state, currentPreset, scheme);
-            setStatus(state, '已用当前条目状态覆盖「' + scheme.name + '」。');
-            await render(state);
-          } catch (error) {
-            setStatus(state, '覆盖失败：' + (error?.message || String(error)));
-          } finally { if (modalState === state && !signal.aborted) overwriteButton.disabled = false; }
-        });
-        const renameButton = makeTextButton('重命名', async () => {
-          renameButton.disabled = true;
-          try {
-            if (await renamePromptScheme(state, scheme)) {
-              setStatus(state, '已重命名条目方案。');
+        group.schemes.push(scheme);
+      }
+
+      for (const group of presetGroups.values()) {
+        const groupNode = quickUI.node('div', '');
+        groupNode.dataset.tlePromptEntryPresetGroup = group.key;
+        const groupHeading = quickUI.node('p', '');
+        groupHeading.dataset.tlePromptEntryPresetHeading = 'true';
+        groupHeading.style.textAlign = 'left';
+        groupHeading.appendChild(quickUI.node('strong', '', group.presetName));
+        groupNode.appendChild(groupHeading);
+
+        for (const scheme of group.schemes) {
+          const row = quickUI.node('div', 'flex-container alignItemsCenter');
+          row.dataset.tlePromptEntrySchemeRow = 'true';
+          const copy = quickUI.node('div', 'flex1');
+          copy.style.minWidth = '0';
+          const name = quickUI.node('strong', '', scheme.name);
+          const stateValues = Object.values(scheme.states || {});
+          const enabledCount = stateValues.filter(enabled => enabled === true).length;
+          const totalCount = stateValues.length;
+          const detail = quickUI.node('small', 'notes', enabledCount + '/' + totalCount);
+          detail.dataset.tlePromptEntrySchemeCount = 'true';
+          detail.title = '开启条目数/条目总数';
+          detail.setAttribute('aria-label', enabledCount + ' 个已开启，' + totalCount + ' 个条目');
+          copy.append(name, detail);
+
+          const actions = quickUI.node('div', 'flex-container alignItemsCenter');
+          actions.dataset.tlePromptEntrySchemeActions = 'true';
+          const belongsToCurrentPreset = scheme.presetIdentity === currentPreset.key
+            || scheme.presetName === currentName;
+          const overwriteButton = makeIconButton('覆盖', 'fa-solid fa-floppy-disk fa-fw', async () => {
+            if (!belongsToCurrentPreset) return;
+            overwriteButton.disabled = true;
+            try {
+              await saveCurrentPromptScheme(state, currentPreset, scheme);
+              setStatus(state, '已用当前条目状态覆盖「' + scheme.name + '」。');
               await render(state);
+            } catch (error) {
+              setStatus(state, '覆盖失败：' + (error?.message || String(error)));
+            } finally {
+              if (modalState === state && !signal.aborted) overwriteButton.disabled = false;
             }
-          } catch (error) {
-            setStatus(state, '重命名失败：' + (error?.message || String(error)));
-          } finally { if (modalState === state && !signal.aborted) renameButton.disabled = false; }
-        });
-        const deleteButton = makeTextButton('删除', async () => {
-          deleteButton.disabled = true;
-          try {
-            if (await deletePromptScheme(state, scheme)) {
-              setStatus(state, '已删除条目方案。');
-              await render(state);
+          });
+          overwriteButton.disabled = !belongsToCurrentPreset;
+          if (!belongsToCurrentPreset) overwriteButton.title = '切换到该预设后才能覆盖';
+
+          const renameButton = makeIconButton('重命名', 'fa-solid fa-pen-to-square fa-fw', async () => {
+            renameButton.disabled = true;
+            try {
+              if (await renamePromptScheme(state, scheme)) {
+                setStatus(state, '已重命名条目方案。');
+                await render(state);
+              }
+            } catch (error) {
+              setStatus(state, '重命名失败：' + (error?.message || String(error)));
+            } finally {
+              if (modalState === state && !signal.aborted) renameButton.disabled = false;
             }
-          } catch (error) {
-            setStatus(state, '删除失败：' + (error?.message || String(error)));
-          } finally { if (modalState === state && !signal.aborted) deleteButton.disabled = false; }
-        });
-        actions.append(overwriteButton, renameButton, deleteButton);
-        row.append(copy, actions);
-        state.list.appendChild(row);
+          });
+          const deleteButton = makeIconButton('删除', 'fa-solid fa-trash-can fa-fw', async () => {
+            deleteButton.disabled = true;
+            try {
+              if (await deletePromptScheme(state, scheme)) {
+                setStatus(state, '已删除条目方案。');
+                await render(state);
+              }
+            } catch (error) {
+              setStatus(state, '删除失败：' + (error?.message || String(error)));
+            } finally {
+              if (modalState === state && !signal.aborted) deleteButton.disabled = false;
+            }
+          });
+
+          actions.append(overwriteButton, renameButton, deleteButton);
+          row.append(copy, actions);
+          groupNode.appendChild(row);
+        }
+        state.list.appendChild(groupNode);
       }
       setStatus(state, '已读取 ' + presets.length + ' 个预设、' + schemes.length + ' 套条目方案。');
     } catch (error) {
@@ -729,7 +771,6 @@ export function createPresetCompanionModule(context) {
       }
     }
   }
-
   async function render(state) {
     if (state?.activeTab === 'entries') return renderPromptSchemes(state);
     return renderReasoning(state);

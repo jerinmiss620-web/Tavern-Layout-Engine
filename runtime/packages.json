@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.487",
+      "version": "0.3.488",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -108,7 +108,7 @@
     },
     {
       "id": "preset.companion",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "entry": "runtime/features/preset-companion/entry.js",
       "order": 34,
       "root": "runtime/features/preset-companion",

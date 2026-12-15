@@ -49,6 +49,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const preset = {
     selectId: 'settings_preset_openai',
     value: '0',
+    key: JSON.stringify(['settings_preset_openai', '0']),
     identity: 'Preset A',
     label: 'Preset A',
     selected: true,
@@ -56,7 +57,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   };
   const presets = [
     preset,
-    { ...preset, value: '1', identity: 'Preset B', label: 'Preset B', selected: false },
+    { ...preset, value: '1', key: JSON.stringify(['settings_preset_openai', '1']),
+      identity: 'Preset B', label: 'Preset B', selected: false },
   ];
   const reasoningTemplates = [
     { name: 'Format X', prefix: '<thinking>', suffix: '</thinking>', separator: '\n\n' },
@@ -65,7 +67,13 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const savedTemplates = [];
   const bindings = new Map();
   const bindingWrites = [];
-  const promptSchemes = [];
+  const promptSchemes = [{
+    id: 'scheme-preset-b',
+    name: 'Preset B Scheme',
+    presetIdentity: JSON.stringify(['settings_preset_openai', '1']),
+    presetName: 'Preset B',
+    states: { entryA: true, entryB: false, entryC: true },
+  }];
   const promptSchemeBindings = new Map();
   const promptSchemeWrites = [];
   const appliedSchemeIds = [];
@@ -167,7 +175,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       return promptSchemes.find(item => item.id === id) || null;
     },
     async savePromptEntryScheme({ preset: selectedPreset, name, states, id = null }) {
-      const scheme = { id: id || 'scheme-' + (promptSchemes.length + 1), name,
+      const scheme = { id: id || 'scheme-' + (promptSchemeWrites.length + 1), name,
         presetIdentity: selectedPreset.key, presetName: selectedPreset.identity, states: { ...states } };
       const index = promptSchemes.findIndex(item => item.id === scheme.id);
       if (index >= 0) promptSchemes[index] = scheme;
@@ -248,7 +256,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.8');
+  assert.equal(definition.version, '1.0.9');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -408,11 +416,36 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   entriesTab.click();
   await waitFor(() => managerPopup.content.querySelector('[aria-label="预设「Preset A」的条目方案"]'),
     'The entry-scheme tab should render the current preset default selector.');
-  const saveSchemeButton = [...managerPopup.content.querySelectorAll('button')]
+
+  const description = [...managerPopup.content.querySelectorAll('p')]
+    .find(paragraph => paragraph.textContent.startsWith('方案只记录条目标识与启用状态'));
+  assert.ok(description);
+  assert.equal(description.style.fontSize, 'clamp(12px, 0.85em, 14px)');
+  const actionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-actions]');
+  assert.ok(actionsRow);
+  const saveSchemeButton = [...actionsRow.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '保存当前状态为方案');
-  assert.ok(saveSchemeButton);
+  const applySchemeButton = [...actionsRow.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '立即应用');
+  assert.ok(saveSchemeButton && applySchemeButton);
+  assert.equal(saveSchemeButton.parentElement, applySchemeButton.parentElement,
+    'Immediate apply and save-current-state actions must share one row.');
+  assert.equal(actionsRow.style.flexWrap, 'nowrap');
   assert.match(managerPopup.content.textContent, /方案只记录条目标识与启用状态/);
   assert.match(managerPopup.content.textContent, /应用后不会持续覆盖你的手动调整/);
+
+  let presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
+  assert.equal(presetGroups.length, 1);
+  assert.equal(presetGroups[0].querySelector('[data-tle-prompt-entry-preset-heading]').textContent, 'Preset B');
+  assert.equal(presetGroups[0].querySelector('[data-tle-prompt-entry-scheme-count]').textContent, '2/3');
+  const presetBActions = [...presetGroups[0].querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
+  assert.deepEqual(presetBActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
+  assert.ok(presetBActions.every(button => button.textContent.trim() === '' && button.querySelector('i')),
+    'Scheme management actions should be icon-only buttons with accessible labels.');
+  assert.equal(presetBActions[0].disabled, true,
+    'A scheme from another preset cannot be overwritten using the currently loaded preset state.');
+  assert.equal(presetBActions[0].title, '切换到该预设后才能覆盖');
+
   saveSchemeButton.click();
   await waitFor(() => popupInstances.length === 3 && popupInstances[2].wrapper,
     'Saving current entry switches should use a native confirmation popup.');
@@ -425,16 +458,31 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     && managerPopup.content.querySelector('[data-tle-prompt-entry-scheme-row]'),
   'The current entry state should be saved as a reusable scheme.');
   assert.deepEqual(promptSchemeWrites, [{ id: 'scheme-1', name: '日常聊天', preset: 'Preset A' }]);
+
+  presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
+  assert.deepEqual(presetGroups.map(group =>
+    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset B', 'Preset A']);
+  const presetARow = presetGroups[1].querySelector('[data-tle-prompt-entry-scheme-row]');
+  assert.equal(presetARow.querySelector('[data-tle-prompt-entry-scheme-count]').textContent, '1/2');
+  const presetAActions = [...presetARow.querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
+  assert.deepEqual(presetAActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
+  assert.ok(presetAActions.every(button => button.textContent.trim() === '' && button.querySelector('i')));
+  assert.equal(presetAActions[0].disabled, false,
+    'The current preset scheme can be overwritten from the currently loaded entry state.');
+  assert.equal(presetARow.querySelectorAll('button').length, 3,
+    'The scheme list no longer repeats an Apply action; apply remains in the selector action row.');
+
   const defaultSchemeSelect = managerPopup.content.querySelector('[aria-label="预设「Preset A」的条目方案"]');
   assert.equal(defaultSchemeSelect.options[1].textContent, '日常聊天');
   defaultSchemeSelect.value = 'scheme-1';
   defaultSchemeSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
   await waitFor(() => promptSchemeBindings.get('Preset A') === 'scheme-1',
     'Selecting a scheme should bind it as the current preset default.');
-  const applySchemeButton = [...managerPopup.content.querySelectorAll('button')]
+  const currentActionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-actions]');
+  const currentApplyButton = [...currentActionsRow.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '立即应用');
-  assert.ok(applySchemeButton && !applySchemeButton.disabled);
-  applySchemeButton.click();
+  assert.ok(currentApplyButton && !currentApplyButton.disabled);
+  currentApplyButton.click();
   await waitFor(() => appliedSchemeIds.includes('scheme-1'),
     'The manager should delegate immediate application to Session Companion.');
 
