@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
 import { createPackageCache } from '../../../runtime/core/package-updater.js';
-import { readBundledStartupPreferences } from '../../../runtime/core/bundled-preferences.js';
+import { openBundledStartupPreferenceCache, readBundledStartupPreferences } from '../../../runtime/core/bundled-preferences.js';
+import { createStartupPerformanceTrace } from '../../../runtime/core/startup-performance.js';
 
 test('bundled startup reads exact preference keys in one readonly transaction', async () => {
   const idb = new IDBFactory();
@@ -37,4 +38,27 @@ test('batch failure allows original per-key fallback; malformed current record d
   assert.equal(await readBundledStartupPreferences({getStates:async()=>{throw Error('failed');}},[{id:'alpha'}]),null);
   const p=await readBundledStartupPreferences({getStates:async()=>[{enabled:'invalid'},{enabled:true}]},[{id:'alpha'}]);
   assert.equal(p.get('alpha'),null);
+});
+
+
+test('bundled preference cache open is recorded as its own startup stage', async () => {
+  let clock = 100;
+  const trace = createStartupPerformanceTrace({ performance: { now: () => clock } }, '0.3.494');
+  const cache = {
+    async open() { clock += 17; return { ready: true }; },
+  };
+  const db = await openBundledStartupPreferenceCache(cache, trace);
+  assert.deepEqual(db, { ready: true });
+  const stage = trace.snapshot().stages.find(item => item.name === 'bundle.preferences.cache-open');
+  assert.equal(stage?.durationMs, 17);
+  assert.equal(stage?.source, 'indexeddb');
+  assert.equal(stage?.status, 'success');
+});
+
+test('failed bundled preference cache open is recorded and remains rejectable for fallback', async () => {
+  const trace = createStartupPerformanceTrace({ performance: { now: () => 100 } }, '0.3.494');
+  const cache = { async open() { throw new Error('IndexedDB blocked'); } };
+  await assert.rejects(openBundledStartupPreferenceCache(cache, trace), /IndexedDB blocked/);
+  const stage = trace.snapshot().stages.find(item => item.name === 'bundle.preferences.cache-open');
+  assert.equal(stage?.status, 'failed');
 });
