@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.14');
+assert.equal(definition.version, '1.0.15');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -58,9 +58,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     disabled: false,
   };
   const presets = [
-    preset,
     { ...preset, value: '1', key: JSON.stringify(['settings_preset_openai', '1']),
       identity: 'Preset B', label: 'Preset B', selected: false },
+    preset,
     { ...preset, value: '2', key: JSON.stringify(['settings_preset_openai', '2']),
       identity: 'Preset C', label: 'Preset C', selected: false },
   ];
@@ -268,7 +268,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.14');
+  assert.equal(definition.version, '1.0.15');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -346,6 +346,23 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.match(mobileLayout.textContent, /grid-template-areas:\s*"name name"\s*"select create"/);
   assert.match(mobileLayout.textContent, /row-gap:\s*0\.1rem/);
   assert.match(mobileLayout.textContent, /margin-bottom:\s*0\.45rem/);
+  const reasoningRows = [...managerPopup.content.querySelectorAll('[data-tle-preset-reasoning-row]')];
+  assert.equal(reasoningRows.length, presets.length);
+  assert.deepEqual(reasoningRows.map(row =>
+    row.querySelector('[data-tle-preset-reasoning-name]').textContent),
+  ['Preset A', 'Preset B', 'Preset C'],
+  'The selected preset must be moved to the top while preserving the other presets’ relative order.');
+  assert.equal(reasoningRows[0].dataset.tlePresetReasoningCurrent, 'true');
+  assert.equal(reasoningRows[1].dataset.tlePresetReasoningCurrent, undefined);
+  const reasoningDivider = managerPopup.content.querySelector('[data-tle-preset-reasoning-divider]');
+  const otherPresetsHeading = managerPopup.content.querySelector('[data-tle-preset-reasoning-other-heading]');
+  assert.ok(reasoningDivider && otherPresetsHeading);
+  assert.equal(reasoningRows[0].nextElementSibling, reasoningDivider);
+  assert.equal(reasoningDivider.nextElementSibling, otherPresetsHeading);
+  assert.equal(otherPresetsHeading.textContent, '其他预设');
+  assert.equal(otherPresetsHeading.style.textAlign, 'left');
+  assert.equal(otherPresetsHeading.style.margin, '0.4rem 0px 0.15rem');
+  assert.equal(otherPresetsHeading.nextElementSibling, reasoningRows[1]);
   const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
   assert.equal(bindingSelects.length, presets.length);
   for (const select of bindingSelects) {

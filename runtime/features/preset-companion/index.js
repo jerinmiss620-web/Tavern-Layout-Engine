@@ -496,8 +496,31 @@ export function createPresetCompanionModule(context) {
       }
 
       const usableFormats = formats.filter(item => !item.disabled);
-      for (const preset of presets) {
+      const currentPreset = presets.find(item => item.selected) || null;
+      const otherPresets = currentPreset
+        ? presets.filter(item => item !== currentPreset)
+        : [];
+      const orderedPresets = currentPreset
+        ? [currentPreset, ...otherPresets]
+        : presets;
+
+      for (const [presetIndex, preset] of orderedPresets.entries()) {
+        if (currentPreset && otherPresets.length && presetIndex === 1) {
+          const divider = quickUI.node('hr', '');
+          divider.dataset.tlePresetReasoningDivider = 'true';
+          divider.style.margin = '0.45rem 0';
+          state.list.appendChild(divider);
+
+          const otherHeading = quickUI.node('p', '');
+          otherHeading.dataset.tlePresetReasoningOtherHeading = 'true';
+          otherHeading.style.textAlign = 'left';
+          otherHeading.style.margin = '0.4rem 0 0.15rem';
+          otherHeading.appendChild(quickUI.node('strong', '', '其他预设'));
+          state.list.appendChild(otherHeading);
+        }
+
         const row = quickUI.node('div', 'flex-container alignItemsCenter');
+        if (preset === currentPreset) row.dataset.tlePresetReasoningCurrent = 'true';
         row.dataset.tlePresetReasoningRow = 'true';
         const name = quickUI.node('span', 'flex1', preset.label || preset.identity || '未命名预设');
         name.dataset.tlePresetReasoningName = 'true';
