@@ -1549,29 +1549,57 @@ export function createSessionCompanionModule(context) {
     return { node: wrapper, trigger, menu, setEnabled, updateSummary, destroy: cleanup };
   }
 
-  function companionEditorRow(field, catalogs, saved, role, capturePromptDefault = false) {
+  function companionEditorRow(field, catalogs, saved, role, capturePromptDefault = false, targetPresetName = '') {
     if (field.id === 'promptEntries') {
       const line = quickUI.node('div', 'tle-companion-field');
       const toggle = quickUI.node('input');
       toggle.type = 'checkbox';
       const savedRole = saved?.byRole?.[role?.key] || null;
-      const initial = savedRole || (capturePromptDefault ? catalogs.promptEntries : null);
-      const promptState = { value: initial ? {
-        presetName: initial.presetName,
-        states: companionPromptMergeStateMaps({}, initial.states),
-      } : null };
-      toggle.checked = Boolean(promptState.value);
+      const initialMode = savedRole?.mode || 'custom';
+      const initialSnapshot = initialMode === 'custom' && savedRole?.states
+        ? { presetName: savedRole.presetName, states: companionPromptMergeStateMaps({}, savedRole.states) }
+        : (capturePromptDefault ? catalogs.promptEntries : null);
+      const promptState = {
+        mode: initialMode,
+        snapshot: initialSnapshot ? {
+          presetName: initialSnapshot.presetName,
+          states: companionPromptMergeStateMaps({}, initialSnapshot.states),
+        } : null,
+        schemeId: savedRole?.schemeId || '',
+      };
+      toggle.checked = Boolean(savedRole || (capturePromptDefault && catalogs.promptEntries));
       const name = quickUI.node('span', 'tle-companion-field-label', field.name);
       const tools = quickUI.node('div', 'tle-companion-prompt-tools');
       const status = quickUI.node('small', '', '');
-      const readButton = companionTextButton(promptState.value ? '重读' : '读取', async () => {
+      const modeSelect = quickUI.node('select', 'text_pole');
+      modeSelect.setAttribute('aria-label', '预设条目方案模式');
+      for (const [value, label] of [
+        ['custom', '自定义方案'],
+        ['shared', '已保存方案'],
+        ['followPreset', '跟随预设默认方案'],
+      ]) {
+        const option = quickUI.node('option', '', label);
+        option.value = value;
+        modeSelect.appendChild(option);
+      }
+      modeSelect.value = promptState.mode;
+
+      const schemeSelect = quickUI.node('select', 'text_pole');
+      schemeSelect.setAttribute('aria-label', '选择已保存的条目方案');
+      const readButton = companionTextButton(promptState.snapshot ? '重读' : '读取', async () => {
         readButton.disabled = true;
         status.textContent = '正在读取…';
         try {
           const snapshot = await companionPromptReadCurrentState();
-          promptState.value = snapshot;
+          promptState.snapshot = {
+            presetName: snapshot.presetName,
+            states: companionPromptMergeStateMaps({}, snapshot.states),
+          };
+          promptState.mode = 'custom';
+          modeSelect.value = 'custom';
           toggle.checked = true;
-          status.textContent = `${Object.keys(snapshot.states).length} 项 · ${snapshot.presetName}`;
+          refreshPromptControls();
+          status.textContent = Object.keys(snapshot.states).length + ' 项 · ' + snapshot.presetName;
           status.title = '只保存条目标识与启用状态；正文、名称和排序跟随原生预设';
         } catch (error) {
           status.textContent = '暂不可读取';
@@ -1580,19 +1608,76 @@ export function createSessionCompanionModule(context) {
         } finally { readButton.disabled = false; }
       });
       readButton.title = '从当前已加载的原生对话补全预设读取条目启用状态';
-      if (promptState.value) {
-        status.textContent = `${Object.keys(promptState.value.states || {}).length} 项 · ${promptState.value.presetName || '未知预设'}`;
-        status.title = '只保存条目标识与启用状态；正文、名称和排序跟随原生预设';
-      } else {
-        status.textContent = catalogs.promptEntriesError ? '原生条目未就绪' : '尚未记录';
-        status.title = catalogs.promptEntriesError || '点击读取，从当前原生预设记录条目启用状态';
+
+      function refreshPromptControls() {
+        promptState.mode = modeSelect.value || 'custom';
+        const mode = promptState.mode;
+        schemeSelect.replaceChildren();
+        const expectedPreset = String(targetPresetName || savedRole?.presetName
+          || catalogs.promptEntries?.presetName || '').trim();
+        if (mode === 'shared') {
+          const matching = (catalogs.promptEntrySchemes || [])
+            .filter(item => !expectedPreset || item.presetName === expectedPreset);
+          if (promptState.schemeId && !matching.some(item => item.id === promptState.schemeId)) {
+            const stale = quickUI.node('option', '', '原方案不可用或属于其他预设');
+            stale.value = promptState.schemeId;
+            stale.disabled = true;
+            schemeSelect.appendChild(stale);
+          }
+          if (!matching.length) {
+            const empty = quickUI.node('option', '', '暂无匹配方案，请先到「预设方案」中保存');
+            empty.value = '';
+            empty.disabled = true;
+            schemeSelect.appendChild(empty);
+          } else {
+            for (const scheme of matching) {
+              const option = quickUI.node('option', '', scheme.name);
+              option.value = scheme.id;
+              schemeSelect.appendChild(option);
+            }
+          }
+          schemeSelect.value = promptState.schemeId || '';
+          schemeSelect.hidden = false;
+          readButton.hidden = true;
+          const selected = matching.find(item => item.id === schemeSelect.value);
+          status.textContent = selected
+            ? selected.presetName + ' · ' + Object.keys(selected.states || {}).length + ' 项'
+            : '请选择已保存方案';
+          status.title = selected
+            ? '公共方案只保存一份，多个角色可以引用；修改后只影响以后明确应用的操作'
+            : '公共方案必须属于角色方案所使用的预设';
+        } else if (mode === 'followPreset') {
+          schemeSelect.hidden = true;
+          readButton.hidden = true;
+          status.textContent = '跟随目标预设绑定的默认条目方案';
+          status.title = '目标预设没有默认方案时，不额外修改条目状态';
+        } else {
+          schemeSelect.hidden = true;
+          readButton.hidden = false;
+          if (promptState.snapshot) {
+            status.textContent = Object.keys(promptState.snapshot.states || {}).length
+              + ' 项 · ' + (promptState.snapshot.presetName || '未知预设');
+            status.title = '角色独立保存的条目标识与启用状态';
+          } else {
+            status.textContent = catalogs.promptEntriesError ? '原生条目未就绪' : '尚未记录，请点击读取';
+            status.title = catalogs.promptEntriesError || '沿用原有配套侠方式，为当前角色独立保存条目开关';
+          }
+        }
       }
-      toggle.addEventListener('change', () => {
-        if (toggle.checked && !promptState.value) status.textContent = '请先读取当前状态';
+
+      modeSelect.addEventListener('change', refreshPromptControls);
+      schemeSelect.addEventListener('change', () => {
+        promptState.schemeId = schemeSelect.value || '';
       });
-      tools.append(status, readButton);
+      toggle.addEventListener('change', () => {
+        if (!toggle.checked) return;
+        if (promptState.mode === 'custom' && !promptState.snapshot) status.textContent = '请先读取当前状态';
+        if (promptState.mode === 'shared' && !promptState.schemeId) status.textContent = '请先选择已保存方案';
+      });
+      refreshPromptControls();
+      tools.append(status, modeSelect, schemeSelect, readButton);
       line.append(toggle, name, tools);
-      return { line, toggle, select: null, choices: [], saved, promptState };
+      return { line, toggle, select: null, choices: [], saved, promptState, modeSelect, schemeSelect };
     }
     const line = quickUI.node('div', 'tle-companion-field');
     const toggle = quickUI.node('input');
