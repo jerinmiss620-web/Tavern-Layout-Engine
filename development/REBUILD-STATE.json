@@ -896,32 +896,34 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T09:07:30.259Z",
+  "updated_at": "2026-12-15T09:08:38.113Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T09:07:30.259Z",
+    "updated_at": "2026-12-15T09:08:38.113Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.493",
     "task": "Test Core v0.3.493 release",
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-    "recorded_at_commit": "d2abe9a755fba0076d1d628a46e73f510ab56e26",
-    "phase": "manifest-pushed",
+    "recorded_at_commit": "64703bd46aa6a513f7aacd11b0514bfb9e4601eb",
+    "phase": "local-regression-passed",
     "status": "in-progress",
     "pr": null,
     "ci": "GitHub Actions run 49504249564",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to the immutable source commit and pushed"
+      "Pinned Test manifest committed and pushed",
+      "Full npm test passed",
+      "Local Test channel verification passed"
     ],
     "pending": [
-      "Full regression",
       "Compatibility feed",
-      "Remote byte verification"
+      "Remote byte verification",
+      "Remote Loader verification"
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
