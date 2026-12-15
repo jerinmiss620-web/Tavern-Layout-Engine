@@ -2524,6 +2524,7 @@ export function createSessionCompanionModule(context) {
         if (companionRuntime.pending || companionRuntime.promptResetPending) companionOnChatChanged(true);
       }],
       ['SETTINGS_UPDATED', () => companionPromptOnSettingsUpdated()],
+      ['PRESET_CHANGED', () => companionPromptOnSettingsUpdated()],
       ['PRESET_RENAMED', event => companionOnPresetRenamed(event)],
     ];
     for (const [eventKey, handler] of optionalEvents) {
@@ -2552,10 +2553,19 @@ export function createSessionCompanionModule(context) {
     } else if (!freshHostStartup && initialRole) {
       const active = initialData.promptActive?.[initialRole.key];
       const presetName = companionPromptCurrentPresetName(initialContext, null);
-      if (active?.planId && active.presetName && active.presetName === presetName
-        && initialData.plans.some(plan => plan.id === active.planId && plan.roles.includes(initialRole.key)
-          && plan.fields?.promptEntries?.byRole?.[initialRole.key])) {
-        companionRuntime.promptOverlay = { roleKey: initialRole.key, planId: active.planId, presetName };
+      const activePlan = active?.planId
+        ? initialData.plans.find(plan => plan.id === active.planId && plan.roles.includes(initialRole.key))
+        : null;
+      const activeIsKnown = active?.source === 'preset-default' || active?.source === 'shared'
+        || Boolean(activePlan?.fields?.promptEntries?.byRole?.[initialRole.key]);
+      if (active?.presetName && active.presetName === presetName && activeIsKnown) {
+        companionRuntime.promptOverlay = {
+          roleKey: initialRole.key,
+          planId: active.planId || null,
+          presetName,
+          source: active.source || 'custom',
+          ...(active.schemeId ? { schemeId: active.schemeId } : {}),
+        };
       }
     }
     const initialChoice = companionAutoTarget(initialData, initialRole);
