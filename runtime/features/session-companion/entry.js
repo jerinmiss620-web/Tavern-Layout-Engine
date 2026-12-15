@@ -3,7 +3,7 @@ import { createSessionCompanionModule } from './index.js';
 export const definition = Object.freeze({
   id: 'session.companion',
   name: '配套侠',
-  version: '1.0.11',
+  version: '1.0.12',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,
