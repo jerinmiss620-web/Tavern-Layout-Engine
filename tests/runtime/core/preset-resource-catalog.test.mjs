@@ -282,3 +282,60 @@ test('preset rename and delete events migrate or remove only the matching bindin
   host.service.destroy();
   host.dom.window.close();
 });
+
+
+test('preset entry schemes are shared, preset-scoped, and migrate bindings on rename', async () => {
+  const host = makeHost();
+  const presetController = new host.window.AbortController();
+  const sessionController = new host.window.AbortController();
+  const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
+  const sessionView = host.service.createModuleView({ id: 'session.companion', signal: sessionController.signal });
+  const presets = await presetView.list('preset', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const presetB = presets.find(item => item.identity === 'Preset B');
+  assert.ok(presetA && presetB);
+
+  const saved = await presetView.savePromptEntryScheme({
+    preset: presetA,
+    name: '日常聊天',
+    states: { entryA: true, entryB: false, lockedEntry: true },
+  });
+  assert.equal(saved.changed, true);
+  assert.equal(saved.scheme.presetName, 'Preset A');
+  assert.deepEqual(saved.scheme.states, { entryA: true, entryB: false, lockedEntry: true });
+  assert.deepEqual(sessionView.getPromptEntrySchemes(presetA), [saved.scheme],
+    'Session Companion must read the same scheme library without duplicating scheme data.');
+  assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id).name, '日常聊天');
+
+  await assert.rejects(
+    presetView.setPresetPromptEntryScheme(presetB, saved.scheme.id),
+    /另一个预设/,
+    'A scheme must never be bound to a different preset.'
+  );
+  await presetView.setPresetPromptEntryScheme(presetA, saved.scheme.id);
+  assert.equal(presetView.getPresetPromptEntryScheme(presetA).id, saved.scheme.id);
+
+  const renamedOption = host.document.querySelector('#settings_preset_openai option[value="0"]');
+  renamedOption.textContent = 'Preset A Renamed';
+  host.setPresetName('Preset A Renamed');
+  await host.emit('PRESET_RENAMED', {
+    apiId: 'openai', oldName: 'Preset A', newName: 'Preset A Renamed',
+  });
+  const renamedPreset = (await presetView.list('preset', { mount: true }))
+    .find(item => item.identity === 'Preset A Renamed');
+  const migrated = presetView.getPresetPromptEntryScheme(renamedPreset);
+  assert.equal(migrated.id, saved.scheme.id);
+  assert.equal(migrated.presetName, 'Preset A Renamed');
+
+  await presetView.renamePromptEntryScheme(saved.scheme.id, '沉浸式角色扮演');
+  assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id).name, '沉浸式角色扮演');
+  await presetView.deletePromptEntryScheme(saved.scheme.id);
+  assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id), null);
+  assert.equal(presetView.getPresetPromptEntryScheme(renamedPreset), null,
+    'Deleting a scheme must also clear any preset default binding that referenced it.');
+
+  presetController.abort();
+  sessionController.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
