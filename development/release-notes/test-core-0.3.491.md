@@ -14,3 +14,9 @@
 - 不修改 Stable Core、Stable Loader 或永久入口 Bootstrap 1.0.6。
 
 本次仅发布 Test 候选，待 ST Windows、ST iPhone、TT iPhone 实机验收后再决定是否晋升 Stable。
+
+## Verification
+- Preset Companion focused UI regression: 1 test passed, 0 failed; package build passed at 58,404 bytes.
+- Core preset/resource-catalog regression: 9 tests passed, 0 failed, including initial binding activation, immediate current-preset apply, paired save and rollback.
+- All affected runtime package scopes passed; Core API v3 classic-script artifact verification passed.
+- Full repository regression suite passed. Stable manifests and Stable artifacts were not changed.
