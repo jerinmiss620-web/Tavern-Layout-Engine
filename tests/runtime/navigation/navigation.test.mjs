@@ -108,6 +108,16 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     },
     subscribe() { return () => {}; },
   };
+  const chatForClearance = win.document.createElement('div');
+  chatForClearance.id = 'chat';
+  chatForClearance.innerHTML = '<div class="mes"></div>';
+  win.document.body.append(chatForClearance);
+  const nativeComputedStyle = win.getComputedStyle.bind(win);
+  let clearanceReads = 0;
+  win.getComputedStyle = (node, ...args) => {
+    if (node === chatForClearance) clearanceReads++;
+    return nativeComputedStyle(node, ...args);
+  };
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document,
     hostAdapter,
@@ -143,21 +153,12 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     },
   });
 
-  const chatForClearance = win.document.createElement('div');
-  chatForClearance.id = 'chat';
-  chatForClearance.innerHTML = '<div class="mes"></div>';
-  win.document.body.append(chatForClearance);
   const results = await core.startAll();
   assert.equal(results.every(result => result.status === 'fulfilled'), true);
   const body = win.document.body;
   const nextPaint = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
   await nextPaint();
-  const nativeComputedStyle = win.getComputedStyle.bind(win);
-  let clearanceReads = 0;
-  win.getComputedStyle = (node, ...args) => {
-    if (node === chatForClearance) clearanceReads++;
-    return nativeComputedStyle(node, ...args);
-  };
+  clearanceReads = 0;
   for (let i = 0; i < 5; i++) {
     const next = win.document.createElement('div');
     next.className = 'mes';
