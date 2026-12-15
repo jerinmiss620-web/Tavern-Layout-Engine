@@ -549,7 +549,7 @@ export function createEnginePanelUI(options = {}) {
   optionalSection.append(presetReasoningSetting.label, presetReasoningHint);
   const groupingSettings = new Map([
     ['regex-grouping-enabled', { id: 'regex.grouping', name: '正则分组', help: '原生正则列表分组、搜索和批量管理；默认关闭。启用前请先停用原正则管理脚本。' }],
-    ['preset-grouping-enabled', { id: 'preset.grouping', name: '预设分组', help: '自动识别提示词分组并折叠，不修改提示词数据；默认关闭。启用前请先停用原提示词自动分组折叠脚本。' }],
+    ['preset-grouping-enabled', { id: 'preset.grouping', name: '预设分组', help: '自动识别提示词分组并折叠，不修改提示词数据；默认关闭。启用前请先停用其他会操作原生预设列表的分组、折叠或隐藏脚本，包括预设绑定脚本内置的同类功能；同时运行可能导致分组条目无法展开或隐藏。' }],
   ]);
   for (const [key, item] of groupingSettings) {
     item.setting = makeSetting(key, item.name, '10px 0 0');
