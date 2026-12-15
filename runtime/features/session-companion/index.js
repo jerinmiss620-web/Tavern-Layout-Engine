@@ -1000,6 +1000,11 @@ export function createSessionCompanionModule(context) {
       companionPromptRestoreBaseline(manager, loadedPreset);
     }
     const result = companionPromptApplyToManager(manager, scheme.states);
+    // Keep live native entry switches which an older saved scheme did not
+    // record, even when restoring the baseline reset their values.
+    if (options.preserveUnrecorded) {
+      companionPromptApplyToManager(manager, options.preserveUnrecorded);
+    }
     manager.render?.(false);
     const role = options.role || companionCurrentRole();
     if (result.applied.length && role?.key) {
@@ -1039,6 +1044,11 @@ export function createSessionCompanionModule(context) {
       companionPromptRestoreBaseline(manager, presetName);
     }
     const result = companionPromptApplyToManager(manager, scheme.states);
+    // Keep live native entry switches which an older saved scheme did not
+    // record, even when restoring the baseline reset their values.
+    if (options.preserveUnrecorded) {
+      companionPromptApplyToManager(manager, options.preserveUnrecorded);
+    }
     manager.render?.(false);
     const role = options.role || companionCurrentRole();
     if (result.applied.length && role?.key) {
@@ -1426,7 +1436,9 @@ export function createSessionCompanionModule(context) {
       if (overlay?.schemeId === scheme.id && overlay.source === source && quickPromptMatches(currentStates, scheme)) {
         quickCustom = null; return;
       }
-      const opts = { prepared, role, resetExisting: false };
+      const preserveUnrecorded = Object.fromEntries(Object.entries(currentStates)
+        .filter(([id]) => !Object.hasOwn(scheme.states || {}, id)));
+      const opts = { prepared, role, resetExisting: false, preserveUnrecorded };
       const result = value === 'default'
         ? await companionPromptApplyPresetDefault(expectedPreset, opts)
         : await companionPromptApplySharedScheme(scheme.id, opts);
