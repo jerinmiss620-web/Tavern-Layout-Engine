@@ -71,6 +71,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const savedTemplates = [];
   const bindings = new Map();
   const bindingWrites = [];
+  const presetBindingApplies = [];
   const promptSchemes = [{
     id: 'scheme-preset-b',
     name: 'Preset B Scheme',
@@ -176,6 +177,18 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       else bindings.set(selectedPreset.identity, { selectId: 'reasoning_select', value });
       bindingWrites.push({ preset: selectedPreset.identity, format: value });
       return { changed: true };
+    },
+    async applyCurrentPresetBinding(selectedPreset) {
+      const activePreset = presets.find(item =>
+        String(item.value) === String(document.getElementById('settings_preset_openai').value));
+      if (activePreset?.identity !== selectedPreset.identity) return { status: 'not-current' };
+      const binding = bindings.get(selectedPreset.identity);
+      if (!binding) return { status: 'unbound' };
+      presetBindingApplies.push(selectedPreset.identity);
+      if (reasoningSelect.value === binding.value) return { status: 'unchanged' };
+      reasoningSelect.value = binding.value;
+      reasoningSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+      return { status: 'applied' };
     },
     getPromptEntrySchemes(selectedPreset = null) {
       return promptSchemes.filter(item => !selectedPreset || item.presetIdentity === selectedPreset.key);
@@ -461,6 +474,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.match(createPopup.rootContent.textContent,
     /开启高级格式化中的「自动解析」后，若模型回复以前缀开头，且推理区块以后缀结束/);
   assert.match(createPopup.rootContent.textContent,
+    /如果是当前预设，会立即切换到新格式/);
+  assert.match(createPopup.rootContent.textContent,
     /不会强制模型输出隐藏思维链/);
   const prefixHelp = prefixInput.closest('label')?.querySelector('small');
   const suffixHelp = suffixInput.closest('label')?.querySelector('small');
@@ -500,11 +515,29 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   });
   assert.deepEqual(bindingWrites, [{ preset: 'Preset A', format: 'Format Z' }]);
   assert.deepEqual(bindings.get('Preset A'), { selectId: 'reasoning_select', value: 'Format Z' });
-  assert.equal(reasoningSelect.value, 'Format X',
-    'Creating a bound format must not change the active global reasoning format.');
-  assert.deepEqual(reasoningChanges, [],
-    'Creating a bound format must not dispatch a global reasoning change event.');
+  assert.equal(reasoningSelect.value, 'Format Z',
+    'Creating and binding a format for the active preset must immediately switch to it.');
+  assert.deepEqual(reasoningChanges, ['Format Z']);
+  assert.deepEqual(presetBindingApplies, ['Preset A']);
 
+  const activePresetFormatSelect = managerPopup.rootContent.querySelector(
+    '[data-tle-preset-reasoning-current="true"] [data-tle-preset-reasoning-select]'
+  );
+  assert.ok(activePresetFormatSelect);
+  activePresetFormatSelect.value = 'Format Y';
+  activePresetFormatSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await waitFor(() => reasoningSelect.value === 'Format Y',
+    'Changing the current preset reasoning binding should immediately switch the active format.');
+  assert.deepEqual(presetBindingApplies, ['Preset A', 'Preset A']);
+  assert.deepEqual(bindingWrites, [
+    { preset: 'Preset A', format: 'Format Z' },
+    { preset: 'Preset A', format: 'Format Y' },
+  ]);
+
+  reasoningSelect.value = 'Format X';
+  reasoningSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.deepEqual(reasoningChanges, ['Format Z', 'Format Y', 'Format X'],
+    'A later manual global format choice should remain possible before saving the paired configuration.');
 
   assert.ok(managerPopup.rootContent.querySelector('[data-tle-prompt-entry-save-current]'),
     'The current preset entry-scheme save action should be visible without switching tabs.');
@@ -594,6 +627,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   }], 'The one-click save must capture the currently active reasoning format and current entry states together.');
   assert.deepEqual(bindingWrites, [
     { preset: 'Preset A', format: 'Format Z' },
+    { preset: 'Preset A', format: 'Format Y' },
     { preset: 'Preset A', format: 'Format X' },
   ], 'Saving the current configuration must replace the prior binding with the currently active format.');
   assert.deepEqual(bindings.get('Preset A'), { selectId: 'reasoning_select', value: 'Format X' });
