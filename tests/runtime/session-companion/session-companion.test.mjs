@@ -40,6 +40,7 @@ function makeHost(dom) {
       GENERATION_ENDED: 'generation-ended',
       GENERATION_STOPPED: 'generation-stopped',
       SETTINGS_UPDATED: 'settings-updated',
+      PRESET_CHANGED: 'preset-changed',
       PRESET_RENAMED: 'preset-renamed',
     },
     executeSlashCommandsWithOptions: async command => command,
@@ -60,7 +61,15 @@ async function waitFor(predicate, timeoutMs = 5000) {
 
 function makeResourceCatalog() {
   let epoch = 0;
-  return Object.freeze({
+  let applier = null;
+  const schemes = new Map([['scheme-shared', {
+    id: 'scheme-shared',
+    name: 'Shared prompt scheme',
+    presetName: 'Preset A',
+    states: { entryA: false, entryB: false },
+  }]]);
+  const presetBindings = new Map();
+  const api = {
     async list(type) {
       return type === 'worldInfo'
         ? [{ key: JSON.stringify(['world_info', 'book.json']), selectId: 'world_info',
@@ -74,7 +83,23 @@ function makeResourceCatalog() {
     async finishRoleTransition() { return { status: 'unbound' }; },
     cancelRoleTransition(token) { if (token !== epoch) return false; epoch++; return true; },
     isRoleTransitionCurrent(token) { return token === epoch; },
-  });
+    getPromptEntrySchemes() { return [...schemes.values()]; },
+    getPromptEntryScheme(id) { return schemes.get(String(id || '')) || null; },
+    getPresetPromptEntryScheme(preset) {
+      const name = typeof preset === 'string' ? preset : preset?.identity || preset?.label || preset?.value;
+      return schemes.get(presetBindings.get(String(name || ''))) || null;
+    },
+    registerPromptEntrySchemeApplier(handler) {
+      applier = handler;
+      return () => { if (applier === handler) applier = null; };
+    },
+    async applyPromptEntryScheme(id) {
+      if (typeof applier !== 'function') throw new Error('scheme applier unavailable');
+      return applier(id);
+    },
+    bindPresetPromptEntryScheme(name, id) { presetBindings.set(String(name), String(id)); },
+  };
+  return Object.freeze(api);
 }
 
 test('role-specific preset entry state is isolated from the shared preset and restored on real role change', async () => {
@@ -143,6 +168,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
   dom.window.localStorage.setItem('tle.companion.v1', JSON.stringify(existingData));
 
   const pageRegistry = createSessionPageRegistry();
+  const resourceCatalog = makeResourceCatalog();
   const core = createCoreRuntime({
     coreVersion: '0.3.380',
     storage: dom.window.localStorage,
@@ -151,7 +177,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
       host: createHostService(adapter),
       'session-pages': pageRegistry.service,
       'chat-context': createChatContextService({ hostAdapter: adapter }),
-      'resource-catalog': makeResourceCatalog(),
+      'resource-catalog': resourceCatalog,
       'quick-ui': createQuickUIService({
         hostAdapter: adapter,
         hostWindow: dom.window,
@@ -171,9 +197,37 @@ test('role-specific preset entry state is isolated from the shared preset and re
   let stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
   assert.deepEqual(stored.promptBaselines['Preset A'], { entryA: true, entryB: false },
     'The shared preset baseline must capture the original global switches before the role overlay.');
-  assert.deepEqual(stored.promptActive['role.png'], { planId: 'prompt-plan', presetName: 'Preset A' });
+  assert.deepEqual(stored.promptActive['role.png'], {
+    planId: 'prompt-plan', presetName: 'Preset A', source: 'custom',
+  });
   assert.ok(renderCount > 0);
   assert.equal(saveCount, 0, 'Applying a global-strategy role overlay must not save the overlay into the shared preset.');
+
+  await resourceCatalog.applyPromptEntryScheme('scheme-shared');
+  assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
+    ['entryA', false], ['entryB', false],
+  ]);
+  stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  assert.deepEqual(stored.promptActive['role.png'], {
+    planId: null, presetName: 'Preset A', source: 'shared', schemeId: 'scheme-shared',
+  });
+
+  order[0].enabled = true;
+  order[1].enabled = true;
+  eventSource.emit('settings-updated');
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
+    ['entryA', true], ['entryB', true],
+  ], 'A normal settings update must not reapply the saved role or shared scheme.');
+  await manager.saveServiceSettings();
+  assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
+    ['entryA', true], ['entryB', true],
+  ], 'Native save must restore the exact live user state, not the saved scheme snapshot.');
+  stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  assert.deepEqual(stored.plans[0].fields.promptEntries.byRole['role.png'].states,
+    { entryA: false, entryB: true },
+    'Manual toggles must not silently rewrite the saved custom role scheme.');
+  assert.equal(saveCount, 1);
 
   // A genuine single-character switch must restore the shared preset baseline
   // before the next role is considered; the next role has no plan.
@@ -198,7 +252,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.7');
+  assert.equal(sessionCompanion.version, '1.0.8');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -262,7 +316,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.7');
+  assert.equal(sessionCompanion.version, '1.0.8');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   // Fresh startup intentionally clears stale active prompt tracking; create a live
   // runtime entry after startup to verify rename migration of the active state.
