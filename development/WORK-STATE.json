@@ -1,29 +1,49 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T03:06:37.894Z",
+  "updated_at": "2026-12-15T03:10:55.905Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.488",
-  "task": "Test Core v0.3.488 release",
+  "task_id": "issue-246-preset-entry-schemes-20261215",
+  "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "3cc3a9c1fce688a8f70451440eea1c878220ffd3",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 49452123843",
+  "recorded_at_commit": "3b4b4b7fdfcbde5b59a87c1b4bdb801acbb1599b",
+  "phase": "host-acceptance",
+  "status": "test-candidate-published-awaiting-host-acceptance",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
+  "ci": "PASS: Test Core 0.3.488 release workflow 49452123843; full npm test; local Test channel verification; compatibility feed push; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification. Post-release incremental CI rerun pending.",
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Unified the original Preset Companion reasoning-format entry into one 「方案」 entry with 推理格式 / 条目方案 tabs.",
+    "Added reusable preset-scoped prompt-entry schemes and per-preset default bindings.",
+    "Added role entry modes: custom, shared saved scheme and follow preset default; explicit application remains one-shot.",
+    "Manual prompt-entry changes do not automatically rewrite saved schemes; explicit save and overwrite remain available.",
+    "Redesigned scheme management: group by preset, show enabled/total counts, use icon-only overwrite/rename/delete actions, and place apply/save actions on one row.",
+    "Test Core 0.3.488 and fourteen Runtime packages published and remotely verified through Test Loader 0.3.14."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Post-release incremental CI rerun after synchronizing the Test update-history snapshot.",
+    "Real-host acceptance on ST Windows: custom/shared/follow modes, manual toggles, native save and preset switching.",
+    "Real-host acceptance on ST iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching.",
+    "Real-host acceptance on TT iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching."
+  ],
+  "next_step": "Finish the post-release incremental CI check, then install Test Core 0.3.488 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
-  ]
+    "Do not change Stable Core 0.3.485, Stable Loader 2.0.8 or Bootstrap 1.0.6.",
+    "Do not promote this candidate to Stable until all three real-host acceptance checks pass.",
+    "Preserve legacy tle.companion.v1 role prompt data.",
+    "No continuous prompt-entry enforcement, polling, global MutationObserver or duplicate state writes.",
+    "No new custom CSS; inherit native Tavern popup and theme styles."
+  ],
+  "test_candidate": {
+    "core": "0.3.488",
+    "source_commit": "0aecf2f4c094f989cc3a2f31c8bbe684be114437",
+    "sha256": "ba153252688ed6df385e9301645c90c43ff584cdd1813431744fb21f081653ad",
+    "size_bytes": 998223,
+    "loader": "0.3.14",
+    "stable_baseline": "0.3.485",
+    "runtime_package_count": 14,
+    "preset_companion": "1.0.9",
+    "session_companion": "1.0.8",
+    "preset_grouping": "1.0.3",
+    "release_run": 49452123843
+  }
 }
