@@ -175,6 +175,7 @@ export function createSessionCompanionModule(context) {
   const COMPANION_KEY = 'tle.companion.v1';
   const COMPANION_PAGE_STARTUP_KEY = '__TLE_COMPANION_PAGE_STARTUP_V1__';
   const COMPANION_PROMPT_BRIDGE_KEY = '__TLE_COMPANION_PROMPT_SAVE_BRIDGE_V1__';
+  // Role entry schemes are one-shot applications; ordinary settings updates never replay them.
   const COMPANION_FIELDS = [
     { id: 'profile', name: '连接配置', type: 'api' },
     { id: 'model', name: '模型', type: 'api' },

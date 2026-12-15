@@ -1,3 +1,4 @@
+// One compact entry point hosts both reasoning-format and prompt-entry scheme management.
 const ENTRY_SELECTOR = '[data-tle-preset-scheme-entry], [data-tle-preset-reasoning-entry]';
 
 export function createPresetCompanionModule(context) {

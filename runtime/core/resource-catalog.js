@@ -4,6 +4,7 @@ const QUICK_GROUP_KEY = 'tle.quickGroups.v2';
 const QUICK_GROUP_LEGACY_KEY = 'tle.quickGroups.v1';
 const REASONING_CACHE_KEY = 'tle.sidebarInfo.reasoningFormat.v1';
 const PRESET_BINDINGS_KEY = 'tle.presetReasoningBindings.v1';
+// Reusable prompt-entry schemes are independent from per-preset reasoning-format bindings.
 const PROMPT_ENTRY_SCHEMES_KEY = 'tle.presetPromptEntrySchemes.v1';
 const PRESET_SELECT_ID = 'settings_preset_openai';
 const CATALOG_MODULES = Object.freeze([
