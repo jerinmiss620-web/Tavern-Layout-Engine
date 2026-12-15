@@ -918,6 +918,7 @@ export function createSessionCompanionModule(context) {
       return { noRoleState: true, applied: [], changed: [], missing: [], locked: [], newEntries: [] };
     }
     let resolved = null;
+    let baselinePrepared = false;
     if (prepared?.manager) {
       try {
         const module = await companionPromptLoadModule();
@@ -932,12 +933,16 @@ export function createSessionCompanionModule(context) {
           if (presetName === prepared.presetName && strategy === prepared.strategy
             && signature && signature === prepared.signature) {
             resolved = { manager, context, order, presetName, strategy };
+            baselinePrepared = prepared.baselinePrepared === true && strategy === 'global';
             companionInstallPromptSaveBridge(manager);
           }
         }
       } catch {}
     }
-    if (!resolved) resolved = await companionPromptManager(true);
+    if (!resolved) {
+      resolved = await companionPromptManager(true);
+      baselinePrepared = false;
+    }
     const { manager, presetName, strategy } = resolved;
     if (signal.aborted || companionCurrentRole()?.key !== role.key) {
       throw new Error('角色已切换，停止应用旧方案。');
@@ -947,7 +952,7 @@ export function createSessionCompanionModule(context) {
         + '」，当前加载的是「' + (presetName || '未知预设')
         + '」。请先加载方案对应的预设，或重新读取当前条目状态。');
     }
-    if (strategy === 'global' && !prepared?.baselinePrepared) {
+    if (strategy === 'global' && !baselinePrepared) {
       companionPromptEnsureBaseline(manager, presetName);
       companionPromptRestoreBaseline(manager, presetName);
     }
