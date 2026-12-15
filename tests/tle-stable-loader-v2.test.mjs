@@ -139,9 +139,13 @@ async function boot(tt = false, options = {}) {
   assert.equal(restoreGate?.mode, 'bootstrap-managed-short-grace');
   assert.equal(restoreGate?.maxWaitMs, 100);
   assert.ok(restoreGate?.waitedMs <= 250);
+  assert.equal(host[L]?.getInfo().restoreGate?.mode, 'bootstrap-managed-short-grace');
+  assert.equal(host[L]?.getInfo().restoreGate?.maxWaitMs, 100);
   const report = () => JSON.stringify([host[B]?.getInfo(), host[L]?.getInfo(), host[L]?.diagnostics.delivery, errors]);
   assert.equal(host[L]?.version, '2.0.0', report());
-  while ((host[L]?.getInfo().busy || host[B]?.getInfo().busy) && Date.now() < until)
+  const refreshFinished = () => host[L]?.diagnostics.startupStages?.some(stage =>
+    stage.name === 'loader.refresh-automatic' && Number.isFinite(stage.durationMs));
+  while ((host[L]?.getInfo().busy || host[B]?.getInfo().busy || !refreshFinished()) && Date.now() < until)
     await new Promise(r => setTimeout(r, 10));
   async function close() {
     storage = new Map(Object.entries(host.localStorage));
