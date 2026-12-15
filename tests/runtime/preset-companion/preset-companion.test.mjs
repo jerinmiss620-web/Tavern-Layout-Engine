@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.16');
+assert.equal(definition.version, '1.0.17');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -102,7 +102,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const popupInstances = [];
   class FakePopup {
     constructor(content, type, inputValue, options) {
-      this.content = content;
+      this.rootContent = content;
+      this.content = document.createElement('div');
+      this.content.className = 'popup-content';
       this.type = type;
       this.inputValue = inputValue;
       this.options = options;
@@ -113,10 +115,12 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       const wrapper = document.createElement('div');
       wrapper.className = 'popup';
       const body = document.createElement('div');
-      body.className = 'popup-content';
+      body.className = 'popup-body';
       body.appendChild(this.content);
+      this.content.appendChild(this.rootContent);
       wrapper.appendChild(body);
       document.body.appendChild(wrapper);
+      this.body = body;
       this.wrapper = wrapper;
       return new Promise(resolve => { this.resolve = resolve; });
     }
@@ -262,7 +266,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.16');
+  assert.equal(definition.version, '1.0.17');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -283,7 +287,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   entry.click();
   await waitFor(() => popupInstances.length === 1 && popupInstances[0].wrapper,
     'The native Tavern popup should open from the preset header entry.');
-  await waitFor(() => popupInstances[0].content.querySelector('select'),
+  await waitFor(() => popupInstances[0].rootContent.querySelector('select'),
     'The preset/reasoning binding list should render inside the native popup.');
   const managerPopup = popupInstances[0];
   assert.equal(managerPopup.type, nativeContext.POPUP_TYPE.TEXT);
@@ -291,19 +295,21 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(managerPopup.options.okButton, false);
   assert.equal(managerPopup.options.cancelButton, undefined,
     'The native footer cancel button must not be forced; the manager uses its top-right close action.');
-  assert.match(managerPopup.content.textContent, /预设方案管理/);
-  assert.match(managerPopup.content.textContent, /推理格式/);
-  assert.match(managerPopup.content.textContent, /条目方案/);
-  assert.match(managerPopup.content.textContent, /推理格式按预设独立绑定，切换时自动应用/);
-  assert.match(managerPopup.content.textContent, /新建格式保存到酒馆原生高级格式化列表/);
-  assert.match(managerPopup.content.textContent, /条目方案只保存条目标识与启用状态/);
-  assert.ok(!managerPopup.content.querySelector('[data-tle-preset-scheme-tabs]'),
+  assert.equal(managerPopup.options.allowVerticalScrolling, false,
+    'The native popup content must not own scrolling; only the inner manager region scrolls.');
+  assert.match(managerPopup.rootContent.textContent, /预设方案管理/);
+  assert.match(managerPopup.rootContent.textContent, /推理格式/);
+  assert.match(managerPopup.rootContent.textContent, /条目方案/);
+  assert.match(managerPopup.rootContent.textContent, /推理格式按预设独立绑定，切换时自动应用/);
+  assert.match(managerPopup.rootContent.textContent, /新建格式保存到酒馆原生高级格式化列表/);
+  assert.match(managerPopup.rootContent.textContent, /条目方案只保存条目标识与启用状态/);
+  assert.ok(!managerPopup.rootContent.querySelector('[data-tle-preset-scheme-tabs]'),
     'Both preset companion features should be visible together without tabs.');
-  const modalHeader = managerPopup.content.querySelector('[data-tle-preset-reasoning-header]');
+  const modalHeader = managerPopup.rootContent.querySelector('[data-tle-preset-reasoning-header]');
   const modalHeading = modalHeader?.querySelector('h3');
-  const headerActions = managerPopup.content.querySelector('[data-tle-preset-scheme-header-actions]');
-  const refreshButton = managerPopup.content.querySelector('[data-tle-preset-scheme-refresh]');
-  const closeButton = managerPopup.content.querySelector('[data-tle-preset-scheme-close]');
+  const headerActions = managerPopup.rootContent.querySelector('[data-tle-preset-scheme-header-actions]');
+  const refreshButton = managerPopup.rootContent.querySelector('[data-tle-preset-scheme-refresh]');
+  const closeButton = managerPopup.rootContent.querySelector('[data-tle-preset-scheme-close]');
   assert.ok(modalHeader && modalHeading && headerActions && refreshButton && closeButton);
   assert.equal(modalHeading.parentElement, modalHeader);
   assert.equal(modalHeading.style.textAlign, 'left');
@@ -314,30 +320,47 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(modalHeader.style.flexWrap, 'wrap');
   assert.equal(modalHeader.style.gap, '0.35rem');
   assert.equal(modalHeader.style.paddingBlock, '2px');
-  assert.equal(modalHeader.style.position, 'sticky',
-    'The manager title bar should stay visible while the native popup content scrolls.');
-  assert.equal(modalHeader.style.top, '0px');
-  assert.equal(modalHeader.style.zIndex, '2');
-  const managerDescription = managerPopup.content.querySelector('[data-tle-preset-manager-description]');
+  assert.equal(modalHeader.parentElement, managerPopup.rootContent,
+    'The title bar must be a direct child of the manager root, not inside the scroll area.');
+  assert.equal(modalHeader.style.position, '');
+  assert.equal(modalHeader.style.top, '');
+  assert.equal(modalHeader.style.zIndex, '');
+  assert.equal(modalHeader.style.backgroundColor, '',
+    'The title bar must not paint an overlay background.');
+  assert.equal(modalHeader.style.borderBottom, '1px solid var(--SmartThemeBorderColor, currentColor)');
+  const managerScrollArea = managerPopup.rootContent.querySelector('[data-tle-preset-scheme-scroll-area]');
+  assert.ok(managerScrollArea);
+  assert.equal(modalHeader.nextElementSibling, managerScrollArea,
+    'The fixed header and scrolling content must be separate sibling regions.');
+  assert.equal(managerScrollArea.contains(managerPopup.rootContent.querySelector('[data-tle-preset-manager-description]')), true);
+  assert.equal(managerScrollArea.contains(managerPopup.rootContent.querySelector('[data-tle-preset-manager-list]')), true);
+  assert.equal(managerScrollArea.style.flex, '1 1 auto');
+  assert.equal(managerScrollArea.style.minHeight, '0');
+  assert.equal(managerScrollArea.style.overflowY, 'auto');
+  assert.equal(managerPopup.content.style.display, 'flex');
+  assert.equal(managerPopup.content.style.flexDirection, 'column');
+  assert.equal(managerPopup.content.style.minHeight, '0');
+  assert.equal(managerPopup.content.style.overflow, 'hidden');
+  const managerDescription = managerPopup.rootContent.querySelector('[data-tle-preset-manager-description]');
   assert.ok(managerDescription);
   assert.equal(managerDescription.style.textAlign, 'left');
   assert.equal(managerDescription.style.fontSize, 'clamp(12px, 0.85em, 14px)');
   assert.equal(managerDescription.style.margin, '0.35rem 0px 0.45rem');
-  const mobileLayout = managerPopup.content.querySelector('style[data-tle-preset-reasoning-mobile]');
+  const mobileLayout = managerPopup.rootContent.querySelector('style[data-tle-preset-reasoning-mobile]');
   assert.ok(mobileLayout, 'The manager should include scoped mobile-only layout rules.');
   assert.match(mobileLayout.textContent, /@media\s*\(max-width:\s*700px\)/);
   assert.match(mobileLayout.textContent, /grid-template-areas:\s*"label select create"/);
   assert.match(mobileLayout.textContent, /row-gap:\s*0\.1rem/);
   assert.match(mobileLayout.textContent, /margin-bottom:\s*0\.45rem/);
-  const reasoningRows = [...managerPopup.content.querySelectorAll('[data-tle-preset-reasoning-row]')];
+  const reasoningRows = [...managerPopup.rootContent.querySelectorAll('[data-tle-preset-reasoning-row]')];
   assert.equal(reasoningRows.length, presets.length);
   assert.deepEqual(reasoningRows.map(row => row.dataset.tlePresetReasoningPreset),
   ['Preset A', 'Preset B', 'Preset C'],
   'The selected preset must be moved to the top while preserving the other presets’ relative order.');
   assert.equal(reasoningRows[0].dataset.tlePresetReasoningCurrent, 'true');
   assert.equal(reasoningRows[1].dataset.tlePresetReasoningCurrent, undefined);
-  const reasoningDivider = managerPopup.content.querySelector('[data-tle-prompt-entry-divider]');
-  const otherPresetsHeading = managerPopup.content.querySelector('[data-tle-preset-manager-other-heading]');
+  const reasoningDivider = managerPopup.rootContent.querySelector('[data-tle-prompt-entry-divider]');
+  const otherPresetsHeading = managerPopup.rootContent.querySelector('[data-tle-preset-manager-other-heading]');
   assert.ok(reasoningDivider && otherPresetsHeading);
   assert.equal(reasoningRows[0].closest('[data-tle-prompt-entry-preset-group]').nextElementSibling,
     reasoningDivider);
@@ -346,7 +369,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(otherPresetsHeading.style.textAlign, 'left');
   assert.equal(otherPresetsHeading.style.margin, '0.4rem 0px 0.15rem');
   assert.equal(otherPresetsHeading.nextElementSibling, reasoningRows[1].closest('[data-tle-prompt-entry-preset-group]'));
-  const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
+  const bindingSelects = [...managerPopup.rootContent.querySelectorAll('select')];
   assert.equal(bindingSelects.length, presets.length);
   for (const select of bindingSelects) {
     assert.equal(select.options[0].textContent, '未绑定',
@@ -364,7 +387,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     assert.equal(createAction, row.children[2]);
   }
 
-  const createButton = [...managerPopup.content.querySelectorAll('button')]
+  const createButton = [...managerPopup.rootContent.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '新建');
   assert.ok(createButton, 'Each preset row should offer a native-format creation action.');
   createButton.click();
@@ -425,7 +448,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   await waitFor(() => bindingWrites.length === 1 && savedTemplates.length === 1,
     'The new native format should be saved and bound to the selected preset.');
   await waitFor(() => {
-    const select = managerPopup.content.querySelector('select');
+    const select = managerPopup.rootContent.querySelector('select');
     return [...select.options].some(option => option.value === 'Format Z') && select.value === 'Format Z';
   }, 'The new format should appear in the binding selector and become the preset binding.');
 
@@ -447,25 +470,31 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     'Creating a bound format must not dispatch a global reasoning change event.');
 
 
-  assert.ok(managerPopup.content.querySelector('[data-tle-prompt-entry-save-current]'),
+  assert.ok(managerPopup.rootContent.querySelector('[data-tle-prompt-entry-save-current]'),
     'The current preset entry-scheme save action should be visible without switching tabs.');
 
   assert.match(managerDescription.textContent, /条目方案只保存条目标识与启用状态/);
   assert.match(managerDescription.textContent, /手动调整需主动保存或覆盖/);
-  const actionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-heading]');
+  const actionsRow = managerPopup.rootContent.querySelector('[data-tle-prompt-entry-heading]');
   assert.ok(actionsRow);
   const saveSchemeButton = [...actionsRow.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '保存当前状态为方案');
   assert.ok(saveSchemeButton);
   assert.equal(actionsRow.querySelectorAll('button').length, 1,
     'Only the save-current-state action should remain above the preset groups.');
-  assert.equal(managerPopup.content.querySelectorAll('select').length, presets.length,
+  assert.equal(managerPopup.rootContent.querySelectorAll('select').length, presets.length,
     'Reasoning-format bindings remain visible alongside entry schemes.');
-  assert.ok(![...managerPopup.content.querySelectorAll('button')]
+  assert.ok(![...managerPopup.rootContent.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'),
     'The duplicate immediate-apply action should be removed.');
 
-  let presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
+  let presetGroups = [...managerPopup.rootContent.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
+  const entrySchemeHeadingLabel = managerPopup.rootContent.querySelector('[data-tle-prompt-entry-heading]')?.firstElementChild;
+  const reasoningLabel = managerPopup.rootContent.querySelector('[data-tle-preset-reasoning-label]');
+  assert.ok(entrySchemeHeadingLabel && reasoningLabel);
+  assert.equal(entrySchemeHeadingLabel.tagName, 'SPAN');
+  assert.equal(reasoningLabel.tagName, 'SPAN');
+  assert.equal(entrySchemeHeadingLabel.style.fontWeight, reasoningLabel.style.fontWeight);
   assert.equal(presetGroups.length, 3,
     'The current preset group should be shown even before it has a saved scheme.');
   assert.deepEqual(presetGroups.map(group =>
@@ -518,11 +547,11 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   schemeNameInput.value = '日常聊天';
   schemePopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
   await waitFor(() => promptSchemeWrites.length === 1
-    && managerPopup.content.querySelector('[data-tle-prompt-entry-scheme-row]'),
+    && managerPopup.rootContent.querySelector('[data-tle-prompt-entry-scheme-row]'),
   'The current entry state should be saved as a reusable scheme.');
   assert.deepEqual(promptSchemeWrites, [{ id: 'scheme-1', name: '日常聊天', preset: 'Preset A' }]);
 
-  presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
+  presetGroups = [...managerPopup.rootContent.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
   assert.deepEqual(presetGroups.map(group =>
     group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent),
   ['当前预设：Preset A', 'Preset B', 'Preset C']);
@@ -554,10 +583,10 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   applySchemeButton.click();
   await waitFor(() => appliedSchemeIds.includes('scheme-1')
     && promptSchemeBindings.get('Preset A') === 'scheme-1'
-    && managerPopup.content.querySelector('[data-tle-prompt-entry-current]'),
+    && managerPopup.rootContent.querySelector('[data-tle-prompt-entry-current]'),
   'Applying a current-preset scheme should apply it and bind it as the preset default.');
   assert.deepEqual(promptSchemeBindingWrites, [{ preset: 'Preset A', id: 'scheme-1' }]);
-  const currentPresetRow = managerPopup.content.querySelector('[data-tle-prompt-entry-scheme-row]');
+  const currentPresetRow = managerPopup.rootContent.querySelector('[data-tle-prompt-entry-scheme-row]');
   const currentTag = currentPresetRow.querySelector('[data-tle-prompt-entry-current]');
   assert.ok(currentTag);
   assert.equal(currentTag.textContent, '当前');
@@ -571,10 +600,10 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(currentPresetRow.querySelectorAll('button').length, 3,
     'The default scheme should use the current pill instead of an Apply button.');
   assert.ok(!currentPresetRow.querySelector('[data-tle-prompt-entry-apply]'));
-  assert.ok(![...managerPopup.content.querySelectorAll('button')]
+  assert.ok(![...managerPopup.rootContent.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'));
   assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));
-  const secondCreateButton = managerPopup.content.querySelector(
+  const secondCreateButton = managerPopup.rootContent.querySelector(
     '[data-tle-preset-reasoning-current="true"] [data-tle-preset-reasoning-create]');
   secondCreateButton.click();
   await waitFor(() => popupInstances.length === 4 && popupInstances[3].wrapper,

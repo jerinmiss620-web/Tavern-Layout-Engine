@@ -720,7 +720,7 @@ export function createPresetCompanionModule(context) {
         header.style.justifyContent = 'space-between';
         header.style.gap = '0.5rem';
         header.style.margin = '0.35rem 0 0.15rem';
-        header.appendChild(quickUI.node('strong', '', '条目方案'));
+        header.appendChild(quickUI.node('span', '', '条目方案'));
         if (!hasSchemes) {
           const empty = quickUI.node('small', 'notes', '无');
           empty.dataset.tlePromptEntryEmpty = 'true';
@@ -856,6 +856,11 @@ export function createPresetCompanionModule(context) {
     const root = quickUI.node('div', '');
     root.dataset.tlePresetReasoningManager = 'true';
     root.dataset.tlePresetSchemeManager = 'true';
+    root.style.display = 'flex';
+    root.style.flexDirection = 'column';
+    root.style.height = '100%';
+    root.style.minHeight = '0';
+    root.style.overflow = 'hidden';
     const mobileLayout = quickUI.node('style', '');
     mobileLayout.dataset.tlePresetReasoningMobile = 'true';
     mobileLayout.textContent = `
@@ -898,11 +903,9 @@ export function createPresetCompanionModule(context) {
     header.style.paddingBlock = '2px';
     header.style.marginBottom = '0.2rem';
     header.style.width = '100%';
-    header.style.position = 'sticky';
-    header.style.top = '0px';
-    header.style.zIndex = '2';
-    header.style.backgroundColor =
-      'rgb(from var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, currentColor)) r g b / 1)';
+    header.style.flex = '0 0 auto';
+    header.style.paddingBottom = '0.35rem';
+    header.style.borderBottom = '1px solid var(--SmartThemeBorderColor, currentColor)';
 
     const heading = quickUI.node('h3', '', '预设方案管理');
     heading.style.margin = '0';
@@ -919,10 +922,20 @@ export function createPresetCompanionModule(context) {
     status.style.textAlign = 'left';
     status.style.margin = '0.2rem 0 0.25rem';
     const list = quickUI.node('div', '');
+    list.dataset.tlePresetManagerList = 'true';
     list.style.textAlign = 'left';
     list.style.marginTop = '0';
+    const scrollArea = quickUI.node('div', '');
+    scrollArea.dataset.tlePresetSchemeScrollArea = 'true';
+    scrollArea.style.display = 'block';
+    scrollArea.style.flex = '1 1 auto';
+    scrollArea.style.minHeight = '0';
+    scrollArea.style.overflowY = 'auto';
+    scrollArea.style.overflowX = 'hidden';
+    scrollArea.style.webkitOverflowScrolling = 'touch';
+    scrollArea.append(status, list);
     const state = {
-      root, heading, status, list,
+      root, heading, status, list, scrollArea,
       refresh: null, popup: null, closePopup: null, childPopup: null,
     };
     const refresh = makeTextButton('刷新', () => void render(state));
@@ -935,7 +948,7 @@ export function createPresetCompanionModule(context) {
     close.style.margin = '0';
     headerActions.append(refresh, close);
     header.append(heading, headerActions);
-    root.append(mobileLayout, header, status, list);
+    root.append(mobileLayout, header, scrollArea);
     modalState = state;
     entryButton?.setAttribute('aria-expanded', 'true');
 
@@ -944,10 +957,17 @@ export function createPresetCompanionModule(context) {
         okButton: false,
         wide: true,
         large: true,
-        allowVerticalScrolling: true,
+        allowVerticalScrolling: false,
       });
       state.popup = dialog.popup;
       state.closePopup = dialog.close;
+      const popupContent = dialog.popup?.content || root.closest('.popup-content');
+      if (popupContent) {
+        popupContent.style.display = 'flex';
+        popupContent.style.flexDirection = 'column';
+        popupContent.style.minHeight = '0';
+        popupContent.style.overflow = 'hidden';
+      }
       void render(state);
       await dialog.promise;
     } catch (error) {
