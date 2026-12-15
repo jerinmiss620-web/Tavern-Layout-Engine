@@ -189,6 +189,13 @@ assert.equal((await slot('lkg')).sha256, header.sha256);
 assert.equal(ctx.requests.filter(u => u.endsWith(header.sha256 + '.json')).length, 2);
 await ctx.close();
 reset();
+ctx = await boot(false, { coreFeedDelayMs: 1200 });
+assert.ok(ctx.loaderReadyElapsedMs >= 1100,
+  'First Core installation must remain on the startup critical path: ' + ctx.loaderReadyElapsedMs + 'ms');
+ctx.healthy();
+await ctx.close();
+console.log('PASS first Core installation still waits for required remote Core recovery');
+reset();
 await slot('lkg', { ...old, source: read(old.source_path) });
 ctx = await boot(false, { coreFeedDelayMs: 1200 });
 assert.ok(ctx.loaderReadyElapsedMs < 1000,
