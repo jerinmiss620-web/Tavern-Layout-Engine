@@ -100,7 +100,9 @@ test('startup abort cancels queued optional starts before they run', async () =>
 
 test('stable entry pre-opens preference storage and defers only the measured slow regex package', () => {
   const source = readFileSync(new URL('../../../runtime/core/stable-entry.js', import.meta.url), 'utf8');
-  assert.match(source, /bundle\.preferences\.cache-open/);
+  assert.match(source, /openBundledStartupPreferenceCache\(cache, options\.startupTrace\)/);
+  const preferenceSource = readFileSync(new URL('../../../runtime/core/bundled-preferences.js', import.meta.url), 'utf8');
+  assert.match(preferenceSource, /bundle\.preferences\.cache-open/);
   assert.match(source, /if \(enabled && def\.id === 'regex\.grouping'\)/);
   assert.match(source, /startDeferredOptionalPackages: \(\) => \{/);
   assert.match(source, /scheduleOptionalPackageStarts\(hostWindow, core, deferredOptionalStarts/);
