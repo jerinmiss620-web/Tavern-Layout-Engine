@@ -2530,7 +2530,6 @@ export function createSessionCompanionModule(context) {
         if (companionRuntime.pending || companionRuntime.promptResetPending) companionOnChatChanged(true);
       }],
       ['SETTINGS_UPDATED', () => companionPromptOnSettingsUpdated()],
-      ['PRESET_CHANGED', () => companionPromptOnSettingsUpdated()],
       ['PRESET_RENAMED', event => companionOnPresetRenamed(event)],
     ];
     for (const [eventKey, handler] of optionalEvents) {
