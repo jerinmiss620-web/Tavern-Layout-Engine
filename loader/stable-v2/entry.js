@@ -1,4 +1,5 @@
 import { createLoaderStartupTiming } from './startup-timing.js';
+import { resolveAutoRestoreGate } from './restore-policy.js';
 import { createDistribution, compareRelease } from './distribution.js';
 import { inspectCoreHealth, resolveHostContext } from './identity.js';
 (() => {
@@ -1224,12 +1225,47 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     return new Promise(resolve => SCRIPT_WIN.setTimeout(resolve, ms));
   }
 
+  async function waitForExistingCoreOrGrace(maxWaitMs) {
+    const now = () => SCRIPT_WIN.performance?.now?.() ?? Date.now();
+    const started = now();
+    const deadline = started + Math.max(0, maxWaitMs);
+    const isRunning = instance => Boolean(instance && instance.state?.destroyed === false);
+    let active = getActiveInstance();
+    const pollMs = maxWaitMs <= 120 ? 16 : 50;
+    while (!closed && !isRunning(active)) {
+      const remaining = deadline - now();
+      if (remaining <= 0) break;
+      await delay(Math.min(pollMs, remaining));
+      active = getActiveInstance();
+    }
+    return {
+      waitedMs: Math.max(0, now() - started),
+      existingCoreObserved: isRunning(active),
+    };
+  }
+
   async function autoRestore() {
     if (!isAutoRestoreEnabled() && !HOST_WIN.__TLE_REMOTE_BOOTSTRAP_V1__) {
       setStatus('自动恢复未获授权。新版本只会在用户确认后加载。', 'info');
       return false;
     }
-    await measureStartup('loader.restore.authorization-delay', () => delay(AUTO_RESTORE_DELAY));
+    let bootstrapInfo = null;
+    try { bootstrapInfo = HOST_WIN.__TLE_REMOTE_BOOTSTRAP_V1__?.getInfo?.() || null; } catch {}
+    const restoreGate = resolveAutoRestoreGate({
+      bootstrapInfo,
+      loaderVersion: LOADER_VERSION,
+      legacyDelayMs: AUTO_RESTORE_DELAY,
+      bootstrapGraceMs: 100,
+    });
+    const gateResult = await measureStartup('loader.restore.authorization-delay', () =>
+      waitForExistingCoreOrGrace(restoreGate.maxWaitMs));
+    diagnosticState.restoreGate = {
+      mode: restoreGate.mode,
+      bootstrapVersion: restoreGate.bootstrapVersion,
+      maxWaitMs: restoreGate.maxWaitMs,
+      waitedMs: gateResult.waitedMs,
+      existingCoreObserved: gateResult.existingCoreObserved,
+    };
     if (closed) return false;
     const active = getActiveInstance();
     if (active && active.state?.destroyed === false) {
