@@ -789,8 +789,16 @@ export function createSessionCompanionModule(context) {
       const explicitName = String(explicit?.identity || explicit?.label || explicit?.value || '').trim();
       targetPreset = explicitName || targetPreset;
     }
+    if (mode === 'followPreset' && !targetPreset) {
+      const currentName = companionPromptCurrentPresetName(
+        host.getTavernContext?.() || {}, companionRuntime.promptManager
+      );
+      if (currentName && !resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(currentName))) {
+        return { changed: false, prepared: { presetName: currentName } };
+      }
+      targetPreset = currentName;
+    }
     let current = await companionPromptManager(true);
-    if (mode === 'followPreset' && !targetPreset) targetPreset = current.presetName;
     if (!targetPreset) throw new Error('角色专属条目没有记录所属预设，无法安全应用。');
     const explicitPreset = plan?.fields?.preset;
     if (explicitPreset) {
@@ -2299,7 +2307,8 @@ export function createSessionCompanionModule(context) {
       }
       if (!savedPromptState) {
         const currentPreset = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, companionRuntime.promptManager);
-        if (currentPreset) {
+        if (currentPreset
+          && resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(currentPreset))) {
           try {
             const prepared = await companionPromptManager(true);
             const result = await companionPromptApplyPresetDefault(currentPreset, {
