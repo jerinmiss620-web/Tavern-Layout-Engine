@@ -7,3 +7,5 @@
 - **兼容旧配置**：保留已有角色配套的条目设置，不要求重新配置。
 
 本次仅发布 Test 候选供验收，不晋升 Stable；Stable Core、Stable Loader 与 Bootstrap 1.0.6 的公开发布指针不变。
+
+<!-- Test-only compatibility sync resume marker; no Stable release action. -->
