@@ -2444,9 +2444,34 @@ export function createSessionCompanionModule(context) {
       }
       const manualHold = Boolean(choice?.slot && companionManualHold(data, role, choice.slot));
       if (!companionShouldAutoApply({ choice, force, changed, boundaryChanged, manualHold, startupRestore })) {
-        if (changed || companionRuntime.promptResetPending) {
+        if (changed || companionRuntime.promptResetPending || (startupRestore && !choice)) {
           if (chatContext.isGenerating()) companionRuntime.promptResetPending = true;
-          else { companionRuntime.promptResetPending = false; void companionPromptResetOverlay(); }
+          else {
+            companionRuntime.promptResetPending = false;
+            void companionPromptResetOverlay().then(async reset => {
+              if (reset.issue) {
+                companionNotice('warning', '无法恢复上一角色的预设条目原始状态：' + reset.issue);
+                return;
+              }
+              if (choice || (!changed && !startupRestore) || signal.aborted
+                || companionCurrentRole()?.key !== role.key) return;
+              const presetName = companionPromptCurrentPresetName(
+                host.getTavernContext?.() || {}, companionRuntime.promptManager
+              );
+              if (!presetName) return;
+              try {
+                const result = await companionPromptApplyPresetDefault(presetName, {
+                  role, resetExisting: false,
+                });
+                companionRuntime.promptLastPresetName = presetName;
+                if (result.scheme && result.applied?.length) {
+                  companionNotice('success', '已应用预设「' + presetName + '」的默认条目方案「' + result.scheme.name + '」。');
+                }
+              } catch (error) {
+                companionNotice('warning', '预设默认条目方案未能应用：' + (error?.message || String(error)));
+              }
+            });
+          }
         }
         return;
       }
