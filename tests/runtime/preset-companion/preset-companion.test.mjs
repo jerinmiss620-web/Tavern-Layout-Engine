@@ -463,10 +463,15 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.deepEqual(presetGroups.map(group =>
     group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset B', 'Preset A']);
   const presetARow = presetGroups[1].querySelector('[data-tle-prompt-entry-scheme-row]');
-  assert.equal(presetARow.querySelector('[data-tle-prompt-entry-scheme-count]').textContent, '1/2');
+  const presetACount = presetARow.querySelector('[data-tle-prompt-entry-scheme-count]');
+  assert.equal(presetACount.textContent, '1/2');
+  assert.equal(presetACount.title, '开启条目数/条目总数');
+  assert.equal(presetACount.getAttribute('aria-label'), '1 个已开启，2 个条目');
   const presetAActions = [...presetARow.querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
   assert.deepEqual(presetAActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
   assert.ok(presetAActions.every(button => button.textContent.trim() === '' && button.querySelector('i')));
+  assert.ok(presetAActions.every(button => button.querySelector('i').classList.contains('fa-fw')),
+    'Icon actions should use consistent fixed-width Font Awesome glyphs.');
   assert.equal(presetAActions[0].disabled, false,
     'The current preset scheme can be overwritten from the currently loaded entry state.');
   assert.equal(presetARow.querySelectorAll('button').length, 3,
