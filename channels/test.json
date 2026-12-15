@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.491",
+  "latest_version": "0.3.492",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.491",
-    "source_path": "test-releases/v0.3.491/TLE.js",
-    "source_commit": "be78f81b37e704b26b1c9ea6578c641baf6d1de4",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/be78f81b37e704b26b1c9ea6578c641baf6d1de4/test-releases/v0.3.491/TLE.js",
-    "changelog_path": "test-releases/v0.3.491/CHANGELOG.md",
-    "sha256": "c46848ae8b5555079c76ccc1fa89aebba1407f549d314f3ae8a9966378c19fd7",
-    "size_bytes": 1008259
+    "version": "0.3.492",
+    "source_path": "test-releases/v0.3.492/TLE.js",
+    "source_commit": "65ed29c66f44d681f112e4c5b50784d2b395e3a2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/65ed29c66f44d681f112e4c5b50784d2b395e3a2/test-releases/v0.3.492/TLE.js",
+    "changelog_path": "test-releases/v0.3.492/CHANGELOG.md",
+    "sha256": "f53768951a1933734d6e91cc2b3c173c9db6dd7cbd299b27d4dcda1552c67385",
+    "size_bytes": 1008747
   },
-  "status": "TEST Core v0.3.491 · # TLE Test Core v0.3.491 — 预设推理格式启动同步与一键配置保存 ## 用户可见更新 - 启动时，如果当前预设已有绑定的推理格式，会自动应用，不再需要先切换到其他预设再切回来。",
+  "status": "TEST Core v0.3.492 · # TLE Test Core v0.3.492 — 主题继承统一 - #247：TLE 共用弹窗、全局搜索及 TLE 所拥有的原生弹窗遮罩采用 `rgb(from var(--SmartThemeB",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "8c86ff0c561b9ebe5de824a7c553c71f6b694d76",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8c86ff0c561b9ebe5de824a7c553c71f6b694d76/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "9137f53442449cc32097768db6fad43d918c002c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9137f53442449cc32097768db6fad43d918c002c/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "8c86ff0c561b9ebe5de824a7c553c71f6b694d76",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8c86ff0c561b9ebe5de824a7c553c71f6b694d76/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "9137f53442449cc32097768db6fad43d918c002c",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/9137f53442449cc32097768db6fad43d918c002c/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.491：# TLE Test Core v0.3.491 — 预设推理格式启动同步与一键配置保存 ## 用户可见更新 - 启动时，如果当前预设已有绑定的推理格式，会自动应用，不再需要先切换到其他预设再切回来。 - 手动切换预设时，仍按目标预设的独立绑定自动应用推理格式；没有绑定的预设不会擅自覆盖当前格式。 - 在预设管理中为当前预设更改推理格式绑定，或新建并绑定推理格式时，会立即切换到新格式；编辑其他预设不会改变当前全局格式。 - 预设方案管理中的「保存当前配置为方案」会一次保存当前实际应用的推理格式和当前条目启用状态，并将两者绑定到当前预设。 - 一键保存采用成组写入；任一项保存失败时会回滚另一项，避免出现只保存一半的配置。 ## 保持不变 - 推理格式仍按预设独立绑定；条目方案仍只保存可切换条目的标识与启用状态。 - 单独新建、切换或绑定推理格式，以及单独应用、覆盖、重命名和删除条目方案的原有入口保留。 - 不增加后台轮询或持续检测 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.492：# TLE Test Core v0.3.492 — 主题继承统一 - #247：TLE 共用弹窗、全局搜索及 TLE 所拥有的原生弹窗遮罩采用 `rgb(from var(--SmartThemeBlurTintColor) r g b / .5)`；不改变原生或第三方独立弹窗。 - #248：会话侠、整理侠资源分类和角色目录视图、聊天搜索、酒馆助手快捷菜单选中态文字使用 `var(--SmartThemeQuoteColor, inherit)`；保留整理侠主标签已有规则。 - 保持原按钮背景、边框、布局、交互；无新增常驻监听、轮询或检测。仅 Test，待实机验收。 - 预设配套 1.0.21 保留 1.0.20 已验收的当前预设模块底部保存操作。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
