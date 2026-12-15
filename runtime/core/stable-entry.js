@@ -101,7 +101,8 @@ function createBundledUpdater(options) {
     // updateFromRemote once and awaits the entire verified set before activation.
     restore: async () => {},
     updateFromRemote,
-    startDeferredOptionalPackages: () => {
+    startDeferredOptionalPackages: (core) => {
+      if (!core?.state?.ready || core.state.destroyed) return false;
       if (optionalStartsScheduled || !deferredOptionalStarts.length) return false;
       cancelOptionalStarts = scheduleOptionalPackageStarts(hostWindow, core, deferredOptionalStarts, {
         signal: options.startupSignal,
