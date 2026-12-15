@@ -501,39 +501,25 @@ export function createSessionCompanionModule(context) {
     }
     return { baseline, result };
   }
-  function companionPromptRoleStateExists(overlay) {
-    if (!overlay?.planId || !overlay.roleKey) return false;
-    const plan = companionRead().plans.find(item => item.id === overlay.planId && item.roles.includes(overlay.roleKey));
-    return Boolean(plan?.fields?.promptEntries?.byRole?.[overlay.roleKey]);
-  }
-  function companionPromptSaveRoleState(overlay, snapshot) {
-    if (!overlay?.planId || !overlay.roleKey || !snapshot?.states) return false;
-    const data = companionRead();
-    const plan = data.plans.find(item => item.id === overlay.planId && item.roles.includes(overlay.roleKey));
-    if (!plan?.fields?.promptEntries?.byRole?.[overlay.roleKey]) return false;
-    const field = plan.fields.promptEntries;
-    const byRole = { ...(field.byRole || {}) };
-    const previous = byRole[overlay.roleKey];
-    byRole[overlay.roleKey] = {
-      presetName: overlay.presetName,
-      states: companionPromptUpdateKnownStateMap(previous?.states, snapshot.states),
-    };
-    plan.fields.promptEntries = { byRole };
-    const saved = companionSave(data);
-    if (saved) companionRefreshList();
-    return saved;
-  }
   function companionPromptMarkActive(overlay) {
-    if (!overlay?.roleKey || !overlay.planId || !overlay.presetName) return;
+    if (!overlay?.roleKey || !overlay.presetName) return;
     const data = companionRead();
-    data.promptActive[overlay.roleKey] = { planId: overlay.planId, presetName: overlay.presetName };
+    data.promptActive[overlay.roleKey] = {
+      planId: overlay.planId || null,
+      presetName: overlay.presetName,
+      source: overlay.source || 'custom',
+      ...(overlay.schemeId ? { schemeId: overlay.schemeId } : {}),
+    };
     companionSave(data);
   }
   function companionPromptClearActive(overlay, snapshot = null) {
     if (!overlay?.roleKey) return;
     const data = snapshot || companionRead();
     const active = data.promptActive[overlay.roleKey];
-    if (active && (!overlay.planId || active.planId === overlay.planId)) {
+    const sameIdentity = overlay.planId
+      ? active?.planId === overlay.planId
+      : !active?.planId && (!overlay.source || active?.source === overlay.source);
+    if (active && sameIdentity) {
       delete data.promptActive[overlay.roleKey];
       companionSave(data);
     }
@@ -551,7 +537,8 @@ export function createSessionCompanionModule(context) {
     }
     const original = manager.saveServiceSettings;
     const wrapper = function (...args) {
-      if (signal.aborted || companionRuntime.applying || companionRuntime.promptInternalWrite || companionRuntime.promptSuppressSettingsEvent) {
+      if (signal.aborted || companionRuntime.applying || companionRuntime.promptInternalWrite
+        || companionRuntime.promptSuppressSettingsEvent) {
         return original.apply(this, args);
       }
       const context = host.getTavernContext?.() || {};
@@ -559,133 +546,115 @@ export function createSessionCompanionModule(context) {
       const presetName = companionPromptCurrentPresetName(context, manager);
       const strategy = manager.configuration?.promptOrder?.strategy || 'global';
       const overlay = companionRuntime.promptOverlay;
-      const ownsOverlay = Boolean(overlay && role?.key === overlay.roleKey && presetName === overlay.presetName);
-      if (overlay && strategy === 'global' && !presetName) {
-        companionNotice('warning', '无法识别当前预设名称；已取消原生保存，以免角色专属条目开关污染预设。');
-        return Promise.reject(new Error('无法识别当前预设名称，已取消保存。'));
+      const ownsOverlay = Boolean(overlay && role?.key === overlay.roleKey
+        && presetName === overlay.presetName);
+
+      if (strategy !== 'global') {
+        if (overlay && !ownsOverlay) {
+          companionRuntime.promptOverlay = null;
+          companionPromptClearActive(overlay);
+        }
+        return original.apply(this, args);
       }
-      const restoreBaseline = () => {
-        const restored = companionPromptRestoreBaseline(manager, presetName);
+      if (!presetName) {
+        if (overlay) {
+          companionNotice('warning', '无法识别当前预设名称；已取消原生保存，以免角色专属条目开关污染预设。');
+          return Promise.reject(new Error('无法识别当前预设名称，已取消保存。'));
+        }
+        return original.apply(this, args);
+      }
+
+      const restoreBaseline = (fallback = null) => {
+        const restored = companionPromptRestoreBaseline(manager, presetName, fallback);
         manager.render?.(false);
         return restored.baseline;
       };
-      const restoreOverlayAfterSave = (fallbackBaseline = null) => {
+      const restoreLiveSnapshot = snapshot => {
         if (signal.aborted || !overlay || companionRuntime.promptOverlay !== overlay) return;
         const currentRole = companionCurrentRole();
         const currentPreset = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, manager);
-        if (currentRole?.key !== overlay.roleKey || currentPreset !== overlay.presetName) {
-          if (strategy === 'global' && currentPreset === overlay.presetName) {
-            try {
-              companionPromptRestoreBaseline(manager, overlay.presetName, fallbackBaseline);
-              manager.render?.(false);
-            } catch (error) {
-              companionNotice('error', '保存后无法完整恢复预设原始条目状态；已保留旧角色隔离标记，阻止后续角色方案继续应用。');
-              console.warn('[配套侠] 保存后恢复原始预设条目状态失败', error);
-              return;
-            }
-          }
-          companionRuntime.promptOverlay = null;
-          companionPromptClearActive(overlay);
-          return;
-        }
-        companionPromptReapplyActiveOverlay();
+        if (currentRole?.key !== overlay.roleKey || currentPreset !== overlay.presetName) return;
+        companionPromptApplyToManager(manager, snapshot.states);
+        manager.render?.(false);
       };
-      const persistBaseline = (reapply = true, fallbackBaseline = null) => {
+      const persistCurrentPreset = pending => {
         companionRuntime.promptSuppressSettingsEvent = true;
-        let pending;
-        try {
-          pending = original.apply(this, args);
-        } catch (error) {
-          companionRuntime.promptSuppressSettingsEvent = false;
-          if (reapply) restoreOverlayAfterSave(fallbackBaseline);
-          throw error;
-        }
         return Promise.resolve(pending).finally(() => {
           if (companionRuntime.promptSuppressSettingsEvent) companionRuntime.promptSuppressSettingsEvent = false;
-          if (reapply) restoreOverlayAfterSave(fallbackBaseline);
         });
       };
-      let snapshot;
-      try { snapshot = companionPromptSnapshotFromManager(manager, presetName); }
-      catch (error) {
-        if (!ownsOverlay || strategy !== 'global') return original.apply(this, args);
-        let baseline;
-        try { baseline = restoreBaseline(); }
-        catch (restoreError) {
-          companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
-          console.warn('[配套侠] 保存前恢复原始预设条目状态失败', restoreError);
-          return Promise.reject(restoreError);
-        }
-        companionNotice('warning', '当前条目列表暂不可读取；已恢复预设原始开关，本次保存保留上一次已记录的角色方案状态。');
-        return persistBaseline(true, baseline);
-      }
-      if (ownsOverlay) {
-        if (!companionPromptRoleStateExists(overlay)) {
-          let baseline = null;
-          if (strategy === 'global') {
-            try { baseline = restoreBaseline(); }
-            catch (error) {
-              companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
-              return Promise.reject(error);
-            }
-          }
-          companionRuntime.promptOverlay = null;
-          companionPromptClearActive(overlay);
-          manager.render?.(false);
-          return persistBaseline(false, baseline);
-        }
-        const saved = companionPromptSaveRoleState(overlay, snapshot);
-        if (strategy !== 'global') {
-          if (!saved) companionNotice('warning', '角色专属条目状态未能写入配套方案；当前为角色独立策略，本次仍按酒馆原生保存规则继续。');
-          return original.apply(this, args);
-        }
-        if (!saved) {
-          let baseline;
-          try { baseline = restoreBaseline(); }
+
+      if (overlay && !ownsOverlay) {
+        if (presetName === overlay.presetName) {
+          try { restoreBaseline(); }
           catch (error) {
             companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
             return Promise.reject(error);
           }
-          companionNotice('warning', '角色专属条目状态未能写入方案；已恢复预设原始开关，本次仅保存原始状态。');
-          return persistBaseline(true, baseline);
-        }
-        let baseline;
-        try { baseline = companionRead().promptBaselines[presetName]; }
-        catch (error) {}
-        if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) {
-          companionNotice('error', '找不到预设原始条目状态；为避免角色专属开关污染预设，本次原生保存已取消。');
-          return Promise.reject(new Error('找不到预设原始条目状态，已取消保存。'));
-        }
-        companionPromptStoreBaseline(presetName, snapshot.states, true);
-        try {
-          const nextBaseline = companionRead().promptBaselines[presetName] || baseline;
-          companionPromptRestoreBaseline(manager, presetName, nextBaseline);
           manager.render?.(false);
-          return persistBaseline(true, nextBaseline);
-        } catch (error) {
-          companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
-          return Promise.reject(error);
-        }
-      }
-      if (overlay) {
-        const samePreset = presetName === overlay.presetName;
-        if (strategy === 'global' && samePreset) {
-          let baseline;
-          try { baseline = restoreBaseline(); }
-          catch (error) {
-            companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
-            return Promise.reject(error);
-          }
-          companionRuntime.promptOverlay = null;
-          companionPromptClearActive(overlay);
-          manager.render?.(false);
-          return persistBaseline(false, baseline);
         }
         companionRuntime.promptOverlay = null;
         companionPromptClearActive(overlay);
       }
-      if (strategy === 'global' && presetName) companionPromptStoreBaseline(presetName, snapshot.states, false);
-      return original.apply(this, args);
+
+      let snapshot;
+      try { snapshot = companionPromptSnapshotFromManager(manager, presetName); }
+      catch (error) {
+        if (!ownsOverlay) return original.apply(this, args);
+        let baseline;
+        try { baseline = restoreBaseline(); }
+        catch (restoreError) {
+          companionNotice('error', '无法恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
+          console.warn('[配套侠] 保存前恢复预设原始条目状态失败', restoreError);
+          return Promise.reject(restoreError);
+        }
+        companionNotice('warning', '当前条目列表暂不可读取；已恢复预设原始开关，本次只保存原始状态。');
+        let pending;
+        try { pending = original.apply(this, args); }
+        catch (saveError) { companionRuntime.promptSuppressSettingsEvent = false; throw saveError; }
+        return persistCurrentPreset(pending);
+      }
+
+      if (!ownsOverlay) {
+        companionPromptStoreBaseline(presetName, snapshot.states, false);
+        let pending;
+        try { pending = original.apply(this, args); }
+        catch (error) { companionRuntime.promptSuppressSettingsEvent = false; throw error; }
+        return persistCurrentPreset(pending);
+      }
+
+      let baseline;
+      try {
+        baseline = companionRead().promptBaselines[presetName];
+        if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) {
+          throw new Error('找不到预设原始条目状态，已取消保存。');
+        }
+        if (!companionPromptStoreBaseline(presetName, snapshot.states, true)) {
+          throw new Error('无法记录新条目的原始状态，已取消保存。');
+        }
+        baseline = companionRead().promptBaselines[presetName] || baseline;
+        restoreBaseline(baseline);
+      } catch (error) {
+        companionNotice('error', '无法安全恢复预设原始条目状态，本次原生保存已取消，以免污染预设。');
+        console.warn('[配套侠] 保存前恢复原始预设条目状态失败', error);
+        return Promise.reject(error);
+      }
+
+      manager.render?.(false);
+      let pending;
+      companionRuntime.promptSuppressSettingsEvent = true;
+      try { pending = original.apply(this, args); }
+      catch (error) {
+        companionRuntime.promptSuppressSettingsEvent = false;
+        restoreLiveSnapshot(snapshot);
+        throw error;
+      }
+      return Promise.resolve(pending).finally(() => {
+        if (companionRuntime.promptSuppressSettingsEvent) companionRuntime.promptSuppressSettingsEvent = false;
+        // Save the shared preset's baseline, then restore exactly what the user
+        // was looking at before saving. Never re-read or reapply the saved role scheme.
+        restoreLiveSnapshot(snapshot);
+      });
     };
     const bridge = { owner: state, original, wrapper };
     try {
