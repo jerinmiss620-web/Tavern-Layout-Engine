@@ -72,8 +72,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Detect whether the working Core matches the pinned Stable Core
+      - name: Detect Stable alignment or the isolated startup candidate
         id: stable-alignment
+        env:
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, appendFileSync } from 'node:fs';
@@ -82,8 +85,28 @@ jobs:
           const working = runtime.packages.find(item => item.id === 'core')?.version || '';
           const pinned = stable.release?.version || stable.latest_version || '';
           const aligned = Boolean(working && pinned && working === pinned);
-          console.log('Stable Loader v2 distribution suite: ' + (aligned ? 'Stable-aligned' : 'skip Test-only Core ' + working + ' (Stable is ' + pinned + ')'));
-          appendFileSync(process.env.GITHUB_OUTPUT, 'aligned=' + String(aligned) + '\n');
+          const version = value => /^\d+\.\d+\.\d+$/.test(value) ? value.split('.').map(Number) : null;
+          const compare = (left, right) => {
+            const a = version(left), b = version(right);
+            if (!a || !b) return 0;
+            for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
+            return 0;
+          };
+          // This exception is deliberately restricted to PR #255's branch.
+          // It builds an unsigned candidate into work/candidate-v2 only; it
+          // cannot enter the free-signing rehearsal or production promotion.
+          const isolatedCandidate =
+            process.env.GITHUB_EVENT_NAME === 'pull_request' &&
+            process.env.GITHUB_HEAD_REF === 'perf/stable-bundle-startup-20261215' &&
+            Boolean(working && pinned) && compare(working, pinned) > 0;
+          const runSuite = aligned || isolatedCandidate;
+          console.log('Stable Loader v2 distribution suite: ' +
+            (aligned ? 'Stable-aligned' : isolatedCandidate
+              ? 'isolated unsigned candidate ' + working + ' over pinned Stable ' + pinned
+              : 'skip Test-only Core ' + working + ' (Stable is ' + pinned + ')'));
+          appendFileSync(process.env.GITHUB_OUTPUT,
+            'aligned=' + String(aligned) + '\n' +
+            'run_suite=' + String(runSuite) + '\n');
           NODE
       - name: Regenerate Core API v3 development bundles before release regression
         run: |
@@ -92,13 +115,13 @@ jobs:
       - run: npm test
       - run: node --test tests/runtime/*/*.test.mjs
       - name: Test Stable Loader v2 distribution
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         run: npm run test:stable-v2
       - name: Build Stable Loader v2 distribution
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         run: npm run build:stable-v2
       - name: Browser-test Stable Loader v2 distribution
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
       - name: Rehearse free signed promotion and post-promotion release guards
         if: steps.stable-alignment.outputs.aligned == 'true'
@@ -164,7 +187,7 @@ jobs:
         if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-stable-v2-free-')
         run: node scripts/verify-stable-v2-device-evidence.mjs
       - uses: actions/upload-artifact@v4
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         with:
           name: stable-v2-candidate
           path: work/candidate-v2
