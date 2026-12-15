@@ -614,7 +614,7 @@ export function createPresetCompanionModule(context) {
           const actions = quickUI.node('div', 'flex-container alignItemsCenter');
           actions.dataset.tlePromptEntrySchemeActions = 'true';
           const belongsToCurrentPreset = Boolean(isCurrentPreset && preset
-            && (scheme.presetIdentity === preset.key
+            && (String(scheme.presetIdentity) === String(preset.key)
               || (!scheme.presetIdentity && scheme.presetName === currentName)));
           const isDefaultScheme = belongsToCurrentPreset && currentBinding?.id === scheme.id;
 
