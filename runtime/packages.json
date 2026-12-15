@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.493",
+      "version": "0.3.494",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.38",
+      "version": "1.0.39",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -127,7 +127,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -244,7 +244,7 @@
     },
     {
       "id": "chat.scroll-bottom",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "root": "runtime/features/chat-scroll-bottom",
       "entry": "runtime/features/chat-scroll-bottom/entry.js",
       "format": "iife",
@@ -295,5 +295,5 @@
       "order": 62
     }
   ],
-  "version": "0.3.493"
+  "version": "0.3.494"
 }
