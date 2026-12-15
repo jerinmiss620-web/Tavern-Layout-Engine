@@ -244,7 +244,7 @@
     },
     {
       "id": "chat.scroll-bottom",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "root": "runtime/features/chat-scroll-bottom",
       "entry": "runtime/features/chat-scroll-bottom/entry.js",
       "format": "iife",
