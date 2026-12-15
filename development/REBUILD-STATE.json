@@ -890,58 +890,37 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T03:59:00.000Z",
+  "updated_at": "2026-12-15T04:14:30.198Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T03:59:00.000Z",
+    "updated_at": "2026-12-15T04:14:30.198Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "issue-246-preset-entry-schemes-20261215",
-    "task": "Issue #246 — unified preset schemes and compact preset manager layout",
+    "task_id": "test-release-v0.3.490",
+    "task": "Test Core v0.3.490 release",
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-    "recorded_at_commit": "b60d07d17798f9ccb1e02e0ddf8802623afc12e7",
-    "phase": "host-acceptance",
-    "status": "test-candidate-published-awaiting-host-acceptance",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-    "ci": "PASS: Test release run 49458732380; full npm test; local Test channel verification; compatibility feed push; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification; Preset Companion affected-runtime run 49458488650.",
+    "recorded_at_commit": "e14ff3db134a70a369e2b2417c13cc1f6a292259",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
+    "pr": null,
+    "ci": "GitHub Actions run 49461372970",
     "completed": [
-      "预设方案管理页顶部工具栏压缩，标题、页签和刷新按钮整合到可换行工具栏。",
-      "当前展开的页签按钮文字使用 var(--SmartThemeQuoteColor, inherit)，未选中页签继承原主题颜色。",
-      "推理格式说明合并，预设列表条目间距收紧；条目方案页说明、分组和方案行间距同步压缩。",
-      "Presets Companion 1.0.10 专项回归通过；页签颜色、工具栏结构、说明区和移动端列表间距均有自动化断言。",
-      "Test Core 0.3.489 已发布到 Test 通道，完整 npm test、Test Loader 0.3.14 远程校验和 SHA-256/字节数核验全部通过。",
-      "Stable Core 0.3.485、Stable Loader 2.0.8、Bootstrap 1.0.6 未修改。"
+      "Core source built",
+      "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "ST Windows 实机验收：页签切换、列表空间、预设绑定及条目方案功能。",
-      "ST iPhone 实机验收：顶部工具栏换行、页签颜色、预设列表可视数量、弹窗滚动。",
-      "TT iPhone 实机验收：顶部工具栏换行、页签颜色、预设列表可视数量、弹窗滚动。"
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Install Test Core 0.3.489 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit e14ff3db134a70a369e2b2417c13cc1f6a292259.",
     "guardrails": [
-      "Do not change Stable Core 0.3.485, Stable Loader 2.0.8 or Bootstrap 1.0.6.",
-      "Do not promote this candidate to Stable until all three real-host acceptance checks pass.",
-      "Preserve legacy tle.companion.v1 role prompt data.",
-      "No continuous prompt-entry enforcement, polling, global MutationObserver or duplicate state writes.",
-      "No new custom CSS, theme colors, button backgrounds or radii; inherit Tavern theme styles."
-    ],
-    "test_candidate": {
-      "core": "0.3.489",
-      "source_commit": "c3de24bed9dc8c0296d9b43a218daddb259ab990",
-      "sha256": "cbf34e3f275b805f7051b49bc37426bd6c65f68078881f455ac7e4c4d3ee8c6a",
-      "size_bytes": 998223,
-      "loader": "0.3.14",
-      "stable_baseline": "0.3.485",
-      "stable_loader": "2.0.8",
-      "bootstrap": "1.0.6",
-      "runtime_package_count": 14,
-      "preset_companion": "1.0.10",
-      "session_companion": "1.0.8",
-      "preset_grouping": "1.0.3",
-      "release_run": 49458732380,
-      "affected_runtime_run": 49458488650
-    }
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
+    ]
   },
   "self_audit": {
     "overall": "TEST_CORE_0.3.445_REMOTE_VERIFIED_ALL_CI_PASS; ISSUE_146_ST_TT_ACCEPTANCE_PENDING",
