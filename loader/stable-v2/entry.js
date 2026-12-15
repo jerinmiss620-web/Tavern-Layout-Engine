@@ -1424,7 +1424,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     let backgroundRefresh = null;
     try {
       const active = getActiveInstance();
-      const coreReady = Boolean(active && active.state?.destroyed === false && active.state?.ready === true);
+      const coreReady = Boolean(active && isHealthy(active, active.version));
       if (!closed) {
         if (coreReady) backgroundRefresh = measureStartup('loader.refresh-automatic', refreshAutomatic);
         else await measureStartup('loader.refresh-automatic', refreshAutomatic);
