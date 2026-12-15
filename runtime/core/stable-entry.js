@@ -3,7 +3,7 @@
 import { createTLECoreRuntime } from './index.js';
 import { resolveHostAdapter } from './host-adapter.js';
 import { createPackageCache, createPackageUpdater, validateManifest } from './package-updater.js';
-import { readBundledStartupPreferences } from './bundled-preferences.js';
+import { openBundledStartupPreferenceCache, readBundledStartupPreferences } from './bundled-preferences.js';
 import { scheduleOptionalPackageStarts } from './optional-package-start.js';
 import { startTLECore, recordCoreStartupRegistration, recordCoreStartupError, isOptionalGroupingPackage } from './startup.js';
 
@@ -32,29 +32,7 @@ function createBundledUpdater(options) {
   // The LKG slot owns the complete set. Never expose candidate package pointers
   // to the previous Core. Only explicit user preferences cross bundle versions.
   const cache = createPackageCache(hostWindow.indexedDB);
-  const cacheNow = () => {
-    try {
-      const value = Number(hostWindow.performance?.now?.());
-      return Number.isFinite(value) ? value : Date.now();
-    } catch { return Date.now(); }
-  };
-  const cacheOpenStartedAt = cacheNow();
-  const cacheOpen = cache.open().then(
-    value => {
-      try {
-        options.startupTrace?.record('bundle.preferences.cache-open',
-          Math.max(0, cacheNow() - cacheOpenStartedAt), { source: 'indexeddb', status: 'success' });
-      } catch {}
-      return value;
-    },
-    error => {
-      try {
-        options.startupTrace?.record('bundle.preferences.cache-open',
-          Math.max(0, cacheNow() - cacheOpenStartedAt), { source: 'indexeddb', status: 'failed' });
-      } catch {}
-      throw error;
-    },
-  );
+  const cacheOpen = openBundledStartupPreferenceCache(cache, options.startupTrace);
   cacheOpen.catch(() => {});
   const preferenceChannel = 'stable-bundle';
   const preferences = {
@@ -69,6 +47,8 @@ function createBundledUpdater(options) {
   };
   const controls = createPackageUpdater({ ...options, cache: preferences });
   let installed = false;
+  let deferredOptionalStarts = [];
+  let optionalStartsScheduled = false;
   let cancelOptionalStarts = () => {};
   async function updateFromRemote(core) {
     if (installed) {
@@ -113,10 +93,7 @@ function createBundledUpdater(options) {
       }
     }
     installed = true;
-    cancelOptionalStarts = scheduleOptionalPackageStarts(hostWindow, core, deferred, {
-      signal: options.startupSignal,
-      onWarning: options.onWarning,
-    });
+    deferredOptionalStarts = deferred;
     return { failed };
   }
   return {
@@ -124,6 +101,16 @@ function createBundledUpdater(options) {
     // updateFromRemote once and awaits the entire verified set before activation.
     restore: async () => {},
     updateFromRemote,
+    startDeferredOptionalPackages: () => {
+      if (optionalStartsScheduled || !deferredOptionalStarts.length) return false;
+      cancelOptionalStarts = scheduleOptionalPackageStarts(hostWindow, core, deferredOptionalStarts, {
+        signal: options.startupSignal,
+        onWarning: options.onWarning,
+      });
+      deferredOptionalStarts = [];
+      optionalStartsScheduled = true;
+      return true;
+    },
     update: async () => { throw new Error('请通过正式整包更新功能包'); },
     setEnabled: controls.setEnabled,
     destroy: () => {
