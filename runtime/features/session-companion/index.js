@@ -1053,7 +1053,6 @@ export function createSessionCompanionModule(context) {
     if (signal.aborted) return;
     if (companionRuntime.promptSuppressSettingsEvent) {
       companionRuntime.promptSuppressSettingsEvent = false;
-      return;
     }
     if (companionRuntime.applying) return;
     const context = host.getTavernContext?.() || {};
