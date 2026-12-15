@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.489",
+  "latest_version": "0.3.490",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.489",
-    "source_path": "test-releases/v0.3.489/TLE.js",
-    "source_commit": "c3de24bed9dc8c0296d9b43a218daddb259ab990",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c3de24bed9dc8c0296d9b43a218daddb259ab990/test-releases/v0.3.489/TLE.js",
-    "changelog_path": "test-releases/v0.3.489/CHANGELOG.md",
-    "sha256": "cbf34e3f275b805f7051b49bc37426bd6c65f68078881f455ac7e4c4d3ee8c6a",
+    "version": "0.3.490",
+    "source_path": "test-releases/v0.3.490/TLE.js",
+    "source_commit": "e14ff3db134a70a369e2b2417c13cc1f6a292259",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e14ff3db134a70a369e2b2417c13cc1f6a292259/test-releases/v0.3.490/TLE.js",
+    "changelog_path": "test-releases/v0.3.490/CHANGELOG.md",
+    "sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
     "size_bytes": 998223
   },
-  "status": "TEST Core v0.3.489 · # TLE Test Core v0.3.489 — 预设方案管理页布局优化 ## 用户可见更新 - 压缩预设方案管理页的顶部工具栏，把页签并入标题工具栏，减少独立占用的空间。 - 当前展开的页签按钮",
+  "status": "TEST Core v0.3.490 · # TLE Test Core v0.3.490 — 条目方案应用流程简化 ## 用户可见更新 - 当前预设的条目方案组置顶展示，不再被其他预设的方案挤到下方。 - 移除条目方案下拉框和独立的「立即应",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "1aaae40a8e52d30b4114fbd7fea5475991dd8093",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1aaae40a8e52d30b4114fbd7fea5475991dd8093/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "7f0f9a6192678bfd6f19adb9578b10892a01c75f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7f0f9a6192678bfd6f19adb9578b10892a01c75f/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "1aaae40a8e52d30b4114fbd7fea5475991dd8093",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1aaae40a8e52d30b4114fbd7fea5475991dd8093/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "7f0f9a6192678bfd6f19adb9578b10892a01c75f",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7f0f9a6192678bfd6f19adb9578b10892a01c75f/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.489：# TLE Test Core v0.3.489 — 预设方案管理页布局优化 ## 用户可见更新 - 压缩预设方案管理页的顶部工具栏，把页签并入标题工具栏，减少独立占用的空间。 - 当前展开的页签按钮文字使用酒馆主题引用色，明确标识当前所在面板。 - 推理格式说明合并为紧凑段落，预设列表条目间距收紧，手机端可显示更多预设。 - 条目方案页同步收紧说明、分组标题和方案行间距。 ## 保持不变 - 不改变推理格式绑定、预设默认条目方案、配套侠方案模式及应用逻辑。 - 不新增自定义按钮配色、背景、圆角或独立主题样式，继续继承酒馆原生主题。 本次仅发布 Test 候选供 ST Windows、ST iPhone、TT iPhone 实机验收；不晋升 Stable，不修改 Stable Loader 或 Bootstrap 1.0.6。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.490：# TLE Test Core v0.3.490 — 条目方案应用流程简化 ## 用户可见更新 - 当前预设的条目方案组置顶展示，不再被其他预设的方案挤到下方。 - 移除条目方案下拉框和独立的「立即应用」按钮；已绑定的默认方案显示「当前」胶囊标识。 - 点击当前预设其他方案的「应用」，即可立即应用并设为该预设的默认方案；切换回该预设时自动应用。 - 其他预设的方案仍保留覆盖、重命名和删除；不同预设分组之间增加分隔线，避免混淆。 ## 保持不变 - 方案仍只保存条目标识与启用状态，不复制预设正文、名称或排序。 - 保存当前状态、覆盖、重命名、删除，以及配套侠的自定义/已保存/跟随预设默认方案模式均保留。 - 不允许跨预设应用或覆盖方案；应用后仍可手动调整，不会持续强制恢复。 本次仅发布 Test 候选供 ST Windows、ST iPhone、TT iPhone 实机验收；不晋升 Stable，不修改 Stable Loader Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
