@@ -896,11 +896,11 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T04:24:00.000Z",
+  "updated_at": "2026-12-15T04:27:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T04:24:00.000Z",
+    "updated_at": "2026-12-15T04:27:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.490",
     "task": "Test Core v0.3.490 release",
@@ -910,14 +910,15 @@
     "phase": "remote-verified",
     "status": "complete",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-    "ci": "GitHub Actions run 49461944768 · full regression run 49461944625",
+    "ci": "Test release 49461944768 PASS; release regression 49461944625 PASS; Preset Companion affected-runtime 49463001706 PASS.",
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
       "Local Test channel verification passed",
       "Compatibility feed pushed",
       "Remote SHA-256 and byte length verified",
-      "Remote Test Loader verification passed"
+      "Remote Test Loader verification passed",
+      "Preset Companion 1.0.11 scoped regression passed: one test file, one test, zero failures."
     ],
     "pending": [],
     "next_step": "Install Test Core 0.3.490 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone host acceptance before any Stable promotion.",
@@ -1512,7 +1513,7 @@
     ]
   },
   "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
-  "latest_incremental_run": 48793185655,
+  "latest_incremental_run": 49463001706,
   "nextStep": "User installs Test Core 0.3.487 through Test Loader 0.3.14 and completes ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
   "active_feature_pr": {
     "number": 246,
@@ -1522,7 +1523,7 @@
     "issues": [
       246
     ],
-    "status": "Test Core 0.3.490 remotely verified · full regression PASS · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
+    "status": "Test Core 0.3.490 remotely verified · Preset Companion 1.0.11 scoped regression PASS · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
     "candidate_core": "0.3.490",
     "companion_packages": "Preset Companion 1.0.11 / Session Companion 1.0.8",
     "test_loader": "0.3.14",
@@ -2094,8 +2095,8 @@
   "test_loader_artifact_size_bytes": 54161,
   "working_core_bundle_version": "0.3.487 · generated Core API v3 bundles synced",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "Test Core 0.3.490 published and remotely verified; real-host acceptance pending.",
-  "latest_incremental_status": "full-regression-pass",
+  "candidate_core_build_status": "Test Core 0.3.490 published and remotely verified; Preset Companion 1.0.11 affected-runtime PASS; real-host acceptance pending.",
+  "latest_incremental_status": "PASS · preset-companion scoped runtime tests and isolated package build",
   "stable_promotion": false,
   "latest_validation_run": 48793185655,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
@@ -2105,8 +2106,8 @@
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": true,
-  "latest_validation_status": "PASS · Test Core 0.3.490 full npm test, local Test channel, compatibility feed, remote SHA-256/byte length and Test Loader 0.3.14 verification",
-  "latest_release_regression_status": "PASS · full regression run 49461944625",
+  "latest_validation_status": "PASS · full npm test, Test Core 0.3.490 local/remote verification, 14 Runtime packages, Test Loader 0.3.14, and Preset Companion 1.0.11 affected-runtime scope.",
+  "latest_release_regression_status": "PASS · full release regression run 49461944625",
   "latest_test_release_status": "remote-verified · Test Core 0.3.490 / Test Loader 0.3.14 / 14 Runtime packages",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
@@ -3188,15 +3189,17 @@
     "preset_companion": "1.0.11",
     "session_companion": "1.0.8",
     "preset_grouping": "1.0.3",
-    "release_run": 49461372970,
+    "release_run": 49461944768,
     "affected_runtime_run": 49458488650,
-    "bundle_sync_run": 49461761461
+    "bundle_sync_run": 49461761461,
+    "release_regression_run": 49461944625,
+    "preset_companion_affected_runtime_run": 49463001706
   },
   "latest_test_release_0_3_490": {
     "workflow_run": 49461944768,
     "release_regression_run": 49461944625,
     "bundle_sync_run": 49461761461,
-    "status": "remote-verified-awaiting-real-host-acceptance",
+    "status": "remote-verified; full npm test PASS; Preset Companion 1.0.11 affected-runtime PASS; real-host acceptance pending",
     "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
     "core": {
       "version": "0.3.490",
@@ -3213,6 +3216,8 @@
     "stable_core": "0.3.485",
     "stable_loader": "2.0.8",
     "bootstrap": "1.0.6",
-    "stable_promotion": false
+    "stable_promotion": false,
+    "preset_companion_affected_runtime_run": 49463001706,
+    "real_host_acceptance": "pending on ST Windows, ST iPhone and TT iPhone"
   }
 }
