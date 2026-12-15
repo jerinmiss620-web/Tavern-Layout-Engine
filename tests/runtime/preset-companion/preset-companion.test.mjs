@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.11');
+assert.equal(definition.version, '1.0.12');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -32,6 +32,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       '<select id="settings_preset_openai">' +
         '<option value="0" selected>Preset A</option>' +
         '<option value="1">Preset B</option>' +
+        '<option value="2">Preset C</option>' +
       '</select>' +
     '</section>' +
     '<select id="reasoning_select">' +
@@ -60,6 +61,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     preset,
     { ...preset, value: '1', key: JSON.stringify(['settings_preset_openai', '1']),
       identity: 'Preset B', label: 'Preset B', selected: false },
+    { ...preset, value: '2', key: JSON.stringify(['settings_preset_openai', '2']),
+      identity: 'Preset C', label: 'Preset C', selected: false },
   ];
   const reasoningTemplates = [
     { name: 'Format X', prefix: '<thinking>', suffix: '</thinking>', separator: '\n\n' },
@@ -74,6 +77,12 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     presetIdentity: JSON.stringify(['settings_preset_openai', '1']),
     presetName: 'Preset B',
     states: { entryA: true, entryB: false, entryC: true },
+  }, {
+    id: 'scheme-preset-c',
+    name: 'Preset C Scheme',
+    presetIdentity: JSON.stringify(['settings_preset_openai', '2']),
+    presetName: 'Preset C',
+    states: { entryA: false, entryB: true, entryC: false },
   }];
   const promptSchemeBindings = new Map();
   const promptSchemeBindingWrites = [];
@@ -259,7 +268,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.11');
+  assert.equal(definition.version, '1.0.12');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -294,16 +303,23 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     /新建格式直接保存到酒馆高级格式化的原生推理格式列表，不另存数据/);
   const modalHeader = managerPopup.content.querySelector('[data-tle-preset-reasoning-header]');
   const modalHeading = modalHeader?.querySelector('h3');
+  const headerActions = managerPopup.content.querySelector('[data-tle-preset-scheme-header-actions]');
   const tabsBar = managerPopup.content.querySelector('[data-tle-preset-scheme-tabs]');
-  const refreshButton = [...managerPopup.content.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '刷新');
-  assert.ok(modalHeader && modalHeading && tabsBar && refreshButton);
+  const refreshButton = managerPopup.content.querySelector('[data-tle-preset-scheme-refresh]');
+  const closeButton = managerPopup.content.querySelector('[data-tle-preset-scheme-close]');
+  assert.ok(modalHeader && modalHeading && headerActions && tabsBar && refreshButton && closeButton);
   assert.equal(modalHeading.parentElement, modalHeader);
-  assert.equal(tabsBar.parentElement, modalHeader,
-    'The tabs should share the compact header instead of occupying a dedicated row.');
-  assert.equal(refreshButton.parentElement, modalHeader);
+  assert.equal(modalHeading.style.textAlign, 'left');
+  assert.equal(headerActions.parentElement, modalHeader);
+  assert.equal(refreshButton.parentElement, headerActions);
+  assert.equal(closeButton.parentElement, headerActions);
+  assert.equal(tabsBar.parentElement, managerPopup.content,
+    'The tabs should occupy their own row below the title and actions.');
+  assert.equal(modalHeader.style.justifyContent, 'space-between');
   assert.equal(modalHeader.style.flexWrap, 'wrap');
   assert.equal(modalHeader.style.gap, '0.35rem');
+  assert.equal(tabsBar.style.justifyContent, 'flex-start');
+  assert.equal(tabsBar.style.width, '100%');
   assert.equal(tabsBar.style.gap, '0.25rem');
   const reasoningTab = [...tabsBar.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '推理格式');
@@ -457,14 +473,21 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     'The duplicate immediate-apply action should be removed.');
 
   let presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
-  assert.equal(presetGroups.length, 2,
+  assert.equal(presetGroups.length, 3,
     'The current preset group should be shown even before it has a saved scheme.');
   assert.deepEqual(presetGroups.map(group =>
-    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset A', 'Preset B']);
+    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset A', 'Preset B', 'Preset C']);
   assert.equal(presetGroups[0].querySelectorAll('[data-tle-prompt-entry-scheme-row]').length, 0);
   assert.match(presetGroups[0].textContent, /当前预设还没有保存的条目方案/);
   assert.equal(presetGroups[0].nextElementSibling.dataset.tlePromptEntryDivider, 'true',
-    'A native divider should separate the current preset group from other preset groups.');
+    'A native hr should separate the current preset group from the first other preset group.');
+  assert.equal(presetGroups[1].nextElementSibling, presetGroups[2],
+    'Lower preset groups should not be separated by another hr.');
+  assert.equal(presetGroups[2].dataset.tlePromptEntryGroupBorder, 'true');
+  assert.equal(presetGroups[2].style.borderTop, '1px solid var(--SmartThemeBorderColor, currentColor)',
+    'Subsequent non-current preset groups should use a plain theme-inheriting solid border.');
+  assert.equal(presetGroups[2].style.paddingTop, '0.35rem');
+  assert.equal(presetGroups[2].style.marginTop, '0.35rem');
   const presetBActions = [...presetGroups[1].querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
   assert.deepEqual(presetBActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
   assert.ok(presetBActions.every(button => button.textContent.trim() === '' && button.querySelector('i')),
@@ -490,7 +513,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
 
   presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
   assert.deepEqual(presetGroups.map(group =>
-    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset A', 'Preset B']);
+    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset A', 'Preset B', 'Preset C']);
+  assert.equal(presetGroups[1].nextElementSibling, presetGroups[2]);
+  assert.equal(presetGroups[2].style.borderTop, '1px solid var(--SmartThemeBorderColor, currentColor)');
   const presetARow = presetGroups[0].querySelector('[data-tle-prompt-entry-scheme-row]');
   const presetACount = presetARow.querySelector('[data-tle-prompt-entry-scheme-count]');
   assert.equal(presetACount.textContent, '1/2');
@@ -546,9 +571,12 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   await waitFor(() => popupInstances.length === 4 && popupInstances[3].wrapper,
     'A second nested editor should open before the module is stopped.');
   const pendingChildPopup = popupInstances[3];
+  closeButton.click();
+  await waitFor(() => managerPopup.resolved,
+    'The top-right close action should close the native manager popup.');
   destroy();
-  await waitFor(() => managerPopup.resolved && pendingChildPopup.resolved,
-    'Stopping the module should close both the manager and its nested native editor.');
+  await waitFor(() => pendingChildPopup.resolved,
+    'Stopping the module should also close its nested native editor.');
   assert.equal(entry.getAttribute('aria-expanded'), 'false');
   assert.equal(activationCount, 0);
   assert.equal(entry.isConnected, false);

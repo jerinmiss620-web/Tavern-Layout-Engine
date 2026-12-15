@@ -633,7 +633,7 @@ export function createPresetCompanionModule(context) {
       const orderedGroups = [currentGroup, ...[...presetGroups.values()].filter(group => group !== currentGroup)];
 
       for (const [groupIndex, group] of orderedGroups.entries()) {
-        if (groupIndex > 0) {
+        if (groupIndex === 1) {
           const divider = quickUI.node('hr', '');
           divider.dataset.tlePromptEntryDivider = 'true';
           divider.style.margin = '0.45rem 0';
@@ -642,6 +642,12 @@ export function createPresetCompanionModule(context) {
         const isCurrentPresetGroup = group === currentGroup;
         const groupNode = quickUI.node('div', '');
         groupNode.dataset.tlePromptEntryPresetGroup = group.key;
+        if (groupIndex > 1) {
+          groupNode.dataset.tlePromptEntryGroupBorder = 'true';
+          groupNode.style.borderTop = '1px solid var(--SmartThemeBorderColor, currentColor)';
+          groupNode.style.marginTop = '0.35rem';
+          groupNode.style.paddingTop = '0.35rem';
+        }
         const groupHeading = quickUI.node('p', '');
         groupHeading.dataset.tlePromptEntryPresetHeading = 'true';
         groupHeading.style.textAlign = 'left';
@@ -832,18 +838,32 @@ export function createPresetCompanionModule(context) {
     header.dataset.tlePresetReasoningHeader = 'true';
     header.style.display = 'flex';
     header.style.alignItems = 'center';
-    header.style.justifyContent = 'center';
+    header.style.justifyContent = 'space-between';
     header.style.gap = '0.35rem';
     header.style.flexWrap = 'wrap';
     header.style.marginBottom = '0.2rem';
+    header.style.width = '100%';
 
     const heading = quickUI.node('h3', '', '预设方案管理');
     heading.style.margin = '0';
+    heading.style.textAlign = 'left';
+    const headerActions = quickUI.node('div', 'flex-container alignItemsCenter');
+    headerActions.dataset.tlePresetSchemeHeaderActions = 'true';
+    headerActions.style.display = 'flex';
+    headerActions.style.alignItems = 'center';
+    headerActions.style.justifyContent = 'flex-end';
+    headerActions.style.gap = '0.35rem';
+    headerActions.style.marginLeft = 'auto';
+    headerActions.style.flexShrink = '0';
     const tabs = quickUI.node('div', 'flex-container alignItemsCenter');
     tabs.dataset.tlePresetSchemeTabs = 'true';
+    tabs.style.display = 'flex';
+    tabs.style.alignItems = 'center';
+    tabs.style.justifyContent = 'flex-start';
     tabs.style.gap = '0.25rem';
-    tabs.style.flexWrap = 'nowrap';
-    tabs.style.margin = '0';
+    tabs.style.flexWrap = 'wrap';
+    tabs.style.width = '100%';
+    tabs.style.margin = '0 0 0.2rem';
     const status = quickUI.node('p', 'notes', '等待读取…');
     status.style.textAlign = 'left';
     status.style.margin = '0.2rem 0 0.25rem';
@@ -852,7 +872,7 @@ export function createPresetCompanionModule(context) {
     list.style.marginTop = '0';
     const state = {
       root, heading, status, list, tabs, activeTab: 'reasoning',
-      refresh: null, popup: null, childPopup: null,
+      refresh: null, popup: null, closePopup: null, childPopup: null,
     };
     const reasoningTab = makeTextButton('推理格式', () => {
       activateTab('reasoning');
@@ -872,11 +892,17 @@ export function createPresetCompanionModule(context) {
     };
     tabs.append(reasoningTab, entriesTab);
     const refresh = makeTextButton('刷新', () => void render(state));
+    refresh.dataset.tlePresetSchemeRefresh = 'true';
     refresh.style.margin = '0';
     state.refresh = refresh;
-    header.append(heading, tabs, refresh);
+    const close = makeTextButton('关闭', () => state.closePopup?.());
+    close.dataset.tlePresetSchemeClose = 'true';
+    close.setAttribute('aria-label', '关闭预设方案管理');
+    close.style.margin = '0';
+    headerActions.append(refresh, close);
+    header.append(heading, headerActions);
     activateTab('reasoning');
-    root.append(mobileLayout, header, status, list);
+    root.append(mobileLayout, header, tabs, status, list);
     modalState = state;
     entryButton?.setAttribute('aria-expanded', 'true');
 
@@ -889,6 +915,7 @@ export function createPresetCompanionModule(context) {
         allowVerticalScrolling: true,
       });
       state.popup = dialog.popup;
+      state.closePopup = dialog.close;
       void render(state);
       await dialog.promise;
     } catch (error) {
