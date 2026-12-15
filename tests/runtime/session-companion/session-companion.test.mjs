@@ -215,6 +215,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
   const panel = dom.window.document.createElement('div');
   panel.id = 'tle-chat-tools-panel';
+  panel.innerHTML = '<nav class="tle-chat-tools-tabs"></nav>';
   dom.window.document.body.append(panel);
   const pageUI = pageRegistry.core.mountUI(panel, { getActivePage: () => 'session.companion', onFallback() {} });
   pageUI.setActive('session.companion');

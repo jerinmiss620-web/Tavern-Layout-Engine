@@ -150,7 +150,7 @@ export function createSessionCompanionModule(context) {
     || !signal || signal.aborted || !registry?.register || !chatContext?.getCurrentRole
     || !chatContext?.subscribeLifecycle || !chatContext?.subscribeEvents
     || !resourceCatalog?.list || !resourceCatalog?.apply
-    || !resourceCatalog?.getPromptEntryScheme || !resourceCatalog?.getPresetPromptEntryScheme
+    || !resourceCatalog?.getPromptEntrySchemes || !resourceCatalog?.getPromptEntryScheme || !resourceCatalog?.getPresetPromptEntryScheme
     || !resourceCatalog?.registerPromptEntrySchemeApplier
     || !resourceCatalog?.beginRoleTransition || !resourceCatalog?.getRoleTransitionSignal
     || !resourceCatalog?.waitForRolePreset || !resourceCatalog?.finishRoleTransition
@@ -2596,7 +2596,7 @@ export function createSessionCompanionModule(context) {
               } catch (error) {
                 companionNotice('warning', '预设默认条目方案未能应用：' + (error?.message || String(error)));
               }
-            });
+            }).finally(() => { if (state.chatTools.open) void companionRefreshQuickPrompt(); });
           }
         }
         return;
@@ -2652,7 +2652,7 @@ export function createSessionCompanionModule(context) {
         if (state.chatTools.open) void companionRefreshQuickPrompt();
       }],
       ['SETTINGS_UPDATED', () => companionPromptOnSettingsUpdated()],
-      ['PRESET_RENAMED', event => companionOnPresetRenamed(event)],
+      ['PRESET_RENAMED', event => { companionOnPresetRenamed(event); if (state.chatTools.open) void companionRefreshQuickPrompt(); }],
     ];
     for (const [eventKey, handler] of optionalEvents) {
       try {
@@ -2811,6 +2811,9 @@ export function createSessionCompanionModule(context) {
     mount: mountPage,
     onActivate() {
       companionRefreshList();
+      // Registry toggles section visibility after onActivate returns.
+      // One microtask reads the now-visible row; no timer or observer.
+      void Promise.resolve().then(() => companionRefreshQuickPrompt());
       companionOnChatChanged();
     },
   });
