@@ -426,8 +426,6 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     'Creating a bound format must not dispatch a global reasoning change event.');
 
 
-  const entriesTab = [...managerPopup.content.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '条目方案');
   assert.ok(entriesTab, 'The unified manager should expose a separate entry-scheme tab.');
   entriesTab.click();
   assert.equal(entriesTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
