@@ -581,68 +581,11 @@ export function createPresetCompanionModule(context) {
         return;
       }
       const currentName = promptSchemePresetName(currentPreset);
-      const currentSchemes = resourceCatalog.getPromptEntrySchemes(currentPreset);
       const bound = resourceCatalog.getPresetPromptEntryScheme(currentPreset);
 
       const currentHeading = quickUI.node('p', '', '当前预设：' + currentName);
       currentHeading.style.textAlign = 'left';
       currentHeading.style.margin = '0.2rem 0 0.3rem';
-      const bindingRow = quickUI.node('div', 'flex-container alignItemsCenter');
-      bindingRow.style.marginBottom = '0.25rem';
-      const bindingLabel = quickUI.node('span', '', '当前预设条目方案');
-      const bindingSelect = quickUI.node('select', 'text_pole');
-      bindingSelect.setAttribute('aria-label', '预设「' + currentName + '」的条目方案');
-      const none = quickUI.node('option', '', '不绑定');
-      none.value = '';
-      bindingSelect.appendChild(none);
-      for (const scheme of currentSchemes) {
-        const option = quickUI.node('option', '', scheme.name);
-        option.value = scheme.id;
-        bindingSelect.appendChild(option);
-      }
-      bindingSelect.value = bound?.id || '';
-      const applyButton = makeTextButton('立即应用', async () => {
-        const selected = currentSchemes.find(item => item.id === bindingSelect.value);
-        if (!selected) return;
-        applyButton.disabled = true;
-        try {
-          const result = await resourceCatalog.applyPromptEntryScheme(selected.id);
-          if (modalState === state && !signal.aborted) {
-            setStatus(state, '已应用「' + selected.name + '」：成功 ' +
-              (result?.applied?.length ?? 0) + ' 项，跳过 ' +
-              ((result?.missing?.length ?? 0) + (result?.locked?.length ?? 0)) + ' 项。');
-          }
-        } catch (error) {
-          setStatus(state, '应用失败：' + (error?.message || String(error)));
-        } finally {
-          if (modalState === state && !signal.aborted) applyButton.disabled = false;
-        }
-      });
-      applyButton.disabled = !bound;
-      bindingSelect.addEventListener('change', async () => {
-        const previous = bound?.id || '';
-        bindingSelect.disabled = true;
-        applyButton.disabled = true;
-        try {
-          const result = await resourceCatalog.setPresetPromptEntryScheme(
-            currentPreset, bindingSelect.value || null);
-          if (modalState !== state || signal.aborted) return;
-          applyButton.disabled = !bindingSelect.value;
-          setStatus(state, result.changed
-            ? (bindingSelect.value
-              ? '已设置默认条目方案；切换到该预设或手动应用时生效。'
-              : '已解除该预设的默认条目方案绑定。')
-            : '默认方案没有变化，无需写入。');
-        } catch (error) {
-          bindingSelect.value = previous;
-          setStatus(state, '保存默认方案失败：' + (error?.message || String(error)));
-        } finally {
-          if (modalState === state && !signal.aborted) {
-            bindingSelect.disabled = false;
-            applyButton.disabled = !bindingSelect.value;
-          }
-        }
-      });
       const saveButton = makeTextButton('保存当前状态为方案', async () => {
         saveButton.disabled = true;
         try {
@@ -657,24 +600,20 @@ export function createPresetCompanionModule(context) {
           if (modalState === state && !signal.aborted) saveButton.disabled = false;
         }
       });
-      bindingRow.append(bindingLabel, bindingSelect);
+      saveButton.dataset.tlePromptEntrySaveCurrent = 'true';
       const actionsRow = quickUI.node('div', 'flex-container alignItemsCenter');
       actionsRow.dataset.tlePromptEntryActions = 'true';
       actionsRow.style.flexWrap = 'nowrap';
       actionsRow.style.marginBottom = '0.25rem';
-      actionsRow.append(applyButton, saveButton);
-      state.list.append(currentHeading, bindingRow, actionsRow);
+      actionsRow.appendChild(saveButton);
+      state.list.append(currentHeading, actionsRow);
 
       const description = quickUI.node('p', 'notes',
-        '方案只记录条目标识与启用状态，不复制预设正文、名称或排序。设为默认后，切换到对应预设时应用一次；「立即应用」不修改默认绑定。手动调整不会自动回写，需主动保存或覆盖；配套侠支持自定义、已保存及跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
+        '方案只记录条目标识与启用状态，不复制预设正文、名称或排序。当前预设的方案置顶；点击「应用」会立即应用并设为该预设的默认方案，切换到该预设时自动应用。手动调整不会自动回写，需主动保存或覆盖。配套侠仍可选择自定义、已保存或跟随预设默认方案。');
       description.style.textAlign = 'left';
       description.style.fontSize = 'clamp(12px, 0.85em, 14px)';
       description.style.margin = '0.35rem 0 0.45rem';
       state.list.appendChild(description);
-
-      if (!schemes.length) {
-        state.list.appendChild(quickUI.node('small', 'notes', '还没有保存的条目方案。先加载一个预设，再点击「保存当前状态为方案」。'));
-      }
 
       const presetGroups = new Map();
       for (const scheme of schemes) {
@@ -687,7 +626,20 @@ export function createPresetCompanionModule(context) {
         group.schemes.push(scheme);
       }
 
-      for (const group of presetGroups.values()) {
+      const currentGroup = [...presetGroups.values()].find(group =>
+        group.key === currentPreset.key || (!group.key && group.presetName === currentName)
+          || (group.presetName === currentName && group.schemes.every(item => !item.presetIdentity)))
+        || { key: currentPreset.key, presetName: currentName, schemes: [] };
+      const orderedGroups = [currentGroup, ...[...presetGroups.values()].filter(group => group !== currentGroup)];
+
+      for (const [groupIndex, group] of orderedGroups.entries()) {
+        if (groupIndex > 0) {
+          const divider = quickUI.node('hr', '');
+          divider.dataset.tlePromptEntryDivider = 'true';
+          divider.style.margin = '0.45rem 0';
+          state.list.appendChild(divider);
+        }
+        const isCurrentPresetGroup = group === currentGroup;
         const groupNode = quickUI.node('div', '');
         groupNode.dataset.tlePromptEntryPresetGroup = group.key;
         const groupHeading = quickUI.node('p', '');
@@ -696,6 +648,11 @@ export function createPresetCompanionModule(context) {
         groupHeading.style.margin = '0.4rem 0 0.15rem';
         groupHeading.appendChild(quickUI.node('strong', '', group.presetName));
         groupNode.appendChild(groupHeading);
+
+        if (isCurrentPresetGroup && !group.schemes.length) {
+          groupNode.appendChild(quickUI.node('small', 'notes',
+            '当前预设还没有保存的条目方案。可点击上方按钮保存当前状态。'));
+        }
 
         for (const scheme of group.schemes) {
           const row = quickUI.node('div', 'flex-container alignItemsCenter');
@@ -715,8 +672,61 @@ export function createPresetCompanionModule(context) {
 
           const actions = quickUI.node('div', 'flex-container alignItemsCenter');
           actions.dataset.tlePromptEntrySchemeActions = 'true';
-          const belongsToCurrentPreset = scheme.presetIdentity === currentPreset.key
-            || scheme.presetName === currentName;
+          const belongsToCurrentPreset = isCurrentPresetGroup
+            && (scheme.presetIdentity === currentPreset.key
+              || (!scheme.presetIdentity && scheme.presetName === currentName));
+          const isDefaultScheme = belongsToCurrentPreset && bound?.id === scheme.id;
+
+          if (isDefaultScheme) {
+            const currentTag = quickUI.node('span', '', '当前');
+            currentTag.dataset.tlePromptEntryCurrent = 'true';
+            currentTag.style.color = 'var(--SmartThemeQuoteColor, inherit)';
+            currentTag.style.border = '1px solid var(--SmartThemeQuoteColor, inherit)';
+            currentTag.style.borderRadius = '999px';
+            currentTag.style.padding = '0.1em 0.55em';
+            currentTag.style.whiteSpace = 'nowrap';
+            actions.appendChild(currentTag);
+          } else if (belongsToCurrentPreset) {
+            const applyButton = makeTextButton('应用', async () => {
+              if (applyButton.disabled) return;
+              applyButton.disabled = true;
+              const previousDefaultId = bound?.id || null;
+              let bindingChanged = false;
+              let resultMessage = '';
+              try {
+                const bindingResult = await resourceCatalog.setPresetPromptEntryScheme(
+                  currentPreset, scheme.id);
+                bindingChanged = Boolean(bindingResult?.changed);
+                let result;
+                try {
+                  result = await resourceCatalog.applyPromptEntryScheme(scheme.id);
+                } catch (applyError) {
+                  if (bindingChanged) {
+                    try {
+                      await resourceCatalog.setPresetPromptEntryScheme(currentPreset, previousDefaultId);
+                    } catch (rollbackError) {
+                      throw new Error('立即应用失败：' + (applyError?.message || String(applyError))
+                        + '；恢复原默认方案失败：' + (rollbackError?.message || String(rollbackError)));
+                    }
+                  }
+                  throw applyError;
+                }
+                resultMessage = '已应用「' + scheme.name + '」并设为当前预设的默认方案：成功 ' +
+                  (result?.applied?.length ?? 0) + ' 项，跳过 ' +
+                  ((result?.missing?.length ?? 0) + (result?.locked?.length ?? 0)) + ' 项。';
+              } catch (error) {
+                resultMessage = '应用失败：' + (error?.message || String(error));
+              } finally {
+                if (modalState === state && !signal.aborted) {
+                  await render(state);
+                  if (resultMessage) setStatus(state, resultMessage);
+                }
+              }
+            });
+            applyButton.dataset.tlePromptEntryApply = 'true';
+            actions.appendChild(applyButton);
+          }
+
           const overwriteButton = makeIconButton('覆盖', 'fa-solid fa-floppy-disk fa-fw', async () => {
             if (!belongsToCurrentPreset) return;
             overwriteButton.disabled = true;

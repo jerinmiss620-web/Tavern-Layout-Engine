@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.10');
+assert.equal(definition.version, '1.0.11');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -76,6 +76,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     states: { entryA: true, entryB: false, entryC: true },
   }];
   const promptSchemeBindings = new Map();
+  const promptSchemeBindingWrites = [];
   const promptSchemeWrites = [];
   const appliedSchemeIds = [];
   let activationCount = 0;
@@ -197,6 +198,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     async setPresetPromptEntryScheme(selectedPreset, id) {
       if (id) promptSchemeBindings.set(selectedPreset.identity, id);
       else promptSchemeBindings.delete(selectedPreset.identity);
+      promptSchemeBindingWrites.push({ preset: selectedPreset.identity, id: id || null });
       return { changed: true };
     },
     async applyPromptEntryScheme(id) {
@@ -431,35 +433,43 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(entriesTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
   assert.equal(reasoningTab.style.color, '');
   assert.equal(entriesTab.getAttribute('aria-pressed'), 'true');
-  await waitFor(() => managerPopup.content.querySelector('[aria-label="预设「Preset A」的条目方案"]'),
-    'The entry-scheme tab should render the current preset default selector.');
+  await waitFor(() => managerPopup.content.querySelector('[data-tle-prompt-entry-actions]'),
+    'The entry-scheme tab should render the current preset save action.');
 
   const description = [...managerPopup.content.querySelectorAll('p')]
     .find(paragraph => paragraph.textContent.startsWith('方案只记录条目标识与启用状态'));
   assert.ok(description);
   assert.equal(description.style.fontSize, 'clamp(12px, 0.85em, 14px)');
   assert.equal(description.style.margin, '0.35rem 0px 0.45rem');
+  assert.match(description.textContent, /当前预设的方案置顶/);
+  assert.match(description.textContent, /点击「应用」会立即应用并设为该预设的默认方案/);
   const actionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-actions]');
   assert.ok(actionsRow);
   const saveSchemeButton = [...actionsRow.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '保存当前状态为方案');
-  const applySchemeButton = [...actionsRow.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '立即应用');
-  assert.ok(saveSchemeButton && applySchemeButton);
-  assert.equal(saveSchemeButton.parentElement, applySchemeButton.parentElement,
-    'Immediate apply and save-current-state actions must share one row.');
-  assert.equal(actionsRow.style.flexWrap, 'nowrap');
-  assert.match(managerPopup.content.textContent, /方案只记录条目标识与启用状态/);
-  assert.match(managerPopup.content.textContent, /应用后不会持续覆盖你的手动调整/);
+  assert.ok(saveSchemeButton);
+  assert.equal(actionsRow.querySelectorAll('button').length, 1,
+    'Only the save-current-state action should remain above the preset groups.');
+  assert.equal(managerPopup.content.querySelectorAll('select').length, 0,
+    'The entry-scheme tab must not render a preset-scheme dropdown.');
+  assert.ok(!managerPopup.content.textContent.includes('立即应用'),
+    'The duplicate immediate-apply action should be removed.');
 
   let presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
-  assert.equal(presetGroups.length, 1);
-  assert.equal(presetGroups[0].querySelector('[data-tle-prompt-entry-preset-heading]').textContent, 'Preset B');
-  assert.equal(presetGroups[0].querySelector('[data-tle-prompt-entry-scheme-count]').textContent, '2/3');
-  const presetBActions = [...presetGroups[0].querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
+  assert.equal(presetGroups.length, 2,
+    'The current preset group should be shown even before it has a saved scheme.');
+  assert.deepEqual(presetGroups.map(group =>
+    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset A', 'Preset B']);
+  assert.equal(presetGroups[0].querySelectorAll('[data-tle-prompt-entry-scheme-row]').length, 0);
+  assert.match(presetGroups[0].textContent, /当前预设还没有保存的条目方案/);
+  assert.equal(presetGroups[0].nextElementSibling.dataset.tlePromptEntryDivider, 'true',
+    'A native divider should separate the current preset group from other preset groups.');
+  const presetBActions = [...presetGroups[1].querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
   assert.deepEqual(presetBActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
   assert.ok(presetBActions.every(button => button.textContent.trim() === '' && button.querySelector('i')),
-    'Scheme management actions should be icon-only buttons with accessible labels.');
+    'Other preset groups should retain icon-only management actions.');
+  assert.ok(presetBActions.every(button => !button.hasAttribute('data-tle-prompt-entry-apply')),
+    'A scheme from another preset must not expose an Apply action.');
   assert.equal(presetBActions[0].disabled, true,
     'A scheme from another preset cannot be overwritten using the currently loaded preset state.');
   assert.equal(presetBActions[0].title, '切换到该预设后才能覆盖');
@@ -479,36 +489,45 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
 
   presetGroups = [...managerPopup.content.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
   assert.deepEqual(presetGroups.map(group =>
-    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset B', 'Preset A']);
-  const presetARow = presetGroups[1].querySelector('[data-tle-prompt-entry-scheme-row]');
+    group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset A', 'Preset B']);
+  const presetARow = presetGroups[0].querySelector('[data-tle-prompt-entry-scheme-row]');
   const presetACount = presetARow.querySelector('[data-tle-prompt-entry-scheme-count]');
   assert.equal(presetACount.textContent, '1/2');
   assert.equal(presetACount.title, '开启条目数/条目总数');
   assert.equal(presetACount.getAttribute('aria-label'), '1 个已开启，2 个条目');
   const presetAActions = [...presetARow.querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
-  assert.deepEqual(presetAActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
-  assert.ok(presetAActions.every(button => button.textContent.trim() === '' && button.querySelector('i')));
-  assert.ok(presetAActions.every(button => button.querySelector('i').classList.contains('fa-fw')),
+  const applySchemeButton = presetAActions.find(button => button.textContent.trim() === '应用');
+  const presetAIconActions = presetAActions.filter(button => button !== applySchemeButton);
+  assert.ok(applySchemeButton && !applySchemeButton.disabled);
+  assert.equal(applySchemeButton.getAttribute('data-tle-prompt-entry-apply'), 'true');
+  assert.deepEqual(presetAIconActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
+  assert.ok(presetAIconActions.every(button => button.textContent.trim() === '' && button.querySelector('i')));
+  assert.ok(presetAIconActions.every(button => button.querySelector('i').classList.contains('fa-fw')),
     'Icon actions should use consistent fixed-width Font Awesome glyphs.');
-  assert.equal(presetAActions[0].disabled, false,
-    'The current preset scheme can be overwritten from the currently loaded entry state.');
-  assert.equal(presetARow.querySelectorAll('button').length, 3,
-    'The scheme list no longer repeats an Apply action; apply remains in the selector action row.');
+  assert.equal(presetARow.querySelectorAll('button').length, 4,
+    'The current preset scheme should expose one Apply action plus its three management actions.');
+  assert.equal(presetARow.querySelector('[data-tle-prompt-entry-current]'), null);
+  assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'),
+    'Schemes belonging to another preset must not be applicable from the current preset view.');
 
-  const defaultSchemeSelect = managerPopup.content.querySelector('[aria-label="预设「Preset A」的条目方案"]');
-  assert.equal(defaultSchemeSelect.options[1].textContent, '日常聊天');
-  defaultSchemeSelect.value = 'scheme-1';
-  defaultSchemeSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
-  await waitFor(() => promptSchemeBindings.get('Preset A') === 'scheme-1',
-    'Selecting a scheme should bind it as the current preset default.');
-  const currentActionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-actions]');
-  const currentApplyButton = [...currentActionsRow.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '立即应用');
-  assert.ok(currentApplyButton && !currentApplyButton.disabled);
-  currentApplyButton.click();
-  await waitFor(() => appliedSchemeIds.includes('scheme-1'),
-    'The manager should delegate immediate application to Session Companion.');
-
+  applySchemeButton.click();
+  await waitFor(() => appliedSchemeIds.includes('scheme-1')
+    && promptSchemeBindings.get('Preset A') === 'scheme-1'
+    && managerPopup.content.querySelector('[data-tle-prompt-entry-current]'),
+  'Applying a current-preset scheme should apply it and bind it as the preset default.');
+  assert.deepEqual(promptSchemeBindingWrites, [{ preset: 'Preset A', id: 'scheme-1' }]);
+  const currentPresetRow = managerPopup.content.querySelector('[data-tle-prompt-entry-scheme-row]');
+  const currentTag = currentPresetRow.querySelector('[data-tle-prompt-entry-current]');
+  assert.ok(currentTag);
+  assert.equal(currentTag.textContent, '当前');
+  assert.equal(currentTag.style.color, 'var(--SmartThemeQuoteColor, inherit)');
+  assert.equal(currentTag.style.border, '1px solid var(--SmartThemeQuoteColor, inherit)');
+  assert.equal(currentTag.style.borderRadius, '999px');
+  assert.equal(currentPresetRow.querySelectorAll('button').length, 3,
+    'The default scheme should use the current pill instead of an Apply button.');
+  assert.ok(!currentPresetRow.querySelector('[data-tle-prompt-entry-apply]'));
+  assert.ok(!managerPopup.content.textContent.includes('立即应用'));
+  assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));
   reasoningTab.click();
   assert.equal(reasoningTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
   assert.equal(entriesTab.style.color, '');
