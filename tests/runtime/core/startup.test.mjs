@@ -48,7 +48,14 @@ function makeHarness(options = {}) {
     createPackageUpdater: options => {
       assert.equal(typeof options.startupTrace?.measure, 'function');
       packageStartupSignal = options.startupSignal;
-      return { destroy() { order.push('updater.destroy'); } };
+      return {
+        startDeferredOptionalPackages() {
+          assert.equal(coreState?.ready, true, 'optional package scheduling must happen after Core Ready');
+          order.push('optional.starts.schedule');
+          return true;
+        },
+        destroy() { order.push('updater.destroy'); },
+      };
     },
     createCore: coreOptions => {
       order.push('core.create');
@@ -122,6 +129,7 @@ test('v3 startup publishes a non-healthy placeholder, then stops v2 before loadi
   assert.ok(harness.order.indexOf('previous.destroy') < harness.order.indexOf('core.create'));
   assert.ok(harness.order.indexOf('core.create') < harness.order.indexOf('packages.restore'));
   assert.ok(harness.order.indexOf('packages.update') < harness.order.indexOf('core.activate'));
+  assert.ok(harness.order.indexOf('core.activate') < harness.order.indexOf('optional.starts.schedule'));
   assert.equal(core.state.destroyed, false);
   assert.equal(core.state.ready, true);
 });
