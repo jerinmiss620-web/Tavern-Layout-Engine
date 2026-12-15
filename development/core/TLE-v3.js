@@ -4282,6 +4282,16 @@
         return null;
       }
     }
+    function applyCurrentPresetBinding(preset, signal = null) {
+      assertSignal4(signal);
+      const activePreset = currentPresetDescriptor();
+      const requestedKey = resourceIdentity(preset, PRESET_SELECT_ID);
+      if (!requestedKey || resourceIdentity(activePreset, PRESET_SELECT_ID) !== requestedKey) {
+        return Promise.resolve({ status: "not-current" });
+      }
+      if (!readPresetBinding(activePreset)) return Promise.resolve({ status: "unbound" });
+      return ensurePresetReasoningCoordinator().presetLoaded(activePreset);
+    }
     function quickSelect(id) {
       if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ""))) return null;
       const select = hostDocument2.getElementById(id);
@@ -5391,6 +5401,11 @@
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u7ED1\u5B9A\u3002");
             return readPresetBinding(preset);
           },
+          applyCurrentPresetBinding(preset) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u7ACB\u5373\u5E94\u7528\u5F53\u524D\u9884\u8BBE\u7684\u63A8\u7406\u683C\u5F0F\u7ED1\u5B9A\u3002");
+            return applyCurrentPresetBinding(preset, signal);
+          },
           getPromptEntrySchemes(preset = null) {
             assertActive();
             if (!["preset.companion", "session.companion"].includes(ownerId)) {
@@ -5478,7 +5493,7 @@
               const preset = currentPresetDescriptor();
               if (preset && readPresetBinding(preset)) {
                 const coordinator = ensurePresetReasoningCoordinator();
-                void coordinator.presetLoaded(preset).then((result) => {
+                void applyCurrentPresetBinding(preset, signal).then((result) => {
                   if (result.status !== "deferred" && !coordinator.hasRoleTransition()) {
                     releaseReasoningChangeListener();
                   }
