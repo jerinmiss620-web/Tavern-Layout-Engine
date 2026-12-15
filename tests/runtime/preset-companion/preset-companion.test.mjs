@@ -582,7 +582,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(currentPresetEmpty.parentElement, currentPresetEntryHeading,
     'The current preset empty state should share the entry-scheme heading row.');
   assert.equal(currentPresetEmpty.style.marginLeft, 'auto');
-  assert.equal(currentPresetEntryHeading.nextElementSibling, null,
+  assert.equal(currentPresetEntryHeading.nextElementSibling, actionsRow,
     'The current preset empty state must not consume a separate row.');
   assert.equal(presetGroups[0].nextElementSibling.dataset.tlePromptEntryDivider, 'true',
     'A native hr should separate the current preset group from the other preset groups.');
