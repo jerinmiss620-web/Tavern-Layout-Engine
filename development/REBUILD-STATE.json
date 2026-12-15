@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "issue-246-preset-entry-schemes-20261215",
-  "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
+  "task_id": "issue-249-tt-preset-grouping-20261215",
+  "task": "Issue #249 — TT preset grouping generated-heading removal recovery",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
+  "branch": "rebuild/issue-249-tt-preset-grouping-stacked-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "phase": "host-acceptance",
-  "status": "test-candidate-published-awaiting-host-acceptance",
+  "phase": "test-candidate-published-awaiting-tt-host-acceptance",
+  "status": "preset-grouping-1.0.4-published-awaiting-real-host-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -896,42 +896,40 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T05:22:00.000Z",
+  "updated_at": "2026-12-15T13:35:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T05:22:00.000Z",
+    "updated_at": "2026-12-15T13:35:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.490",
-    "task": "Test Core v0.3.490 release",
-    "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
+    "task_id": "issue-249-tt-preset-grouping-20261215",
+    "task": "Issue #249 — TT preset grouping generated-heading removal recovery",
+    "branch": "rebuild/issue-249-tt-preset-grouping-stacked-20261215",
     "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-    "recorded_at_commit": "b25ec2061d0c8146b19d8dad966fe3544d30b1d2",
-    "phase": "host-acceptance",
-    "status": "test-candidate-published-awaiting-host-acceptance",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-    "ci": "GitHub Actions run 49461944768 completed successfully; full regression 49461944625 passed.",
+    "recorded_at_commit": "3cc292422496a6222a5adb7391198140cc1d6dba",
+    "phase": "test-candidate-published-awaiting-tt-host-acceptance",
+    "status": "preset-grouping-1.0.4-published-awaiting-real-host-acceptance",
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/250",
+    "ci": "Preset grouping targeted runtime scope PASS; Test package 1.0.4 independently published and remotely verified; PR clean-resume check pending after branch-specific checkpoint sync.",
     "completed": [
-      "Test Core 0.3.490 immutable artifact published and remotely verified",
-      "Full Test Core release regression passed",
-      "Preset Companion 1.0.11 original issue scope regression passed",
-      "Preset Companion 1.0.12 layout and group separator correction published and affected-runtime passed",
-      "Preset Companion 1.0.13 redundant native footer cancel button removed; top-right close action retained",
-      "Preset Companion 1.0.13 independent package release and affected-runtime checks passed",
-      "Preset Companion 1.0.14 adds scoped 2px block padding to the manager header",
-      "Preset Companion 1.0.14 independent Test package release and affected-runtime checks passed"
+      "Identified the MutationObserver blind spot: removal of only TLE-owned group headings was incorrectly ignored.",
+      "Observer now treats external removal of an owned group heading from the native prompt list as a host redraw and automatically rebuilds grouping.",
+      "Added regression coverage for TT removing only generated headings while native prompt rows remain; previous partial-clone redraw coverage retained.",
+      "Preset grouping 1.0.4 built and targeted runtime tests passed.",
+      "Test package preset.grouping@1.0.4 published and remotely verified; Test Core 0.3.490 unchanged; Test Runtime feed revision 4."
     ],
     "pending": [
-      "Clarify whether the reasoning-format tab should move the selected preset to the top and show an '其他预设' section heading before the remaining presets.",
-      "ST Windows: verify manager header spacing and that only the top-right close action is visible.",
-      "ST iPhone: verify header wrapping, tabs placement, group separators and no bottom close button.",
-      "TT iPhone: verify header wrapping, tabs placement, group separators and no bottom close button."
+      "TT iPhone: update Test preset.grouping package to 1.0.4, reopen or switch presets, and verify grouped entries appear automatically without clicking 重新识别.",
+      "ST Windows: regression-check normal grouping, collapse state, preset switching and native prompt order.",
+      "Complete PR incremental clean-branch resume validation."
     ],
-    "next_step": "Confirm the reasoning-format list grouping proposal, then complete ST Windows, ST iPhone and TT iPhone host acceptance before any Stable promotion.",
+    "next_step": "Install preset.grouping 1.0.4 on TT iPhone and verify the original disappearing-group symptom is gone without manual re-identification; then run the ST regression before closing #249 or promoting Stable.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "Existing pfg-v1 storage, group assignments and collapse state preserved",
+      "No prompt data, order, enabled state or drag semantics changed"
     ]
   },
   "self_audit": {
