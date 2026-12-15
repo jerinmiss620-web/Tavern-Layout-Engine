@@ -523,6 +523,10 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(currentTag.style.color, 'var(--SmartThemeQuoteColor, inherit)');
   assert.equal(currentTag.style.border, '1px solid var(--SmartThemeQuoteColor, inherit)');
   assert.equal(currentTag.style.borderRadius, '999px');
+  assert.equal(currentTag.style.padding, '0.1em 0.55em');
+  assert.equal(currentTag.style.whiteSpace, 'nowrap');
+  assert.equal(currentTag.style.backgroundColor, '',
+    'The current capsule must not add a custom background color.');
   assert.equal(currentPresetRow.querySelectorAll('button').length, 3,
     'The default scheme should use the current pill instead of an Apply button.');
   assert.ok(!currentPresetRow.querySelector('[data-tle-prompt-entry-apply]'));
