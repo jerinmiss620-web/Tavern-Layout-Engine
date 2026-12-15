@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T03:44:48.671Z",
+  "updated_at": "2026-12-15T03:56:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.489",
   "task": "Test Core v0.3.489 release",
@@ -10,18 +10,21 @@
   "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 49457421735",
+  "ci": "Preset Companion 1.0.10 affected-runtime CI passed in run 49458488650. Previous release attempt 49457421735 was stopped by stale generated bundle; canonical Core bundles are now synced. Test history 0.3.489 and package-version assertions corrected. Resuming full Test release verification.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed"
+    "Manifest pinned to the immutable source commit and pushed",
+    "Canonical Development Core API v3 bundles regenerated and checked.",
+    "Preset Companion 1.0.10 affected-runtime test passed after correcting test fixture declarations and version expectation.",
+    "Test update history includes Core 0.3.489 user-facing layout notes."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Full npm test and local Test channel verification during resume.",
+    "Test compatibility feed synchronization.",
+    "Remote SHA-256, byte-length and Test Loader verification."
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Resume the staged Test Core 0.3.489 release; complete full regression, local verification, compatibility feed sync and remote Loader verification.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

@@ -890,11 +890,11 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T03:44:48.671Z",
+  "updated_at": "2026-12-15T03:56:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T03:44:48.671Z",
+    "updated_at": "2026-12-15T03:56:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.489",
     "task": "Test Core v0.3.489 release",
@@ -903,24 +903,41 @@
     "recorded_at_commit": "217eb4b63f6696ab55a16feec91e1cb110b00562",
     "phase": "manifest-pushed",
     "status": "in-progress",
-    "pr": null,
-    "ci": "GitHub Actions run 49457421735",
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
+    "ci": "Preset Companion 1.0.10 affected-runtime CI passed in run 49458488650. Previous release attempt 49457421735 was stopped by stale generated bundle; canonical Core bundles are now synced. Test history 0.3.489 and package-version assertions corrected. Resuming full Test release verification.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to the immutable source commit and pushed"
+      "Manifest pinned to the immutable source commit and pushed",
+      "Canonical Development Core API v3 bundles regenerated and checked.",
+      "Preset Companion 1.0.10 affected-runtime test passed after correcting test fixture declarations and version expectation.",
+      "Test update history includes Core 0.3.489 user-facing layout notes."
     ],
     "pending": [
-      "Full regression",
-      "Compatibility feed",
-      "Remote byte verification"
+      "Full npm test and local Test channel verification during resume.",
+      "Test compatibility feed synchronization.",
+      "Remote SHA-256, byte-length and Test Loader verification."
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Resume the staged Test Core 0.3.489 release; complete full regression, local verification, compatibility feed sync and remote Loader verification.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
       "Permanent Bootstrap 1.0.6 unchanged"
-    ]
+    ],
+    "test_candidate": {
+      "core": "0.3.489",
+      "source_commit": "c3de24bed9dc8c0296d9b43a218daddb259ab990",
+      "sha256": "cbf34e3f275b805f7051b49bc37426bd6c65f68078881f455ac7e4c4d3ee8c6a",
+      "size_bytes": 998223,
+      "loader": "0.3.14",
+      "stable_baseline": "0.3.485",
+      "runtime_package_count": 14,
+      "preset_companion": "1.0.10",
+      "session_companion": "1.0.8",
+      "preset_grouping": "1.0.3",
+      "initial_release_run": 49457421735,
+      "affected_runtime_run": 49458488650
+    }
   },
   "self_audit": {
     "overall": "TEST_CORE_0.3.445_REMOTE_VERIFIED_ALL_CI_PASS; ISSUE_146_ST_TT_ACCEPTANCE_PENDING",
@@ -1513,16 +1530,16 @@
     "number": 246,
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "source_commit": "30d602440400980757882b3590a61fdb77cfa47f",
+    "source_commit": "d5bea7cfb47a7fd4b8e223a8f011df01d8b875d6",
     "issues": [
       246
     ],
-    "status": "Test Core 0.3.488 published and remotely verified · release history and final incremental CI PASS · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
-    "candidate_core": "0.3.488",
-    "companion_packages": "Preset Companion 1.0.9 / Session Companion 1.0.8",
+    "status": "Test Core 0.3.489 staged · preset companion affected-runtime PASS · resuming full release verification",
+    "candidate_core": "0.3.489",
+    "companion_packages": "Preset Companion 1.0.10 / Session Companion 1.0.8",
     "test_loader": "0.3.14",
     "stable_baseline": "0.3.485",
-    "scope": "Unified preset scheme manager; grouped preset-scoped entry schemes with enabled/total counts and icon actions; custom/shared/follow-preset role modes; one-shot application; manual changes do not rewrite saved schemes."
+    "scope": "Compact preset-scheme manager toolbar, merged guidance, denser mobile preset list, and SmartThemeQuoteColor active-tab label; all existing preset and role-scheme behavior preserved."
   },
   "latest_source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
   "latest_test_release_0_3_416": {
@@ -2089,18 +2106,18 @@
   "test_loader_artifact_size_bytes": 54161,
   "working_core_bundle_version": "0.3.487 · generated Core API v3 bundles synced",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "TEST CANDIDATE 0.3.488 PUBLISHED AND REMOTE VERIFIED · automated release and final incremental CI PASS · real-host acceptance pending",
+  "candidate_core_build_status": "TEST CANDIDATE 0.3.489 STAGED · preset-companion affected-runtime PASS · full release resume pending",
   "latest_incremental_status": "full-regression-pass",
   "stable_promotion": false,
   "latest_validation_run": 48793185655,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 246,
   "latest_feature_branch": "rebuild/issue-246-preset-entry-schemes-20261215",
-  "latest_feature_source_commit": "30d602440400980757882b3590a61fdb77cfa47f",
+  "latest_feature_source_commit": "d5bea7cfb47a7fd4b8e223a8f011df01d8b875d6",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": true,
-  "latest_validation_status": "test-candidate-remote-verified-and-full-incremental-ci-passed-awaiting-host-acceptance",
+  "latest_validation_status": "preset-companion-affected-runtime-passed-awaiting-full-test-release-resume",
   "latest_release_regression_status": "PASS",
   "latest_test_release_status": "remote-verified · Test Core 0.3.482 / Test Loader 0.3.14 / 14 Runtime packages",
   "user_confirmed_on_0_3_451": [
@@ -3171,16 +3188,17 @@
   },
   "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "test_release": {
-    "core": "0.3.488",
-    "source_commit": "0aecf2f4c094f989cc3a2f31c8bbe684be114437",
-    "sha256": "ba153252688ed6df385e9301645c90c43ff584cdd1813431744fb21f081653ad",
+    "core": "0.3.489",
+    "source_commit": "c3de24bed9dc8c0296d9b43a218daddb259ab990",
+    "sha256": "cbf34e3f275b805f7051b49bc37426bd6c65f68078881f455ac7e4c4d3ee8c6a",
     "size_bytes": 998223,
     "loader": "0.3.14",
     "stable_baseline": "0.3.485",
     "runtime_package_count": 14,
-    "preset_companion": "1.0.9",
+    "preset_companion": "1.0.10",
     "session_companion": "1.0.8",
     "preset_grouping": "1.0.3",
-    "release_run": 49452123843
+    "initial_release_run": 49457421735,
+    "affected_runtime_run": 49458488650
   }
 }
