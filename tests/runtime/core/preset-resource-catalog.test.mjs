@@ -173,6 +173,103 @@ test('resource catalog shares one preset coordinator across manual switches and 
   host.dom.window.close();
 });
 
+test('activating preset bindings applies the current preset reasoning format once', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatX = formats.find(item => item.value === 'format-x');
+  await view.setPresetBinding(presetA, formatX);
+
+  let reasoningChanges = 0;
+  host.reasoningSelect.addEventListener('change', () => { reasoningChanges++; });
+  const deactivate = view.activatePresetBindings();
+  const deactivateAgain = view.activatePresetBindings();
+  for (let attempt = 0; attempt < 12 && host.reasoningSelect.value !== 'format-x'; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+
+  assert.equal(host.reasoningSelect.value, 'format-x',
+    'The current preset binding must apply during module activation without requiring a preset round-trip.');
+  assert.equal(host.context.powerUserSettings.reasoning.name, 'Format X');
+  assert.equal(reasoningChanges, 1,
+    'Initial activation should dispatch only one reasoning change when the bound format differs.');
+  deactivateAgain();
+  deactivate();
+  controller.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('saving a preset configuration atomically binds the active reasoning format and default entry scheme', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatY = formats.find(item => item.value === 'format-y');
+
+  const result = await view.savePresetConfiguration({
+    preset: presetA,
+    reasoning: formatY,
+    name: '日常配置',
+    states: { entryA: true, entryB: false },
+  });
+
+  assert.equal(result.changed, true);
+  assert.equal(result.bindingChanged, true);
+  assert.equal(result.schemeChanged, true);
+  assert.deepEqual(result.binding, { selectId: 'reasoning_select', value: 'format-y' });
+  assert.deepEqual(result.scheme.states, { entryA: true, entryB: false });
+  assert.deepEqual(view.getPresetBinding(presetA), {
+    selectId: 'reasoning_select', value: 'format-y',
+  });
+  assert.equal(view.getPresetPromptEntryScheme(presetA).id, result.scheme.id);
+  assert.equal(view.getPresetPromptEntryScheme(presetA).name, '日常配置');
+
+  controller.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('failed composite preset configuration write rolls back the other storage key', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatY = formats.find(item => item.value === 'format-y');
+  const storagePrototype = host.window.Storage.prototype;
+  const originalSetItem = storagePrototype.setItem;
+  storagePrototype.setItem = function (key, value) {
+    if (key === 'tle.presetPromptEntrySchemes.v1') throw new Error('simulated storage failure');
+    return originalSetItem.call(this, key, value);
+  };
+
+  try {
+    await assert.rejects(view.savePresetConfiguration({
+      preset: presetA,
+      reasoning: formatY,
+      name: '不会留下半成品',
+      states: { entryA: true, entryB: false },
+    }), /预设配置保存失败：simulated storage failure；已恢复原有配置/);
+    assert.equal(host.window.localStorage.getItem('tle.presetReasoningBindings.v1'), null,
+      'A reasoning binding written before the failed scheme write must be rolled back.');
+    assert.equal(host.window.localStorage.getItem('tle.presetPromptEntrySchemes.v1'), null);
+    assert.equal(view.getPresetBinding(presetA), null);
+    assert.equal(view.getPresetPromptEntryScheme(presetA), null);
+  } finally {
+    storagePrototype.setItem = originalSetItem;
+    controller.abort();
+    host.service.destroy();
+    host.dom.window.close();
+  }
+});
+
 test('manual reasoning selection aborts an open role arbitration before it can overwrite the user', async () => {
   const host = makeHost();
   const presetController = new host.window.AbortController();
