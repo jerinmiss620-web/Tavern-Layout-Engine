@@ -315,12 +315,15 @@ test('role-specific preset entry state is isolated from the shared preset and re
     && order[0].enabled === true && order[1].enabled === false), true,
   'Switching to the second saved scheme must change the native entry states.');
   assert.equal(order[2].enabled, true, 'A newly introduced native entry must be preserved.');
+  // The user can toggle an unrecorded entry after applying a saved scheme;
+  // the next quick switch must retain the NEW live state, not the baseline.
+  order[2].enabled = false;
   quick.value = 'scheme:scheme-shared';
   quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
   assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-shared'
     && order[0].enabled === false && order[1].enabled === false), true,
   'Switching back must apply the first saved scheme without a Save/Apply click.');
-  assert.equal(order[2].enabled, true);
+  assert.equal(order[2].enabled, false, 'Switching older schemes must not reset a later native entry toggle.');
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans, plansBeforeSwitch,
     'Quick switching must not rewrite any existing role plans.');
 
