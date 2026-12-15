@@ -131,8 +131,9 @@ export function createPresetCompanionModule(context) {
     const strategy = manager.configuration?.promptOrder?.strategy || 'global';
     if (strategy === 'global') {
       const dummyId = manager.configuration?.promptOrder?.dummyId;
-      const list = manager.serviceSettings?.prompt_order?.find(item =>
-        dummyId != null && String(item?.character_id) === String(dummyId));
+      const promptOrders = manager.serviceSettings?.prompt_order;
+      const list = Array.isArray(promptOrders) ? promptOrders.find(item =>
+        dummyId != null && String(item?.character_id) === String(dummyId)) : null;
       if (Array.isArray(list?.order)) return list.order;
     }
     try {
@@ -148,7 +149,8 @@ export function createPresetCompanionModule(context) {
       if (typeof manager.isPromptToggleAllowed === 'function') return Boolean(manager.isPromptToggleAllowed(prompt));
     } catch { return false; }
     if (prompt.marker) return false;
-    return !(manager.configuration?.toggleDisabled || []).includes(prompt.identifier);
+    const disabled = manager.configuration?.toggleDisabled;
+    return !(Array.isArray(disabled) ? disabled : []).includes(prompt.identifier);
   }
 
   function readPromptEntryStates(manager) {
@@ -624,7 +626,7 @@ export function createPresetCompanionModule(context) {
             applyButton.disabled = !bindingSelect.value;
           }
         }
-      }, { signal });
+      });
       const saveButton = makeTextButton('保存当前状态为方案', async () => {
         saveButton.disabled = true;
         try {
