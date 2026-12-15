@@ -792,7 +792,7 @@ export function createPresetCompanionModule(context) {
         }
       };
 
-      const createEntryHeader = (isCurrentPreset, hasSchemes) => {
+      const createEntryHeader = (hasSchemes) => {
         const header = quickUI.node('div', 'flex-container alignItemsCenter');
         header.dataset.tlePromptEntryHeading = 'true';
         header.style.justifyContent = 'space-between';
@@ -805,24 +805,6 @@ export function createPresetCompanionModule(context) {
           empty.style.marginLeft = 'auto';
           empty.style.whiteSpace = 'nowrap';
           header.appendChild(empty);
-        }
-        if (isCurrentPreset) {
-          const saveButton = makeTextButton('保存当前配置为方案', async () => {
-            saveButton.disabled = true;
-            try {
-              const saved = await saveCurrentPresetConfiguration(state, currentPreset);
-              if (saved && modalState === state && !signal.aborted) {
-                setStatus(state, '已保存当前预设的推理格式与条目方案，并设为默认配置。');
-                await render(state);
-              }
-            } catch (error) {
-              setStatus(state, '保存失败：' + (error?.message || String(error)));
-            } finally {
-              if (modalState === state && !signal.aborted) saveButton.disabled = false;
-            }
-          });
-          saveButton.dataset.tlePromptEntrySaveCurrent = 'true';
-          header.appendChild(saveButton);
         }
         return header;
       };
@@ -846,8 +828,30 @@ export function createPresetCompanionModule(context) {
         }
         section.appendChild(heading);
         section.appendChild(createReasoningRow(preset, isCurrentPreset));
-        section.appendChild(createEntryHeader(isCurrentPreset, schemeList.length > 0));
+        section.appendChild(createEntryHeader(schemeList.length > 0));
         appendSchemeRows(section, schemeList, preset, isCurrentPreset);
+        if (isCurrentPreset) {
+          const saveButton = makeTextButton('保存当前配置为方案', async () => {
+            saveButton.disabled = true;
+            try {
+              const saved = await saveCurrentPresetConfiguration(state, currentPreset);
+              if (saved && modalState === state && !signal.aborted) {
+                setStatus(state, '已保存当前预设的推理格式与条目方案，并设为默认配置。');
+                await render(state);
+              }
+            } catch (error) {
+              setStatus(state, '保存失败：' + (error?.message || String(error)));
+            } finally {
+              if (modalState === state && !signal.aborted) saveButton.disabled = false;
+            }
+          });
+          saveButton.dataset.tlePromptEntrySaveCurrent = 'true';
+          const actions = quickUI.node('div', 'flex-container alignItemsCenter');
+          actions.dataset.tlePresetConfigurationActions = 'true';
+          actions.style.justifyContent = 'flex-end';
+          actions.appendChild(saveButton);
+          section.appendChild(actions);
+        }
         return section;
       };
 
@@ -912,7 +916,7 @@ export function createPresetCompanionModule(context) {
           heading.style.margin = '0.4rem 0 0.15rem';
           heading.appendChild(quickUI.node('strong', '', group.name));
           section.appendChild(heading);
-          section.appendChild(createEntryHeader(false, true));
+          section.appendChild(createEntryHeader(true));
           appendSchemeRows(section, group.schemes, null, false);
           state.list.appendChild(section);
         }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.19');
+assert.equal(definition.version, '1.0.20');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -309,7 +309,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.19');
+  assert.equal(definition.version, '1.0.20');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -544,13 +544,19 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
 
   assert.match(managerDescription.textContent, /条目方案只保存条目标识与启用状态/);
   assert.match(managerDescription.textContent, /手动调整需主动保存或覆盖/);
-  const actionsRow = managerPopup.rootContent.querySelector('[data-tle-prompt-entry-heading]');
+  const actionsRow = managerPopup.rootContent.querySelector('[data-tle-preset-configuration-actions]');
   assert.ok(actionsRow);
   const saveSchemeButton = [...actionsRow.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '保存当前配置为方案');
   assert.ok(saveSchemeButton);
-  assert.equal(actionsRow.querySelectorAll('button').length, 1,
-    'Only the save-current-state action should remain above the preset groups.');
+  const currentSection = managerPopup.rootContent.querySelector('[data-tle-preset-manager-current-preset]');
+  assert.equal(actionsRow.parentElement, currentSection);
+  assert.equal(currentSection.lastElementChild, actionsRow,
+    'Save configuration belongs to the entire current preset section, not its entry-scheme heading.');
+  assert.equal(actionsRow.querySelectorAll('button').length, 1);
+  assert.equal(managerPopup.rootContent.querySelectorAll('[data-tle-preset-configuration-actions]').length, 1);
+  assert.ok([...managerPopup.rootContent.querySelectorAll('[data-tle-prompt-entry-heading]')]
+    .every(heading => !heading.querySelector('button')));
   assert.equal(managerPopup.rootContent.querySelectorAll('select').length, presets.length,
     'Reasoning-format bindings remain visible alongside entry schemes.');
   assert.ok(![...managerPopup.rootContent.querySelectorAll('button')]
@@ -643,6 +649,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(presetGroups[2].style.borderTop, '1px solid var(--SmartThemeBorderColor, currentColor)');
 
   const savedDefaultRow = presetGroups[0].querySelector('[data-tle-prompt-entry-scheme-row]');
+  assert.equal(presetGroups[0].lastElementChild.dataset.tlePresetConfigurationActions, 'true');
+  assert.equal(savedDefaultRow.nextElementSibling, presetGroups[0].lastElementChild,
+    'The configuration save action follows the saved scheme list.');
   const savedDefaultCount = savedDefaultRow.querySelector('[data-tle-prompt-entry-scheme-count]');
   assert.equal(savedDefaultCount.textContent, '1/2');
   assert.equal(savedDefaultCount.title, '开启条目数/条目总数');
