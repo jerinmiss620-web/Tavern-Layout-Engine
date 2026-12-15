@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable-loader",
-  "latest_version": "2.0.6",
+  "latest_version": "2.0.8",
   "minimum_bootstrap_version": "1.0.6",
   "release": {
-    "version": "2.0.6",
-    "source_path": "loader/runtime/v2.0.6/TLE-Remote-Loader.js",
-    "source_commit": "13b3c09c4af52d2aa46f38da623ac9efeca580ac",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/13b3c09c4af52d2aa46f38da623ac9efeca580ac/loader/runtime/v2.0.6/TLE-Remote-Loader.js",
-    "changelog_path": "loader/runtime/v2.0.6/CHANGELOG.md",
-    "sha256": "d16edadf87ce8241ebb8f844744ccc569a0e0fc7e9fa55397b8fcf4fd6f194d6",
-    "size_bytes": 394654
+    "version": "2.0.8",
+    "source_path": "loader/runtime/v2.0.8/TLE-Remote-Loader.js",
+    "source_commit": "875a451cfbae4cedbdc36b915e839028fe70e590",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/875a451cfbae4cedbdc36b915e839028fe70e590/loader/runtime/v2.0.8/TLE-Remote-Loader.js",
+    "changelog_path": "loader/runtime/v2.0.8/CHANGELOG.md",
+    "sha256": "8956aeb7d2d10008ddb742ebf7e49b15febc5b657c106f73ef8a2ffb6f50ae6c",
+    "size_bytes": 394922
   },
   "notes": "Free GitHub distribution. Existing Bootstrap 1.0.6 users update this Loader automatically; no re-import or external object storage is required. Real-device no-proxy acceptance is tracked separately."
 }
