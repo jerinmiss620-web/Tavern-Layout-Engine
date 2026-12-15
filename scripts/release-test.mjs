@@ -298,6 +298,8 @@ async function stageCandidate(version, notesPath, baseline) {
 
   run(process.execPath, ['scripts/build-core.mjs', '--version', version]);
   const source = read('development/core/TLE-v3.js');
+  // Keep both development aliases byte-identical before candidate regression.
+  writeFileSync(join(ROOT, 'development/organizer/TLE.js'), source);
   assert.ok(source.includes(version) && source.includes('__TAVERN_LAYOUT_ENGINE_V02__'),
     'Core API v3 builder did not produce the requested Bootstrap-compatible artifact.');
   assert.doesNotMatch(source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/,
@@ -323,7 +325,7 @@ async function stageCandidate(version, notesPath, baseline) {
 }
 
 function commitCandidateArtifacts(version) {
-  git('add', 'development/core/TLE-v3.js', 'test-releases/v' + version, 'runtime/packages');
+  git('add', 'development/core/TLE-v3.js', 'development/organizer/TLE.js', 'test-releases/v' + version, 'runtime/packages');
   git('commit', '-m', 'release(test): stage Core v' + version + ' artifacts');
   const commit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
