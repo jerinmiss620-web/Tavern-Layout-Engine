@@ -1812,7 +1812,7 @@ export function createSessionCompanionModule(context) {
     nameInput.value = source ? source.name + (duplicate ? ' · 副本' : '') : '新方案';
     nameLabel.append(nameInput);
     form.append(nameLabel, quickUI.node('p', 'tle-muted',
-      '未勾选的项目保持原样。条目方案可选「自定义方案」（沿用原有角色独立保存方式）、「已保存方案」或「跟随预设默认方案」。应用后不会持续覆盖手动调整；全局世界书支持多选，壁纸自动跟随 UI 主题。'));
+      '未勾选的项目保持原样。条目方案可选「自定义方案」（沿用原有角色独立保存方式）、「已保存方案」或「跟随预设默认方案」。应用后不会持续覆盖手动调整，手动调整也不会自动回写已保存方案；全局世界书支持多选，壁纸自动跟随 UI 主题。'));
     const targetPresetName = String(fields.preset?.identity || fields.preset?.label
       || fields.preset?.value || catalogs.promptEntries?.presetName || '').trim();
     const rows = COMPANION_FIELDS.map(field => {
