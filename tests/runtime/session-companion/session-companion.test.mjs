@@ -70,6 +70,12 @@ function makeResourceCatalog() {
       presetName: 'Preset A',
       states: { entryA: false, entryB: false },
     }],
+    ['scheme-alt', {
+      id: 'scheme-alt',
+      name: 'Alternate prompt scheme',
+      presetName: 'Preset A',
+      states: { entryA: true, entryB: false },
+    }],
     ['scheme-b', {
       id: 'scheme-b',
       name: 'Preset B default',
@@ -293,6 +299,30 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', true], ['entryB', true],
   ], 'Later manual entry changes must remain in place and must not reapply the preset default.');
+
+  // The real quick-switch must update native switches, not just the selected
+  // label. An entry introduced after schemes were saved remains untouched.
+  context.chatCompletionSettings.preset_settings_openai = 'Preset A';
+  eventSource.emit('settings-updated');
+  assert.equal(await waitFor(() => !quick.disabled
+    && [...quick.options].some(item => item.value === 'scheme:scheme-alt')), true);
+  order.push({ identifier: 'entryC', enabled: true });
+  manager.serviceSettings.prompts.push({ identifier: 'entryC', marker: false });
+  const plansBeforeSwitch = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans;
+  quick.value = 'scheme:scheme-alt';
+  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-alt'
+    && order[0].enabled === true && order[1].enabled === false), true,
+  'Switching to the second saved scheme must change the native entry states.');
+  assert.equal(order[2].enabled, true, 'A newly introduced native entry must be preserved.');
+  quick.value = 'scheme:scheme-shared';
+  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-shared'
+    && order[0].enabled === false && order[1].enabled === false), true,
+  'Switching back must apply the first saved scheme without a Save/Apply click.');
+  assert.equal(order[2].enabled, true);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans, plansBeforeSwitch,
+    'Quick switching must not rewrite any existing role plans.');
 
   await core.stop('session.companion');
   assert.equal(manager.saveServiceSettings, originalSave,
