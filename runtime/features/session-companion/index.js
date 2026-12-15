@@ -840,7 +840,7 @@ export function createSessionCompanionModule(context) {
       + '」，与目标「' + targetPreset + '」不一致。');
   }
 
-  function companionPromptResolveRoleState(saved, plan) {
+  function companionPromptResolveRoleState(saved, plan, currentPresetName = '') {
     const mode = saved?.mode || 'custom';
     if (mode === 'shared') {
       const scheme = resourceCatalog.getPromptEntryScheme(saved?.schemeId);
@@ -857,6 +857,7 @@ export function createSessionCompanionModule(context) {
         || plan?.fields?.preset?.identity
         || plan?.fields?.preset?.label
         || plan?.fields?.preset?.value
+        || currentPresetName
         || '').trim();
       const scheme = targetPreset
         ? resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(targetPreset))
@@ -1872,9 +1873,11 @@ export function createSessionCompanionModule(context) {
                 schemeId: scheme.id,
               };
             } else if (mode === 'followPreset') {
+              const explicitPreset = String(nextFields.preset?.identity
+                || nextFields.preset?.label || nextFields.preset?.value || '').trim();
               baseByRole[role.key] = {
                 mode: 'followPreset',
-                ...(targetPreset ? { presetName: targetPreset } : {}),
+                ...(explicitPreset ? { presetName: explicitPreset } : {}),
               };
             } else {
               companionNotice('warning', '无法识别预设条目方案模式，请重新选择。');
@@ -2210,7 +2213,7 @@ export function createSessionCompanionModule(context) {
             const promptPresetResult = await companionEnsurePromptPreset(plan, role, savedPromptState, reasoningToken);
             presetReady = true;
             if (promptPresetResult.changed && !presetFieldApplied) finished++;
-            const resolvedState = companionPromptResolveRoleState(savedPromptState, plan);
+            const resolvedState = companionPromptResolveRoleState(savedPromptState, plan, promptPresetResult.prepared?.presetName);
             if (!resolvedState) continue;
             const promptPreflight = await companionPromptPreflight(resolvedState, promptPresetResult.prepared);
             if (signal.aborted || companionCurrentRole()?.key !== role.key
