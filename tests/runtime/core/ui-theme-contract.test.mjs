@@ -69,9 +69,9 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.doesNotMatch(engine, /flex-wrap:\s*nowrap/);
   assert.ok(engine.includes('${tleSurfaceSelector} .menu_button,'));
 
-  // Proprietary chat controls retain their Stable circular geometry without custom shadows.
+  // Floating chat controls preserve the original 2px separation shadow.
   assert.ok(chat.includes('border-radius: 50%'));
-  assert.doesNotMatch(chat, /box-shadow\s*:\s*0 0 2px/i);
+  assert.equal((chat.match(/box-shadow: 0 0 2px rgba\(0 0 0 \/ 22%\)/g) || []).length, 2);
   assert.ok(chat.includes('padding: 5px 7px'));
   assert.ok(!chat.includes("classList.add('menu_button', 'menu_button_icon')"));
 
@@ -123,17 +123,20 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.ok(gallery.includes('background: transparent !important; background-image: none !important;'));
   assert.ok(!gallery.includes('menu_button menu_button_icon freesia-gallery-description-edit'));
 
-  // Companion worldbook menu and session shortcuts retain theme-aware styling without custom shadows.
+  // The Companion menu has no wide shadow; floating shortcut buttons keep their original 2px shadow.
   assert.ok(companion.includes('background: var(--SmartThemeBlurTintColor'));
   assert.ok(companion.includes('border-radius: 6px'));
   assert.ok(!companion.includes("quickUI.node('div', 'popup tle-companion-worldbook-menu')"));
   assert.ok(shortcuts.includes('border-radius:50%'));
-  assert.doesNotMatch(shortcuts, /box-shadow\s*:\s*0 0 2px/i);
+  assert.ok(shortcuts.includes('box-shadow:0 0 2px rgba(0 0 0 / 22%)'));
   assert.ok(!shortcuts.includes("button.className='menu_button menu_button_icon tle-session-shortcut-button'"));
-  assert.doesNotMatch(navigation, /box-shadow\s*:\s*0 0 2px rgba\(0 0 0 \/ 22%\)/i,
-    'Navigation controls must not add a hard-coded black shadow.');
+  assert.equal((navigation.match(/box-shadow: 0 0 2px rgba\(0 0 0 \/ 22%\)/g) || []).length, 2,
+    'Floating hamburger and mobile Drawer return button retain their original subtle shadow.');
+  assert.ok(scrollBottom.includes('box-shadow: 0 0 2px rgba(0 0 0 / 22%) !important;'));
+  assert.doesNotMatch(companion, /box-shadow\s*:\s*0 4px 14px/i,
+    'Companion worldbook menu must not regain its broad black shadow.');
 
-  // TLE-owned surfaces may explicitly cancel host shadows; only theme-aware focus/active rings remain.
+  // Keep original 2px button shadows, no-shadow resets, and theme-aware focus rings; prohibit broad dark shadows.
   const shadowStyleSources = [
     ['Engine Panel', engine],
     ['Core chat tools', chat],
@@ -158,6 +161,12 @@ test('TLE preserves proprietary control styling and delegates only native contro
     ['Generated Core', read('development/core/TLE-v3.js')],
     ['Generated Organizer', read('development/organizer/TLE.js')],
   ];
+  const lightButtonShadow = /^0 0 2px rgba\(0 0 0 \/ 22%\)(?:\s*!important)?$/i;
+  const lightButtonOwners = new Set([
+    'Core chat tools', 'Navigation', 'Session Shortcuts runtime', 'Session Shortcuts module',
+    'Scroll Bottom runtime', 'Scroll Bottom source', 'Scroll Bottom module',
+    'Generated Core', 'Generated Organizer',
+  ]);
   const allowedThemeShadowValues = [
     /^none(?:\s*!important)?$/i,
     /^0 0 0 1px var\(--SmartThemeBlurTintColor,\s*#282027\)$/i,
@@ -167,8 +176,10 @@ test('TLE preserves proprietary control styling and delegates only native contro
   ];
   for (const [owner, source] of shadowStyleSources) {
     for (const match of source.matchAll(/\b(?:box-shadow|text-shadow)\s*:\s*([^;]+);/gi)) {
-      assert.ok(allowedThemeShadowValues.some(pattern => pattern.test(match[1].trim())),
-        owner + ' must not introduce a custom dark box or text shadow: ' + match[0]);
+      const value = match[1].trim();
+      assert.ok(allowedThemeShadowValues.some(pattern => pattern.test(value)) ||
+        (lightButtonOwners.has(owner) && lightButtonShadow.test(value)),
+        owner + ' must not introduce a broad dark box or text shadow: ' + match[0]);
     }
     assert.doesNotMatch(source, /drop-shadow\s*\(/i,
       owner + ' must not introduce a drop-shadow filter.');
