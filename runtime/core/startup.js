@@ -226,7 +226,7 @@ export function startTLECore(options = {}) {
       startupTrace.finishCoreReady();
       settled = true;
       resolveReady(true);
-      try { packageUpdater?.startDeferredOptionalPackages?.(); }
+      try { packageUpdater?.startDeferredOptionalPackages?.(core); }
       catch (error) {
         try {
           options.onWarning?.('[TLE Core v3] 可选功能包延迟启动调度失败：' +
