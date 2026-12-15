@@ -40,3 +40,7 @@ Disabling or stopping the module removes the button and owned stylesheet, cancel
 ## Verification boundary
 
 The isolated `chat-scroll-bottom` Runtime scope covers the Core package lifecycle, preserved behavior, source parity, package registration, and real ST / TT Mobile Host Adapter event contracts in the test environment. These tests do not claim live acceptance inside an installed ST or TT application.
+
+## Post-render scroll sampling (1.0.4)
+
+Only scroll-driven geometry reads are moved from the animation callback into a subsequent one-shot task. This gives native virtualization a rendering opportunity before reading layout, but is not a guaranteed paint fence. Native lifecycle updates supersede pending scroll work and keep next-frame behavior. No added idle polling, DOM sentinels, CSS, or observers. Measured improvement requires real-browser verification.

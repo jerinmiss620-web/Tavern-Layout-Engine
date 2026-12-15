@@ -148,6 +148,7 @@ test('Scroll Bottom preserves the composer button, generation indicator, native 
   chat.scrollTop = 700;
   chat.dispatchEvent(new win.Event('scroll'));
   h.flushFrames();
+  await settleObservers();
   assert.equal(button.dataset.visible, 'false');
   assert.equal(button.disabled, true);
 
@@ -299,10 +300,13 @@ test('Scroll Bottom throttles scroll-only geometry reads and retains a trailing 
     const before = reads;
     const button = doc.getElementById('tle-scroll-bottom');
     chat.dispatchEvent(new win.Event('scroll')); h.flushFrames();
+    assert.equal(reads, before, 'scroll-only rAF must not read geometry');
+    await settleObservers();
     assert.equal(reads, before + 1);
     for (let i=0;i<20;i++) { chat.scrollTop = 700; chat.dispatchEvent(new win.Event('scroll')); h.flushFrames(); }
     assert.equal(reads, before + 1, 'a burst does not force a geometry read per frame');
     await new Promise(resolve => setTimeout(resolve, 100)); h.flushFrames();
+    await settleObservers();
     assert.equal(reads, before + 2, 'one trailing sample updates the final state');
     assert.equal(button.dataset.visible, 'false');
     chat.scrollTop = 200;
@@ -313,5 +317,31 @@ test('Scroll Bottom throttles scroll-only geometry reads and retains a trailing 
     const stoppedReads = reads;
     await new Promise(resolve => setTimeout(resolve, 100)); h.flushFrames();
     assert.equal(reads, stoppedReads, 'pending scroll work is cancelled on stop');
+  } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
+});
+
+test('Scroll Bottom scroll task can be superseded by lifecycle and cancelled before reading layout', async () => {
+  const h = createHarness();
+  const { core, win, doc } = h;
+  core.register(scrollBottom);
+  const chat = doc.getElementById('chat');
+  let reads = 0;
+  Object.defineProperty(chat, 'scrollHeight', { configurable: true, get() { reads++; return 1200; } });
+  try {
+    await core.start('chat.scroll-bottom'); h.flushFrames();
+    const before = reads;
+    chat.dispatchEvent(new win.Event('scroll')); h.flushFrames();
+    assert.equal(reads, before);
+    h.emit('MESSAGE_RECEIVED'); h.flushFrames();
+    assert.equal(reads, before + 1, 'native event supersedes pending scroll task');
+    await settleObservers();
+    assert.equal(reads, before + 1, 'superseded task never reads again');
+    chat.dispatchEvent(new win.Event('scroll')); h.flushFrames();
+    assert.equal(reads, before + 1);
+    await core.stop('chat.scroll-bottom');
+    await settleObservers();
+    assert.equal(reads, before + 1, 'stop cancels the post-frame task');
+    assert.equal(h.frames.size, 0);
+    assert.equal(h.activeMutationObservers, 0);
   } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
 });
