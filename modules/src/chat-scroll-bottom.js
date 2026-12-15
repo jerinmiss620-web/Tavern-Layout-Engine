@@ -13,7 +13,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   border-radius: 50% !important; color: var(--SmartThemeBodyColor, inherit) !important;
   background-color: var(--SmartThemeBlurTintColor, #282027) !important;
   background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;
-  font: inherit !important; font-size: 17px !important;
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%) !important; font: inherit !important; font-size: 17px !important;
   line-height: 1 !important; opacity: 0; visibility: hidden; pointer-events: none;
   transform: translate(-50%, 5px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
   cursor: pointer; touch-action: manipulation;
