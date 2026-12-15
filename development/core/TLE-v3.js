@@ -3719,6 +3719,7 @@
     let presetEventCleanup = null;
     let presetReasoningCoordinator = null;
     let presetBindingQueue = Promise.resolve();
+    let promptEntrySchemeApplier = null;
     let reasoningChangeSelect = null;
     let reasoningChangeHandler = null;
     let programmaticReasoningChangeDepth = 0;
@@ -5320,6 +5321,32 @@
             assertActive();
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FEE\u6539\u9884\u8BBE\u9ED8\u8BA4\u6761\u76EE\u65B9\u6848\u3002");
             return setPresetPromptEntryScheme(preset, schemeId, signal);
+          },
+          registerPromptEntrySchemeApplier(handler) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u6CE8\u518C\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u5E94\u7528\u5668\u3002");
+            if (typeof handler !== "function") throw fail4("\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u5E94\u7528\u5668\u5FC5\u987B\u662F\u51FD\u6570\u3002");
+            promptEntrySchemeApplier = handler;
+            let active = true;
+            const cleanup = () => {
+              if (!active) return false;
+              active = false;
+              if (promptEntrySchemeApplier === handler) promptEntrySchemeApplier = null;
+              return true;
+            };
+            signal.addEventListener("abort", cleanup, { once: true });
+            return () => {
+              signal.removeEventListener("abort", cleanup);
+              return cleanup();
+            };
+          },
+          applyPromptEntryScheme(id2) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u8BF7\u6C42\u7ACB\u5373\u5E94\u7528\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            if (typeof promptEntrySchemeApplier !== "function") {
+              throw fail4("\u914D\u5957\u4FA0\u5C1A\u672A\u5C31\u7EEA\uFF0C\u6682\u65F6\u65E0\u6CD5\u5B89\u5168\u5E94\u7528\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return promptEntrySchemeApplier(String(id2 || ""));
           },
           setPresetBinding(preset, reasoning) {
             assertActive();
