@@ -406,7 +406,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     .find(button => button.textContent.trim() === '条目方案');
   assert.ok(entriesTab, 'The unified manager should expose a separate entry-scheme tab.');
   entriesTab.click();
-  await waitFor(() => managerPopup.content.querySelector('[aria-label="预设「Preset A」的默认方案"]'),
+  await waitFor(() => managerPopup.content.querySelector('[aria-label="预设「Preset A」的条目方案"]'),
     'The entry-scheme tab should render the current preset default selector.');
   const saveSchemeButton = [...managerPopup.content.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '保存当前状态为方案');
@@ -425,7 +425,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     && managerPopup.content.querySelector('[data-tle-prompt-entry-scheme-row]'),
   'The current entry state should be saved as a reusable scheme.');
   assert.deepEqual(promptSchemeWrites, [{ id: 'scheme-1', name: '日常聊天', preset: 'Preset A' }]);
-  const defaultSchemeSelect = managerPopup.content.querySelector('[aria-label="预设「Preset A」的默认方案"]');
+  const defaultSchemeSelect = managerPopup.content.querySelector('[aria-label="预设「Preset A」的条目方案"]');
   assert.equal(defaultSchemeSelect.options[1].textContent, '日常聊天');
   defaultSchemeSelect.value = 'scheme-1';
   defaultSchemeSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
