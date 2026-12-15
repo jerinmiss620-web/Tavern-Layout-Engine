@@ -1,30 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T03:56:00.000Z",
+  "updated_at": "2026-12-15T03:55:40.431Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.489",
   "task": "Test Core v0.3.489 release",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "217eb4b63f6696ab55a16feec91e1cb110b00562",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "56189ce5099a4e0cf55059b25abbd5c33a1db3b5",
+  "phase": "local-regression-passed",
   "status": "in-progress",
   "pr": null,
-  "ci": "Preset Companion 1.0.10 affected-runtime CI passed in run 49458488650. Previous release attempt 49457421735 was stopped by stale generated bundle; canonical Core bundles are now synced. Test history 0.3.489 and package-version assertions corrected. Resuming full Test release verification.",
+  "ci": "GitHub Actions run 49458732380",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed",
-    "Canonical Development Core API v3 bundles regenerated and checked.",
-    "Preset Companion 1.0.10 affected-runtime test passed after correcting test fixture declarations and version expectation.",
-    "Test update history includes Core 0.3.489 user-facing layout notes."
+    "Candidate source and immutable artifact commit verified",
+    "Full npm test passed",
+    "Local Test channel verification passed"
   ],
   "pending": [
-    "Full npm test and local Test channel verification during resume.",
-    "Test compatibility feed synchronization.",
-    "Remote SHA-256, byte-length and Test Loader verification."
+    "Compatibility feed synchronization",
+    "Remote byte verification",
+    "Remote Loader verification"
   ],
-  "next_step": "Resume the staged Test Core 0.3.489 release; complete full regression, local verification, compatibility feed sync and remote Loader verification.",
+  "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
