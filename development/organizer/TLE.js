@@ -3949,6 +3949,116 @@
         return { changed, scheme: promptEntrySchemeCopy(scheme) };
       });
     }
+    function savePresetConfiguration({ preset, reasoning, name, states, id = null } = {}, signal = null) {
+      return enqueuePresetBindingWrite(async () => {
+        assertSignal4(signal);
+        const presets = await quickCatalog("preset", { mount: true, signal });
+        const selectedPreset = findUniquePreset(preset, presets);
+        const presetKey = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+        if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey) {
+          throw fail4("\u5F53\u524D\u9884\u8BBE\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u65B0\u4FDD\u5B58\u914D\u7F6E\u3002");
+        }
+        if (!reasoning || reasoning.selectId !== "reasoning_select") {
+          throw fail4("\u65E0\u6CD5\u786E\u8BA4\u5F53\u524D\u5B9E\u9645\u5E94\u7528\u7684\u63A8\u7406\u683C\u5F0F\uFF0C\u8BF7\u5148\u9009\u62E9\u6709\u6548\u683C\u5F0F\u3002");
+        }
+        const formats = await quickCatalog("reasoning", { mount: true, signal });
+        assertSignal4(signal);
+        const reasoningKey = resourceIdentity(reasoning, "reasoning_select");
+        const selectedFormat = formats.find((item) => resourceIdentity(item, "reasoning_select") === reasoningKey && item.disabled !== true);
+        if (!selectedFormat) throw fail4("\u5F53\u524D\u63A8\u7406\u683C\u5F0F\u4E0D\u5B58\u5728\u6216\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        const reasoningSelect = quickSelect("reasoning_select");
+        if (!reasoningSelect || String(reasoningSelect.value) !== String(selectedFormat.value)) {
+          throw fail4("\u4FDD\u5B58\u671F\u95F4\u5F53\u524D\u63A8\u7406\u683C\u5F0F\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u540E\u4FDD\u5B58\u3002");
+        }
+        const activeReasoningName = currentReasoningName();
+        if (activeReasoningName && activeReasoningName !== selectedFormat.label && activeReasoningName !== selectedFormat.value || selectedFormat.selected !== true) {
+          throw fail4("\u5F53\u524D\u63A8\u7406\u683C\u5F0F\u5C1A\u672A\u786E\u8BA4\u5E94\u7528\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
+        }
+        const normalizedName = String(name || "").trim();
+        if (!normalizedName) throw fail4("\u914D\u7F6E\u65B9\u6848\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A\u3002");
+        if (!states || typeof states !== "object" || Array.isArray(states)) {
+          throw fail4("\u6761\u76EE\u65B9\u6848\u72B6\u6001\u65E0\u6548\u3002");
+        }
+        const cleanStates = /* @__PURE__ */ Object.create(null);
+        for (const [entryId, enabled] of Object.entries(states)) {
+          if (entryId && typeof enabled === "boolean") cleanStates[entryId] = enabled;
+        }
+        if (!Object.keys(cleanStates).length) throw fail4("\u5F53\u524D\u9884\u8BBE\u6CA1\u6709\u53EF\u4FDD\u5B58\u7684\u53EF\u5207\u6362\u6761\u76EE\u3002");
+        const beforeSchemes = readPromptEntrySchemeStore();
+        const existing = id ? beforeSchemes.schemes.find((item) => item.id === String(id)) : null;
+        if (id && !existing) throw fail4("\u8981\u66F4\u65B0\u7684\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        if (existing && existing.presetIdentity !== presetKey) {
+          throw fail4("\u4E0D\u80FD\u5C06\u4E00\u4E2A\u9884\u8BBE\u7684\u6761\u76EE\u65B9\u6848\u6539\u7ED1\u5230\u53E6\u4E00\u4E2A\u9884\u8BBE\u3002");
+        }
+        const duplicate = beforeSchemes.schemes.find((item) => item.presetIdentity === presetKey && item.id !== existing?.id && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+        if (duplicate) throw fail4("\u8BE5\u9884\u8BBE\u5DF2\u7ECF\u5B58\u5728\u540C\u540D\u914D\u7F6E\u65B9\u6848\u3002");
+        const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || "").trim();
+        const schemeId = existing?.id || hostWindow2.crypto?.randomUUID?.() || "prompt-" + Date.now().toString(36) + "-" + (++promptEntrySchemeSequence).toString(36);
+        const scheme = {
+          id: schemeId,
+          name: normalizedName,
+          presetIdentity: presetKey,
+          presetName,
+          states: cleanStates
+        };
+        const nextSchemes = {
+          ...beforeSchemes,
+          schemes: existing ? beforeSchemes.schemes.map((item) => item.id === schemeId ? scheme : item) : [...beforeSchemes.schemes, scheme],
+          bindings: { ...beforeSchemes.bindings, [presetKey]: schemeId }
+        };
+        const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
+        if (!normalizedSchemes.schemes.some((item) => item.id === schemeId) || normalizedSchemes.bindings[presetKey] !== schemeId) {
+          throw fail4("\u914D\u7F6E\u65B9\u6848\u6821\u9A8C\u5931\u8D25\uFF0C\u672A\u5199\u5165\u4EFB\u4F55\u6570\u636E\u3002");
+        }
+        const beforeBindings = readPresetBindings();
+        const nextBindings = setBinding(beforeBindings, selectedPreset, selectedFormat, presets, formats);
+        const bindingsChanged = JSON.stringify(beforeBindings) !== JSON.stringify(nextBindings);
+        const schemesChanged = JSON.stringify(beforeSchemes) !== JSON.stringify(normalizedSchemes);
+        if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey || String(quickSelect("reasoning_select")?.value || "") !== String(selectedFormat.value)) {
+          throw fail4("\u4FDD\u5B58\u671F\u95F4\u5F53\u524D\u9884\u8BBE\u6216\u63A8\u7406\u683C\u5F0F\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u4FDD\u5B58\u3002");
+        }
+        let previousRaw;
+        try {
+          previousRaw = {
+            [PRESET_BINDINGS_KEY]: hostWindow2.localStorage.getItem(PRESET_BINDINGS_KEY),
+            [PROMPT_ENTRY_SCHEMES_KEY]: hostWindow2.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY)
+          };
+        } catch (error) {
+          throw fail4("\u65E0\u6CD5\u8BFB\u53D6\u539F\u6709\u9884\u8BBE\u914D\u7F6E\uFF0C\u672A\u5199\u5165\u4EFB\u4F55\u6570\u636E\uFF1A" + (error?.message || String(error)));
+        }
+        const written = [];
+        try {
+          if (bindingsChanged) {
+            hostWindow2.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(nextBindings));
+            written.push(PRESET_BINDINGS_KEY);
+          }
+          if (schemesChanged) {
+            hostWindow2.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalizedSchemes));
+            written.push(PROMPT_ENTRY_SCHEMES_KEY);
+          }
+        } catch (error) {
+          const rollbackErrors = [];
+          for (const key of written.reverse()) {
+            try {
+              const previous = previousRaw[key];
+              if (previous === null) hostWindow2.localStorage.removeItem(key);
+              else hostWindow2.localStorage.setItem(key, previous);
+            } catch (rollbackError) {
+              rollbackErrors.push(rollbackError?.message || String(rollbackError));
+            }
+          }
+          const rollbackNote = rollbackErrors.length ? "\uFF1B\u56DE\u6EDA\u4E5F\u672A\u80FD\u5B8C\u5168\u5B8C\u6210\uFF1A" + rollbackErrors.join("\uFF1B") : "\uFF1B\u5DF2\u6062\u590D\u539F\u6709\u914D\u7F6E\u3002";
+          throw fail4("\u9884\u8BBE\u914D\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF1A" + (error?.message || String(error)) + rollbackNote);
+        }
+        return Object.freeze({
+          changed: bindingsChanged || schemesChanged,
+          bindingChanged: bindingsChanged,
+          schemeChanged: schemesChanged,
+          binding: { selectId: "reasoning_select", value: selectedFormat.value },
+          scheme: promptEntrySchemeCopy(scheme)
+        });
+      });
+    }
     function renamePromptEntrySchemePreset(before, after) {
       const from = resourceIdentity(before, PRESET_SELECT_ID);
       const to = resourceIdentity(after, PRESET_SELECT_ID);
@@ -5307,6 +5417,11 @@
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FDD\u5B58\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
             return savePromptEntryScheme(input, signal);
           },
+          savePresetConfiguration(input) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u540C\u65F6\u4FDD\u5B58\u9884\u8BBE\u63A8\u7406\u683C\u5F0F\u4E0E\u6761\u76EE\u65B9\u6848\u3002");
+            return savePresetConfiguration(input, signal);
+          },
           renamePromptEntryScheme(id2, name) {
             assertActive();
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u91CD\u547D\u540D\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
@@ -5356,8 +5471,26 @@
           activatePresetBindings() {
             assertActive();
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u542F\u7528\u9884\u8BBE\u7ED1\u5B9A\u76D1\u542C\u3002");
+            const shouldApplyInitialBinding = presetBindingsEnabled === 0;
             ensurePresetEventListener();
             presetBindingsEnabled++;
+            if (shouldApplyInitialBinding) {
+              const preset = currentPresetDescriptor();
+              if (preset && readPresetBinding(preset)) {
+                const coordinator = ensurePresetReasoningCoordinator();
+                void coordinator.presetLoaded(preset).then((result) => {
+                  if (result.status !== "deferred" && !coordinator.hasRoleTransition()) {
+                    releaseReasoningChangeListener();
+                  }
+                  return result;
+                }).catch((error) => {
+                  try {
+                    options.onError?.(error, { type: "preset-reasoning-initial-activation" });
+                  } catch {
+                  }
+                });
+              }
+            }
             let active = true;
             const cleanup = () => {
               if (!active) return false;
@@ -20372,7 +20505,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.490";
+  var version = "0.3.491";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
