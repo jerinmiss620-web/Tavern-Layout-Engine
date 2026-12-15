@@ -650,7 +650,7 @@ export function createPresetCompanionModule(context) {
       state.list.append(currentHeading, bindingRow, saveButton);
 
       const description = quickUI.node('p', 'notes',
-        '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。设置默认方案后，手动切换到该预设时应用一次；「立即应用」只改变当前运行状态，不修改默认绑定。配套侠也可选择自定义方案、已保存方案或跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
+        '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。设置默认方案后，手动切换到该预设时应用一次；「立即应用」只改变当前运行状态，不修改默认绑定。手动调整不会自动回写已保存方案，需要保留时请主动保存或覆盖。配套侠也可选择自定义方案、已保存方案或跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
       description.style.textAlign = 'left';
       state.list.appendChild(description);
 
