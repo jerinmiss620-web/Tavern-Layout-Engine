@@ -226,6 +226,13 @@ export function startTLECore(options = {}) {
       startupTrace.finishCoreReady();
       settled = true;
       resolveReady(true);
+      try { packageUpdater?.startDeferredOptionalPackages?.(); }
+      catch (error) {
+        try {
+          options.onWarning?.('[TLE Core v3] 可选功能包延迟启动调度失败：' +
+            String(error?.message || error).slice(0, 240));
+        } catch {}
+      }
 
       // On warm starts, remote package checks run after Core Ready. The
       // verified local packages stay usable even if the network is slow.
