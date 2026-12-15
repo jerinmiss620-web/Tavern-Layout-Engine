@@ -18,7 +18,7 @@ test('Scroll Bottom runtime engine and remote bundle are generated from the auth
   assert.equal(remoteBundle, expectedBundle, 'remote module bundle must match the authoritative source and wrapper');
 });
 
-test('Scroll Bottom uses the same borderless surface colors and shadow as the floating navigation buttons', () => {
+test('Scroll Bottom uses the same borderless theme surface colors as the floating navigation buttons', () => {
   const source = read('../../../development/chat-scroll-bottom/chat-scroll-bottom.js');
   const nav = read('../../../runtime/features/navigation/index.js').replaceAll('\\\\n', '\\n');
   // The return-to-chat shortcut is owned by Core Chat Tools now, not Navigation.
@@ -42,12 +42,12 @@ test('Scroll Bottom uses the same borderless surface colors and shadow as the fl
       'color: var(--SmartThemeBodyColor, inherit)',
       'background-color: var(--SmartThemeBlurTintColor, #282027)',
       'background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1)',
-      'box-shadow: 0 0 2px rgba(0 0 0 / 22%)',
     ]) {
       assert.ok(reference.includes(declaration + ';'), selector + ': ' + declaration);
       assert.ok(rule.includes(declaration + ' !important;'), 'Scroll Bottom: ' + declaration);
     }
   }
+  assert.doesNotMatch(rule, /box-shadow\s*:/i, 'Scroll Bottom must not add a custom shadow.');
   assert.ok(rule.includes('width: 30px !important;'));
   assert.ok(rule.includes('height: 30px !important;'));
   assert.ok(rule.includes('inset: auto auto calc(100% + 10px) 50% !important;'));

@@ -82,7 +82,7 @@ const STYLE_TEXT = String.raw`[data-chat-tools-page="session.companion"] { flex:
   overflow: auto; overscroll-behavior: contain; padding: 6px;
   border: 1px solid var(--SmartThemeBorderColor, currentColor); border-radius: 6px;
   background: var(--SmartThemeBlurTintColor, var(--SmartThemeChatTintColor, transparent));
-  color: var(--SmartThemeBodyColor, inherit); box-shadow: 0 4px 14px #0002;
+  color: var(--SmartThemeBodyColor, inherit);
 }
 .tle-companion-worldbook-menu.is-open { display: flex; }
 .tle-companion-worldbook-menu[popover] { position: fixed; inset: auto; margin: 0; }
