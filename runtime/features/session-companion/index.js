@@ -1566,6 +1566,8 @@ export function createSessionCompanionModule(context) {
           states: companionPromptMergeStateMaps({}, initialSnapshot.states),
         } : null,
         schemeId: savedRole?.schemeId || '',
+        targetPresetName: String(targetPresetName || savedRole?.presetName
+          || catalogs.promptEntries?.presetName || '').trim(),
       };
       toggle.checked = Boolean(savedRole || (capturePromptDefault && catalogs.promptEntries));
       const name = quickUI.node('span', 'tle-companion-field-label', field.name);
@@ -1613,8 +1615,8 @@ export function createSessionCompanionModule(context) {
         promptState.mode = modeSelect.value || 'custom';
         const mode = promptState.mode;
         schemeSelect.replaceChildren();
-        const expectedPreset = String(targetPresetName || savedRole?.presetName
-          || catalogs.promptEntries?.presetName || '').trim();
+        const expectedPreset = String(promptState.targetPresetName
+          || savedRole?.presetName || catalogs.promptEntries?.presetName || '').trim();
         if (mode === 'shared') {
           const matching = (catalogs.promptEntrySchemes || [])
             .filter(item => !expectedPreset || item.presetName === expectedPreset);
@@ -1657,7 +1659,9 @@ export function createSessionCompanionModule(context) {
           if (promptState.snapshot) {
             status.textContent = Object.keys(promptState.snapshot.states || {}).length
               + ' 项 · ' + (promptState.snapshot.presetName || '未知预设');
-            status.title = '角色独立保存的条目标识与启用状态';
+            status.title = expectedPreset && expectedPreset !== promptState.snapshot.presetName
+              ? '读取状态来自另一个预设；请重新读取目标预设的条目状态'
+              : '角色独立保存的条目标识与启用状态';
           } else {
             status.textContent = catalogs.promptEntriesError ? '原生条目未就绪' : '尚未记录，请点击读取';
             status.title = catalogs.promptEntriesError || '沿用原有配套侠方式，为当前角色独立保存条目开关';
@@ -1677,7 +1681,13 @@ export function createSessionCompanionModule(context) {
       refreshPromptControls();
       tools.append(status, modeSelect, schemeSelect, readButton);
       line.append(toggle, name, tools);
-      return { line, toggle, select: null, choices: [], saved, promptState, modeSelect, schemeSelect };
+      return {
+        line, toggle, select: null, choices: [], saved, promptState, modeSelect, schemeSelect,
+        setTargetPreset(value) {
+          promptState.targetPresetName = String(value || '').trim();
+          refreshPromptControls();
+        },
+      };
     }
     const line = quickUI.node('div', 'tle-companion-field');
     const toggle = quickUI.node('input');
@@ -1790,12 +1800,28 @@ export function createSessionCompanionModule(context) {
     nameInput.maxLength = 64;
     nameInput.value = source ? source.name + (duplicate ? ' · 副本' : '') : '新方案';
     nameLabel.append(nameInput);
-    form.append(nameLabel, quickUI.node('p', 'tle-muted', '未勾选的项目保持原样。预设条目只记录标识与开关，正文、名称和排序跟随原生预设；应用条目方案时会先自动加载快照所属预设。全局世界书支持多选；壁纸自动跟随 UI 主题。'));
+    form.append(nameLabel, quickUI.node('p', 'tle-muted',
+      '未勾选的项目保持原样。条目方案可选「自定义方案」（沿用原有角色独立保存方式）、「已保存方案」或「跟随预设默认方案」。应用后不会持续覆盖手动调整；全局世界书支持多选，壁纸自动跟随 UI 主题。'));
+    const targetPresetName = String(fields.preset?.identity || fields.preset?.label
+      || fields.preset?.value || catalogs.promptEntries?.presetName || '').trim();
     const rows = COMPANION_FIELDS.map(field => {
-      const item = companionEditorRow(field, catalogs, fields[field.id], role, !source || replaceCurrent);
+      const item = companionEditorRow(field, catalogs, fields[field.id], role,
+        !source || replaceCurrent, targetPresetName);
       form.append(item.line);
       return { field, ...item };
     });
+    const presetRow = rows.find(row => row.field.id === 'preset');
+    const promptRow = rows.find(row => row.field.id === 'promptEntries');
+    if (presetRow?.select && promptRow?.setTargetPreset) {
+      presetRow.select.addEventListener('change', () => {
+        let signature;
+        try { signature = JSON.parse(presetRow.select.value); } catch {}
+        const selected = signature
+          ? presetRow.choices.find(item => item.selectId === signature[0] && item.value === signature[1])
+          : null;
+        promptRow.setTargetPreset(selected?.identity || selected?.label || selected?.value || '');
+      });
+    }
     const actions = quickUI.node('div', 'tle-companion-actions');
     const saveButton = companionTextButton('保存方案', () => {
       const name = nameInput.value.trim();
