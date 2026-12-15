@@ -342,10 +342,16 @@
   },
   "completed": [
     "Test 0.3.483 restored controls with a visible delay on TT iPhone.",
-    "Fixed shell child visibility changes, retained both corner layout boxes and added a pre-paint regression."
+    "Fixed shell child visibility changes, retained both corner layout boxes and added a pre-paint regression.",
+    "Issue #246 Test Core 0.3.490 published and remotely verified.",
+    "Preset Companion 1.0.11 includes current-preset-first scheme ordering, per-group separators, a theme-aware 当前 capsule, and one-click apply plus default binding.",
+    "Full npm test and release regression run 49461944625 passed.",
+    "Test release run 49461944768 passed: 14 Runtime packages, Test Loader 0.3.14, compatibility feed, immutable Core SHA-256 and byte length verified."
   ],
   "pending": [
-    "Verify Test 0.3.484, integrate the fourteen packages and stage signed Stable."
+    "ST Windows: verify current-preset-first ordering, apply/default binding, group separators, and save/overwrite/rename/delete.",
+    "ST iPhone: verify toolbar wrapping, 当前 capsule, list density, and popup scrolling.",
+    "TT iPhone: verify current-preset-first ordering, apply/default binding, capsule styling, and popup scrolling."
   ],
   "guardrails": [
     "Stable Core unchanged",
@@ -353,7 +359,7 @@
     "Permanent Bootstrap 1.0.6 unchanged",
     "No polling or additional MutationObserver"
   ],
-  "next_step": "User installs Test Core 0.3.487 through Test Loader 0.3.14 and completes ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
+  "next_step": "Install Test Core 0.3.490 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone acceptance. Do not promote Stable until all three pass.",
   "latest_verified_commit": "a8ade0975744b54dbc84618dcbac9f4887c777c4",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -890,11 +896,11 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T04:19:36.412Z",
+  "updated_at": "2026-12-15T04:20:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T04:19:36.412Z",
+    "updated_at": "2026-12-15T04:20:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.490",
     "task": "Test Core v0.3.490 release",
@@ -903,18 +909,18 @@
     "recorded_at_commit": "b25ec2061d0c8146b19d8dad966fe3544d30b1d2",
     "phase": "remote-verified",
     "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 49461944768",
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
+    "ci": "GitHub Actions run 49461944768 · full regression run 49461944625",
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
       "Local Test channel verification passed",
       "Compatibility feed pushed",
       "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Remote Test Loader verification passed"
     ],
     "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "next_step": "Complete ST Windows, ST iPhone and TT iPhone host acceptance before any Stable promotion.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
@@ -1516,7 +1522,7 @@
     "issues": [
       246
     ],
-    "status": "Test Core 0.3.490 manifest staged · both canonical Core bundles now match · resuming full release verification",
+    "status": "Test Core 0.3.490 remotely verified · full regression PASS · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
     "candidate_core": "0.3.490",
     "companion_packages": "Preset Companion 1.0.11 / Session Companion 1.0.8",
     "test_loader": "0.3.14",
@@ -2075,20 +2081,20 @@
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
   },
-  "latest_test_release_workflow_run": 49272865409,
-  "test_core_version": "0.3.483",
+  "latest_test_release_workflow_run": 49461944768,
+  "test_core_version": "0.3.490",
   "test_loader_version": "0.3.14",
-  "runtime_package_feed_version": "0.3.483",
+  "runtime_package_feed_version": "0.3.490",
   "organizer_package_version": "1.0.71",
-  "test_core_artifact_sha256": "0e37531a75607f55c66485ef579215f49cf7f53385d8d59fd4cf9e4f7b7be20b",
-  "test_artifact_sha256": "0e37531a75607f55c66485ef579215f49cf7f53385d8d59fd4cf9e4f7b7be20b",
-  "test_core_artifact_size_bytes": 979888,
-  "test_artifact_size_bytes": 979888,
+  "test_core_artifact_sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
+  "test_artifact_sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
+  "test_core_artifact_size_bytes": 998223,
+  "test_artifact_size_bytes": 998223,
   "test_loader_artifact_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
   "test_loader_artifact_size_bytes": 54161,
   "working_core_bundle_version": "0.3.487 · generated Core API v3 bundles synced",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "TEST CANDIDATE 0.3.490 STAGED · canonical bundles synced · release resume pending",
+  "candidate_core_build_status": "Test Core 0.3.490 published and remotely verified; real-host acceptance pending.",
   "latest_incremental_status": "full-regression-pass",
   "stable_promotion": false,
   "latest_validation_run": 48793185655,
@@ -2099,9 +2105,9 @@
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": true,
-  "latest_validation_status": "candidate-0.3.490-staged-canonical-core-bundles-synced-awaiting-resumed-full-regression",
-  "latest_release_regression_status": "PASS",
-  "latest_test_release_status": "remote-verified · Test Core 0.3.482 / Test Loader 0.3.14 / 14 Runtime packages",
+  "latest_validation_status": "PASS · Test Core 0.3.490 full npm test, local Test channel, compatibility feed, remote SHA-256/byte length and Test Loader 0.3.14 verification",
+  "latest_release_regression_status": "PASS · full regression run 49461944625",
+  "latest_test_release_status": "remote-verified · Test Core 0.3.490 / Test Loader 0.3.14 / 14 Runtime packages",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],
@@ -2152,7 +2158,7 @@
   },
   "latest_candidate_core_version": "0.3.482",
   "latest_startup_performance_issue": 158,
-  "test_core_source_commit": "87d27d7ec971554f6987346365d6027fb643498c",
+  "test_core_source_commit": "e14ff3db134a70a369e2b2417c13cc1f6a292259",
   "latest_test_release_0_3_455": {
     "status": "published-and-remotely-verified",
     "workflow_run": 48722259779,
@@ -3185,5 +3191,28 @@
     "release_run": 49461372970,
     "affected_runtime_run": 49458488650,
     "bundle_sync_run": 49461761461
+  },
+  "latest_test_release_0_3_490": {
+    "workflow_run": 49461944768,
+    "release_regression_run": 49461944625,
+    "bundle_sync_run": 49461761461,
+    "status": "remote-verified-awaiting-real-host-acceptance",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "core": {
+      "version": "0.3.490",
+      "source_commit": "e14ff3db134a70a369e2b2417c13cc1f6a292259",
+      "sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
+      "size_bytes": 998223
+    },
+    "loader": {
+      "version": "0.3.14",
+      "status": "remote-verified"
+    },
+    "runtime_package_count": 14,
+    "preset_companion": "1.0.11",
+    "stable_core": "0.3.485",
+    "stable_loader": "2.0.8",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
   }
 }
