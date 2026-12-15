@@ -6,7 +6,7 @@
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
   "phase": "host-acceptance",
-  "status": "automated-tests-passed-awaiting-host-acceptance",
+  "status": "test-candidate-published-awaiting-host-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -353,7 +353,7 @@
     "Permanent Bootstrap 1.0.6 unchanged",
     "No polling or additional MutationObserver"
   ],
-  "next_step": "Run real-host acceptance on ST Windows, ST iPhone, and TT iPhone; only then decide whether to publish the Test candidate.",
+  "next_step": "User installs Test Core 0.3.487 through Test Loader 0.3.14 and completes ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
   "latest_verified_commit": "a8ade0975744b54dbc84618dcbac9f4887c777c4",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -683,7 +683,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
+  "latest_checkpoint_commit": "65dee2f30b5bceb462158e561afecea5296ad55c",
   "latest_verified_run": 48874448699,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -890,36 +890,57 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T02:20:28.079Z",
+  "updated_at": "2026-12-15T02:22:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T02:20:28.079Z",
+    "updated_at": "2026-12-15T02:22:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.487",
-    "task": "Test Core v0.3.487 release",
+    "task_id": "issue-246-preset-entry-schemes-20261215",
+    "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-    "recorded_at_commit": "27ec951b00f036b220cdaafdfc7a6ab1c2574dbe",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 49445594226",
+    "recorded_at_commit": "65dee2f30b5bceb462158e561afecea5296ad55c",
+    "phase": "host-acceptance",
+    "status": "test-candidate-published-awaiting-host-acceptance",
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
+    "ci": "PASS: Test Core 0.3.487 release workflow 49445594226; full npm test; local Test channel verification; compatibility feed push; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification. Test release history includes 0.3.487.",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Unified the original Preset Companion reasoning-format entry into one 「方案」 entry with 推理格式 / 条目方案 tabs.",
+      "Added reusable preset-scoped prompt-entry schemes and per-preset default bindings.",
+      "Added role entry modes: custom, shared saved scheme, and follow preset default.",
+      "Prompt-entry schemes apply once per explicit trigger; ordinary toggles and settings updates do not replay them.",
+      "Manual changes do not automatically rewrite saved schemes; explicit save/overwrite remains available.",
+      "Preserved legacy role prompt-entry snapshots and existing role-bound preset behavior.",
+      "Integrated main Stable 0.3.485 / Stable Loader 2.0.8 baselines and retained preset grouping 1.0.3.",
+      "Test Core 0.3.487 and 14 Runtime packages published and remotely verified through Test Loader 0.3.14."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Real-host acceptance on ST Windows: custom/shared/follow modes, manual toggles, native save and preset switching.",
+      "Real-host acceptance on ST iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching.",
+      "Real-host acceptance on TT iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching."
+    ],
+    "next_step": "User installs Test Core 0.3.487 through Test Loader 0.3.14 and completes ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
-    ]
+      "Do not change Stable Core 0.3.485, Stable Loader 2.0.8 or Bootstrap 1.0.6.",
+      "Do not promote this candidate to Stable until all three real-host acceptance checks pass.",
+      "Preserve legacy tle.companion.v1 role prompt data.",
+      "No continuous prompt-entry enforcement, polling, global MutationObserver or duplicate state writes.",
+      "No new custom CSS; inherit native Tavern popup and theme styles."
+    ],
+    "test_candidate": {
+      "core": "0.3.487",
+      "source_commit": "fd13561eb50bee48a4a67afb20c613a32e45dcff",
+      "sha256": "0f843fed497b68ebdfd40e8191d3aa3fe3d0f2e8e73db68e01faf98cf5783696",
+      "size_bytes": 998223,
+      "loader": "0.3.14",
+      "stable_baseline": "0.3.485",
+      "runtime_package_count": 14,
+      "preset_companion": "1.0.8",
+      "session_companion": "1.0.8",
+      "preset_grouping": "1.0.3",
+      "release_run": 49445594226
+    }
   },
   "self_audit": {
     "overall": "TEST_CORE_0.3.445_REMOTE_VERIFIED_ALL_CI_PASS; ISSUE_146_ST_TT_ACCEPTANCE_PENDING",
@@ -1081,9 +1102,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
+  "recorded_at_commit": "65dee2f30b5bceb462158e561afecea5296ad55c",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-  "ci": "PASS: Core-impacting full regression (run 49442145145); follow-up Session Companion suite (run 49442404320); Preset Companion suite (run 49441609677); Core API v3 artifact, Test Loader compatibility, clean-clone checkpoint resume, and PR full-source update simulation (run 49442153742).",
+  "ci": "PASS: Test Core 0.3.487 release workflow 49445594226; full npm test; local Test channel verification; compatibility feed push; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification. Test release history includes 0.3.487.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1507,17 +1528,20 @@
   },
   "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
   "latest_incremental_run": 48793185655,
-  "nextStep": "Run real-host acceptance on ST Windows, ST iPhone, and TT iPhone; only then decide whether to publish the Test candidate.",
+  "nextStep": "User installs Test Core 0.3.487 through Test Loader 0.3.14 and completes ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
   "active_feature_pr": {
     "number": 246,
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
-    "source_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
+    "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "source_commit": "65dee2f30b5bceb462158e561afecea5296ad55c",
     "issues": [
       246
     ],
-    "status": "draft · automated-tests-passed · awaiting-host-acceptance",
+    "status": "Test Core 0.3.487 published and remotely verified · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
     "candidate_core": "0.3.487",
-    "companion_packages": "1.0.8",
+    "companion_packages": "Preset Companion 1.0.8 / Session Companion 1.0.8",
+    "test_loader": "0.3.14",
+    "stable_baseline": "0.3.485",
     "scope": "Unified preset scheme manager; custom/shared/follow-preset role entry modes; one-shot application; manual changes do not rewrite saved schemes."
   },
   "latest_source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
@@ -2085,18 +2109,18 @@
   "test_loader_artifact_size_bytes": 54161,
   "working_core_bundle_version": "0.3.487 · generated Core API v3 bundles synced",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "BUILD AND FULL REGRESSION PASS · awaiting real-host acceptance",
+  "candidate_core_build_status": "TEST CANDIDATE PUBLISHED AND REMOTE VERIFIED · awaiting real-host acceptance",
   "latest_incremental_status": "full-regression-pass",
   "stable_promotion": false,
   "latest_validation_run": 48793185655,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
   "latest_feature_pr": 246,
   "latest_feature_branch": "rebuild/issue-246-preset-entry-schemes-20261215",
-  "latest_feature_source_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
+  "latest_feature_source_commit": "65dee2f30b5bceb462158e561afecea5296ad55c",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": true,
-  "latest_validation_status": "full-source-simulation-pass",
+  "latest_validation_status": "remote-test-candidate-verified",
   "latest_release_regression_status": "PASS",
   "latest_test_release_status": "remote-verified · Test Core 0.3.482 / Test Loader 0.3.14 / 14 Runtime packages",
   "user_confirmed_on_0_3_451": [
@@ -3164,5 +3188,19 @@
     "stable_core": "0.3.475 unchanged",
     "bootstrap": "1.0.6 unchanged",
     "stable_promotion": false
+  },
+  "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+  "test_release": {
+    "core": "0.3.487",
+    "source_commit": "fd13561eb50bee48a4a67afb20c613a32e45dcff",
+    "sha256": "0f843fed497b68ebdfd40e8191d3aa3fe3d0f2e8e73db68e01faf98cf5783696",
+    "size_bytes": 998223,
+    "loader": "0.3.14",
+    "stable_baseline": "0.3.485",
+    "runtime_package_count": 14,
+    "preset_companion": "1.0.8",
+    "session_companion": "1.0.8",
+    "preset_grouping": "1.0.3",
+    "release_run": 49445594226
   }
 }
