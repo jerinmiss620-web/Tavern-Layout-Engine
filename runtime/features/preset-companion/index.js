@@ -503,7 +503,6 @@ export function createPresetCompanionModule(context) {
 
       await resourceCatalog.setPresetBinding(preset, created);
       bindingSaved = true;
-      if (signal.aborted || modalState !== state) return;
       const applied = await resourceCatalog.applyCurrentPresetBinding(preset);
       if (applied.status === 'failed') {
         throw new Error('绑定已保存，但立即应用失败：' +
