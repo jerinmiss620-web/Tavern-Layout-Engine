@@ -2344,14 +2344,14 @@ export function createSessionCompanionModule(context) {
         throw error;
       }
       if (reasoningResult.status === 'applied' || (reasoningResult.status === 'unchanged' && reasoningResult.roleSaved)) finished++;
-      companionRuntime.promptLastPresetName = companionPromptCurrentPresetName(
-        host.getTavernContext?.() || {}, companionRuntime.promptManager
-      );
       else if (reasoningResult.status === 'cancelled') skipped.push({ name: '推理格式', target: '绑定冲突', reason: '已取消选择，保留原有格式。' });
       else if (reasoningResult.status === 'unavailable') skipped.push({ name: '推理格式', target: '绑定资源', reason: '绑定格式不存在或不可用，未覆盖当前配置。' });
       else if (reasoningResult.status === 'preset-timeout') skipped.push({ name: '推理格式', target: '预设加载', reason: '宿主未确认预设切换完成，未执行推理格式切换。' });
       else if (reasoningResult.status === 'failed') skipped.push({ name: '推理格式', target: '应用失败', reason: reasoningResult.error?.message || '推理格式应用失败。' });
       else if (reasoningResult.status === 'conflict') skipped.push({ name: '推理格式', target: '绑定冲突', reason: '冲突仲裁界面不可用，未自动覆盖任一配置。' });
+      companionRuntime.promptLastPresetName = companionPromptCurrentPresetName(
+        host.getTavernContext?.() || {}, companionRuntime.promptManager
+      );
       if (finished > 0) companionRuntime.lastApplied.set(role.key, id);
       if (!automatic && finished > 0) {
         const fresh = companionRead();
