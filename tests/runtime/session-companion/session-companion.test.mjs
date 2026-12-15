@@ -222,6 +222,11 @@ test('role-specific preset entry state is isolated from the shared preset and re
   const quick = panel.querySelector('[data-companion-prompt-quick]');
   assert.ok(quick);
   assert.equal(quick.getAttribute('aria-label'), '预设条目方案');
+  const quickRow = quick.closest('[data-companion-prompt-quick-row]');
+  const roleToolbar = panel.querySelector('.tle-companion-toolbar');
+  assert.equal(quickRow.parentElement, roleToolbar.parentElement);
+  assert.equal(quickRow.nextElementSibling, panel.querySelector('.tle-companion-description'));
+  assert.equal(quickRow.nextElementSibling.nextElementSibling, roleToolbar);
   assert.equal(await waitFor(() => !quick.disabled), true);
   assert.equal(quick.value, 'custom', 'a default binding is not proof that it is applied');
   assert.equal([...quick.options].some(o => o.value === 'scheme:scheme-b'), false);
@@ -304,7 +309,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.10');
+  assert.equal(sessionCompanion.version, '1.0.11');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -368,7 +373,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.10');
+  assert.equal(sessionCompanion.version, '1.0.11');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   // Fresh startup intentionally clears stale active prompt tracking; create a live
   // runtime entry after startup to verify rename migration of the active state.

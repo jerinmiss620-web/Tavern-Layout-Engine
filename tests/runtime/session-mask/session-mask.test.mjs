@@ -230,7 +230,7 @@ function createHarness() {
 test('Session Mask is an independent Core API v3 package with reversible display-only transformations', { timeout: 15000 }, async () => {
   assert.equal(sessionMask.id, 'session.mask');
   assert.equal(sessionMask.apiVersion, 3);
-  assert.equal(sessionMask.version, '1.0.1');
+  assert.equal(sessionMask.version, '1.0.2');
   assert.equal(sessionMask.dependencies, undefined);
   const harness = createHarness();
   let ui = null;
@@ -242,6 +242,10 @@ test('Session Mask is an independent Core API v3 package with reversible display
     assert.match(page.firstElementChild?.textContent || '', /卸除后恢复原显示/);
     assert.equal(harness.api.getStatus().enabled, true);
     assert.equal(harness.api.getStatus().planCount, 2);
+    assert.equal(page.querySelector('[data-mask-global-scope-field="mode"]').value, 'latest');
+    assert.equal(page.querySelector('[data-mask-global-scope-field="count"]').value, '5');
+    assert.equal(page.querySelector('[data-mask-scope-panel]').hidden, true);
+    assert.match(harness.win.document.getElementById('tle-session-mask-style').textContent, /tle-mask-hero-root \{[^}]*gap:4px/);
 
     const choosePlan = id => {
       const select = page.querySelector('[data-mask-plan-select]');
@@ -249,6 +253,7 @@ test('Session Mask is an independent Core API v3 package with reversible display
       select.dispatchEvent(new harness.win.Event('change', { bubbles: true }));
     };
     choosePlan('partial');
+    assert.equal(page.querySelector('[data-mask-global-scope-field="mode"]').value, 'all', 'Existing explicitly saved scope stays intact');
     page.querySelector('[data-mask-hero-action="apply"]').click();
 
     assert.equal(await waitFor(() =>

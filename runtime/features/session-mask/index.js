@@ -6,7 +6,7 @@ const ENABLED_STORAGE_KEY = 'tle.maskHero.enabled';
 const STYLE_ID = 'tle-session-mask-style';
 const STYLE_TEXT = `[data-chat-tools-page="session.mask"] { flex: 1 1 auto; overflow-y: auto; }
 [data-chat-tools-page="session.mask"] > .tle-mask-hero-description { display:block; margin-top:8px; font-size:.82em; line-height:1.45; opacity:.78; }
-[data-chat-tools-page="session.mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:12px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:4px; min-width:0; }
 [data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar,
 [data-chat-tools-page="session.mask"] .tle-mask-hero-actions,
 [data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; }
@@ -215,7 +215,7 @@ export function createSessionMaskModule(context) {
       name: '',
       userName: '',
       charName: '',
-      globalScope: { mode: 'all', count: 5, start: '', end: '' },
+      globalScope: { mode: 'latest', count: 5, start: '', end: '' },
       bodyRule: { enabled: false, replace: '[正文已隐藏]' },
       floorRules: [],
       textRules: [],
@@ -341,7 +341,7 @@ export function createSessionMaskModule(context) {
       userName: root.querySelector('[data-mask-field="userName"]')?.value || '',
       charName: root.querySelector('[data-mask-field="charName"]')?.value || '',
       globalScope: {
-        mode: root.querySelector('[data-mask-global-scope-field="mode"]')?.value || current.globalScope?.mode || 'all',
+        mode: root.querySelector('[data-mask-global-scope-field="mode"]')?.value || current.globalScope?.mode || 'latest',
         count: root.querySelector('[data-mask-global-scope-field="count"]')?.value ?? current.globalScope?.count ?? 5,
         start: root.querySelector('[data-mask-global-scope-field="start"]')?.value ?? current.globalScope?.start ?? '',
         end: root.querySelector('[data-mask-global-scope-field="end"]')?.value ?? current.globalScope?.end ?? '',
@@ -448,7 +448,7 @@ export function createSessionMaskModule(context) {
       option.textContent = label;
       scopeSelect.append(option);
     }
-    scopeSelect.value = globalScope.mode || 'all';
+    scopeSelect.value = globalScope.mode || 'latest';
     scopeLabel.append(scopeSelect);
     scopeRow.append(scopeLabel);
 
@@ -474,7 +474,7 @@ export function createSessionMaskModule(context) {
       countField,
       rangeFields,
       maskHeroCreateNode('small', 'tle-mask-hero-note',
-        '此范围统一约束名称、头像、正文整体替换、正文局部替换及单独楼层规则；默认全部楼层。最新 N 层按当前聊天中的 User / Char 消息动态计算，系统消息不计入；指定楼层范围按 mesid 含首尾。选择范围不会自动开启任何打码功能。')
+        '此范围统一约束名称、头像、正文整体替换、正文局部替换及单独楼层规则；新方案默认最新 5 层。最新 N 层按当前聊天中的 User / Char 消息动态计算，系统消息不计入；指定楼层范围按 mesid 含首尾。选择范围不会自动开启任何打码功能。')
     );
 
     const nameSection = maskHeroCreateNode('section', 'tle-mask-hero-section');

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.21');
+assert.equal(definition.version, '1.0.22');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -309,7 +309,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.21');
+  assert.equal(definition.version, '1.0.22');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -546,6 +546,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.match(managerDescription.textContent, /手动调整需主动保存或覆盖/);
   const actionsRow = managerPopup.rootContent.querySelector('[data-tle-preset-configuration-actions]');
   assert.ok(actionsRow);
+  assert.equal(actionsRow.style.justifyContent, 'center');
   const saveSchemeButton = [...actionsRow.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '保存当前配置为方案');
   assert.ok(saveSchemeButton);

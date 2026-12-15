@@ -108,7 +108,7 @@
     },
     {
       "id": "preset.companion",
-      "version": "1.0.21",
+      "version": "1.0.22",
       "entry": "runtime/features/preset-companion/entry.js",
       "order": 34,
       "root": "runtime/features/preset-companion",
@@ -127,7 +127,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -189,7 +189,7 @@
     },
     {
       "id": "session.mask",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "root": "runtime/features/session-mask",
       "entry": "runtime/features/session-mask/entry.js",
       "format": "iife",

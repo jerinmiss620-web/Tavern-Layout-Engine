@@ -849,7 +849,7 @@ export function createPresetCompanionModule(context) {
           saveButton.dataset.tlePromptEntrySaveCurrent = 'true';
           const actions = quickUI.node('div', 'flex-container alignItemsCenter');
           actions.dataset.tlePresetConfigurationActions = 'true';
-          actions.style.justifyContent = 'flex-end';
+          actions.style.justifyContent = 'center';
           actions.appendChild(saveButton);
           section.appendChild(actions);
         }
