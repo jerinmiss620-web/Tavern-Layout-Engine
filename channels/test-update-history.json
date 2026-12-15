@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.companion@1.0.12",
+      "title": "预设配套",
+      "version": "1.0.12",
+      "published_at": "2026-12-15T04:53:23.444Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.490",
       "title": "TLE",
       "version": "0.3.490",
@@ -170,13 +177,6 @@
       "title": "整理侠",
       "version": "1.0.67",
       "published_at": "2026-12-14T05:17:55.454Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.478",
-      "title": "TLE",
-      "version": "0.3.478",
-      "published_at": "2026-12-14T04:57:23.050Z",
       "items": []
     }
   ]
