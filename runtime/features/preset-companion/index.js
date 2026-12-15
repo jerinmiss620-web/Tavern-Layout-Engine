@@ -580,7 +580,7 @@ export function createPresetCompanionModule(context) {
       const bindingRow = quickUI.node('div', 'flex-container alignItemsCenter');
       const bindingLabel = quickUI.node('span', '', '当前预设默认方案');
       const bindingSelect = quickUI.node('select', 'text_pole');
-      bindingSelect.setAttribute('aria-label', '预设「' + currentName + '」的默认条目方案');
+      bindingSelect.setAttribute('aria-label', '预设「' + currentName + '」的默认方案');
       const none = quickUI.node('option', '', '不绑定');
       none.value = '';
       bindingSelect.appendChild(none);
