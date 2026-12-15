@@ -1,0 +1,70 @@
+name: Build isolated UI polish packages
+on:
+  push:
+    branches: ['staging/ui-polish-20261216']
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Checkout isolated source without temporary workflow
+        run: |
+          git checkout --detach e143200678ccc8aa84b407ae32a021331182e4e1
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - run: npm ci
+      - name: Build only the three changed feature packages
+        run: |
+          node --input-type=module <<'NODE'
+          import { buildRuntimeArtifacts } from './scripts/build-runtime-feed.mjs';
+          for (const packageId of ['preset.companion','session.companion','session.mask']) {
+            await buildRuntimeArtifacts({ packageId });
+          }
+          NODE
+          git add runtime/packages/preset.companion/v1.0.22 runtime/packages/session.companion/v1.0.11 runtime/packages/session.mask/v1.0.2
+          git commit -m "build(runtime): immutable UI polish packages"
+      - name: Pin new package bytes without changing the other accepted Test records
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync,writeFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          import { execFileSync } from 'node:child_process';
+          import { verifyPinnedArtifacts } from './scripts/build-runtime-feed.mjs';
+          import { selectStablePackageFeed, verifyPackageSourceBytes } from './scripts/stable-v2-package-parity.mjs';
+          const path='channels/test-runtime-packages.json';
+          const feed=JSON.parse(readFileSync(path));
+          const runtime=JSON.parse(readFileSync('runtime/packages.json'));
+          const stable=JSON.parse(readFileSync('runtime/packages/latest.json'));
+          const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+          const changed=new Set(['preset.companion','session.companion','session.mask']);
+          for (const record of feed.packages) {
+            if (!changed.has(record.id)) continue;
+            const item=runtime.packages.find(p=>p.id===record.id);
+            const source_path='runtime/packages/'+record.id+'/v'+item.version+'/'+record.id+'.js';
+            const bytes=readFileSync(source_path);
+            Object.assign(record,{version:item.version,source_path,source_commit:commit,
+              source_url:'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'+commit+'/'+source_path,
+              sha256:createHash('sha256').update(bytes).digest('hex'),size_bytes:bytes.length});
+          }
+          feed.revision=(feed.revision||0)+1;
+          verifyPinnedArtifacts(feed,(sha,path)=>execFileSync('git',['show',sha+':'+path],{encoding:'utf8',maxBuffer:12*1024*1024}));
+          assert.equal(verifyPackageSourceBytes(selectStablePackageFeed(runtime,stable,feed)),true);
+          writeFileSync(path,JSON.stringify(feed,null,2)+'\n');
+          NODE
+          git add channels/test-runtime-packages.json
+          git commit -m "chore(runtime): pin isolated UI polish package revision"
+      - name: Focused feature and release-parity regression
+        run: |
+          node --test tests/runtime/preset-companion/preset-companion.test.mjs tests/runtime/session-companion/session-companion.test.mjs tests/runtime/session-mask/session-mask.test.mjs tests/stable-v2-free-promotion.test.mjs
+      - name: Push verified artifact branch only
+        run: git push origin HEAD:refs/heads/staging/ui-polish-built-20261216
