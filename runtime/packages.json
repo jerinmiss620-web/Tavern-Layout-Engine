@@ -108,7 +108,7 @@
     },
     {
       "id": "preset.companion",
-      "version": "1.0.21",
+      "version": "1.0.22",
       "entry": "runtime/features/preset-companion/entry.js",
       "order": 34,
       "root": "runtime/features/preset-companion",
