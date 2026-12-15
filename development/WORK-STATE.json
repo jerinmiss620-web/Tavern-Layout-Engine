@@ -1,52 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T03:18:58.259Z",
+  "updated_at": "2026-12-15T03:44:45.412Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "issue-246-preset-entry-schemes-20261215",
-  "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
+  "task_id": "test-release-v0.3.489",
+  "task": "Test Core v0.3.489 release",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "30d602440400980757882b3590a61fdb77cfa47f",
-  "phase": "host-acceptance",
-  "status": "test-candidate-published-awaiting-host-acceptance",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-  "ci": "PASS: Test Core 0.3.488 release workflow 49452123843; full npm test; local Test-channel verification; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification; final TLE rebuild incremental CI 49453538587 passed, including update-history regression, Loader compatibility, durable checkpoints and Core artifact checks. Stable Core 0.3.485 verification passed; no Stable pointer changed.",
+  "recorded_at_commit": "c3de24bed9dc8c0296d9b43a218daddb259ab990",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 49457421735",
   "completed": [
-    "Unified the original Preset Companion reasoning-format entry into one 「方案」 entry with 推理格式 / 条目方案 tabs.",
-    "Added reusable preset-scoped prompt-entry schemes and per-preset default bindings.",
-    "Added role entry modes: custom, shared saved scheme and follow preset default; explicit application remains one-shot.",
-    "Manual prompt-entry changes do not automatically rewrite saved schemes; explicit save and overwrite remain available.",
-    "Redesigned scheme management: group by preset, show enabled/total counts, use icon-only overwrite/rename/delete actions, and place apply/save actions on one row.",
-    "Test Core 0.3.488 and fourteen Runtime packages published and remotely verified through Test Loader 0.3.14.",
-    "Post-release affected-runtime incremental CI passed after syncing the Test update-history snapshot.",
-    "Test Core 0.3.488 user-facing update-history notes populated; regression assertions added.",
-    "Test Core 0.3.488 user-facing update-history notes populated and regression assertions passed.",
-    "Final TLE rebuild incremental CI 49453538587 passed; all automated checks for this candidate are green."
+    "Core source built",
+    "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Real-host acceptance on ST Windows: custom/shared/follow modes, manual toggles, native save and preset switching.",
-    "Real-host acceptance on ST iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching.",
-    "Real-host acceptance on TT iPhone: popup sizing, scheme tabs/dropdowns and role/preset switching."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Install Test Core 0.3.488 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit c3de24bed9dc8c0296d9b43a218daddb259ab990.",
   "guardrails": [
-    "Do not change Stable Core 0.3.485, Stable Loader 2.0.8 or Bootstrap 1.0.6.",
-    "Do not promote this candidate to Stable until all three real-host acceptance checks pass.",
-    "Preserve legacy tle.companion.v1 role prompt data.",
-    "No continuous prompt-entry enforcement, polling, global MutationObserver or duplicate state writes.",
-    "No new custom CSS; inherit native Tavern popup and theme styles."
-  ],
-  "test_candidate": {
-    "core": "0.3.488",
-    "source_commit": "0aecf2f4c094f989cc3a2f31c8bbe684be114437",
-    "sha256": "ba153252688ed6df385e9301645c90c43ff584cdd1813431744fb21f081653ad",
-    "size_bytes": 998223,
-    "loader": "0.3.14",
-    "stable_baseline": "0.3.485",
-    "runtime_package_count": 14,
-    "preset_companion": "1.0.9",
-    "session_companion": "1.0.8",
-    "preset_grouping": "1.0.3",
-    "release_run": 49452123843
-  }
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
+  ]
 }
