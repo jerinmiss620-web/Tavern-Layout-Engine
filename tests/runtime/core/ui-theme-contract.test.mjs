@@ -155,11 +155,11 @@ test('TLE preserves proprietary control styling and delegates only native contro
     ['Scroll Bottom module', read('modules/src/chat-scroll-bottom.js')],
   ];
   for (const [owner, source] of shadowStyleSources) {
-    for (const match of source.matchAll(/\\b(?:box-shadow|text-shadow)\\s*:\\s*([^;]+);/gi)) {
-      assert.match(match[1].trim(), /^none(?:\\s*!important)?$/i,
+    for (const match of source.matchAll(/\b(?:box-shadow|text-shadow)\s*:\s*([^;]+);/gi)) {
+      assert.match(match[1].trim(), /^none(?:\s*!important)?$/i,
         owner + ' must not introduce a custom box or text shadow.');
     }
-    assert.doesNotMatch(source, /drop-shadow\\s*\\(/i,
+    assert.doesNotMatch(source, /drop-shadow\s*\(/i,
       owner + ' must not introduce a drop-shadow filter.');
   }
 });
