@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.17');
+assert.equal(definition.version, '1.0.18');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -266,7 +266,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.17');
+  assert.equal(definition.version, '1.0.18');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -328,8 +328,12 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(modalHeader.style.backgroundColor, '',
     'The title bar must not paint an overlay background.');
   assert.equal(modalHeader.style.borderBottom, '1px solid var(--SmartThemeBorderColor, currentColor)');
+  assert.equal(managerPopup.rootContent.style.boxSizing, 'border-box');
+  assert.equal(managerPopup.rootContent.style.paddingInline, '4px');
   const managerScrollArea = managerPopup.rootContent.querySelector('[data-tle-preset-scheme-scroll-area]');
   assert.ok(managerScrollArea);
+  assert.equal(managerScrollArea.style.marginInline, '-4px');
+  assert.equal(managerScrollArea.style.paddingInline, '4px');
   assert.equal(modalHeader.nextElementSibling, managerScrollArea,
     'The fixed header and scrolling content must be separate sibling regions.');
   assert.equal(managerScrollArea.contains(managerPopup.rootContent.querySelector('[data-tle-preset-manager-description]')), true);

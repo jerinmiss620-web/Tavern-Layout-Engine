@@ -860,6 +860,8 @@ export function createPresetCompanionModule(context) {
     root.style.flexDirection = 'column';
     root.style.height = '100%';
     root.style.minHeight = '0';
+    root.style.boxSizing = 'border-box';
+    root.style.paddingInline = '4px';
     root.style.overflow = 'hidden';
     const mobileLayout = quickUI.node('style', '');
     mobileLayout.dataset.tlePresetReasoningMobile = 'true';
@@ -928,6 +930,8 @@ export function createPresetCompanionModule(context) {
     const scrollArea = quickUI.node('div', '');
     scrollArea.dataset.tlePresetSchemeScrollArea = 'true';
     scrollArea.style.display = 'block';
+    scrollArea.style.marginInline = '-4px';
+    scrollArea.style.paddingInline = '4px';
     scrollArea.style.flex = '1 1 auto';
     scrollArea.style.minHeight = '0';
     scrollArea.style.overflowY = 'auto';
