@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.485",
+  "latest_version": "0.3.494",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.485",
-    "source_path": "releases/v0.3.485/TLE.js",
-    "source_commit": "14e228e8149f5a3cc3d92008f1e2b91ef8abab4c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/14e228e8149f5a3cc3d92008f1e2b91ef8abab4c/releases/v0.3.485/TLE.js",
-    "changelog_path": "releases/v0.3.485/CHANGELOG.md",
-    "sha256": "f10c537fc66c1465f0939fd969a2dabb7d8c2fde45d6d0a85a7b91b9a9ed6c3f",
-    "size_bytes": 981954
+    "version": "0.3.494",
+    "source_path": "releases/v0.3.494/TLE.js",
+    "source_commit": "b53ddfbaf9cade059edc09e82a4c98546f0e4c5b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b53ddfbaf9cade059edc09e82a4c98546f0e4c5b/releases/v0.3.494/TLE.js",
+    "changelog_path": "releases/v0.3.494/CHANGELOG.md",
+    "sha256": "5e595eb6a579cad7cb858370a7b2ef9be41612e7bb63bfdaabe13d525515a42d",
+    "size_bytes": 1009945
   },
-  "notes": "Core API v3 0.3.485 · TT ABI 1/2 base-host compatibility · Stable Loader signed candidate pending real-device acceptance."
+  "notes": "Core API v3 0.3.494 · TT ABI 1/2 base-host compatibility · Stable Loader signed candidate pending real-device acceptance."
 }
