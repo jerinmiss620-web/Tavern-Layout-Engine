@@ -143,9 +143,40 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     },
   });
 
+  const chatForClearance = win.document.createElement('div');
+  chatForClearance.id = 'chat';
+  chatForClearance.innerHTML = '<div class="mes"></div>';
+  win.document.body.append(chatForClearance);
   const results = await core.startAll();
   assert.equal(results.every(result => result.status === 'fulfilled'), true);
   const body = win.document.body;
+  const nextPaint = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+  await nextPaint();
+  const nativeComputedStyle = win.getComputedStyle.bind(win);
+  let clearanceReads = 0;
+  win.getComputedStyle = (node, ...args) => {
+    if (node === chatForClearance) clearanceReads++;
+    return nativeComputedStyle(node, ...args);
+  };
+  for (let i = 0; i < 5; i++) {
+    const next = win.document.createElement('div');
+    next.className = 'mes';
+    chatForClearance.replaceChildren(next);
+    await nextPaint();
+  }
+  assert.equal(clearanceReads, 0, 'virtualized resident replacement does not repeat floor-zero measurement');
+  chatForClearance.replaceChildren();
+  await nextPaint();
+  assert.ok(clearanceReads > 0, 'empty chat invalidates clearance');
+  const beforeResident = clearanceReads;
+  chatForClearance.innerHTML = '<div class="mes"></div>';
+  await nextPaint();
+  assert.ok(clearanceReads > beforeResident, 'first resident invalidates clearance');
+  const beforeResize = clearanceReads;
+  win.dispatchEvent(new win.Event('resize'));
+  await nextPaint();
+  assert.ok(clearanceReads > beforeResize, 'resize still invalidates clearance');
+  win.getComputedStyle = nativeComputedStyle;
   const holder = win.document.getElementById('top-settings-holder');
   const personaDrawer = win.document.getElementById('persona-drawer');
   const personaDrawerPanel = win.document.getElementById('PersonaManagement');

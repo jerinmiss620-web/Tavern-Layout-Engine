@@ -286,3 +286,32 @@ test('Scroll Bottom coalesces native generation visibility reads and honors expl
     h.dom.window.close();
   }
 });
+
+test('Scroll Bottom throttles scroll-only geometry reads and retains a trailing update', async () => {
+  const h = createHarness();
+  const { core, win, doc } = h;
+  core.register(scrollBottom);
+  const chat = doc.getElementById('chat');
+  let reads = 0;
+  Object.defineProperty(chat, 'scrollHeight', { configurable: true, get() { reads++; return 1200; } });
+  try {
+    await core.start('chat.scroll-bottom'); h.flushFrames();
+    const before = reads;
+    const button = doc.getElementById('tle-scroll-bottom');
+    chat.dispatchEvent(new win.Event('scroll')); h.flushFrames();
+    assert.equal(reads, before + 1);
+    for (let i=0;i<20;i++) { chat.scrollTop = 700; chat.dispatchEvent(new win.Event('scroll')); h.flushFrames(); }
+    assert.equal(reads, before + 1, 'a burst does not force a geometry read per frame');
+    await new Promise(resolve => setTimeout(resolve, 100)); h.flushFrames();
+    assert.equal(reads, before + 2, 'one trailing sample updates the final state');
+    assert.equal(button.dataset.visible, 'false');
+    chat.scrollTop = 200;
+    h.emit('MESSAGE_RECEIVED'); h.flushFrames();
+    assert.equal(button.dataset.visible, 'true', 'native message changes remain immediate');
+    chat.dispatchEvent(new win.Event('scroll'));
+    await core.stop('chat.scroll-bottom');
+    const stoppedReads = reads;
+    await new Promise(resolve => setTimeout(resolve, 100)); h.flushFrames();
+    assert.equal(reads, stoppedReads, 'pending scroll work is cancelled on stop');
+  } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
+});

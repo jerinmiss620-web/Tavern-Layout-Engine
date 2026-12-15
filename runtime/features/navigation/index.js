@@ -207,6 +207,7 @@ export function createNavigationModule(context) {
   let floorZeroClearanceChat = null;
   let floorZeroObservedChat = null;
   let floorZeroClearanceObserver = null;
+  let floorZeroHasResident = null;
 
   function restoreFloorZeroProperty(property) {
     const previous = previousFloorZeroProperties.get(property);
@@ -221,6 +222,7 @@ export function createNavigationModule(context) {
     restoreFloorZeroProperty(FLOOR_ZERO_MESSAGE_MARGIN_VAR);
     restoreFloorZeroProperty(FLOOR_ZERO_ROW_GAP_VAR);
     floorZeroClearanceChat = null;
+    floorZeroHasResident = null;
   }
 
   function syncFloorZeroClearance() {
@@ -233,6 +235,7 @@ export function createNavigationModule(context) {
 
     // TT may virtualize floor 0 out of the DOM; use the first resident message.
     const residentMessage = chat.querySelector(':scope > .mes');
+    floorZeroHasResident = Boolean(residentMessage);
     const wasMeasuring = body.hasAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
     if (!wasMeasuring) body.setAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE, '');
     let basePadding = 0;
@@ -293,9 +296,17 @@ export function createNavigationModule(context) {
     floorZeroClearanceObserver?.disconnect();
     floorZeroClearanceObserver = null;
     floorZeroObservedChat = chat;
+    floorZeroHasResident = null;
     if (chat && typeof win.MutationObserver === 'function') {
-      floorZeroClearanceObserver = new win.MutationObserver(queueFloorZeroClearanceSync);
-      // Direct child changes only: new/removed resident messages, never streamed text.
+      floorZeroClearanceObserver = new win.MutationObserver(() => {
+        if (context.signal.aborted || floorZeroObservedChat !== chat) return;
+        // Virtualization swaps resident messages during scrolling. Clearance is
+        // shared chat geometry, not a measurement of each resident's identity.
+        // Recompute only when a representative becomes available or disappears.
+        // Explicit chat, theme, viewport and rail changes still invalidate it.
+        const hasResident = Boolean(chat.querySelector(':scope > .mes'));
+        if (hasResident !== floorZeroHasResident) queueFloorZeroClearanceSync();
+      });
       floorZeroClearanceObserver.observe(chat, { childList: true });
     }
     queueFloorZeroClearanceSync();
