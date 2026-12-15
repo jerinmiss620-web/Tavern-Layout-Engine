@@ -10,7 +10,18 @@ export function createPreviewBootstrap(source, manifestCommit) {
   const original = "const MANIFEST_URL = '" + RAW + "main/loader/latest.json';";
   const pinned = "const MANIFEST_URL = '" + RAW + manifestCommit + "/loader/latest.json';";
   assert.equal(source.split(original).length - 1, 1, '永久 Bootstrap 1.0.6 的清单地址必须唯一且保持预期');
-  const result = source.replace(original, pinned);
+  // Only the temporary preview exposes the exact verified Loader artifact.
+  // The permanently installed Bootstrap source is not modified.
+  const infoAnchor = '      bootstrapVersion: VERSION,';
+  const verifyAnchor = '  async function evaluate(record) {\n    await verify(record);';
+  const stateAnchor = '  let cached = null;';
+  for (const anchor of [infoAnchor, verifyAnchor, stateAnchor]) {
+    assert.equal(source.split(anchor).length - 1, 1, 'Preview identity anchor mismatch');
+  }
+  const result = source.replace(original, pinned)
+    .replace(stateAnchor, stateAnchor + '\n  let verifiedLoader = null;')
+    .replace(infoAnchor, infoAnchor + '\n      verifiedLoader: verifiedLoader ? { ...verifiedLoader } : null,')
+    .replace(verifyAnchor, verifyAnchor + '\n    verifiedLoader = { version: record.version, sha256: record.sha256, sourceCommit: record.source_commit || null };');
   assert.ok(result.includes(pinned), '预览 Bootstrap 未固定到候选清单 Commit');
   assert.ok(!result.includes(original), '预览 Bootstrap 仍指向正式清单');
   return result;
