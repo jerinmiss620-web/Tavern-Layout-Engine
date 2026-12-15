@@ -419,6 +419,24 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.ok(editor, 'The Companion editor should open through the Core Quick UI service.');
   const worldbookTrigger = editor.querySelector('.tle-companion-worldbook-trigger');
   assert.ok(worldbookTrigger, 'The editor should render its world-info multi-select.');
+  const promptModeSelect = editor.querySelector('[aria-label="预设条目方案模式"]');
+  assert.ok(promptModeSelect, 'The role editor should expose the three prompt-entry scheme modes.');
+  assert.deepEqual([...promptModeSelect.options].map(option => option.textContent), [
+    '自定义方案', '已保存方案', '跟随预设默认方案',
+  ]);
+  const sharedSchemeSelect = editor.querySelector('[aria-label="选择已保存的条目方案"]');
+  promptModeSelect.value = 'shared';
+  promptModeSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.equal(sharedSchemeSelect.hidden, false);
+  assert.deepEqual([...sharedSchemeSelect.options].map(option => option.textContent), [
+    'Shared prompt scheme', 'Preset B default',
+  ], 'The role editor should let users reference existing shared schemes without copying them.');
+  promptModeSelect.value = 'followPreset';
+  promptModeSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  assert.equal(sharedSchemeSelect.hidden, true);
+  assert.match(editor.textContent, /跟随目标预设绑定的默认条目方案/);
+  promptModeSelect.value = 'custom';
+  promptModeSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
   const modalListenerBaseline = { ...listenerCounts };
   worldbookTrigger.click();
   assert.ok(editor.querySelector('.tle-companion-worldbook-menu.is-open'));
