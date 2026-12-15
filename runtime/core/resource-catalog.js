@@ -435,10 +435,15 @@ export function createResourceCatalogService(options = {}) {
         throw fail('保存期间当前预设或推理格式发生变化，请重新保存。');
       }
 
-      const previousRaw = {
-        [PRESET_BINDINGS_KEY]: hostWindow.localStorage.getItem(PRESET_BINDINGS_KEY),
-        [PROMPT_ENTRY_SCHEMES_KEY]: hostWindow.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY),
-      };
+      let previousRaw;
+      try {
+        previousRaw = {
+          [PRESET_BINDINGS_KEY]: hostWindow.localStorage.getItem(PRESET_BINDINGS_KEY),
+          [PROMPT_ENTRY_SCHEMES_KEY]: hostWindow.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY),
+        };
+      } catch (error) {
+        throw fail('无法读取原有预设配置，未写入任何数据：' + (error?.message || String(error)));
+      }
       const written = [];
       try {
         if (bindingsChanged) {
