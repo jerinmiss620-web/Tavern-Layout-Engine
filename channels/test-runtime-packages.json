@@ -120,7 +120,7 @@
     {
       "id": "session.companion",
       "name": "配套侠",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -132,11 +132,11 @@
         "service:quick-ui"
       ],
       "global_name": "TLEPackages.sessionCompanion",
-      "source_path": "runtime/packages/session.companion/v1.0.9/session.companion.js",
-      "source_commit": "63437de452f75b95b84b471bd62f67d65a57376c",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/63437de452f75b95b84b471bd62f67d65a57376c/runtime/packages/session.companion/v1.0.9/session.companion.js",
-      "sha256": "ca7388dab4e1dade04d976be0ad972c7fb510711a43730a715853b344d36dd6e",
-      "size_bytes": 167415,
+      "source_path": "runtime/packages/session.companion/v1.0.10/session.companion.js",
+      "source_commit": "d7b1fcef722c8235546e5d077ff54e8bdaf9e1bc",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d7b1fcef722c8235546e5d077ff54e8bdaf9e1bc/runtime/packages/session.companion/v1.0.10/session.companion.js",
+      "sha256": "3c95550b2fe62f98c68a1e3623102443a2364614a8aa5658a22a24882bd6f546",
+      "size_bytes": 167961,
       "order": 35
     },
     {
@@ -295,5 +295,6 @@
       "size_bytes": 42642,
       "order": 62
     }
-  ]
+  ],
+  "revision": 1
 }
