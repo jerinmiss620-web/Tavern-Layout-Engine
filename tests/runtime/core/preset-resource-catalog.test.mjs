@@ -203,6 +203,35 @@ test('activating preset bindings applies the current preset reasoning format onc
   host.dom.window.close();
 });
 
+test('assigning a reasoning binding to the active preset applies it immediately without switching presets', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const deactivate = view.activatePresetBindings();
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const presetB = presets.find(item => item.identity === 'Preset B');
+  const formatX = formats.find(item => item.value === 'format-x');
+
+  await view.setPresetBinding(presetA, formatX);
+  let reasoningChanges = 0;
+  host.reasoningSelect.addEventListener('change', () => { reasoningChanges++; });
+  const result = await view.applyCurrentPresetBinding(presetA);
+
+  assert.equal(result.status, 'applied');
+  assert.equal(host.reasoningSelect.value, 'format-x',
+    'The active preset must switch to the newly assigned reasoning format immediately.');
+  assert.equal(reasoningChanges, 1);
+  assert.deepEqual(await view.applyCurrentPresetBinding(presetB), { status: 'not-current' },
+    'Assigning a format to a non-active preset must not switch the global reasoning format.');
+
+  deactivate();
+  controller.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
 test('saving a preset configuration atomically binds the active reasoning format and default entry scheme', async () => {
   const host = makeHost();
   const controller = new host.window.AbortController();
