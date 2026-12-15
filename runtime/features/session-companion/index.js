@@ -789,8 +789,8 @@ export function createSessionCompanionModule(context) {
       const explicitName = String(explicit?.identity || explicit?.label || explicit?.value || '').trim();
       targetPreset = explicitName || targetPreset;
     }
-    if (mode === 'followPreset' && !targetPreset) {
-      const currentName = companionPromptCurrentPresetName(
+    if (mode === 'followPreset') {
+      const currentName = targetPreset || companionPromptCurrentPresetName(
         host.getTavernContext?.() || {}, companionRuntime.promptManager
       );
       if (currentName && !resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(currentName))) {
