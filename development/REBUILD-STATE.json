@@ -896,21 +896,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T05:22:00.000Z",
+  "updated_at": "2026-12-15T05:45:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T05:22:00.000Z",
+    "updated_at": "2026-12-15T05:45:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.490",
-    "task": "Test Core v0.3.490 release",
+    "task_id": "issue-246-preset-entry-schemes-20261215",
+    "task": "Issue #246 — unified preset manager",
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
     "recorded_at_commit": "b25ec2061d0c8146b19d8dad966fe3544d30b1d2",
     "phase": "host-acceptance",
     "status": "test-candidate-published-awaiting-host-acceptance",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-    "ci": "GitHub Actions run 49461944768 completed successfully; full regression 49461944625 passed.",
+    "ci": "Test Core 0.3.490 release 49461944768 and full regression 49461944625 passed. Preset Companion 1.0.15 affected-runtime run 49472454045 passed (1 test, 0 failures); independent Test package release run 49472650919 passed and remotely verified. No Stable promotion.",
     "completed": [
       "Test Core 0.3.490 immutable artifact published and remotely verified",
       "Full Test Core release regression passed",
@@ -919,15 +919,20 @@
       "Preset Companion 1.0.13 redundant native footer cancel button removed; top-right close action retained",
       "Preset Companion 1.0.13 independent package release and affected-runtime checks passed",
       "Preset Companion 1.0.14 adds scoped 2px block padding to the manager header",
-      "Preset Companion 1.0.14 independent Test package release and affected-runtime checks passed"
+      "Preset Companion 1.0.14 independent Test package release and affected-runtime checks passed",
+      "Preset Companion 1.0.15 replaces separate reasoning-format and entry-scheme tabs with one preset-oriented manager.",
+      "Current preset is displayed first with reasoning-format binding, create action, entry-scheme save action and existing scheme management actions.",
+      "All other presets are listed with reasoning-format binding and entry schemes; presets without entry schemes explicitly display 无.",
+      "Original per-preset binding and scheme-application behavior retained; other-preset schemes cannot be applied or overwritten using the current preset state.",
+      "Focused affected-runtime test passed: 1 test, 0 failures; isolated package build passed at 51,061 bytes.",
+      "Preset Companion 1.0.15 independently published to Test; remote Test package feed revision 5 and immutable artifact verified."
     ],
     "pending": [
-      "Clarify whether the reasoning-format tab should move the selected preset to the top and show an '其他预设' section heading before the remaining presets.",
-      "ST Windows: verify manager header spacing and that only the top-right close action is visible.",
-      "ST iPhone: verify header wrapping, tabs placement, group separators and no bottom close button.",
-      "TT iPhone: verify header wrapping, tabs placement, group separators and no bottom close button."
+      "ST Windows: verify unified current/other preset layout, reasoning binding, entry-scheme actions and explicit 无 state.",
+      "ST iPhone: verify compact modules, reasoning selector layout, scheme actions and popup scrolling.",
+      "TT iPhone: verify same unified layout and actions, including no native footer close button."
     ],
-    "next_step": "Confirm the reasoning-format list grouping proposal, then complete ST Windows, ST iPhone and TT iPhone host acceptance before any Stable promotion.",
+    "next_step": "Install Test Core 0.3.490 with Preset Companion 1.0.15 and complete ST Windows, ST iPhone and TT iPhone host acceptance before any Stable promotion.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
@@ -1519,22 +1524,22 @@
     ]
   },
   "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
-  "latest_incremental_run": 49469622583,
+  "latest_incremental_run": 49472454045,
   "nextStep": "User installs Test Core 0.3.487 through Test Loader 0.3.14 and completes ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
   "active_feature_pr": {
     "number": 246,
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "source_commit": "b9fadcee37580aad7d950e0fc8a1c496570e2c98",
+    "source_commit": "6789c48cde3b74e53125e7bd2abf06b272f0734f",
     "issues": [
       246
     ],
-    "status": "Test Core 0.3.490 remotely verified · Preset Companion 1.0.14 published and affected-runtime PASS · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
+    "status": "Test Core 0.3.490 remotely verified · Preset Companion 1.0.15 unified manager independently published to Test and affected-runtime PASS · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
     "candidate_core": "0.3.490",
-    "companion_packages": "Preset Companion 1.0.14 / Session Companion 1.0.8",
+    "companion_packages": "Preset Companion 1.0.15 / Session Companion 1.0.8",
     "test_loader": "0.3.14",
     "stable_baseline": "0.3.485",
-    "scope": "Current preset's saved entry schemes are shown first. The bound default scheme is marked with a SmartThemeQuoteColor capsule. Other current-preset schemes use one Apply action that applies immediately and sets the default binding. Other preset groups are separated and remain non-applicable across presets. Manager header is left-aligned with refresh/close actions on the right and tabs on a separate left-aligned row. The current-to-other divider remains a native hr; subsequent non-current groups use a plain theme-inheriting solid border. The redundant native footer close/cancel button has been removed; only the custom top-right close action remains. Manager header has scoped padding-block: 2px. In the reasoning-format tab, the selected preset is currently listed in source order; proposed '其他预设' section hierarchy is awaiting user confirmation."
+    "scope": "Unified preset manager: remove separate 推理格式 / 条目方案 tabs. Current preset is first and shows its name, reasoning-format selector + 新建, entry-scheme save action and saved schemes with original actions. A single native hr separates it from 其他预设. Every other preset shows its reasoning binding and entry schemes; empty entry-scheme sets display 无. Subsequent preset groups use plain theme-inheriting solid borders. Preserve per-preset binding semantics, role-bound preset behavior, legacy role snapshots, current default capsule, orphan-scheme management and one-time explicit scheme application. Header remains left title/right refresh+close with padding-block:2px; no native footer close button."
   },
   "latest_source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
   "latest_test_release_0_3_416": {
@@ -2102,7 +2107,7 @@
   "working_core_bundle_version": "0.3.487 · generated Core API v3 bundles synced",
   "candidate_core_artifact_bytes": 806938,
   "candidate_core_build_status": "Test Core 0.3.490 published and remotely verified; Preset Companion 1.0.11 affected-runtime PASS; real-host acceptance pending.",
-  "latest_incremental_status": "PASS · affected-runtime build and tests for Preset Companion 1.0.14",
+  "latest_incremental_status": "PASS · affected-runtime build and tests for Preset Companion 1.0.15",
   "stable_promotion": false,
   "latest_validation_run": 48793185655,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
@@ -2112,7 +2117,7 @@
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": true,
-  "latest_validation_status": "PASS · Test Core 0.3.490 remote verification; Preset Companion 1.0.14 independent Test release and affected-runtime checks; no Stable promotion.",
+  "latest_validation_status": "PASS · Test Core 0.3.490 remote verification; Preset Companion 1.0.15 independent Test release and affected-runtime checks; no Stable promotion.",
   "latest_release_regression_status": "PASS · full release regression run 49461944625",
   "latest_test_release_status": "remote-verified · Test Core 0.3.490 / Test Loader 0.3.14 / 14 Runtime packages",
   "user_confirmed_on_0_3_451": [
@@ -3192,25 +3197,25 @@
     "stable_loader": "2.0.8",
     "bootstrap": "1.0.6",
     "runtime_package_count": 14,
-    "preset_companion": "1.0.14",
+    "preset_companion": "1.0.15",
     "session_companion": "1.0.8",
     "preset_grouping": "1.0.3",
     "release_run": 49461944768,
     "affected_runtime_run": 49463001706,
     "bundle_sync_run": 49461761461,
     "release_regression_run": 49461944625,
-    "preset_companion_affected_runtime_run": 49469622583,
-    "independent_package_release_run": 49469743726,
-    "package_feed_revision": 3,
-    "preset_companion_source_commit": "0e06f00497baf2c073022c324f8b9ea8053e7373",
-    "preset_companion_sha256": "bd06856e48bf629fd3f34d9565e582a4399b0d55590aee53464d848f7bc61c9e",
-    "preset_companion_size_bytes": 50994
+    "preset_companion_affected_runtime_run": 49472454045,
+    "independent_package_release_run": 49472650919,
+    "package_feed_revision": 5,
+    "preset_companion_source_commit": "e085f1e9d4d2918358c3194e156388d28d3b855d",
+    "preset_companion_sha256": "24820a85a9680435d43ec6e9ea6f0a2865ce92c4fab1ebddf96f051f4123c4ad",
+    "preset_companion_size_bytes": 51061
   },
   "latest_test_release_0_3_490": {
     "workflow_run": 49461944768,
     "release_regression_run": 49461944625,
     "bundle_sync_run": 49461761461,
-    "status": "Test Core 0.3.490 remotely verified; Preset Companion 1.0.14 independently published and affected-runtime PASS; host acceptance pending",
+    "status": "Test Core 0.3.490 remotely verified; Preset Companion 1.0.15 independently published and remotely verified; affected-runtime PASS; host acceptance pending",
     "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
     "core": {
       "version": "0.3.490",
@@ -3223,15 +3228,18 @@
       "status": "remote-verified"
     },
     "runtime_package_count": 14,
-    "preset_companion": "1.0.14",
+    "preset_companion": "1.0.15",
     "stable_core": "0.3.485",
     "stable_loader": "2.0.8",
     "bootstrap": "1.0.6",
     "stable_promotion": false,
     "preset_companion_affected_runtime_run": 49463001706,
     "real_host_acceptance": "pending on ST Windows, ST iPhone and TT iPhone",
-    "affected_runtime_run": 49469622583,
-    "independent_package_release_run": 49469743726,
-    "package_feed_revision": 3
+    "affected_runtime_run": 49472454045,
+    "independent_package_release_run": 49472650919,
+    "package_feed_revision": 5,
+    "preset_companion_source_commit": "e085f1e9d4d2918358c3194e156388d28d3b855d",
+    "preset_companion_sha256": "24820a85a9680435d43ec6e9ea6f0a2865ce92c4fab1ebddf96f051f4123c4ad",
+    "preset_companion_size_bytes": 51061
   }
 }
