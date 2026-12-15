@@ -304,7 +304,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.9');
+  assert.equal(sessionCompanion.version, '1.0.10');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -368,7 +368,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.9');
+  assert.equal(sessionCompanion.version, '1.0.10');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   // Fresh startup intentionally clears stale active prompt tracking; create a live
   // runtime entry after startup to verify rename migration of the active state.
@@ -414,6 +414,18 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.match(companionStyles,
     /@media \(min-width: 701px\)[\s\S]*?width: min\(500px, calc\(100vw - 32px\)\);[\s\S]*?height: auto;[\s\S]*?min-height: 0;/,
     'Desktop manager sizing must be compact, content-height based, and constrained to the viewport.');
+  assert.match(companionStyles,
+    /@media \(min-width: 701px\)\s*\{[^}]*\}[\s\S]*?#tle-quick-picker\[data-tle-quick-panel="companion-editor"\] > \.tle-quick-picker-surface\s*\{[^}]*width: min\(800px, calc\(100vw - 32px\)\);[^}]*height: auto;[^}]*max-height: min\(80dvh, 700px\);/,
+    'Desktop editor sizing must be independent and viewport-constrained.');
+  assert.match(companionStyles,
+    /@media \(max-width: 700px\)\s*\{[^}]*#tle-quick-picker:is\(\[data-tle-quick-panel="companion-manager"\], \[data-tle-quick-panel="companion-editor"\]\) > \.tle-quick-picker-surface\s*\{[^}]*width: calc\(100vw - 16px\);/,
+    'Full-width companion sizing must be confined to mobile.');
+  assert.match(companionStyles,
+    /\.tle-companion-manager > \.tle-companion-plan\s*\{[^}]*flex-direction: column;[^}]*align-items: stretch;/,
+    'Manager plan summaries must have full width, with actions below.');
+  assert.match(companionStyles,
+    /\.tle-companion-manager > \.tle-companion-plan > \.tle-companion-actions\s*\{[^}]*justify-content: flex-end;/,
+    'Manager actions must align to the end of their own row.');
   assert.match(companionStyles,
     /\.tle-companion-editor, \.tle-companion-manager \{[^}]*min-height: 0;[^}]*overflow-y: auto;/,
     'The manager content must be allowed to shrink and scroll internally.');
