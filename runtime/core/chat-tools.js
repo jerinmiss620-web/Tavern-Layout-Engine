@@ -137,6 +137,9 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
   gap: 6px;
   min-width: 0;
 }
+#${PANEL_ID} .tle-chat-tools-tab[aria-pressed="true"] {
+  color: var(--SmartThemeQuoteColor, inherit);
+}
 #${PANEL_ID} .tle-chat-tools-page {
   display: flex;
   flex: 0 1 auto;

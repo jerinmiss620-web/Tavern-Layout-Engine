@@ -87,6 +87,9 @@ export function createEnginePanelUI(options = {}) {
     [data-tle-quick-panel] .menu_button,
     ${tleSurfaceSelector} .menu_button,
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
+    /* Only native dialogs opened or augmented by TLE own this scrim. */
+    dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
+    dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
   style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n';
 

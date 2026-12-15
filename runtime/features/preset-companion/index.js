@@ -50,6 +50,7 @@ export function createPresetCompanionModule(context) {
   function openNativePopup(content, type, options = {}) {
     assertActive();
     const native = nativeContext();
+    content.dataset.tleNativePopup = '';
     const popupType = native.POPUP_TYPE[type];
     if (popupType == null) throw new Error('酒馆原生弹窗类型不可用：' + type);
     if (typeof native.Popup !== 'function') {

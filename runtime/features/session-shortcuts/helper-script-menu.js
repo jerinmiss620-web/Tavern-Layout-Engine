@@ -117,7 +117,7 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
     #${ROOT_ID} *,#${ROOT_ID} *::before,#${ROOT_ID} *::after{box-sizing:border-box}
     #${ROOT_ID} .thq-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:0 0 auto}
     #${ROOT_ID} .thq-tabs>button{width:100%;min-width:0}
-    #${ROOT_ID} .thq-tab.is-active,#${ROOT_ID} .thq-group-tab.is-active{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit));outline:1px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:-1px}
+    #${ROOT_ID} .thq-tab.is-active,#${ROOT_ID} .thq-group-tab.is-active{color:var(--SmartThemeQuoteColor,inherit);outline:1px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:-1px}
     #${ROOT_ID} .thq-search-wrap,#${ROOT_ID} .thq-settings-wrap{display:none;flex:0 0 auto;min-width:0}
     #${ROOT_ID} .thq-search-wrap.is-open{display:block}
     #${ROOT_ID} .thq-search-box{display:flex;align-items:center;gap:6px;min-width:0}

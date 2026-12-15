@@ -1532,7 +1532,9 @@ function createTLEGalleryHome(window, document, hostBridge) {
     async function requestChatRename(chatName) {
         const context = getContext();
         if (context && typeof context.callGenericPopup === 'function' && context.POPUP_TYPE) {
-            const value = await context.callGenericPopup('重命名聊天文件', context.POPUP_TYPE.INPUT, chatName);
+            const value = await context.callGenericPopup('重命名聊天文件', context.POPUP_TYPE.INPUT, chatName, {
+                onOpen: popup => popup?.dlg?.setAttribute('data-tle-native-popup', ''),
+            });
             return typeof value === 'string' ? value.trim() : '';
         }
         return typeof window.prompt === 'function' ? String(window.prompt('重命名聊天文件', chatName) || '').trim() : '';
@@ -1541,7 +1543,9 @@ function createTLEGalleryHome(window, document, hostBridge) {
     async function requestChatDelete(chatName) {
         const context = getContext();
         if (context && typeof context.callGenericPopup === 'function' && context.POPUP_TYPE) {
-            return !!(await context.callGenericPopup('确定删除聊天文件「' + chatName + '」？此操作不可撤销。', context.POPUP_TYPE.CONFIRM));
+            return !!(await context.callGenericPopup('确定删除聊天文件「' + chatName + '」？此操作不可撤销。', context.POPUP_TYPE.CONFIRM, '', {
+                onOpen: popup => popup?.dlg?.setAttribute('data-tle-native-popup', ''),
+            }));
         }
         return typeof window.confirm === 'function' && window.confirm('确定删除聊天文件「' + chatName + '」？此操作不可撤销。');
     }
