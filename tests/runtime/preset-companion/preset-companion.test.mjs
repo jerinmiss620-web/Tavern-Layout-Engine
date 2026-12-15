@@ -397,16 +397,16 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const createPopup = popupInstances[1];
   assert.equal(createPopup.type, nativeContext.POPUP_TYPE.CONFIRM);
   assert.equal(createPopup.options.okButton, '创建并绑定');
-  const nameInput = createPopup.content.querySelector('[data-tle-reasoning-field="name"]');
-  const prefixInput = createPopup.content.querySelector('[data-tle-reasoning-field="prefix"]');
-  const suffixInput = createPopup.content.querySelector('[data-tle-reasoning-field="suffix"]');
-  const separatorInput = createPopup.content.querySelector('[data-tle-reasoning-field="separator"]');
+  const nameInput = createPopup.rootContent.querySelector('[data-tle-reasoning-field="name"]');
+  const prefixInput = createPopup.rootContent.querySelector('[data-tle-reasoning-field="prefix"]');
+  const suffixInput = createPopup.rootContent.querySelector('[data-tle-reasoning-field="suffix"]');
+  const separatorInput = createPopup.rootContent.querySelector('[data-tle-reasoning-field="separator"]');
   assert.ok(nameInput && prefixInput && suffixInput && separatorInput);
-  assert.equal(createPopup.content.style.textAlign, 'left');
-  const purposeParagraph = [...createPopup.content.querySelectorAll('p')].find(p => p.textContent.startsWith('用途：'));
+  assert.equal(createPopup.rootContent.style.textAlign, 'left');
+  const purposeParagraph = [...createPopup.rootContent.querySelectorAll('p')].find(p => p.textContent.startsWith('用途：'));
   assert.ok(purposeParagraph?.querySelector('small'), 'Only the purpose guidance uses native small text.');
-  assert.ok([...createPopup.content.querySelectorAll('p')].filter(p => p !== purposeParagraph).every(p => !p.querySelector('small')));
-  for (const paragraph of createPopup.content.querySelectorAll('p')) {
+  assert.ok([...createPopup.rootContent.querySelectorAll('p')].filter(p => p !== purposeParagraph).every(p => !p.querySelector('small')));
+  for (const paragraph of createPopup.rootContent.querySelectorAll('p')) {
     assert.equal(paragraph.style.textAlign, 'left');
   }
   for (const [input, label] of [[nameInput, '格式名称'], [prefixInput, '前缀'], [suffixInput, '后缀'], [separatorInput, '分隔符']]) {
@@ -422,9 +422,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     assert.match(input.style.minWidth, /^0(?:px)?$/);
     assert.equal(input.style.textAlign, 'left');
   }
-  assert.match(createPopup.content.textContent,
+  assert.match(createPopup.rootContent.textContent,
     /开启高级格式化中的「自动解析」后，若模型回复以前缀开头，且推理区块以后缀结束/);
-  assert.match(createPopup.content.textContent,
+  assert.match(createPopup.rootContent.textContent,
     /不会强制模型输出隐藏思维链/);
   const prefixHelp = prefixInput.closest('label')?.querySelector('small');
   const suffixHelp = suffixInput.closest('label')?.querySelector('small');
@@ -542,7 +542,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   await waitFor(() => popupInstances.length === 3 && popupInstances[2].wrapper,
     'Saving current entry switches should use a native confirmation popup.');
   const schemePopup = popupInstances[2];
-  const schemeNameInput = schemePopup.content.querySelector('input');
+  const schemeNameInput = schemePopup.rootContent.querySelector('input');
   assert.ok(schemeNameInput);
   schemeNameInput.value = '日常聊天';
   schemePopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
