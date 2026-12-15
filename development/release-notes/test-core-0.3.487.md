@@ -6,4 +6,4 @@
 - **手动调整**：方案应用后只执行一次。之后手动开关条目不会被旧方案覆盖，也不会自动改写已保存方案；需要保留时请主动保存或覆盖。
 - **兼容旧配置**：保留已有角色配套的条目设置，不要求重新配置。
 
-本次为 Test 候选版本。Stable Core、Stable Loader 与 Bootstrap 1.0.6 不变。
+本次仅发布 Test 候选供验收，不晋升 Stable；Stable Core、Stable Loader 与 Bootstrap 1.0.6 的公开发布指针不变。
