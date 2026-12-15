@@ -3,6 +3,7 @@
 import { createTLECoreRuntime } from './index.js';
 import { resolveHostAdapter } from './host-adapter.js';
 import { createPackageCache, createPackageUpdater, validateManifest } from './package-updater.js';
+import { readBundledStartupPreferences } from './bundled-preferences.js';
 import { startTLECore, recordCoreStartupRegistration, recordCoreStartupError, isOptionalGroupingPackage } from './startup.js';
 
 const hostWindow = tleHostWindow || document.defaultView || window;
@@ -53,8 +54,14 @@ function createBundledUpdater(options) {
       return { failed: [] };
     }
     const failed = [];
+    const measure = (name, callback) => options.startupTrace?.measure
+      ? options.startupTrace.measure(name, callback, { source: 'indexeddb' }) : callback();
+    const preferenceSnapshot = await readBundledStartupPreferences(cache, definitions, measure);
     for (const def of definitions) {
-      const enabled = (await preferences.getState('stable', def.id))?.enabled ?? def.enabledByDefault;
+      const enabled = (preferenceSnapshot
+        ? preferenceSnapshot.get(def.id)
+        : (await measure('bundle.preferences.fallback-read', () => preferences.getState('stable', def.id)))?.enabled)
+        ?? def.enabledByDefault;
       try {
         core.register(def);
         if (enabled) await core.start(def.id);

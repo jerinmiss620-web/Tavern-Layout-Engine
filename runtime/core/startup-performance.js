@@ -17,6 +17,7 @@ function readLoader(hostWindow) {
         channel: key.includes('_TEST_') ? 'test' : 'stable',
         startedAt,
         ready: api?.ready || null,
+        diagnostics,
       };
     }
   }
@@ -120,8 +121,18 @@ export function createStartupPerformanceTrace(hostWindow, coreVersion = null) {
       if (stage.status === 'failed') current.failedInits += 1;
       byPackage.set(stage.packageId, current);
     }
-    const chronological = stages.map(item => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
-    const slowestStages = stages.map(item => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
+    // Stable Loader candidate exposes bounded startup-only records. Capture
+    // them at snapshot time, since inject/restore complete after Core entry.
+    const loaderStages = (Array.isArray(loader?.diagnostics?.startupStages)
+      ? loader.diagnostics.startupStages.slice(0, 32) : [])
+      .filter(item => typeof item?.name === 'string' && /^loader\.[a-z0-9.-]{1,80}$/.test(item.name)
+        && Number.isFinite(item.startOffsetMs) && Number.isFinite(item.durationMs)
+        && ['success', 'failed'].includes(item.status))
+      .map(item => ({ name: item.name, startOffsetMs: round(item.startOffsetMs),
+        durationMs: round(item.durationMs), status: item.status }));
+    const combined = [...loaderStages, ...stages].slice(0, 256);
+    const chronological = combined.map(item => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
+    const slowestStages = combined.map(item => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
     const slowestPackages = [...byPackage.values()]
       .map(item => ({ ...item, initMs: round(item.initMs) }))
       .sort((a, b) => b.initMs - a.initMs);

@@ -1,3 +1,4 @@
+import { createLoaderStartupTiming } from './startup-timing.js';
 import { createDistribution, compareRelease } from './distribution.js';
 import { inspectCoreHealth, resolveHostContext } from './identity.js';
 (() => {
@@ -118,6 +119,9 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     lastStatus: null,
     destroyed: false,
   };
+  const startupTiming = createLoaderStartupTiming(diagnosticState,
+    () => SCRIPT_WIN.performance?.now?.() ?? Date.now());
+  const measureStartup = startupTiming.measure;
   try { HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__ = diagnosticState; } catch {}
 
   const distribution = createDistribution({
@@ -913,7 +917,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
   }
 
   async function injectBundle(record) {
-    const { core, feed, sources } = await distribution.unpack(record);
+    const { core, feed, sources } = await measureStartup('loader.bundle.unpack-verify', () => distribution.unpack(record));
     if (closed) throw new Error('Loader 已关闭');
     const key = '__tleStage_' + Date.now() + '_' + Math.random().toString(36).slice(2);
     // Use document.defaultView rather than the injected script's bare window:
@@ -941,7 +945,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     const url = HOST_WIN.URL.createObjectURL(new HOST_WIN.Blob([source], { type: 'text/javascript;charset=utf-8' }));
     HOST_WIN[key] = stage;
     try {
-      diagnosticState.lastLoadMethod = await appendClassicScript(url, null, 'verified-local-bundle', HOST_DOC);
+      diagnosticState.lastLoadMethod = await measureStartup('loader.bundle.inject', () => appendClassicScript(url, null, 'verified-local-bundle', HOST_DOC));
       diagnosticState.coreEntryHandshake = {
         started: stage.started,
         completed: stage.completed,
@@ -1211,7 +1215,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       setStatus('自动恢复未获授权。新版本只会在用户确认后加载。', 'info');
       return false;
     }
-    await delay(AUTO_RESTORE_DELAY);
+    await measureStartup('loader.restore.authorization-delay', () => delay(AUTO_RESTORE_DELAY));
     if (closed) return false;
     const active = getActiveInstance();
     if (active && active.state?.destroyed === false) {
@@ -1220,9 +1224,9 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       setStatus('检测到已有 TLE v' + (active.version || '未知') + ' 正在运行。为避免重复实例，自动恢复已跳过。', 'warning');
       return false;
     }
-    let record = await readLastKnownGood();
+    let record = await measureStartup('loader.restore.lkg-read-verify', readLastKnownGood);
     if (!record) {
-      record = await readPreviousKnownGood();
+      record = await measureStartup('loader.restore.previous-read-verify', readPreviousKnownGood);
       if (record) setStatus('主缓存不可用，尝试上一份已验证版本 v' + record.version + '……', 'warning');
     }
     if (!record) {
@@ -1346,8 +1350,8 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     try {
       setBusy(true);
       try {
-        testClassicScriptCapability();
-        if (scriptInjectionAvailable) await autoRestore();
+        measureStartup('loader.host.script-capability', testClassicScriptCapability);
+        if (scriptInjectionAvailable) await measureStartup('loader.restore.total', autoRestore);
       } catch (error) {
         scriptInjectionAvailable = false;
         diagnosticState.scriptInjectionAvailable = false;
@@ -1357,8 +1361,9 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
         setBusy(false);
         refreshButtons();
       }
-      if (!closed) await refreshAutomatic();
+      if (!closed) await measureStartup('loader.refresh-automatic', refreshAutomatic);
     } finally {
+      startupTiming.stop();
       quietAutomaticCheck = previousQuiet;
     }
   }
