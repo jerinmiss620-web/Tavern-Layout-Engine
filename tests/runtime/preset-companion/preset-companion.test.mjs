@@ -206,15 +206,17 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       promptSchemeWrites.push({ id: scheme.id, name, preset: selectedPreset.identity });
       return { changed: true, scheme };
     },
-    async savePresetConfiguration({ preset: selectedPreset, reasoning, name, states }) {
+    async savePresetConfiguration({ preset: selectedPreset, reasoning, name, states, id = null }) {
       const scheme = {
-        id: 'scheme-' + (promptSchemeWrites.length + 1),
+        id: id || 'scheme-' + (promptSchemeWrites.length + 1),
         name,
         presetIdentity: selectedPreset.key,
         presetName: selectedPreset.identity,
         states: { ...states },
       };
-      promptSchemes.push(scheme);
+      const existingIndex = promptSchemes.findIndex(item => item.id === scheme.id);
+      if (existingIndex < 0) promptSchemes.push(scheme);
+      else promptSchemes[existingIndex] = scheme;
       promptSchemeWrites.push({ id: scheme.id, name, preset: selectedPreset.identity });
       promptSchemeBindings.set(selectedPreset.identity, scheme.id);
       promptSchemeBindingWrites.push({ preset: selectedPreset.identity, id: scheme.id });
@@ -228,6 +230,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
         reasoning: reasoning.value,
         name,
         states: { ...states },
+        ...(id ? { id } : {}),
       });
       return {
         changed: true,
@@ -257,6 +260,14 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     },
   };
 
+  const nativePromptDefinitions = [
+    { identifier: 'entryA', marker: false },
+    { identifier: 'entryB', marker: false },
+  ];
+  const nativePromptOrder = [
+    { identifier: 'entryA', enabled: true },
+    { identifier: 'entryB', enabled: false },
+  ];
   const quickUI = {
     node(tag, className = '', text = '') {
       const node = document.createElement(tag);
@@ -283,10 +294,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
           promptManager: {
             configuration: { promptOrder: { strategy: 'global', dummyId: '1' }, toggleDisabled: [] },
             serviceSettings: {
-              prompts: [{ identifier: 'entryA', marker: false }, { identifier: 'entryB', marker: false }],
-              prompt_order: [{ character_id: '1', order: [
-                { identifier: 'entryA', enabled: true }, { identifier: 'entryB', enabled: false },
-              ] }],
+              prompts: nativePromptDefinitions,
+              prompt_order: [{ character_id: '1', order: nativePromptOrder }],
             },
             activeCharacter: '1',
             isPromptToggleAllowed: prompt => !prompt.marker,
@@ -729,12 +738,40 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.ok(![...managerPopup.rootContent.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'));
   assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));
+  // Existing schemes can be updated through the same configuration Save action,
+  // keeping their ID and role references while capturing newly added entries.
+  nativePromptDefinitions.push({ identifier: 'entryC', marker: false });
+  nativePromptOrder.push({ identifier: 'entryC', enabled: true });
+  nativePromptOrder[0].enabled = false;
+  const updateConfiguration = [...managerPopup.rootContent.querySelectorAll(
+    '[data-tle-preset-configuration-actions] button')]
+    .find(button => button.textContent.trim() === '保存当前配置为方案');
+  updateConfiguration.click();
+  await waitFor(() => popupInstances.length === 4 && popupInstances[3].wrapper,
+    'The configuration dialog should allow an existing destination.');
+  const updatePopup = popupInstances[3];
+  const destination = updatePopup.rootContent.querySelector('[data-tle-prompt-entry-save-destination]');
+  assert.ok(destination);
+  assert.deepEqual([...destination.options].map(option => option.value).sort(),
+    ['', 'scheme-1', 'scheme-preset-a-alt'].sort());
+  destination.value = 'scheme-1';
+  destination.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(updatePopup.rootContent.querySelector('input').value, '日常聊天');
+  updatePopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
+  await waitFor(() => presetConfigurationWrites.length === 2
+    && promptSchemes.find(item => item.id === 'scheme-1')?.states.entryC === true,
+  'Updating an existing scheme should capture the new entry without creating a duplicate.');
+  assert.equal(promptSchemes.length, 3);
+  assert.deepEqual(promptSchemes.find(item => item.id === 'scheme-1').states,
+    { entryA: false, entryB: false, entryC: true });
+  assert.equal(presetConfigurationWrites[1].id, 'scheme-1');
+
   const secondCreateButton = managerPopup.rootContent.querySelector(
     '[data-tle-preset-reasoning-current="true"] [data-tle-preset-reasoning-create]');
   secondCreateButton.click();
-  await waitFor(() => popupInstances.length === 4 && popupInstances[3].wrapper,
+  await waitFor(() => popupInstances.length === 5 && popupInstances[4].wrapper,
     'A second nested editor should open before the module is stopped.');
-  const pendingChildPopup = popupInstances[3];
+  const pendingChildPopup = popupInstances[4];
   closeButton.click();
   await waitFor(() => managerPopup.resolved,
     'The top-right close action should close the native manager popup.');
