@@ -1,36 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T02:08:00.000Z",
+  "updated_at": "2026-12-15T02:13:17.005Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "issue-246-preset-entry-schemes-20261215",
-  "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
+  "task_id": "test-release-v0.3.487",
+  "task": "Test Core v0.3.487 release",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
-  "base_commit": "fdf9221f4c84caaafa4beb9a8068055916e20700",
-  "recorded_at_commit": "f7ccc8dc772825e8ae26651e36aaf8f0a2c9d46e",
-  "phase": "host-acceptance",
-  "status": "automated-tests-passed-awaiting-host-acceptance",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-  "ci": "PASS: Core-impacting full regression (run 49442145145); follow-up Session Companion suite (run 49442404320); Preset Companion suite (run 49441609677); Core API v3 artifact, Test Loader compatibility, clean-clone checkpoint resume, and PR full-source update simulation (run 49442153742).",
+  "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
+  "recorded_at_commit": "fd13561eb50bee48a4a67afb20c613a32e45dcff",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 49444847890",
   "completed": [
-    "Unified the original Preset Companion reasoning-format entry with a single Preset Scheme manager entry and two tabs.",
-    "Added reusable preset-scoped prompt-entry schemes, per-preset default bindings, rename/delete lifecycle handling, and Core API v3 service access.",
-    "Added role-plan modes: custom role snapshot (legacy-compatible), shared saved scheme, and follow preset default.",
-    "Changed prompt-entry application to one-shot behavior; ordinary entry toggles, theme changes, and reasoning-format changes do not replay role schemes.",
-    "Removed automatic write-back of manual prompt-entry changes into saved role schemes; explicit save/overwrite remains available.",
-    "Added regression coverage for custom/shared/follow modes, manual toggle persistence in the live session, preset default application, and storage lifecycle.",
-    "Generated Core API v3 classic-script bundles for Core 0.3.487 and passed automated full regression."
+    "Core source built",
+    "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Real-host acceptance on ST Windows: role custom/shared/follow application, manual entry toggles, native save behavior, and preset default switching.",
-    "Real-host acceptance on ST iPhone and TT iPhone: popup layout, scheme dropdown interaction, and role/preset switching.",
-    "Only after host acceptance, prepare and publish the Test Core 0.3.487 plus Preset Companion / Session Companion 1.0.8 candidate; do not touch Stable or Bootstrap."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Run real-host acceptance on ST Windows, ST iPhone, and TT iPhone; only then decide whether to publish the Test candidate.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit fd13561eb50bee48a4a67afb20c613a32e45dcff.",
   "guardrails": [
-    "Do not change Stable Core, Stable Loader, or Bootstrap 1.0.6.",
-    "Do not publish Test or Stable artifacts before real-host acceptance.",
-    "Preserve existing role-bound preset behavior and all legacy tle.companion.v1 prompt data.",
-    "No continuous prompt-entry enforcement, polling, global MutationObserver, or duplicate state writes.",
-    "Do not introduce new custom CSS or replace native Tavern popup/theme styling."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
