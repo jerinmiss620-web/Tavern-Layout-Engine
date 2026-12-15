@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.495",
+  "latest_version": "0.3.496",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.495",
-    "source_path": "test-releases/v0.3.495/TLE.js",
-    "source_commit": "4531c9399850e0e9e08e9f771de7487f096508b5",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4531c9399850e0e9e08e9f771de7487f096508b5/test-releases/v0.3.495/TLE.js",
-    "changelog_path": "test-releases/v0.3.495/CHANGELOG.md",
-    "sha256": "36c9b934339e5b4eddb7199045f571d34b3a510d5ee6614523f5c46d1b7f7f5e",
+    "version": "0.3.496",
+    "source_path": "test-releases/v0.3.496/TLE.js",
+    "source_commit": "0b434ba9ff6ab3f19787e581e31c81cb22fac880",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0b434ba9ff6ab3f19787e581e31c81cb22fac880/test-releases/v0.3.496/TLE.js",
+    "changelog_path": "test-releases/v0.3.496/CHANGELOG.md",
+    "sha256": "4aff0d2cc2366b678012676375639c83e0b5c103fd86d68f2e36da19c50ecd95",
     "size_bytes": 1008985
   },
-  "status": "TEST Core v0.3.495 · # TLE Test Core v0.3.495 — 按钮阴影与主题融合修正 ## UI 视觉修正 - 清理配套侠世界书菜单的大范围黑色阴影，改为依靠酒馆主题的背景与边框呈现层次。 - 清理调试台悬浮",
+  "status": "TEST Core v0.3.496 · # TLE Test Core v0.3.496 — 配套侠条目方案单下拉 ## 配套侠 - 「保存当前配套方案」中，条目方案改为一个下拉框：自定义方案 → 已保存方案（直接显示实际名称）→ 跟随预设",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "f3f04ab0638cd77bcae620e444a9fa96d46c14c5",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f3f04ab0638cd77bcae620e444a9fa96d46c14c5/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "7d4ababe140e2c87da6e9af0457c6fae5a72ba2d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7d4ababe140e2c87da6e9af0457c6fae5a72ba2d/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "f3f04ab0638cd77bcae620e444a9fa96d46c14c5",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f3f04ab0638cd77bcae620e444a9fa96d46c14c5/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "7d4ababe140e2c87da6e9af0457c6fae5a72ba2d",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7d4ababe140e2c87da6e9af0457c6fae5a72ba2d/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.495：# TLE Test Core v0.3.495 — 按钮阴影与主题融合修正 ## UI 视觉修正 - 清理配套侠世界书菜单的大范围黑色阴影，改为依靠酒馆主题的背景与边框呈现层次。 - 清理调试台悬浮入口的大范围黑色阴影，避免深色阴影破坏不同酒馆主题的搭配。 - 清理记录预览中的两处黑色文字阴影。 - 恢复聊天快捷按钮、汉堡按钮、移动端返回按钮、自定义快捷入口和回底侠原有的 2px 轻微阴影，避免按钮与面板背景融为一体。 - 保留主题色焦点环、状态提示细边及主题色交互光效；不增加按钮外观设置。 ## 维护与回归 - 增加阴影样式回归约束：允许指定悬浮按钮保留原有 2px 轻微阴影，禁止重新引入大范围黑色阴影。 - 同步 Core API v3 生成文件。 - 配套侠 1.0.11：移除世界书下拉菜单的大范围黑色阴影。 - 记录预览 1.0.8：移除两处黑色文字阴影。 - 其余未变化的独立功能包保持原版本。 - 本次只涉及样式、版 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.496：# TLE Test Core v0.3.496 — 配套侠条目方案单下拉 ## 配套侠 - 「保存当前配套方案」中，条目方案改为一个下拉框：自定义方案 → 已保存方案（直接显示实际名称）→ 跟随预设默认方案。 - 取消「已保存方案」这一中间选项和第二个方案下拉框；选择具体方案后即确定引用。 - 选择与当前目标预设匹配的方案，旧方案已失效时明确提示，不悄悄覆盖绑定。 - 保持原有角色配套数据结构、模式、方案 ID、读取按钮与保存行为不变，无需迁移历史方案。 - Session Companion 独立功能包 1.0.12；新增选择、保存、重新打开与目标预设过滤回归测试。 ## 前版功能与 P0 - 保留 Test Core 0.3.495 的 2px 按钮轻阴影恢复、大范围黑色阴影清理及主题外观回归检查。 - 保留 #182 外部全屏结束后角落按钮恢复修复及 #249 TT 预设分组标题恢复修复；这两个 Issue 无需重复开发 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
