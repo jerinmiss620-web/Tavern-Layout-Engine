@@ -1398,6 +1398,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
 
   async function startup() {
     const previousQuiet = quietAutomaticCheck;
+    let backgroundRefresh = null;
     quietAutomaticCheck = true;
     try {
       setBusy(true);
@@ -1413,10 +1414,19 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
         setBusy(false);
         refreshButtons();
       }
-      if (!closed) await measureStartup('loader.refresh-automatic', refreshAutomatic);
     } finally {
-      startupTiming.stop();
       quietAutomaticCheck = previousQuiet;
+      // Core readiness is the Loader startup boundary. Remote update checks
+      // are maintenance work and must not hold the ready promise open.
+      if (!closed) backgroundRefresh = measureStartup('loader.refresh-automatic', refreshAutomatic);
+      // measure() retains its completion callback after stop(), so the
+      // background stage remains measurable without blocking startup.
+      startupTiming.stop();
+    }
+    if (backgroundRefresh) {
+      void backgroundRefresh.catch(error => {
+        if (!closed) setStatus('后台自动更新检查失败：' + (error?.message || error), 'warning');
+      });
     }
   }
 
@@ -1478,6 +1488,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       availableRevision: candidate?.revision ?? null,
       checkedAt: diagnosticState.remoteCheckedAt,
       busy,
+      restoreGate: diagnosticState.restoreGate ? { ...diagnosticState.restoreGate } : null,
       lastStatus: diagnosticState.lastStatus,
     };
   }
