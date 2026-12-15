@@ -1342,7 +1342,9 @@ export function createSessionCompanionModule(context) {
   }
   function quickPromptMatches(states, scheme) {
     const keys = Object.keys(scheme?.states || {});
-    return keys.length > 0 && keys.length === Object.keys(states || {}).length
+    // Newly introduced native entries do not belong to an older saved scheme.
+    // Match its recorded switches only; do not hide extra current entries.
+    return keys.length > 0
       && keys.every(id => Object.hasOwn(states, id) && states[id] === scheme.states[id]);
   }
   async function companionRefreshQuickPrompt() {
@@ -1428,9 +1430,23 @@ export function createSessionCompanionModule(context) {
       const result = value === 'default'
         ? await companionPromptApplyPresetDefault(expectedPreset, opts)
         : await companionPromptApplySharedScheme(scheme.id, opts);
+      // Verify the native manager actually received every writable recorded
+      // switch. A successful handler call alone is not a successful switch.
+      const observed = companionPromptSnapshotFromManager(prepared.manager, expectedPreset).states;
+      const mismatched = Object.keys(scheme.states || {}).filter(id =>
+        Object.hasOwn(observed, id) && observed[id] !== scheme.states[id]);
+      if (!result.applied?.length || mismatched.length) {
+        throw new Error('方案「' + scheme.name + '」未正确切换：'
+          + (mismatched.length ? '条目状态不一致：' + mismatched.slice(0, 5).join('、') : '没有可应用的条目'));
+      }
       quickCustom = null;
-      if (result.missing?.length || result.locked?.length || !result.applied?.length) {
-        companionNotice('warning', '条目方案未完全应用，请检查缺失或锁定条目。');
+      if (result.missing?.length || result.locked?.length) {
+        companionNotice('warning', '已切换「' + scheme.name + '」，但有 '
+          + ((result.missing?.length || 0) + (result.locked?.length || 0))
+          + ' 个条目缺失或锁定；新增条目保持原状态。');
+      } else {
+        companionNotice('success', '已切换「' + scheme.name + '」：'
+          + (result.changed?.length || 0) + ' 个条目状态发生变化，其余条目保留。');
       }
     } catch (error) {
       if (!signal.aborted) companionNotice('warning', error?.message || String(error));
