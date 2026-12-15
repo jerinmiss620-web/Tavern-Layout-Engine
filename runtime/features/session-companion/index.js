@@ -569,8 +569,13 @@ export function createSessionCompanionModule(context) {
         const currentRole = companionCurrentRole();
         const currentPreset = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, manager);
         if (currentRole?.key !== overlay.roleKey || currentPreset !== overlay.presetName) return;
-        companionPromptApplyToManager(manager, snapshot.states);
-        manager.render?.(false);
+        try {
+          companionPromptApplyToManager(manager, snapshot.states);
+          manager.render?.(false);
+        } catch (error) {
+          companionNotice('warning', '原生保存已完成，但未能恢复当前条目界面状态：' + (error?.message || String(error)));
+          console.warn('[配套侠] 保存后恢复当前条目界面状态失败', error);
+        }
       };
       const callOriginal = () => {
         companionRuntime.promptSuppressSettingsEvent = true;
