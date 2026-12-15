@@ -290,6 +290,7 @@ test('preset entry schemes are shared, preset-scoped, and migrate bindings on re
   const sessionController = new host.window.AbortController();
   const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
   const sessionView = host.service.createModuleView({ id: 'session.companion', signal: sessionController.signal });
+  const deactivate = presetView.activatePresetBindings();
   const presets = await presetView.list('preset', { mount: true });
   const presetA = presets.find(item => item.identity === 'Preset A');
   const presetB = presets.find(item => item.identity === 'Preset B');
@@ -334,6 +335,7 @@ test('preset entry schemes are shared, preset-scoped, and migrate bindings on re
   assert.equal(presetView.getPresetPromptEntryScheme(renamedPreset), null,
     'Deleting a scheme must also clear any preset default binding that referenced it.');
 
+  deactivate();
   presetController.abort();
   sessionController.abort();
   host.service.destroy();
