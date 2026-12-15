@@ -4,6 +4,7 @@ const QUICK_GROUP_KEY = 'tle.quickGroups.v2';
 const QUICK_GROUP_LEGACY_KEY = 'tle.quickGroups.v1';
 const REASONING_CACHE_KEY = 'tle.sidebarInfo.reasoningFormat.v1';
 const PRESET_BINDINGS_KEY = 'tle.presetReasoningBindings.v1';
+const PROMPT_ENTRY_SCHEMES_KEY = 'tle.presetPromptEntrySchemes.v1';
 const PRESET_SELECT_ID = 'settings_preset_openai';
 const CATALOG_MODULES = Object.freeze([
   Object.freeze({ id: 'preset', title: '当前预设', jump: true }),
@@ -145,6 +146,244 @@ export function createResourceCatalogService(options = {}) {
     catch { return normalizeBindings(null); }
   }
 
+  function normalizePromptEntrySchemeStore(raw) {
+    const schemes = [];
+    const ids = new Set();
+    for (const item of Array.isArray(raw?.schemes) ? raw.schemes : []) {
+      const id = String(item?.id || '').trim();
+      const name = String(item?.name || '').trim();
+      const presetIdentity = normalizePresetIdentityKey(item?.presetIdentity);
+      const presetName = String(item?.presetName || '').trim();
+      if (!id || ids.has(id) || !name || !presetIdentity || !presetName
+        || !item?.states || typeof item.states !== 'object' || Array.isArray(item.states)) continue;
+      const states = Object.create(null);
+      for (const [entryId, enabled] of Object.entries(item.states)) {
+        if (entryId && typeof enabled === 'boolean') states[entryId] = enabled;
+      }
+      if (!Object.keys(states).length) continue;
+      ids.add(id);
+      schemes.push({ id, name, presetIdentity, presetName, states });
+    }
+    const byId = new Map(schemes.map(item => [item.id, item]));
+    const bindings = Object.create(null);
+    if (raw?.bindings && typeof raw.bindings === 'object' && !Array.isArray(raw.bindings)) {
+      for (const [rawKey, rawId] of Object.entries(raw.bindings)) {
+        const key = normalizePresetIdentityKey(rawKey);
+        const scheme = byId.get(String(rawId || ''));
+        if (key && scheme?.presetIdentity === key) bindings[key] = scheme.id;
+      }
+    }
+    return { schemaVersion: 1, schemes, bindings };
+  }
+
+  function normalizePresetIdentityKey(value) {
+    try {
+      const pair = JSON.parse(String(value || ''));
+      if (!Array.isArray(pair) || pair.length !== 2 || pair[0] !== PRESET_SELECT_ID
+        || typeof pair[1] !== 'string' || !pair[1].trim()) return null;
+      return JSON.stringify([PRESET_SELECT_ID, pair[1].trim()]);
+    } catch { return null; }
+  }
+
+  function readPromptEntrySchemeStore() {
+    try {
+      return normalizePromptEntrySchemeStore(
+        JSON.parse(hostWindow.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY) || 'null')
+      );
+    } catch { return normalizePromptEntrySchemeStore(null); }
+  }
+
+  function persistPromptEntrySchemeStore(next) {
+    const normalized = normalizePromptEntrySchemeStore(next);
+    const before = readPromptEntrySchemeStore();
+    if (JSON.stringify(before) === JSON.stringify(normalized)) return false;
+    try {
+      hostWindow.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalized));
+      return true;
+    } catch (error) {
+      throw fail('预设条目方案保存失败：' + (error?.message || error));
+    }
+  }
+
+  function promptEntrySchemeCopy(item) {
+    return item ? {
+      id: item.id,
+      name: item.name,
+      presetIdentity: item.presetIdentity,
+      presetName: item.presetName,
+      states: { ...item.states },
+    } : null;
+  }
+
+  function getPromptEntrySchemes(preset = null) {
+    const key = preset == null ? null
+      : resourceIdentity(typeof preset === 'string'
+        ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset }
+        : preset, PRESET_SELECT_ID);
+    return readPromptEntrySchemeStore().schemes
+      .filter(item => !key || item.presetIdentity === key)
+      .map(promptEntrySchemeCopy);
+  }
+
+  function getPromptEntryScheme(id) {
+    const item = readPromptEntrySchemeStore().schemes.find(entry => entry.id === String(id || ''));
+    return promptEntrySchemeCopy(item);
+  }
+
+  function getPresetPromptEntryScheme(preset) {
+    const key = resourceIdentity(typeof preset === 'string'
+      ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset }
+      : preset, PRESET_SELECT_ID);
+    if (!key) return null;
+    const data = readPromptEntrySchemeStore();
+    const id = data.bindings[key];
+    return promptEntrySchemeCopy(data.schemes.find(item => item.id === id && item.presetIdentity === key));
+  }
+
+  function findUniquePreset(preset, presets) {
+    const key = resourceIdentity(preset, PRESET_SELECT_ID);
+    if (!key) throw fail('预设身份无效，无法保存条目方案。');
+    const matches = (Array.isArray(presets) ? presets : [])
+      .filter(item => resourceIdentity(item, PRESET_SELECT_ID) === key && !item.disabled);
+    if (matches.length !== 1) throw fail('当前预设不存在、重名或不可用。');
+    return matches[0];
+  }
+
+  let promptEntrySchemeSequence = 0;
+
+  function savePromptEntryScheme({ preset, name, states, id = null } = {}, signal = null) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const selectedPreset = findUniquePreset(preset, presets);
+      const presetIdentity = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+      const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || '').trim();
+      const normalizedName = String(name || '').trim();
+      if (!normalizedName) throw fail('条目方案名称不能为空。');
+      if (!states || typeof states !== 'object' || Array.isArray(states)) throw fail('条目方案状态无效。');
+      const cleanStates = Object.create(null);
+      for (const [entryId, enabled] of Object.entries(states)) {
+        if (entryId && typeof enabled === 'boolean') cleanStates[entryId] = enabled;
+      }
+      if (!Object.keys(cleanStates).length) throw fail('当前预设没有可保存的可切换条目。');
+      const data = readPromptEntrySchemeStore();
+      const existing = id ? data.schemes.find(item => item.id === String(id)) : null;
+      if (id && !existing) throw fail('要更新的条目方案已不存在，请刷新后重试。');
+      if (existing && existing.presetIdentity !== presetIdentity) {
+        throw fail('不能将一个预设的条目方案改绑到另一个预设。');
+      }
+      const duplicate = data.schemes.find(item => item.presetIdentity === presetIdentity
+        && item.id !== existing?.id && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+      if (duplicate) throw fail('该预设已经存在同名条目方案。');
+      const schemeId = existing?.id || hostWindow.crypto?.randomUUID?.()
+        || ('prompt-' + Date.now().toString(36) + '-' + (++promptEntrySchemeSequence).toString(36));
+      const scheme = { id: schemeId, name: normalizedName, presetIdentity, presetName, states: cleanStates };
+      data.schemes = existing
+        ? data.schemes.map(item => item.id === schemeId ? scheme : item)
+        : [...data.schemes, scheme];
+      persistPromptEntrySchemeStore(data);
+      return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+    });
+  }
+
+  function renamePromptEntryScheme(id, name, signal = null) {
+    return enqueuePresetBindingWrite(() => {
+      assertSignal(signal);
+      const data = readPromptEntrySchemeStore();
+      const scheme = data.schemes.find(item => item.id === String(id || ''));
+      if (!scheme) throw fail('要重命名的条目方案已不存在。');
+      const nextName = String(name || '').trim();
+      if (!nextName) throw fail('条目方案名称不能为空。');
+      if (data.schemes.some(item => item.id !== scheme.id
+        && item.presetIdentity === scheme.presetIdentity
+        && item.name.toLocaleLowerCase() === nextName.toLocaleLowerCase())) {
+        throw fail('该预设已经存在同名条目方案。');
+      }
+      if (scheme.name === nextName) return { changed: false, scheme: promptEntrySchemeCopy(scheme) };
+      scheme.name = nextName;
+      persistPromptEntrySchemeStore(data);
+      return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+    });
+  }
+
+  function deletePromptEntryScheme(id, signal = null) {
+    return enqueuePresetBindingWrite(() => {
+      assertSignal(signal);
+      const data = readPromptEntrySchemeStore();
+      const schemeId = String(id || '');
+      const before = data.schemes.length;
+      data.schemes = data.schemes.filter(item => item.id !== schemeId);
+      for (const [key, value] of Object.entries(data.bindings)) {
+        if (value === schemeId) delete data.bindings[key];
+      }
+      if (data.schemes.length === before) return { changed: false };
+      persistPromptEntrySchemeStore(data);
+      return { changed: true };
+    });
+  }
+
+  function setPresetPromptEntryScheme(preset, schemeId, signal = null) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const selectedPreset = findUniquePreset(preset, presets);
+      const key = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+      const data = readPromptEntrySchemeStore();
+      if (schemeId == null || schemeId === '') {
+        const changed = Object.hasOwn(data.bindings, key);
+        if (changed) {
+          delete data.bindings[key];
+          persistPromptEntrySchemeStore(data);
+        }
+        return { changed, scheme: null };
+      }
+      const scheme = data.schemes.find(item => item.id === String(schemeId));
+      if (!scheme) throw fail('所选条目方案已不存在，请刷新后重试。');
+      if (scheme.presetIdentity !== key) throw fail('条目方案属于另一个预设，不能跨预设绑定。');
+      const changed = data.bindings[key] !== scheme.id;
+      if (changed) {
+        data.bindings[key] = scheme.id;
+        persistPromptEntrySchemeStore(data);
+      }
+      return { changed, scheme: promptEntrySchemeCopy(scheme) };
+    });
+  }
+
+  function renamePromptEntrySchemePreset(before, after) {
+    const from = resourceIdentity(before, PRESET_SELECT_ID);
+    const to = resourceIdentity(after, PRESET_SELECT_ID);
+    if (!from || !to || from === to) return false;
+    const data = readPromptEntrySchemeStore();
+    let changed = false;
+    for (const scheme of data.schemes) {
+      if (scheme.presetIdentity !== from) continue;
+      scheme.presetIdentity = to;
+      scheme.presetName = String(after.identity || after.label || after.value || '').trim();
+      changed = true;
+    }
+    if (Object.hasOwn(data.bindings, from)) {
+      if (Object.hasOwn(data.bindings, to)) throw fail('预设条目方案绑定迁移发生冲突，保留原绑定。');
+      data.bindings[to] = data.bindings[from];
+      delete data.bindings[from];
+      changed = true;
+    }
+    return changed ? persistPromptEntrySchemeStore(data) : false;
+  }
+
+  function removePresetPromptEntryBinding(presetName) {
+    const key = resourceIdentity({
+      selectId: PRESET_SELECT_ID,
+      identity: presetName,
+      label: presetName,
+      value: presetName,
+    }, PRESET_SELECT_ID);
+    if (!key) return false;
+    const data = readPromptEntrySchemeStore();
+    if (!Object.hasOwn(data.bindings, key)) return false;
+    delete data.bindings[key];
+    return persistPromptEntrySchemeStore(data);
+  }
+
   function ensurePresetReasoningCoordinator() {
     if (presetReasoningCoordinator) return presetReasoningCoordinator;
     presetReasoningCoordinator = createTransitionCoordinator({
@@ -259,6 +498,7 @@ export function createResourceCatalogService(options = {}) {
           const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
           const next = renamePresetBinding(readPresetBindings(), before, after, presets);
           persistPresetBindings(next);
+          renamePromptEntrySchemePreset(before, after);
         }).catch(error => {
           try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
         });
@@ -270,9 +510,12 @@ export function createResourceCatalogService(options = {}) {
         return enqueuePresetBindingWrite(() => {
           const next = readPresetBindings();
           const key = JSON.stringify([PRESET_SELECT_ID, name]);
-          if (!Object.hasOwn(next.bindings, key)) return false;
-          delete next.bindings[key];
-          return persistPresetBindings(next);
+          if (Object.hasOwn(next.bindings, key)) {
+            delete next.bindings[key];
+            persistPresetBindings(next);
+          }
+          removePresetPromptEntryBinding(name);
+          return true;
         }).catch(error => {
           try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {}
         });
@@ -1325,6 +1568,47 @@ export function createResourceCatalogService(options = {}) {
           assertActive();
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以读取预设绑定。');
           return readPresetBinding(preset);
+        },
+        getPromptEntrySchemes(preset = null) {
+          assertActive();
+          if (!['preset.companion', 'session.companion'].includes(ownerId)) {
+            throw fail('只有预设配套模块和配套侠可以读取预设条目方案。');
+          }
+          return getPromptEntrySchemes(preset);
+        },
+        getPromptEntryScheme(id) {
+          assertActive();
+          if (!['preset.companion', 'session.companion'].includes(ownerId)) {
+            throw fail('只有预设配套模块和配套侠可以读取预设条目方案。');
+          }
+          return getPromptEntryScheme(id);
+        },
+        getPresetPromptEntryScheme(preset) {
+          assertActive();
+          if (!['preset.companion', 'session.companion'].includes(ownerId)) {
+            throw fail('只有预设配套模块和配套侠可以读取预设条目方案。');
+          }
+          return getPresetPromptEntryScheme(preset);
+        },
+        savePromptEntryScheme(input) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以保存公共预设条目方案。');
+          return savePromptEntryScheme(input, signal);
+        },
+        renamePromptEntryScheme(id, name) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以重命名公共预设条目方案。');
+          return renamePromptEntryScheme(id, name, signal);
+        },
+        deletePromptEntryScheme(id) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以删除公共预设条目方案。');
+          return deletePromptEntryScheme(id, signal);
+        },
+        setPresetPromptEntryScheme(preset, schemeId) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以修改预设默认条目方案。');
+          return setPresetPromptEntryScheme(preset, schemeId, signal);
         },
         setPresetBinding(preset, reasoning) {
           assertActive();
