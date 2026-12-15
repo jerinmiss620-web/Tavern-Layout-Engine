@@ -121,6 +121,7 @@ export function startTLECore(options = {}) {
         ...packageFeed,
         coreVersion: version,
         startupTrace,
+        startupSignal: controller.signal,
         onVerifiedModuleSource: (url, id, moduleVersion) => {
           performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
         },

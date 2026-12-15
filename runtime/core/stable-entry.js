@@ -4,6 +4,7 @@ import { createTLECoreRuntime } from './index.js';
 import { resolveHostAdapter } from './host-adapter.js';
 import { createPackageCache, createPackageUpdater, validateManifest } from './package-updater.js';
 import { readBundledStartupPreferences } from './bundled-preferences.js';
+import { scheduleOptionalPackageStarts } from './optional-package-start.js';
 import { startTLECore, recordCoreStartupRegistration, recordCoreStartupError, isOptionalGroupingPackage } from './startup.js';
 
 const hostWindow = tleHostWindow || document.defaultView || window;
@@ -31,6 +32,30 @@ function createBundledUpdater(options) {
   // The LKG slot owns the complete set. Never expose candidate package pointers
   // to the previous Core. Only explicit user preferences cross bundle versions.
   const cache = createPackageCache(hostWindow.indexedDB);
+  const cacheNow = () => {
+    try {
+      const value = Number(hostWindow.performance?.now?.());
+      return Number.isFinite(value) ? value : Date.now();
+    } catch { return Date.now(); }
+  };
+  const cacheOpenStartedAt = cacheNow();
+  const cacheOpen = cache.open().then(
+    value => {
+      try {
+        options.startupTrace?.record('bundle.preferences.cache-open',
+          Math.max(0, cacheNow() - cacheOpenStartedAt), { source: 'indexeddb', status: 'success' });
+      } catch {}
+      return value;
+    },
+    error => {
+      try {
+        options.startupTrace?.record('bundle.preferences.cache-open',
+          Math.max(0, cacheNow() - cacheOpenStartedAt), { source: 'indexeddb', status: 'failed' });
+      } catch {}
+      throw error;
+    },
+  );
+  cacheOpen.catch(() => {});
   const preferenceChannel = 'stable-bundle';
   const preferences = {
     async getState(_, id) {
@@ -44,6 +69,7 @@ function createBundledUpdater(options) {
   };
   const controls = createPackageUpdater({ ...options, cache: preferences });
   let installed = false;
+  let cancelOptionalStarts = () => {};
   async function updateFromRemote(core) {
     if (installed) {
       // A package-only change uses a new signed revision of the same Core.
@@ -54,8 +80,13 @@ function createBundledUpdater(options) {
       return { failed: [] };
     }
     const failed = [];
+    const deferred = [];
     const measure = (name, callback) => options.startupTrace?.measure
       ? options.startupTrace.measure(name, callback, { source: 'indexeddb' }) : callback();
+    // Open the preference database while the Core runtime is being constructed.
+    // The separate cache-open stage records the full open latency; the batch-read
+    // stage below now measures only the actual readonly preference transaction.
+    try { await cacheOpen; } catch { /* The exact-key fallback below may retry the open. */ }
     const preferenceSnapshot = await readBundledStartupPreferences(cache, definitions, measure);
     for (const def of definitions) {
       const enabled = (preferenceSnapshot
@@ -64,6 +95,14 @@ function createBundledUpdater(options) {
         ?? def.enabledByDefault;
       try {
         core.register(def);
+        if (enabled && def.id === 'regex.grouping') {
+          // Regex grouping imports several native Tavern modules and scans its
+          // native panel. It is optional, so keep its ~500ms desktop init off
+          // the Core Ready critical path and start it during browser idle time.
+          core.setEnabledState(def.id, true);
+          deferred.push(def);
+          continue;
+        }
         if (enabled) await core.start(def.id);
         core.setEnabledState(def.id, enabled);
         if (enabled && core.getStatus(def.id)?.status !== 'active') throw new Error('未进入 active 状态');
@@ -74,6 +113,10 @@ function createBundledUpdater(options) {
       }
     }
     installed = true;
+    cancelOptionalStarts = scheduleOptionalPackageStarts(hostWindow, core, deferred, {
+      signal: options.startupSignal,
+      onWarning: options.onWarning,
+    });
     return { failed };
   }
   return {
@@ -83,7 +126,10 @@ function createBundledUpdater(options) {
     updateFromRemote,
     update: async () => { throw new Error('请通过正式整包更新功能包'); },
     setEnabled: controls.setEnabled,
-    destroy: controls.destroy,
+    destroy: () => {
+      cancelOptionalStarts();
+      return controls.destroy();
+    },
   };
 }
 
