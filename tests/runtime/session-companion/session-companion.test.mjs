@@ -70,12 +70,6 @@ function makeResourceCatalog() {
       presetName: 'Preset A',
       states: { entryA: false, entryB: false },
     }],
-    ['scheme-alt', {
-      id: 'scheme-alt',
-      name: 'Alternate prompt scheme',
-      presetName: 'Preset A',
-      states: { entryA: true, entryB: false },
-    }],
     ['scheme-b', {
       id: 'scheme-b',
       name: 'Preset B default',
@@ -112,6 +106,7 @@ function makeResourceCatalog() {
       if (typeof applier !== 'function') throw new Error('scheme applier unavailable');
       return applier(id);
     },
+    addScheme(scheme) { schemes.set(scheme.id, scheme); },
     bindPresetPromptEntryScheme(name, id) { presetBindings.set(String(name), String(id)); },
   };
   return Object.freeze(api);
@@ -184,6 +179,12 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
   const pageRegistry = createSessionPageRegistry();
   const resourceCatalog = makeResourceCatalog();
+  resourceCatalog.addScheme({
+    id: 'scheme-alt',
+    name: 'Alternate prompt scheme',
+    presetName: 'Preset A',
+    states: { entryA: true, entryB: false },
+  });
   resourceCatalog.bindPresetPromptEntryScheme('Preset A', 'scheme-shared');
   const core = createCoreRuntime({
     coreVersion: '0.3.380',
