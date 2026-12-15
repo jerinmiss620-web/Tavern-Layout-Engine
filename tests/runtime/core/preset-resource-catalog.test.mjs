@@ -315,6 +315,15 @@ test('preset entry schemes are shared, preset-scoped, and migrate bindings on re
   );
   await presetView.setPresetPromptEntryScheme(presetA, saved.scheme.id);
   assert.equal(presetView.getPresetPromptEntryScheme(presetA).id, saved.scheme.id);
+  let appliedId = '';
+  const unregisterApplier = sessionView.registerPromptEntrySchemeApplier(async id => {
+    appliedId = id;
+    return { applied: true };
+  });
+  assert.deepEqual(await presetView.applyPromptEntryScheme(saved.scheme.id), { applied: true });
+  assert.equal(appliedId, saved.scheme.id,
+    'Preset Companion must delegate immediate application to Session Companion.');
+  unregisterApplier();
 
   const renamedOption = host.document.querySelector('#settings_preset_openai option[value="0"]');
   renamedOption.textContent = 'Preset A Renamed';
