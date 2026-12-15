@@ -1,31 +1,35 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T11:35:02.272Z",
+  "updated_at": "2026-12-15T00:42:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.484",
-  "task": "Test Core v0.3.484 release",
-  "branch": "rebuild/issue-182-corner-paint-20261214",
-  "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-  "recorded_at_commit": "37be8c05536919dd1a2f48889ba2c62cc65ec9c1",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 49276688081",
+  "task_id": "issue-246-preset-entry-schemes-20261215",
+  "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
+  "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
+  "base_commit": "fdf9221f4c84caaafa4beb9a8068055916e20700",
+  "recorded_at_commit": "da46b545eb1feae8dd59f021a64062e2e2c6c3b2",
+  "phase": "implementation-and-ci",
+  "status": "in-progress",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
+  "ci": "Push incremental checks reached the clean-clone resume stage; the prior checkpoint still referenced Issue #182. This checkpoint mirror is being migrated to Issue #246 before rerunning CI.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Created unified Preset Scheme entry and manager tabs while preserving the original reasoning-format manager.",
+    "Added shared preset-scoped entry scheme storage and per-preset default bindings.",
+    "Added role-plan modes: custom, shared saved scheme, and follow preset default.",
+    "Reworked one-time application and removed automatic role-scheme replay from ordinary settings updates and native saves.",
+    "Added regression coverage for manual toggles, shared scheme application, preset defaults, and storage migration."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Rerun incremental checks after checkpoint migration and fix any code/test failures.",
+    "Run focused and full runtime regression suites, including generated Core API v3 artifact checks.",
+    "Verify package manifests and Test Core 0.3.487 candidate consistency.",
+    "Complete real-host acceptance on ST Windows, ST iPhone, and TT iPhone before any Test publication."
+  ],
+  "next_step": "Rerun TLE incremental checks from this Issue #246 checkpoint; resolve failures before preparing a Test release.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Do not change Stable Core, Stable Loader, or Bootstrap 1.0.6.",
+    "Do not publish Test or Stable artifacts before automated tests and real-host acceptance.",
+    "Preserve existing role-bound preset behavior and all legacy tle.companion.v1 prompt data.",
+    "No continuous prompt-entry enforcement, polling, global MutationObserver, or duplicate state writes.",
+    "Do not introduce new custom CSS or replace native Tavern popup/theme styling."
   ]
 }
