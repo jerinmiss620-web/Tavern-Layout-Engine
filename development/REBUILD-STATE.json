@@ -907,25 +907,27 @@
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
     "recorded_at_commit": "b25ec2061d0c8146b19d8dad966fe3544d30b1d2",
-    "phase": "remote-verified",
-    "status": "complete",
+    "phase": "host-acceptance",
+    "status": "test-candidate-published-awaiting-host-acceptance",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-    "ci": "Test Core 0.3.490 release 49461944768 PASS; full release regression 49461944625 PASS; Preset Companion 1.0.12 package release 49466548082 PASS and affected-runtime 49466548104 PASS; Preset Companion 1.0.13 independent package release 49468719118 PASS and affected-runtime 49468719081 PASS. Preset Companion 1.0.14 independent package release 49469743726 PASS; affected-runtime run 49469622583 PASS.",
+    "ci": "GitHub Actions run 49461944768 completed successfully; full regression 49461944625 passed.",
     "completed": [
       "Test Core 0.3.490 immutable artifact published and remotely verified",
       "Full Test Core release regression passed",
       "Preset Companion 1.0.11 original issue scope regression passed",
       "Preset Companion 1.0.12 layout and group separator correction published and affected-runtime passed",
       "Preset Companion 1.0.13 redundant native footer cancel button removed; top-right close action retained",
-      "Preset Companion 1.0.13 independent package release passed and remote artifact/feed verified",
-      "Preset Companion 1.0.13 affected-runtime build and tests passed",
-      "Regression assertion verifies no native footer cancelButton is forced and the top-right close control remains",
+      "Preset Companion 1.0.13 independent package release and affected-runtime checks passed",
       "Preset Companion 1.0.14 adds scoped 2px block padding to the manager header",
-      "Preset Companion 1.0.14 independent Test package release passed and remote artifact/feed verified",
-      "Preset Companion 1.0.14 affected-runtime build and tests passed; regression assertion verifies header padding-block is 2px"
+      "Preset Companion 1.0.14 independent Test package release and affected-runtime checks passed"
     ],
-    "pending": [],
-    "next_step": "Clarify whether the reasoning-format tab should place the selected preset first and introduce an '其他预设' section heading before the remaining presets; then complete ST Windows, ST iPhone and TT iPhone host acceptance before Stable promotion.",
+    "pending": [
+      "Clarify whether the reasoning-format tab should move the selected preset to the top and show an '其他预设' section heading before the remaining presets.",
+      "ST Windows: verify manager header spacing and that only the top-right close action is visible.",
+      "ST iPhone: verify header wrapping, tabs placement, group separators and no bottom close button.",
+      "TT iPhone: verify header wrapping, tabs placement, group separators and no bottom close button."
+    ],
+    "next_step": "Confirm the reasoning-format list grouping proposal, then complete ST Windows, ST iPhone and TT iPhone host acceptance before any Stable promotion.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
