@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.484",
+  "latest_version": "0.3.487",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.484",
-    "source_path": "test-releases/v0.3.484/TLE.js",
-    "source_commit": "6ad91358fe622c055ec8290785992b740a765d8e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6ad91358fe622c055ec8290785992b740a765d8e/test-releases/v0.3.484/TLE.js",
-    "changelog_path": "test-releases/v0.3.484/CHANGELOG.md",
-    "sha256": "04fe97a5f5dfc73122001ee8c460d24da99359b083c550b7fab96abfdf22a3e2",
-    "size_bytes": 981909
+    "version": "0.3.487",
+    "source_path": "test-releases/v0.3.487/TLE.js",
+    "source_commit": "fd13561eb50bee48a4a67afb20c613a32e45dcff",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fd13561eb50bee48a4a67afb20c613a32e45dcff/test-releases/v0.3.487/TLE.js",
+    "changelog_path": "test-releases/v0.3.487/CHANGELOG.md",
+    "sha256": "0f843fed497b68ebdfd40e8191d3aa3fe3d0f2e8e73db68e01faf98cf5783696",
+    "size_bytes": 998223
   },
-  "status": "TEST Core v0.3.484 · # Test Core 0.3.484 · #182 缩短全屏退出时的入口空白 ## 用户可见更新 - 修复 · 全屏应用最小化或关闭时，优先检查内部窗口的实际遮挡，及时恢复左上角导航和右上角会话侠。",
+  "status": "TEST Core v0.3.487 · # TLE Test Core v0.3.487 — 统一预设方案与条目启用方案 - **预设配套**：将原来的入口整合为「方案」，在同一处管理「推理格式」和「条目方案」。 - **条目方案**：可保",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "0f44fe11bbc5314c6c19e84344d86e056859af39",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0f44fe11bbc5314c6c19e84344d86e056859af39/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "0f44fe11bbc5314c6c19e84344d86e056859af39",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0f44fe11bbc5314c6c19e84344d86e056859af39/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/2cced674adc25ea2c0bb7fd0c2444b9c3cca2b2e/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.484：# Test Core 0.3.484 · #182 缩短全屏退出时的入口空白 ## 用户可见更新 - 修复 · 全屏应用最小化或关闭时，优先检查内部窗口的实际遮挡，及时恢复左上角导航和右上角会话侠。 - 优化 · 避让期间保留两个按钮的布局，隐藏并禁止点击。切换到另一个全屏窗口时继续避让。 Stable Core 0.3.475、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.475"
+  "notes": "Test Core v0.3.487：# TLE Test Core v0.3.487 — 统一预设方案与条目启用方案 - **预设配套**：将原来的入口整合为「方案」，在同一处管理「推理格式」和「条目方案」。 - **条目方案**：可保存多套可重复使用的条目启用方案，并为不同预设指定默认方案。 - **配套侠**：角色条目方案支持「自定义方案」「已保存方案」「跟随预设默认方案」三种模式。 - **手动调整**：方案应用后只执行一次。之后手动开关条目不会被旧方案覆盖，也不会自动改写已保存方案；需要保留时请主动保存或覆盖。 - **兼容旧配置**：保留已有角色配套的条目设置，不要求重新配置。 本次仅发布 Test 候选供验收，不晋升 Stable；Stable Core、Stable Loader 与 Bootstrap 1.0.6 的公开发布指针不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.485"
 }
