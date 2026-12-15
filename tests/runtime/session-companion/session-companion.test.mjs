@@ -304,7 +304,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.10');
+  assert.equal(sessionCompanion.version, '1.0.12');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -368,7 +368,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.10');
+  assert.equal(sessionCompanion.version, '1.0.12');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   // Fresh startup intentionally clears stale active prompt tracking; create a live
   // runtime entry after startup to verify rename migration of the active state.
@@ -457,21 +457,19 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.ok(editor, 'The Companion editor should open through the Core Quick UI service.');
   const worldbookTrigger = editor.querySelector('.tle-companion-worldbook-trigger');
   assert.ok(worldbookTrigger, 'The editor should render its world-info multi-select.');
-  const promptModeSelect = editor.querySelector('[aria-label="预设条目方案模式"]');
-  assert.ok(promptModeSelect, 'The role editor should expose the three prompt-entry scheme modes.');
+  const promptModeSelect = editor.querySelector('[aria-label="预设条目方案"]');
+  assert.ok(promptModeSelect, 'The role editor should have one prompt-entry scheme selector.');
+  assert.equal(editor.querySelector('[aria-label="选择已保存的条目方案"]'), null,
+    'No second selector must be created for a saved scheme.');
   assert.deepEqual([...promptModeSelect.options].map(option => option.textContent), [
-    '自定义方案', '已保存方案', '跟随预设默认方案',
-  ]);
-  const sharedSchemeSelect = editor.querySelector('[aria-label="选择已保存的条目方案"]');
-  promptModeSelect.value = 'shared';
+    '自定义方案', 'Shared prompt scheme', 'Preset B default', '跟随预设默认方案',
+  ], 'The single select should list saved scheme names directly.');
+  promptModeSelect.value = 'scheme:scheme-shared';
   promptModeSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-  assert.equal(sharedSchemeSelect.hidden, false);
-  assert.deepEqual([...sharedSchemeSelect.options].map(option => option.textContent), [
-    'Shared prompt scheme', 'Preset B default',
-  ], 'The role editor should let users reference existing shared schemes without copying them.');
+  assert.equal(promptModeSelect.value, 'scheme:scheme-shared');
+  assert.match(editor.textContent, /Preset A · 2 项/);
   promptModeSelect.value = 'followPreset';
   promptModeSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-  assert.equal(sharedSchemeSelect.hidden, true);
   assert.match(editor.textContent, /跟随目标预设绑定的默认条目方案/);
   promptModeSelect.value = 'custom';
   promptModeSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
@@ -488,6 +486,55 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.equal(dom.window.document.getElementById('tle-quick-picker'), null);
   assert.deepEqual(listenerCounts, modalListenerBaseline,
     'Closing the editor must remove the picker fallback listeners while preserving only the current modal baseline.');
+
+  // Saving a named scheme stores the original shared mode and scheme ID,
+  // then reopening must resolve that same ID into the single dropdown.
+  page.querySelector('[data-companion-action="save"]').click();
+  await new Promise(resolve => dom.window.setTimeout(resolve, 300));
+  const saveEditor = dom.window.document.getElementById('tle-quick-picker');
+  assert.ok(saveEditor);
+  const choice = saveEditor.querySelector('[aria-label="预设条目方案"]');
+  assert.ok(choice);
+  choice.value = 'scheme:scheme-shared';
+  choice.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  const promptLine = choice.closest('.tle-companion-field');
+  const promptToggle = promptLine?.querySelector('input[type="checkbox"]');
+  assert.ok(promptToggle);
+  promptToggle.checked = true;
+  promptToggle.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  const savePlan = [...saveEditor.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '保存方案');
+  assert.ok(savePlan, 'The plan editor needs its existing save action.');
+  savePlan.click();
+  assert.equal(dom.window.document.getElementById('tle-quick-picker'), null,
+    'Successful save closes the editor.');
+  const savedPlans = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans;
+  const newPlan = savedPlans.find(plan => plan.name === '新方案');
+  assert.ok(newPlan, 'The companion plan should be persisted.');
+  assert.deepEqual(newPlan.fields.promptEntries.byRole['role.png'], {
+    mode: 'shared', presetName: 'Preset A', schemeId: 'scheme-shared',
+  }, 'Choosing a named scheme must preserve the existing storage schema.');
+
+  page.querySelector('[data-companion-action="manager"]').click();
+  const reopenedManager = dom.window.document.getElementById('tle-quick-picker');
+  const savedCard = [...reopenedManager.querySelectorAll('.tle-companion-plan')]
+    .find(card => card.textContent.includes('新方案'));
+  assert.ok(savedCard, 'The stored plan must remain accessible for editing.');
+  const editPlan = [...savedCard.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '编辑');
+  assert.ok(editPlan);
+  editPlan.click();
+  await new Promise(resolve => dom.window.setTimeout(resolve, 300));
+  const reopenedEditor = dom.window.document.getElementById('tle-quick-picker');
+  const reopenedChoice = reopenedEditor?.querySelector('[aria-label="预设条目方案"]');
+  assert.ok(reopenedChoice);
+  assert.equal(reopenedChoice.value, 'scheme:scheme-shared');
+  assert.deepEqual([...reopenedChoice.options].map(option => option.textContent), [
+    '自定义方案', 'Shared prompt scheme', '跟随预设默认方案',
+  ], 'Only schemes matching the role plan preset should appear after reopening.');
+  assert.equal(reopenedEditor.querySelector('[aria-label="选择已保存的条目方案"]'), null);
+  reopenedEditor.querySelector('.tle-quick-close').click();
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
 
   const storedBeforeStop = dom.window.localStorage.getItem('tle.companion.v1');
   assert.equal(JSON.parse(storedBeforeStop).plans[0].id, 'plan-1');
