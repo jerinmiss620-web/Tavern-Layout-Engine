@@ -629,9 +629,11 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     states: { entryA: false, entryB: true },
   });
   refreshButton.click();
-  await waitFor(() => managerPopup.rootContent.querySelectorAll(
-    '[data-tle-prompt-entry-preset-group="' + preset.key + '"] [data-tle-prompt-entry-scheme-row]'
-  ).length === 2, 'Refreshing should show the other saved scheme for the current preset.');
+  const currentPresetGroup = () => [...managerPopup.rootContent.querySelectorAll(
+    '[data-tle-prompt-entry-preset-group]'
+  )].find(group => group.dataset.tlePromptEntryPresetGroup === String(preset.key));
+  await waitFor(() => currentPresetGroup()?.querySelectorAll('[data-tle-prompt-entry-scheme-row]').length === 2,
+    'Refreshing should show the other saved scheme for the current preset.');
 
   presetGroups = [...managerPopup.rootContent.querySelectorAll('[data-tle-prompt-entry-preset-group]')];
   const presetARows = [...presetGroups[0].querySelectorAll('[data-tle-prompt-entry-scheme-row]')];
