@@ -150,6 +150,8 @@ export function createSessionCompanionModule(context) {
     || !signal || signal.aborted || !registry?.register || !chatContext?.getCurrentRole
     || !chatContext?.subscribeLifecycle || !chatContext?.subscribeEvents
     || !resourceCatalog?.list || !resourceCatalog?.apply
+    || !resourceCatalog?.getPromptEntryScheme || !resourceCatalog?.getPresetPromptEntryScheme
+    || !resourceCatalog?.registerPromptEntrySchemeApplier
     || !resourceCatalog?.beginRoleTransition || !resourceCatalog?.getRoleTransitionSignal
     || !resourceCatalog?.waitForRolePreset || !resourceCatalog?.finishRoleTransition
     || !resourceCatalog?.cancelRoleTransition || !resourceCatalog?.isRoleTransitionCurrent
@@ -188,8 +190,10 @@ export function createSessionCompanionModule(context) {
     pending: null, source: null, listeners: [], scheduleTimer: 0,
     generationRetryTimer: 0, lastScheduleToken: '',
     startupRestorePending: false, startupRetryTimer: 0,
-    promptOverlay: null, promptManager: null, promptBridge: null, promptResetPending: false, promptSuppressSettingsEvent: false,
+    promptOverlay: null, promptManager: null, promptBridge: null, promptResetPending: false,
+    promptSuppressSettingsEvent: false, promptInternalWrite: false,
     promptModule: null, promptModulePromise: null, promptManagerRequest: null,
+    promptLastPresetName: '', promptSchemeApplierCleanup: null,
     reasoningToken: null,
   };
   function companionIsFreshHostStartup(previousInstance, pageAlreadyInitialized) {
@@ -272,6 +276,9 @@ export function createSessionCompanionModule(context) {
         active.presetName = newName;
         changed = true;
       }
+    }
+    if (companionRuntime.promptOverlay?.presetName === oldName) {
+      companionRuntime.promptOverlay.presetName = newName;
     }
     if (changed && !companionSave(data)) {
       companionNotice('warning', '预设已重命名，但配套侠方案引用未能同步保存；请重新打开方案管理检查。');
@@ -2289,6 +2296,9 @@ export function createSessionCompanionModule(context) {
         companionOnChatChanged();
       }
     });
+    companionRuntime.promptSchemeApplierCleanup = resourceCatalog.registerPromptEntrySchemeApplier(
+      schemeId => companionPromptApplySharedScheme(schemeId)
+    );
     const optionalEvents = [
       ['GENERATION_ENDED', () => {
         if (companionRuntime.pending || companionRuntime.promptResetPending) companionOnChatChanged(true);
@@ -2343,6 +2353,7 @@ export function createSessionCompanionModule(context) {
     }
     companionRuntime.lastRole = initialRole?.key || '';
     companionRuntime.lastScheduleToken = savedScheduleToken || initialChoice?.slot?.token || '';
+    companionRuntime.promptLastPresetName = companionPromptCurrentPresetName(initialContext, null);
     companionOnChatChanged();
     if (companionRuntime.promptOverlay) void companionPromptManager(true).catch(() => {});
     if (freshHostStartup && !initialRole) companionQueueStartupRestore();
@@ -2369,6 +2380,8 @@ export function createSessionCompanionModule(context) {
         if (bridge.manager[COMPANION_PROMPT_BRIDGE_KEY]?.wrapper === bridge.wrapper) delete bridge.manager[COMPANION_PROMPT_BRIDGE_KEY];
       } catch {}
     }
+    try { companionRuntime.promptSchemeApplierCleanup?.(); } catch {}
+    companionRuntime.promptSchemeApplierCleanup = null;
     companionRuntime.promptBridge = null;
     companionRuntime.promptManager = null;
     companionRuntime.promptModule = null;
