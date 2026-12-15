@@ -890,33 +890,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-15T04:18:00.000Z",
+  "updated_at": "2026-12-15T04:19:23.141Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-15T04:18:00.000Z",
+    "updated_at": "2026-12-15T04:19:23.141Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.490",
     "task": "Test Core v0.3.490 release",
     "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
     "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-    "recorded_at_commit": "f94e44667cb1f5b86d633c20c2e1c85aa8b1d81c",
-    "phase": "manifest-pushed",
+    "recorded_at_commit": "5d56c6795d41aff99391e12c576d5fd8a265bb5c",
+    "phase": "local-regression-passed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
-    "ci": "Initial Test release run 49461372970 reached manifest-pushed but full npm test exposed a stale Development Organizer bundle. Both canonical bundles were regenerated and verified identical to the immutable candidate; resume the release.",
+    "pr": null,
+    "ci": "GitHub Actions run 49461944768",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to immutable source commit and pushed",
-      "development/core/TLE-v3.js, development/organizer/TLE.js and test-releases/v0.3.490/TLE.js now have identical bytes."
+      "Candidate source and immutable artifact commit verified",
+      "Full npm test passed",
+      "Local Test channel verification passed"
     ],
     "pending": [
-      "Full regression and local Test channel verification on resumed release",
       "Compatibility feed synchronization",
-      "Remote byte verification and remote Test Loader verification"
+      "Remote byte verification",
+      "Remote Loader verification"
     ],
-    "next_step": "Resume the staged Test Core v0.3.490 release after canonical bundle regeneration.",
+    "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
