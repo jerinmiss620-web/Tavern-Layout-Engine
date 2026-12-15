@@ -49,7 +49,8 @@ function makeHarness(options = {}) {
       assert.equal(typeof options.startupTrace?.measure, 'function');
       packageStartupSignal = options.startupSignal;
       return {
-        startDeferredOptionalPackages() {
+        startDeferredOptionalPackages(core) {
+          assert.equal(core.state, coreState, 'scheduler must receive the active Core instance');
           assert.equal(coreState?.ready, true, 'optional package scheduling must happen after Core Ready');
           order.push('optional.starts.schedule');
           return true;
