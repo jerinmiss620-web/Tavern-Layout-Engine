@@ -30,7 +30,9 @@ function makeHost(dom) {
     chat: [{ mes: 'hello', is_user: true, extra: { gen_id: 'g1' } }],
     chatCompletionSettings: { preset_settings_openai: 'Preset A' },
     getPresetManager(name) {
-      return name === 'openai' ? { getSelectedPresetName: () => 'Preset A' } : null;
+      return name === 'openai'
+        ? { getSelectedPresetName: () => context.chatCompletionSettings.preset_settings_openai }
+        : null;
     },
     saveSettingsDebounced: async () => true,
     eventSource,
@@ -62,12 +64,20 @@ async function waitFor(predicate, timeoutMs = 5000) {
 function makeResourceCatalog() {
   let epoch = 0;
   let applier = null;
-  const schemes = new Map([['scheme-shared', {
-    id: 'scheme-shared',
-    name: 'Shared prompt scheme',
-    presetName: 'Preset A',
-    states: { entryA: false, entryB: false },
-  }]]);
+  const schemes = new Map([
+    ['scheme-shared', {
+      id: 'scheme-shared',
+      name: 'Shared prompt scheme',
+      presetName: 'Preset A',
+      states: { entryA: false, entryB: false },
+    }],
+    ['scheme-b', {
+      id: 'scheme-b',
+      name: 'Preset B default',
+      presetName: 'Preset B',
+      states: { entryA: false, entryB: true },
+    }],
+  ]);
   const presetBindings = new Map();
   const api = {
     async list(type) {
@@ -241,6 +251,22 @@ test('role-specific preset entry state is isolated from the shared preset and re
   stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
   assert.equal(stored.promptActive['role.png'], undefined);
   assert.equal(stored.promptBaselines['Preset A'].entryA, true);
+
+  // A manual preset change applies that preset's default scheme once.
+  resourceCatalog.bindPresetPromptEntryScheme('Preset B', 'scheme-b');
+  context.chatCompletionSettings.preset_settings_openai = 'Preset B';
+  order[0].enabled = true;
+  order[1].enabled = false;
+  eventSource.emit('preset-changed');
+  assert.equal(await waitFor(() => order[0].enabled === false && order[1].enabled === true), true,
+    'The newly selected preset default scheme should apply once after the host reports the preset change.');
+  order[0].enabled = true;
+  order[1].enabled = true;
+  eventSource.emit('settings-updated');
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
+    ['entryA', true], ['entryB', true],
+  ], 'Later manual entry changes must remain in place and must not reapply the preset default.');
 
   await core.stop('session.companion');
   assert.equal(manager.saveServiceSettings, originalSave,
