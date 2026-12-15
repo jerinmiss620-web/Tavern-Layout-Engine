@@ -65,6 +65,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const savedTemplates = [];
   const bindings = new Map();
   const bindingWrites = [];
+  const promptSchemes = [];
+  const promptSchemeBindings = new Map();
+  const promptSchemeWrites = [];
   let activationCount = 0;
 
   const manager = {
@@ -155,6 +158,40 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       bindingWrites.push({ preset: selectedPreset.identity, format: value });
       return { changed: true };
     },
+    getPromptEntrySchemes(selectedPreset = null) {
+      return promptSchemes.filter(item => !selectedPreset || item.presetIdentity === selectedPreset.key);
+    },
+    getPresetPromptEntryScheme(selectedPreset) {
+      const id = promptSchemeBindings.get(selectedPreset.identity);
+      return promptSchemes.find(item => item.id === id) || null;
+    },
+    async savePromptEntryScheme({ preset: selectedPreset, name, states, id = null }) {
+      const scheme = { id: id || 'scheme-' + (promptSchemes.length + 1), name,
+        presetIdentity: selectedPreset.key, presetName: selectedPreset.identity, states: { ...states } };
+      const index = promptSchemes.findIndex(item => item.id === scheme.id);
+      if (index >= 0) promptSchemes[index] = scheme;
+      else promptSchemes.push(scheme);
+      promptSchemeWrites.push({ id: scheme.id, name, preset: selectedPreset.identity });
+      return { changed: true, scheme };
+    },
+    async renamePromptEntryScheme(id, name) {
+      const scheme = promptSchemes.find(item => item.id === id);
+      scheme.name = name;
+      return { changed: true, scheme };
+    },
+    async deletePromptEntryScheme(id) {
+      const index = promptSchemes.findIndex(item => item.id === id);
+      if (index >= 0) promptSchemes.splice(index, 1);
+      return { changed: index >= 0 };
+    },
+    async setPresetPromptEntryScheme(selectedPreset, id) {
+      if (id) promptSchemeBindings.set(selectedPreset.identity, id);
+      else promptSchemeBindings.delete(selectedPreset.identity);
+      return { changed: true };
+    },
+    async applyPromptEntryScheme(id) {
+      return { applied: [{ id }], missing: [], locked: [] };
+    },
   };
 
   const quickUI = {
@@ -178,6 +215,22 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       return element?.isConnected ? element : null;
     },
     async importScript(path) {
+      if (path === '/scripts/openai.js') {
+        return {
+          promptManager: {
+            configuration: { promptOrder: { strategy: 'global', dummyId: '1' }, toggleDisabled: [] },
+            serviceSettings: {
+              prompts: [{ identifier: 'entryA', marker: false }, { identifier: 'entryB', marker: false }],
+              prompt_order: [{ character_id: '1', order: [
+                { identifier: 'entryA', enabled: true }, { identifier: 'entryB', enabled: false },
+              ] }],
+            },
+            activeCharacter: '1',
+            isPromptToggleAllowed: prompt => !prompt.marker,
+          },
+          async getPresetApplicationPromise() {},
+        };
+      }
       assert.equal(path, '/scripts/utils.js');
       return {
         async getSanitizedFilename(value) {
@@ -193,7 +246,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.7');
+  assert.equal(definition.version, '1.0.8');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -203,11 +256,11 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(activationCount, 1);
 
   const actions = document.querySelector('#openai_api-presets .standoutHeader .flex-container');
-  const entry = actions.querySelector('[data-tle-preset-reasoning-entry]');
+  const entry = actions.querySelector('[data-tle-preset-scheme-entry]');
   const bindingLabel = actions.querySelector('#bind_preset_to_connection').closest('label');
-  assert.ok(entry, 'The native preset header must receive the reasoning entry.');
-  assert.equal(entry.textContent, '推理');
-  assert.ok(entry.querySelector('.fa-brain'));
+  assert.ok(entry, 'The native preset header must receive one unified preset-scheme entry.');
+  assert.equal(entry.textContent, '方案');
+  assert.ok(entry.querySelector('.fa-sliders'));
   assert.equal(entry.nextElementSibling, bindingLabel,
     'The entry belongs immediately before the existing connection-binding action.');
 
@@ -220,7 +273,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(managerPopup.type, nativeContext.POPUP_TYPE.TEXT);
   assert.equal(managerPopup.options.large, true);
   assert.equal(managerPopup.options.cancelButton, '关闭');
-  assert.match(managerPopup.content.textContent, /预设推理格式/);
+  assert.match(managerPopup.content.textContent, /预设方案管理/);
+  assert.match(managerPopup.content.textContent, /推理格式/);
+  assert.match(managerPopup.content.textContent, /条目方案/);
   assert.match(managerPopup.content.textContent, /切换预设时自动应用；未绑定时保留当前格式/);
   assert.match(managerPopup.content.textContent,
     /新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据/);
