@@ -195,7 +195,7 @@ export function createPresetCompanionModule(context) {
     return String(preset?.identity || preset?.label || preset?.value || '').trim();
   }
 
-  async function promptSchemeNameDialog(state, title, initialValue = '') {
+  async function promptSchemeNameDialog(state, title, initialValue = '', destinationSchemes = null) {
     const content = quickUI.node('div', '');
     content.style.textAlign = 'left';
     const label = quickUI.node('p', 'notes', title);
@@ -203,7 +203,28 @@ export function createPresetCompanionModule(context) {
     input.type = 'text';
     input.autocomplete = 'off';
     input.value = String(initialValue || '');
-    content.append(label, input);
+    content.appendChild(label);
+    let destination = null;
+    if (Array.isArray(destinationSchemes)) {
+      const choiceLabel = quickUI.node('label', '', '保存方式');
+      destination = quickUI.node('select', 'text_pole');
+      destination.dataset.tlePromptEntrySaveDestination = 'true';
+      const newOption = quickUI.node('option', '', '新建方案');
+      newOption.value = '';
+      destination.appendChild(newOption);
+      for (const scheme of destinationSchemes) {
+        const option = quickUI.node('option', '', '更新已有方案：' + scheme.name);
+        option.value = scheme.id;
+        destination.appendChild(option);
+      }
+      destination.addEventListener('change', () => {
+        const selected = destinationSchemes.find(scheme => scheme.id === destination.value);
+        input.value = selected?.name || String(initialValue || '');
+      }, { signal });
+      choiceLabel.appendChild(destination);
+      content.appendChild(choiceLabel);
+    }
+    content.appendChild(input);
     const dialog = openNativePopup(content, 'CONFIRM', {
       okButton: '保存',
       cancelButton: '取消',
@@ -217,7 +238,7 @@ export function createPresetCompanionModule(context) {
     if (result !== dialog.affirmative || signal.aborted || modalState !== state) return null;
     const name = input.value.trim();
     if (!name) throw new Error('方案名称不能为空。');
-    return name;
+    return destination ? { name, id: destination.value || null } : name;
   }
 
   async function saveCurrentPromptScheme(state, preset, existing = null) {
@@ -256,12 +277,14 @@ export function createPresetCompanionModule(context) {
       throw new Error('当前原生条目管理器加载的预设与选中的预设不一致，请刷新后重试。');
     }
 
-    const name = await promptSchemeNameDialog(
+    const destination = await promptSchemeNameDialog(
       state,
-      '同时保存当前推理格式与条目启用状态为该预设的配置方案。',
-      actualName + ' 配置方案'
+      '同时保存当前推理格式与全部可切换条目。选择已有方案可原位更新，无需另存为新方案。',
+      actualName + ' 配置方案',
+      resourceCatalog.getPromptEntrySchemes(preset)
     );
-    if (!name) return null;
+    if (!destination) return null;
+    const { name, id } = destination;
 
     const latestName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
       || promptSchemePresetName(preset)).trim();
@@ -285,7 +308,7 @@ export function createPresetCompanionModule(context) {
       throw new Error('保存期间当前预设或推理格式发生变化，请重新读取后再保存。');
     }
 
-    return resourceCatalog.savePresetConfiguration({ preset, reasoning, name, states });
+    return resourceCatalog.savePresetConfiguration({ preset, reasoning, name, states, id });
   }
 
   async function renamePromptScheme(state, scheme) {
@@ -748,9 +771,10 @@ export function createPresetCompanionModule(context) {
             if (!belongsToCurrentPreset) return;
             overwriteButton.disabled = true;
             try {
-              await saveCurrentPromptScheme(state, currentPreset, scheme);
-              setStatus(state, '已用当前条目状态覆盖「' + scheme.name + '」。');
-              await render(state);
+              if (await saveCurrentPromptScheme(state, currentPreset, scheme)) {
+                await render(state);
+                setStatus(state, '已用当前完整条目状态更新「' + scheme.name + '」，方案 ID 与角色引用保持不变。');
+              }
             } catch (error) {
               setStatus(state, '覆盖失败：' + (error?.message || String(error)));
             } finally {
