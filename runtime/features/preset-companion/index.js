@@ -7,7 +7,8 @@ export function createPresetCompanionModule(context) {
   const resourceCatalog = services.get('resource-catalog');
   const quickUI = services.get('quick-ui');
   if (!signal || signal.aborted || !resourceCatalog?.list || !resourceCatalog?.getPresetBinding
-    || !resourceCatalog?.setPresetBinding || !resourceCatalog?.activatePresetBindings
+    || !resourceCatalog?.setPresetBinding || !resourceCatalog?.applyCurrentPresetBinding
+    || !resourceCatalog?.activatePresetBindings
     || !resourceCatalog?.getPromptEntrySchemes || !resourceCatalog?.getPresetPromptEntryScheme
     || !resourceCatalog?.savePromptEntryScheme || !resourceCatalog?.savePresetConfiguration
     || !resourceCatalog?.renamePromptEntryScheme
@@ -603,18 +604,39 @@ export function createPresetCompanionModule(context) {
         select.addEventListener('change', async () => {
           const selected = usableFormats.find(item => String(item.value) === String(select.value)) || null;
           const previousValue = currentValue;
+          let bindingSaved = false;
           select.disabled = true;
           try {
             const result = await resourceCatalog.setPresetBinding(preset, selected);
+            bindingSaved = true;
             currentValue = selected?.value == null ? '' : String(selected.value);
+            let applyMessage = '';
+            if (isCurrentPreset && selected) {
+              const applied = await resourceCatalog.applyCurrentPresetBinding(preset);
+              if (applied.status === 'failed') {
+                throw new Error('绑定已保存，但立即应用失败：' +
+                  (applied.error?.message || '酒馆未能确认推理格式切换。'));
+              }
+              if (applied.status === 'unavailable') {
+                throw new Error('绑定已保存，但该推理格式当前不可用；当前格式未切换。');
+              }
+              if (applied.status === 'applied' || applied.status === 'unchanged') {
+                applyMessage = '已立即应用当前预设的推理格式。';
+              } else if (applied.status === 'not-current' || applied.status === 'superseded') {
+                applyMessage = '绑定已保存；当前预设或推理格式已变化，没有覆盖后续操作。';
+              }
+            } else if (isCurrentPreset && !selected) {
+              applyMessage = '已解除推理格式绑定，当前实际格式保持不变。';
+            }
             if (modalState === state && !signal.aborted) {
-              state.status.textContent = result.changed
+              state.status.textContent = applyMessage || (result.changed
                 ? '已保存「' + String(preset.label || preset.identity || '当前预设') + '」的推理格式绑定。'
-                : '绑定没有变化，无需写入。';
+                : '绑定没有变化，无需写入。');
             }
           } catch (error) {
-            select.value = previousValue;
-            setStatus(state, '保存失败：' + (error?.message || String(error)));
+            if (!bindingSaved) select.value = previousValue;
+            setStatus(state, (bindingSaved ? '绑定已保存，但应用失败：' : '保存失败：')
+              + (error?.message || String(error)));
           } finally {
             if (modalState === state && !signal.aborted) select.disabled = Boolean(preset.disabled);
           }
