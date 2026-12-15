@@ -486,12 +486,10 @@ export function createPresetCompanionModule(context) {
       if (sequence !== renderSequence || modalState !== state || signal.aborted) return;
       state.list.replaceChildren();
       const description = quickUI.node('p', 'notes',
-        '为每个对话补全预设独立绑定推理格式。切换预设时自动应用；未绑定时保留当前格式。');
-      const note = quickUI.node('p', 'notes',
-        '新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据。');
+        '为每个对话补全预设独立绑定推理格式。切换预设时自动应用；未绑定时保留当前格式。新建格式直接保存到酒馆高级格式化的原生推理格式列表，不另存数据。');
       description.style.textAlign = 'left';
-      note.style.textAlign = 'left';
-      state.list.append(description, note);
+      description.style.margin = '0.35rem 0 0.45rem';
+      state.list.appendChild(description);
       if (!presets.length) {
         setStatus(state, '当前无法读取对话补全预设。请打开酒馆预设设置后刷新。');
         return;
@@ -588,7 +586,9 @@ export function createPresetCompanionModule(context) {
 
       const currentHeading = quickUI.node('p', '', '当前预设：' + currentName);
       currentHeading.style.textAlign = 'left';
+      currentHeading.style.margin = '0.2rem 0 0.3rem';
       const bindingRow = quickUI.node('div', 'flex-container alignItemsCenter');
+      bindingRow.style.marginBottom = '0.25rem';
       const bindingLabel = quickUI.node('span', '', '当前预设条目方案');
       const bindingSelect = quickUI.node('select', 'text_pole');
       bindingSelect.setAttribute('aria-label', '预设「' + currentName + '」的条目方案');
@@ -661,13 +661,15 @@ export function createPresetCompanionModule(context) {
       const actionsRow = quickUI.node('div', 'flex-container alignItemsCenter');
       actionsRow.dataset.tlePromptEntryActions = 'true';
       actionsRow.style.flexWrap = 'nowrap';
+      actionsRow.style.marginBottom = '0.25rem';
       actionsRow.append(applyButton, saveButton);
       state.list.append(currentHeading, bindingRow, actionsRow);
 
       const description = quickUI.node('p', 'notes',
-        '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。设置默认方案后，手动切换到该预设时应用一次；「立即应用」只改变当前运行状态，不修改默认绑定。手动调整不会自动回写已保存方案，需要保留时请主动保存或覆盖。配套侠也可选择自定义方案、已保存方案或跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
+        '方案只记录条目标识与启用状态，不复制预设正文、名称或排序。设为默认后，切换到对应预设时应用一次；「立即应用」不修改默认绑定。手动调整不会自动回写，需主动保存或覆盖；配套侠支持自定义、已保存及跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
       description.style.textAlign = 'left';
       description.style.fontSize = 'clamp(12px, 0.85em, 14px)';
+      description.style.margin = '0.35rem 0 0.45rem';
       state.list.appendChild(description);
 
       if (!schemes.length) {
@@ -691,12 +693,14 @@ export function createPresetCompanionModule(context) {
         const groupHeading = quickUI.node('p', '');
         groupHeading.dataset.tlePromptEntryPresetHeading = 'true';
         groupHeading.style.textAlign = 'left';
+        groupHeading.style.margin = '0.4rem 0 0.15rem';
         groupHeading.appendChild(quickUI.node('strong', '', group.presetName));
         groupNode.appendChild(groupHeading);
 
         for (const scheme of group.schemes) {
           const row = quickUI.node('div', 'flex-container alignItemsCenter');
           row.dataset.tlePromptEntrySchemeRow = 'true';
+          row.style.marginBottom = '0.35rem';
           const copy = quickUI.node('div', 'flex1');
           copy.style.minWidth = '0';
           const name = quickUI.node('strong', '', scheme.name);
@@ -791,8 +795,8 @@ export function createPresetCompanionModule(context) {
           grid-template-areas: "name name" "select create";
           align-items: center;
           column-gap: 0.5rem;
-          row-gap: 0.15rem;
-          margin-bottom: 0.8rem;
+          row-gap: 0.1rem;
+          margin-bottom: 0.45rem;
         }
         [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-name="true"] {
           grid-area: name;
@@ -819,39 +823,50 @@ export function createPresetCompanionModule(context) {
     header.style.display = 'flex';
     header.style.alignItems = 'center';
     header.style.justifyContent = 'center';
-    header.style.gap = '0.5rem';
+    header.style.gap = '0.35rem';
+    header.style.flexWrap = 'wrap';
+    header.style.marginBottom = '0.2rem';
 
     const heading = quickUI.node('h3', '', '预设方案管理');
     heading.style.margin = '0';
     const tabs = quickUI.node('div', 'flex-container alignItemsCenter');
     tabs.dataset.tlePresetSchemeTabs = 'true';
+    tabs.style.gap = '0.25rem';
+    tabs.style.flexWrap = 'nowrap';
+    tabs.style.margin = '0';
     const status = quickUI.node('p', 'notes', '等待读取…');
     status.style.textAlign = 'left';
+    status.style.margin = '0.2rem 0 0.25rem';
     const list = quickUI.node('div', '');
     list.style.textAlign = 'left';
+    list.style.marginTop = '0';
     const state = {
       root, heading, status, list, tabs, activeTab: 'reasoning',
       refresh: null, popup: null, childPopup: null,
     };
     const reasoningTab = makeTextButton('推理格式', () => {
-      state.activeTab = 'reasoning';
-      reasoningTab.setAttribute('aria-pressed', 'true');
-      entriesTab.setAttribute('aria-pressed', 'false');
+      activateTab('reasoning');
       void render(state);
     });
     const entriesTab = makeTextButton('条目方案', () => {
-      state.activeTab = 'entries';
-      reasoningTab.setAttribute('aria-pressed', 'false');
-      entriesTab.setAttribute('aria-pressed', 'true');
+      activateTab('entries');
       void render(state);
     });
-    reasoningTab.setAttribute('aria-pressed', 'true');
-    entriesTab.setAttribute('aria-pressed', 'false');
+    const activateTab = tab => {
+      const reasoningActive = tab === 'reasoning';
+      state.activeTab = tab;
+      reasoningTab.setAttribute('aria-pressed', String(reasoningActive));
+      entriesTab.setAttribute('aria-pressed', String(!reasoningActive));
+      reasoningTab.style.color = reasoningActive ? 'var(--SmartThemeQuoteColor, inherit)' : '';
+      entriesTab.style.color = reasoningActive ? '' : 'var(--SmartThemeQuoteColor, inherit)';
+    };
     tabs.append(reasoningTab, entriesTab);
     const refresh = makeTextButton('刷新', () => void render(state));
+    refresh.style.margin = '0';
     state.refresh = refresh;
-    header.append(heading, refresh);
-    root.append(mobileLayout, header, tabs, status, list);
+    header.append(heading, tabs, refresh);
+    activateTab('reasoning');
+    root.append(mobileLayout, header, status, list);
     modalState = state;
     entryButton?.setAttribute('aria-expanded', 'true');
 

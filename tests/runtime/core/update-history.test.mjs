@@ -21,6 +21,10 @@ test('published Test history keeps independent package updates separate from Cor
     'The current Test Core history must describe the preset-scoped scheme redesign.');
   assert.ok(latestCore.items.some(item => item.includes('图标按钮')),
     'The current Test Core history must include the compact icon-action update.');
+  assert.ok(latestCore.items.some(item => item.includes('列表空间')),
+    'The current Test Core history must describe the compact preset-list layout.');
+  assert.ok(latestCore.items.some(item => item.includes('SmartThemeQuoteColor')),
+    'The current Test Core history must mention theme-aware active-tab emphasis.');
   assert.ok(actual.releases.some(entry => !entry.id.startsWith('core@')), 'Independent package releases remain in Test history');
   for (let index = 1; index < entries.length; index++) {
     assert.ok(Date.parse(entries[index].publishedAt) <= Date.parse(entries[index - 1].publishedAt));

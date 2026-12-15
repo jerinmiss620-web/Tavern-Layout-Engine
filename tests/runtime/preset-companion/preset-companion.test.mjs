@@ -3,6 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
+assert.equal(definition.version, '1.0.10');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -288,27 +289,42 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.match(managerPopup.content.textContent, /条目方案/);
   assert.match(managerPopup.content.textContent, /切换预设时自动应用；未绑定时保留当前格式/);
   assert.match(managerPopup.content.textContent,
-    /新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据/);
+    /新建格式直接保存到酒馆高级格式化的原生推理格式列表，不另存数据/);
   const modalHeader = managerPopup.content.querySelector('[data-tle-preset-reasoning-header]');
   const modalHeading = modalHeader?.querySelector('h3');
+  const tabsBar = managerPopup.content.querySelector('[data-tle-preset-scheme-tabs]');
   const refreshButton = [...managerPopup.content.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '刷新');
-  assert.ok(modalHeader && modalHeading && refreshButton);
+  assert.ok(modalHeader && modalHeading && tabsBar && refreshButton);
   assert.equal(modalHeading.parentElement, modalHeader);
-  assert.equal(refreshButton.parentElement, modalHeader,
-    'Refresh should sit in the title row rather than occupy a separate toolbar row.');
-  assert.ok([...modalHeader.children].indexOf(modalHeading) < [...modalHeader.children].indexOf(refreshButton));
+  assert.equal(tabsBar.parentElement, modalHeader,
+    'The tabs should share the compact header instead of occupying a dedicated row.');
+  assert.equal(refreshButton.parentElement, modalHeader);
+  assert.equal(modalHeader.style.flexWrap, 'wrap');
+  assert.equal(modalHeader.style.gap, '0.35rem');
+  assert.equal(tabsBar.style.gap, '0.25rem');
+  const reasoningTab = [...tabsBar.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '推理格式');
+  const entriesTab = [...tabsBar.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '条目方案');
+  assert.ok(reasoningTab && entriesTab);
+  assert.equal(reasoningTab.getAttribute('aria-pressed'), 'true');
+  assert.equal(entriesTab.getAttribute('aria-pressed'), 'false');
+  assert.equal(reasoningTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
+  assert.equal(entriesTab.style.color, '');
   const paragraphs = [...managerPopup.content.querySelectorAll('p')];
+  assert.equal(paragraphs.length, 2,
+    'The reasoning guidance should be one compact paragraph above the preset list.');
   assert.equal(paragraphs[0].style.textAlign, 'left');
   assert.equal(paragraphs[1].style.textAlign, 'left');
-  assert.equal(paragraphs[2].style.textAlign, 'left',
-    'Guidance and status text should not inherit centered popup alignment.');
+  assert.equal(paragraphs[0].style.margin, '0.2rem 0px 0.25rem');
+  assert.equal(paragraphs[1].style.margin, '0.35rem 0px 0.45rem');
   const mobileLayout = managerPopup.content.querySelector('style[data-tle-preset-reasoning-mobile]');
   assert.ok(mobileLayout, 'The manager should include scoped mobile-only layout rules.');
   assert.match(mobileLayout.textContent, /@media\s*\(max-width:\s*700px\)/);
   assert.match(mobileLayout.textContent, /grid-template-areas:\s*"name name"\s*"select create"/);
-  assert.match(mobileLayout.textContent, /row-gap:\s*0\.15rem/);
-  assert.match(mobileLayout.textContent, /margin-bottom:\s*0\.8rem/);
+  assert.match(mobileLayout.textContent, /row-gap:\s*0\.1rem/);
+  assert.match(mobileLayout.textContent, /margin-bottom:\s*0\.45rem/);
   const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
   assert.equal(bindingSelects.length, presets.length);
   for (const select of bindingSelects) {
@@ -414,6 +430,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     .find(button => button.textContent.trim() === '条目方案');
   assert.ok(entriesTab, 'The unified manager should expose a separate entry-scheme tab.');
   entriesTab.click();
+  assert.equal(entriesTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
+  assert.equal(reasoningTab.style.color, '');
+  assert.equal(entriesTab.getAttribute('aria-pressed'), 'true');
   await waitFor(() => managerPopup.content.querySelector('[aria-label="预设「Preset A」的条目方案"]'),
     'The entry-scheme tab should render the current preset default selector.');
 
@@ -421,6 +440,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     .find(paragraph => paragraph.textContent.startsWith('方案只记录条目标识与启用状态'));
   assert.ok(description);
   assert.equal(description.style.fontSize, 'clamp(12px, 0.85em, 14px)');
+  assert.equal(description.style.margin, '0.35rem 0px 0.45rem');
   const actionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-actions]');
   assert.ok(actionsRow);
   const saveSchemeButton = [...actionsRow.querySelectorAll('button')]
@@ -491,9 +511,10 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   await waitFor(() => appliedSchemeIds.includes('scheme-1'),
     'The manager should delegate immediate application to Session Companion.');
 
-  const reasoningTab = [...managerPopup.content.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '推理格式');
   reasoningTab.click();
+  assert.equal(reasoningTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
+  assert.equal(entriesTab.style.color, '');
+  assert.equal(reasoningTab.getAttribute('aria-pressed'), 'true');
   await waitFor(() => managerPopup.content.querySelector('[data-tle-preset-reasoning-create]'),
     'The original reasoning-format tab should remain available.');
   const secondCreateButton = [...managerPopup.content.querySelectorAll('button')]
