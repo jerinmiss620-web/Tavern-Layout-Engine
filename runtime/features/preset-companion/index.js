@@ -631,11 +631,10 @@ export function createPresetCompanionModule(context) {
             if (isCurrentPreset && selected) {
               const applied = await resourceCatalog.applyCurrentPresetBinding(preset);
               if (applied.status === 'failed') {
-                throw new Error('绑定已保存，但立即应用失败：' +
-                  (applied.error?.message || '酒馆未能确认推理格式切换。'));
+                throw new Error(applied.error?.message || '酒馆未能确认推理格式切换。');
               }
               if (applied.status === 'unavailable') {
-                throw new Error('绑定已保存，但该推理格式当前不可用；当前格式未切换。');
+                throw new Error('该推理格式当前不可用；当前格式未切换。');
               }
               if (applied.status === 'applied' || applied.status === 'unchanged') {
                 applyMessage = '已立即应用当前预设的推理格式。';
