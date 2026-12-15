@@ -19059,7 +19059,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     async function getModule(channel, id, version2) {
       return request(STORE_MODULES, "readonly", "get", makeKey(channel, id, version2));
     }
-    async function getModules(channel, items, measureRead) {
+    async function readBatch(storeName, items, keyFor, measureRead) {
       const requests = Array.isArray(items) ? items : [];
       if (!requests.length) return [];
       const db = await open();
@@ -19067,8 +19067,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         let transaction = null;
         let objectStore = null;
         try {
-          transaction = db.transaction(STORE_MODULES, "readonly");
-          objectStore = transaction.objectStore(STORE_MODULES);
+          transaction = db.transaction(storeName, "readonly");
+          objectStore = transaction.objectStore(storeName);
         } catch (error) {
           try {
             transaction?.abort();
@@ -19088,7 +19088,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             const read = () => new Promise((resolveRead, rejectRead) => {
               let request2;
               try {
-                request2 = objectStore.get(makeKey(channel, item.id, item.version));
+                request2 = objectStore.get(keyFor(item));
               } catch (error) {
                 rejectRead(error);
                 return;
@@ -19111,6 +19111,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         });
         Promise.all([readsDone, transactionDone]).then(([records]) => resolve(records), reject);
       });
+    }
+    async function getModules(channel, items, measureRead) {
+      return readBatch(STORE_MODULES, items, (item) => makeKey(channel, item.id, item.version), measureRead);
+    }
+    async function getStates(items) {
+      return readBatch(STORE_STATES, items, (item) => makeKey(item.channel, item.id, "state"));
     }
     async function putModule(record) {
       const saved = await put(STORE_MODULES, record);
@@ -19145,7 +19151,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       dbPromise = null;
       return true;
     }
-    return Object.freeze({ open, getModule, getModules, putModule, getState, putState, listStates, putManifest, close });
+    return Object.freeze({ open, getModule, getModules, putModule, getState, getStates, putState, listStates, putManifest, close });
   }
   function createPackageUpdater(options = {}) {
     const hostWindow2 = options.hostWindow || null;
@@ -20128,7 +20134,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           version: VERSION_PATTERN5.test(String(api?.version || "")) ? String(api.version) : null,
           channel: key.includes("_TEST_") ? "test" : "stable",
           startedAt,
-          ready: api?.ready || null
+          ready: api?.ready || null,
+          diagnostics
         };
       }
     }
@@ -20236,8 +20243,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         if (stage.status === "failed") current.failedInits += 1;
         byPackage.set(stage.packageId, current);
       }
-      const chronological = stages.map((item) => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
-      const slowestStages = stages.map((item) => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
+      const loaderStages = (Array.isArray(loader?.diagnostics?.startupStages) ? loader.diagnostics.startupStages.slice(0, 32) : []).filter((item) => typeof item?.name === "string" && /^loader\.[a-z0-9.-]{1,80}$/.test(item.name) && Number.isFinite(item.startOffsetMs) && Number.isFinite(item.durationMs) && ["success", "failed"].includes(item.status)).map((item) => ({
+        name: item.name,
+        startOffsetMs: round(item.startOffsetMs),
+        durationMs: round(item.durationMs),
+        status: item.status
+      }));
+      const combined = [...loaderStages, ...stages].slice(0, 256);
+      const chronological = combined.map((item) => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
+      const slowestStages = combined.map((item) => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
       const slowestPackages = [...byPackage.values()].map((item) => ({ ...item, initMs: round(item.initMs) })).sort((a, b) => b.initMs - a.initMs);
       return {
         schemaVersion: 1,
