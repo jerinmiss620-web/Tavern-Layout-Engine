@@ -95,6 +95,7 @@ export function createResourceCatalogService(options = {}) {
   let presetEventCleanup = null;
   let presetReasoningCoordinator = null;
   let presetBindingQueue = Promise.resolve();
+  let promptEntrySchemeApplier = null;
   let reasoningChangeSelect = null;
   let reasoningChangeHandler = null;
   let programmaticReasoningChangeDepth = 0;
@@ -1609,6 +1610,32 @@ export function createResourceCatalogService(options = {}) {
           assertActive();
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以修改预设默认条目方案。');
           return setPresetPromptEntryScheme(preset, schemeId, signal);
+        },
+        registerPromptEntrySchemeApplier(handler) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以注册预设条目方案应用器。');
+          if (typeof handler !== 'function') throw fail('预设条目方案应用器必须是函数。');
+          promptEntrySchemeApplier = handler;
+          let active = true;
+          const cleanup = () => {
+            if (!active) return false;
+            active = false;
+            if (promptEntrySchemeApplier === handler) promptEntrySchemeApplier = null;
+            return true;
+          };
+          signal.addEventListener('abort', cleanup, { once: true });
+          return () => {
+            signal.removeEventListener('abort', cleanup);
+            return cleanup();
+          };
+        },
+        applyPromptEntryScheme(id) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以请求立即应用预设条目方案。');
+          if (typeof promptEntrySchemeApplier !== 'function') {
+            throw fail('配套侠尚未就绪，暂时无法安全应用条目方案。');
+          }
+          return promptEntrySchemeApplier(String(id || ''));
         },
         setPresetBinding(preset, reasoning) {
           assertActive();
