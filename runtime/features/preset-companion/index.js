@@ -1,4 +1,4 @@
-const ENTRY_SELECTOR = '[data-tle-preset-scheme-entry]';
+const ENTRY_SELECTOR = '[data-tle-preset-scheme-entry], [data-tle-preset-reasoning-entry]';
 
 export function createPresetCompanionModule(context) {
   const signal = context.signal;
@@ -213,6 +213,11 @@ export function createPresetCompanionModule(context) {
       existing?.name || (actualName + ' 条目方案')
     );
     if (!name) return false;
+    const latestName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
+      || promptSchemePresetName(preset)).trim();
+    if (latestName !== promptSchemePresetName(preset)) {
+      throw new Error('保存期间当前预设发生变化，请重新读取后再保存。');
+    }
     await resourceCatalog.savePromptEntryScheme({
       preset,
       name,
@@ -462,6 +467,13 @@ export function createPresetCompanionModule(context) {
       const formats = await resourceCatalog.list('reasoning', { mount: true });
       if (sequence !== renderSequence || modalState !== state || signal.aborted) return;
       state.list.replaceChildren();
+      const description = quickUI.node('p', 'notes',
+        '为每个对话补全预设独立绑定推理格式。切换预设时自动应用；未绑定时保留当前格式。');
+      const note = quickUI.node('p', 'notes',
+        '新建格式会同步保存到酒馆高级格式化的原生推理格式列表，不会另存一份数据。');
+      description.style.textAlign = 'left';
+      note.style.textAlign = 'left';
+      state.list.append(description, note);
       if (!presets.length) {
         setStatus(state, '当前无法读取对话补全预设。请打开酒馆预设设置后刷新。');
         return;
@@ -607,7 +619,10 @@ export function createPresetCompanionModule(context) {
           bindingSelect.value = previous;
           setStatus(state, '保存默认方案失败：' + (error?.message || String(error)));
         } finally {
-          if (modalState === state && !signal.aborted) bindingSelect.disabled = false;
+          if (modalState === state && !signal.aborted) {
+            bindingSelect.disabled = false;
+            applyButton.disabled = !bindingSelect.value;
+          }
         }
       }, { signal });
       const saveButton = makeTextButton('保存当前状态为方案', async () => {
@@ -628,7 +643,7 @@ export function createPresetCompanionModule(context) {
       state.list.append(currentHeading, bindingRow, saveButton);
 
       const description = quickUI.node('p', 'notes',
-        '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。为预设设置默认方案后，切换到该预设时应用一次。');
+        '方案只记录条目标识与启用状态，不复制预设正文、条目名称或排序。为预设设置默认方案后，切换到该预设时应用一次；配套侠也可选择自定义方案、已保存方案或跟随预设默认方案。应用后不会持续覆盖你的手动调整。');
       description.style.textAlign = 'left';
       state.list.appendChild(description);
 
