@@ -77,12 +77,6 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     presetIdentity: JSON.stringify(['settings_preset_openai', '1']),
     presetName: 'Preset B',
     states: { entryA: true, entryB: false, entryC: true },
-  }, {
-    id: 'scheme-preset-c',
-    name: 'Preset C Scheme',
-    presetIdentity: JSON.stringify(['settings_preset_openai', '2']),
-    presetName: 'Preset C',
-    states: { entryA: false, entryB: true, entryC: false },
   }];
   const promptSchemeBindings = new Map();
   const promptSchemeBindingWrites = [];
@@ -300,56 +294,40 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.match(managerPopup.content.textContent, /预设方案管理/);
   assert.match(managerPopup.content.textContent, /推理格式/);
   assert.match(managerPopup.content.textContent, /条目方案/);
-  assert.match(managerPopup.content.textContent, /切换预设时自动应用；未绑定时保留当前格式/);
-  assert.match(managerPopup.content.textContent,
-    /新建格式直接保存到酒馆高级格式化的原生推理格式列表，不另存数据/);
+  assert.match(managerPopup.content.textContent, /推理格式按预设独立绑定，切换时自动应用/);
+  assert.match(managerPopup.content.textContent, /新建格式保存到酒馆原生高级格式化列表/);
+  assert.match(managerPopup.content.textContent, /条目方案只保存条目标识与启用状态/);
+  assert.ok(!managerPopup.content.querySelector('[data-tle-preset-scheme-tabs]'),
+    'Both preset companion features should be visible together without tabs.');
   const modalHeader = managerPopup.content.querySelector('[data-tle-preset-reasoning-header]');
   const modalHeading = modalHeader?.querySelector('h3');
   const headerActions = managerPopup.content.querySelector('[data-tle-preset-scheme-header-actions]');
-  const tabsBar = managerPopup.content.querySelector('[data-tle-preset-scheme-tabs]');
   const refreshButton = managerPopup.content.querySelector('[data-tle-preset-scheme-refresh]');
   const closeButton = managerPopup.content.querySelector('[data-tle-preset-scheme-close]');
-  assert.ok(modalHeader && modalHeading && headerActions && tabsBar && refreshButton && closeButton);
+  assert.ok(modalHeader && modalHeading && headerActions && refreshButton && closeButton);
   assert.equal(modalHeading.parentElement, modalHeader);
   assert.equal(modalHeading.style.textAlign, 'left');
   assert.equal(headerActions.parentElement, modalHeader);
   assert.equal(refreshButton.parentElement, headerActions);
   assert.equal(closeButton.parentElement, headerActions);
-  assert.equal(tabsBar.parentElement, managerPopup.content,
-    'The tabs should occupy their own row below the title and actions.');
   assert.equal(modalHeader.style.justifyContent, 'space-between');
   assert.equal(modalHeader.style.flexWrap, 'wrap');
   assert.equal(modalHeader.style.gap, '0.35rem');
   assert.equal(modalHeader.style.paddingBlock, '2px');
-  assert.equal(tabsBar.style.justifyContent, 'flex-start');
-  assert.equal(tabsBar.style.width, '100%');
-  assert.equal(tabsBar.style.gap, '0.25rem');
-  const reasoningTab = [...tabsBar.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '推理格式');
-  const entriesTab = [...tabsBar.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '条目方案');
-  assert.ok(reasoningTab && entriesTab);
-  assert.equal(reasoningTab.getAttribute('aria-pressed'), 'true');
-  assert.equal(entriesTab.getAttribute('aria-pressed'), 'false');
-  assert.equal(reasoningTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
-  assert.equal(entriesTab.style.color, '');
-  const paragraphs = [...managerPopup.content.querySelectorAll('p')];
-  assert.equal(paragraphs.length, 2,
-    'The reasoning guidance should be one compact paragraph above the preset list.');
-  assert.equal(paragraphs[0].style.textAlign, 'left');
-  assert.equal(paragraphs[1].style.textAlign, 'left');
-  assert.equal(paragraphs[0].style.margin, '0.2rem 0px 0.25rem');
-  assert.equal(paragraphs[1].style.margin, '0.35rem 0px 0.45rem');
+  const description = managerPopup.content.querySelector('[data-tle-preset-manager-description]');
+  assert.ok(description);
+  assert.equal(description.style.textAlign, 'left');
+  assert.equal(description.style.fontSize, 'clamp(12px, 0.85em, 14px)');
+  assert.equal(description.style.margin, '0.35rem 0px 0.45rem');
   const mobileLayout = managerPopup.content.querySelector('style[data-tle-preset-reasoning-mobile]');
   assert.ok(mobileLayout, 'The manager should include scoped mobile-only layout rules.');
   assert.match(mobileLayout.textContent, /@media\s*\(max-width:\s*700px\)/);
-  assert.match(mobileLayout.textContent, /grid-template-areas:\s*"name name"\s*"select create"/);
+  assert.match(mobileLayout.textContent, /grid-template-areas:\s*"label select create"/);
   assert.match(mobileLayout.textContent, /row-gap:\s*0\.1rem/);
   assert.match(mobileLayout.textContent, /margin-bottom:\s*0\.45rem/);
   const reasoningRows = [...managerPopup.content.querySelectorAll('[data-tle-preset-reasoning-row]')];
   assert.equal(reasoningRows.length, presets.length);
-  assert.deepEqual(reasoningRows.map(row =>
-    row.querySelector('[data-tle-preset-reasoning-name]').textContent),
+  assert.deepEqual(reasoningRows.map(row => row.dataset.tlePresetReasoningPreset),
   ['Preset A', 'Preset B', 'Preset C'],
   'The selected preset must be moved to the top while preserving the other presets’ relative order.');
   assert.equal(reasoningRows[0].dataset.tlePresetReasoningCurrent, 'true');
@@ -357,12 +335,13 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const reasoningDivider = managerPopup.content.querySelector('[data-tle-preset-reasoning-divider]');
   const otherPresetsHeading = managerPopup.content.querySelector('[data-tle-preset-reasoning-other-heading]');
   assert.ok(reasoningDivider && otherPresetsHeading);
-  assert.equal(reasoningRows[0].nextElementSibling, reasoningDivider);
+  assert.equal(reasoningRows[0].closest('[data-tle-prompt-entry-preset-group]').nextElementSibling,
+    reasoningDivider);
   assert.equal(reasoningDivider.nextElementSibling, otherPresetsHeading);
   assert.equal(otherPresetsHeading.textContent, '其他预设');
   assert.equal(otherPresetsHeading.style.textAlign, 'left');
   assert.equal(otherPresetsHeading.style.margin, '0.4rem 0px 0.15rem');
-  assert.equal(otherPresetsHeading.nextElementSibling, reasoningRows[1]);
+  assert.equal(otherPresetsHeading.nextElementSibling, reasoningRows[1].closest('[data-tle-prompt-entry-preset-group]'));
   const bindingSelects = [...managerPopup.content.querySelectorAll('select')];
   assert.equal(bindingSelects.length, presets.length);
   for (const select of bindingSelects) {
@@ -370,13 +349,13 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       'The unbound option should stay concise; its behavior is explained above the list.');
     assert.ok(!select.options[0].textContent.includes('角色方案'));
     const row = select.parentElement;
-    const presetName = row.querySelector('[data-tle-preset-reasoning-name]');
+    const label = row.querySelector('[data-tle-preset-reasoning-label]');
     const createAction = row.querySelector('[data-tle-preset-reasoning-create]');
     assert.equal(row.dataset.tlePresetReasoningRow, 'true');
-    assert.equal(presetName.style.textAlign, 'left',
-      'Preset names should be left aligned.');
+    assert.equal(label.textContent, '推理格式');
+    assert.equal(label.style.whiteSpace, 'nowrap');
     assert.equal(createAction.parentElement, row);
-    assert.equal(presetName, row.children[0]);
+    assert.equal(label, row.children[0]);
     assert.equal(select, row.children[1]);
     assert.equal(createAction, row.children[2]);
   }
@@ -477,17 +456,17 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.ok(description);
   assert.equal(description.style.fontSize, 'clamp(12px, 0.85em, 14px)');
   assert.equal(description.style.margin, '0.35rem 0px 0.45rem');
-  assert.match(description.textContent, /当前预设的方案置顶/);
-  assert.match(description.textContent, /点击「应用」会立即应用并设为该预设的默认方案/);
-  const actionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-actions]');
+  assert.match(description.textContent, /条目方案只保存条目标识与启用状态/);
+  assert.match(description.textContent, /手动调整需主动保存或覆盖/);
+  const actionsRow = managerPopup.content.querySelector('[data-tle-prompt-entry-heading]');
   assert.ok(actionsRow);
   const saveSchemeButton = [...actionsRow.querySelectorAll('button')]
     .find(button => button.textContent.trim() === '保存当前状态为方案');
   assert.ok(saveSchemeButton);
   assert.equal(actionsRow.querySelectorAll('button').length, 1,
     'Only the save-current-state action should remain above the preset groups.');
-  assert.equal(managerPopup.content.querySelectorAll('select').length, 0,
-    'The entry-scheme tab must not render a preset-scheme dropdown.');
+  assert.equal(managerPopup.content.querySelectorAll('select').length, presets.length,
+    'Reasoning-format bindings remain visible alongside entry schemes.');
   assert.ok(![...managerPopup.content.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'),
     'The duplicate immediate-apply action should be removed.');
@@ -498,11 +477,14 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.deepEqual(presetGroups.map(group =>
     group.querySelector('[data-tle-prompt-entry-preset-heading]').textContent), ['Preset A', 'Preset B', 'Preset C']);
   assert.equal(presetGroups[0].querySelectorAll('[data-tle-prompt-entry-scheme-row]').length, 0);
-  assert.match(presetGroups[0].textContent, /当前预设还没有保存的条目方案/);
+  assert.match(presetGroups[0].textContent, /无/,
+    'The current preset without saved schemes should show an explicit empty state.');
   assert.equal(presetGroups[0].nextElementSibling.dataset.tlePromptEntryDivider, 'true',
-    'A native hr should separate the current preset group from the first other preset group.');
+    'A native hr should separate the current preset group from the other preset groups.');
   assert.equal(presetGroups[1].nextElementSibling, presetGroups[2],
     'Lower preset groups should not be separated by another hr.');
+  assert.match(presetGroups[2].textContent, /条目方案无/,
+    'An other preset without saved schemes must explicitly show 无.');
   assert.equal(presetGroups[2].dataset.tlePromptEntryGroupBorder, 'true');
   assert.equal(presetGroups[2].style.borderTop, '1px solid var(--SmartThemeBorderColor, currentColor)',
     'Subsequent non-current preset groups should use a plain theme-inheriting solid border.');
@@ -579,14 +561,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.ok(![...managerPopup.content.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'));
   assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));
-  reasoningTab.click();
-  assert.equal(reasoningTab.style.color, 'var(--SmartThemeQuoteColor, inherit)');
-  assert.equal(entriesTab.style.color, '');
-  assert.equal(reasoningTab.getAttribute('aria-pressed'), 'true');
-  await waitFor(() => managerPopup.content.querySelector('[data-tle-preset-reasoning-create]'),
-    'The original reasoning-format tab should remain available.');
-  const secondCreateButton = [...managerPopup.content.querySelectorAll('button')]
-    .find(button => button.textContent.trim() === '新建');
+  const secondCreateButton = managerPopup.content.querySelector(
+    '[data-tle-preset-reasoning-current="true"] [data-tle-preset-reasoning-create]');
   secondCreateButton.click();
   await waitFor(() => popupInstances.length === 4 && popupInstances[3].wrapper,
     'A second nested editor should open before the module is stopped.');

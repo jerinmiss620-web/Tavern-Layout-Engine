@@ -475,56 +475,65 @@ export function createPresetCompanionModule(context) {
     }
   }
 
-  async function renderReasoning(state) {
+  async function render(state) {
     if (!state || modalState !== state || signal.aborted || destroyed) return;
     const sequence = ++renderSequence;
     state.refresh.disabled = true;
-    setStatus(state, '正在读取预设和推理格式…');
+    setStatus(state, '正在读取预设配套…');
     try {
-      const presets = await resourceCatalog.list('preset', { mount: true });
-      const formats = await resourceCatalog.list('reasoning', { mount: true });
+      const [presets, formats] = await Promise.all([
+        resourceCatalog.list('preset', { mount: true }),
+        resourceCatalog.list('reasoning', { mount: true }),
+      ]);
+      const schemes = resourceCatalog.getPromptEntrySchemes();
       if (sequence !== renderSequence || modalState !== state || signal.aborted) return;
       state.list.replaceChildren();
-      const description = quickUI.node('p', 'notes',
-        '为每个对话补全预设独立绑定推理格式。切换预设时自动应用；未绑定时保留当前格式。新建格式直接保存到酒馆高级格式化的原生推理格式列表，不另存数据。');
-      description.style.textAlign = 'left';
-      description.style.margin = '0.35rem 0 0.45rem';
-      state.list.appendChild(description);
       if (!presets.length) {
         setStatus(state, '当前无法读取对话补全预设。请打开酒馆预设设置后刷新。');
         return;
       }
 
-      const usableFormats = formats.filter(item => !item.disabled);
       const currentPreset = presets.find(item => item.selected) || null;
-      const otherPresets = currentPreset
-        ? presets.filter(item => item !== currentPreset)
-        : [];
-      const orderedPresets = currentPreset
-        ? [currentPreset, ...otherPresets]
-        : presets;
+      if (!currentPreset) {
+        setStatus(state, '当前无法识别已加载的对话补全预设。请打开预设设置后刷新。');
+        return;
+      }
 
-      for (const [presetIndex, preset] of orderedPresets.entries()) {
-        if (currentPreset && otherPresets.length && presetIndex === 1) {
-          const divider = quickUI.node('hr', '');
-          divider.dataset.tlePresetReasoningDivider = 'true';
-          divider.style.margin = '0.45rem 0';
-          state.list.appendChild(divider);
+      const currentName = promptSchemePresetName(currentPreset);
+      const currentBinding = resourceCatalog.getPresetPromptEntryScheme(currentPreset);
+      const usableFormats = formats.filter(item => !item.disabled);
+      const presetSchemes = new Map();
+      const matchedSchemeIds = new Set();
 
-          const otherHeading = quickUI.node('p', '');
-          otherHeading.dataset.tlePresetReasoningOtherHeading = 'true';
-          otherHeading.style.textAlign = 'left';
-          otherHeading.style.margin = '0.4rem 0 0.15rem';
-          otherHeading.appendChild(quickUI.node('strong', '', '其他预设'));
-          state.list.appendChild(otherHeading);
-        }
+      for (const preset of presets) {
+        const presetName = promptSchemePresetName(preset);
+        const matchingSchemes = schemes.filter(scheme => {
+          if (scheme.presetIdentity) return String(scheme.presetIdentity) === String(preset.key);
+          return String(scheme.presetName || '') === presetName;
+        });
+        presetSchemes.set(preset, matchingSchemes);
+        for (const scheme of matchingSchemes) matchedSchemeIds.add(scheme.id);
+      }
 
+      const description = quickUI.node('p', 'notes',
+        '推理格式按预设独立绑定，切换时自动应用；新建格式保存到酒馆原生高级格式化列表。条目方案只保存条目标识与启用状态，应用后设为该预设默认方案；手动调整需主动保存或覆盖。');
+      description.dataset.tlePresetManagerDescription = 'true';
+      description.style.textAlign = 'left';
+      description.style.fontSize = 'clamp(12px, 0.85em, 14px)';
+      description.style.margin = '0.35rem 0 0.45rem';
+      state.list.appendChild(description);
+
+      const createReasoningRow = (preset, isCurrentPreset) => {
         const row = quickUI.node('div', 'flex-container alignItemsCenter');
-        if (preset === currentPreset) row.dataset.tlePresetReasoningCurrent = 'true';
         row.dataset.tlePresetReasoningRow = 'true';
-        const name = quickUI.node('span', 'flex1', preset.label || preset.identity || '未命名预设');
-        name.dataset.tlePresetReasoningName = 'true';
-        name.style.textAlign = 'left';
+        row.dataset.tlePresetReasoningPreset = promptSchemePresetName(preset);
+        if (isCurrentPreset) row.dataset.tlePresetReasoningCurrent = 'true';
+        row.style.gap = '0.5rem';
+
+        const label = quickUI.node('span', '', '推理格式');
+        label.dataset.tlePresetReasoningLabel = 'true';
+        label.style.whiteSpace = 'nowrap';
+
         const select = quickUI.node('select', 'text_pole flex1');
         select.dataset.tlePresetReasoningSelect = 'true';
         select.setAttribute('aria-label',
@@ -574,116 +583,19 @@ export function createPresetCompanionModule(context) {
           void createAndBindFormat(preset, state, usableFormats, select, createButton));
         createButton.disabled = Boolean(preset.disabled);
         createButton.dataset.tlePresetReasoningCreate = 'true';
-        row.append(name, select, createButton);
-        state.list.appendChild(row);
-      }
-      setStatus(state, '已读取 ' + presets.length + ' 个预设、' + usableFormats.length + ' 个可用推理格式。');
-    } catch (error) {
-      setStatus(state, '读取失败：' + (error?.message || String(error)));
-    } finally {
-      if (modalState === state && sequence === renderSequence && !signal.aborted) {
-        state.refresh.disabled = false;
-      }
-    }
-  }
+        row.append(label, select, createButton);
+        return row;
+      };
 
-
-  async function renderPromptSchemes(state) {
-    if (!state || modalState !== state || signal.aborted || destroyed) return;
-    const sequence = ++renderSequence;
-    state.refresh.disabled = true;
-    setStatus(state, '正在读取预设和条目方案…');
-    try {
-      const presets = await resourceCatalog.list('preset', { mount: true });
-      const schemes = resourceCatalog.getPromptEntrySchemes();
-      if (sequence !== renderSequence || modalState !== state || signal.aborted) return;
-      state.list.replaceChildren();
-      const currentPreset = presets.find(item => item.selected) || null;
-      if (!currentPreset) {
-        setStatus(state, '当前无法识别已加载的对话补全预设。请打开预设设置后刷新。');
-        return;
-      }
-      const currentName = promptSchemePresetName(currentPreset);
-      const bound = resourceCatalog.getPresetPromptEntryScheme(currentPreset);
-
-      const currentHeading = quickUI.node('p', '', '当前预设：' + currentName);
-      currentHeading.style.textAlign = 'left';
-      currentHeading.style.margin = '0.2rem 0 0.3rem';
-      const saveButton = makeTextButton('保存当前状态为方案', async () => {
-        saveButton.disabled = true;
-        try {
-          const saved = await saveCurrentPromptScheme(state, currentPreset);
-          if (saved && modalState === state && !signal.aborted) {
-            setStatus(state, '已保存当前预设的条目启用方案。');
-            await render(state);
-          }
-        } catch (error) {
-          setStatus(state, '保存失败：' + (error?.message || String(error)));
-        } finally {
-          if (modalState === state && !signal.aborted) saveButton.disabled = false;
-        }
-      });
-      saveButton.dataset.tlePromptEntrySaveCurrent = 'true';
-      const actionsRow = quickUI.node('div', 'flex-container alignItemsCenter');
-      actionsRow.dataset.tlePromptEntryActions = 'true';
-      actionsRow.style.flexWrap = 'nowrap';
-      actionsRow.style.marginBottom = '0.25rem';
-      actionsRow.appendChild(saveButton);
-      state.list.append(currentHeading, actionsRow);
-
-      const description = quickUI.node('p', 'notes',
-        '方案只记录条目标识与启用状态，不复制预设正文、名称或排序。当前预设的方案置顶；点击「应用」会立即应用并设为该预设的默认方案，切换到该预设时自动应用。手动调整不会自动回写，需主动保存或覆盖。配套侠仍可选择自定义、已保存或跟随预设默认方案。');
-      description.style.textAlign = 'left';
-      description.style.fontSize = 'clamp(12px, 0.85em, 14px)';
-      description.style.margin = '0.35rem 0 0.45rem';
-      state.list.appendChild(description);
-
-      const presetGroups = new Map();
-      for (const scheme of schemes) {
-        const key = String(scheme.presetIdentity || scheme.presetName || '');
-        let group = presetGroups.get(key);
-        if (!group) {
-          group = { key, presetName: String(scheme.presetName || key), schemes: [] };
-          presetGroups.set(key, group);
-        }
-        group.schemes.push(scheme);
-      }
-
-      const currentGroup = [...presetGroups.values()].find(group =>
-        group.key === currentPreset.key || (!group.key && group.presetName === currentName)
-          || (group.presetName === currentName && group.schemes.every(item => !item.presetIdentity)))
-        || { key: currentPreset.key, presetName: currentName, schemes: [] };
-      const orderedGroups = [currentGroup, ...[...presetGroups.values()].filter(group => group !== currentGroup)];
-
-      for (const [groupIndex, group] of orderedGroups.entries()) {
-        if (groupIndex === 1) {
-          const divider = quickUI.node('hr', '');
-          divider.dataset.tlePromptEntryDivider = 'true';
-          divider.style.margin = '0.45rem 0';
-          state.list.appendChild(divider);
-        }
-        const isCurrentPresetGroup = group === currentGroup;
-        const groupNode = quickUI.node('div', '');
-        groupNode.dataset.tlePromptEntryPresetGroup = group.key;
-        if (groupIndex > 1) {
-          groupNode.dataset.tlePromptEntryGroupBorder = 'true';
-          groupNode.style.borderTop = '1px solid var(--SmartThemeBorderColor, currentColor)';
-          groupNode.style.marginTop = '0.35rem';
-          groupNode.style.paddingTop = '0.35rem';
-        }
-        const groupHeading = quickUI.node('p', '');
-        groupHeading.dataset.tlePromptEntryPresetHeading = 'true';
-        groupHeading.style.textAlign = 'left';
-        groupHeading.style.margin = '0.4rem 0 0.15rem';
-        groupHeading.appendChild(quickUI.node('strong', '', group.presetName));
-        groupNode.appendChild(groupHeading);
-
-        if (isCurrentPresetGroup && !group.schemes.length) {
-          groupNode.appendChild(quickUI.node('small', 'notes',
-            '当前预设还没有保存的条目方案。可点击上方按钮保存当前状态。'));
+      const appendSchemeRows = (container, schemeList, preset, isCurrentPreset) => {
+        if (!schemeList.length) {
+          const empty = quickUI.node('small', 'notes', '无');
+          empty.dataset.tlePromptEntryEmpty = 'true';
+          container.appendChild(empty);
+          return;
         }
 
-        for (const scheme of group.schemes) {
+        for (const scheme of schemeList) {
           const row = quickUI.node('div', 'flex-container alignItemsCenter');
           row.dataset.tlePromptEntrySchemeRow = 'true';
           row.style.marginBottom = '0.35rem';
@@ -701,10 +613,10 @@ export function createPresetCompanionModule(context) {
 
           const actions = quickUI.node('div', 'flex-container alignItemsCenter');
           actions.dataset.tlePromptEntrySchemeActions = 'true';
-          const belongsToCurrentPreset = isCurrentPresetGroup
-            && (scheme.presetIdentity === currentPreset.key
-              || (!scheme.presetIdentity && scheme.presetName === currentName));
-          const isDefaultScheme = belongsToCurrentPreset && bound?.id === scheme.id;
+          const belongsToCurrentPreset = Boolean(isCurrentPreset && preset
+            && (scheme.presetIdentity === preset.key
+              || (!scheme.presetIdentity && scheme.presetName === currentName)));
+          const isDefaultScheme = belongsToCurrentPreset && currentBinding?.id === scheme.id;
 
           if (isDefaultScheme) {
             const currentTag = quickUI.node('span', '', '当前');
@@ -719,7 +631,7 @@ export function createPresetCompanionModule(context) {
             const applyButton = makeTextButton('应用', async () => {
               if (applyButton.disabled) return;
               applyButton.disabled = true;
-              const previousDefaultId = bound?.id || null;
+              const previousDefaultId = currentBinding?.id || null;
               let bindingChanged = false;
               let resultMessage = '';
               try {
@@ -801,11 +713,131 @@ export function createPresetCompanionModule(context) {
 
           actions.append(overwriteButton, renameButton, deleteButton);
           row.append(copy, actions);
-          groupNode.appendChild(row);
+          container.appendChild(row);
         }
-        state.list.appendChild(groupNode);
+      };
+
+      const createEntryHeader = (isCurrentPreset) => {
+        const header = quickUI.node('div', 'flex-container alignItemsCenter');
+        header.dataset.tlePromptEntryHeading = 'true';
+        header.style.justifyContent = 'space-between';
+        header.style.gap = '0.5rem';
+        header.style.margin = '0.35rem 0 0.15rem';
+        header.appendChild(quickUI.node('strong', '', '条目方案'));
+        if (isCurrentPreset) {
+          const saveButton = makeTextButton('保存当前状态为方案', async () => {
+            saveButton.disabled = true;
+            try {
+              const saved = await saveCurrentPromptScheme(state, currentPreset);
+              if (saved && modalState === state && !signal.aborted) {
+                setStatus(state, '已保存当前预设的条目启用方案。');
+                await render(state);
+              }
+            } catch (error) {
+              setStatus(state, '保存失败：' + (error?.message || String(error)));
+            } finally {
+              if (modalState === state && !signal.aborted) saveButton.disabled = false;
+            }
+          });
+          saveButton.dataset.tlePromptEntrySaveCurrent = 'true';
+          header.appendChild(saveButton);
+        }
+        return header;
+      };
+
+      const createPresetSection = (preset, isCurrentPreset, schemeList) => {
+        const section = quickUI.node('div', '');
+        section.dataset.tlePromptEntryPresetGroup = String(preset.key || '');
+        if (isCurrentPreset) section.dataset.tlePresetManagerCurrentPreset = 'true';
+
+        const heading = quickUI.node('p', '');
+        heading.dataset.tlePromptEntryPresetHeading = 'true';
+        heading.style.textAlign = 'left';
+        heading.style.margin = '0.4rem 0 0.15rem';
+        if (isCurrentPreset) {
+          heading.append(
+            quickUI.node('strong', '', '当前预设：'),
+            quickUI.node('strong', '', promptSchemePresetName(preset)),
+          );
+        } else {
+          heading.appendChild(quickUI.node('strong', '', promptSchemePresetName(preset)));
+        }
+        section.appendChild(heading);
+        section.appendChild(createReasoningRow(preset, isCurrentPreset));
+        section.appendChild(createEntryHeader(isCurrentPreset));
+        appendSchemeRows(section, schemeList, preset, isCurrentPreset);
+        return section;
+      };
+
+      const currentSection = createPresetSection(
+        currentPreset, true, presetSchemes.get(currentPreset) || []);
+      state.list.appendChild(currentSection);
+
+      const otherPresets = presets.filter(preset => preset !== currentPreset);
+      if (otherPresets.length) {
+        const divider = quickUI.node('hr', '');
+        divider.dataset.tlePromptEntryDivider = 'true';
+        divider.style.margin = '0.45rem 0';
+        const otherHeading = quickUI.node('p', '');
+        otherHeading.dataset.tlePresetManagerOtherHeading = 'true';
+        otherHeading.style.textAlign = 'left';
+        otherHeading.style.margin = '0.4rem 0 0.15rem';
+        otherHeading.appendChild(quickUI.node('strong', '', '其他预设'));
+        state.list.append(divider, otherHeading);
+
+        for (const [index, preset] of otherPresets.entries()) {
+          const section = createPresetSection(preset, false, presetSchemes.get(preset) || []);
+          if (index > 0) {
+            section.dataset.tlePromptEntryGroupBorder = 'true';
+            section.style.borderTop = '1px solid var(--SmartThemeBorderColor, currentColor)';
+            section.style.marginTop = '0.35rem';
+            section.style.paddingTop = '0.35rem';
+          }
+          state.list.appendChild(section);
+        }
       }
-      setStatus(state, '已读取 ' + presets.length + ' 个预设、' + schemes.length + ' 套条目方案。');
+
+      const orphanSchemes = schemes.filter(scheme => !matchedSchemeIds.has(scheme.id));
+      if (orphanSchemes.length) {
+        const orphanHeading = quickUI.node('p', '');
+        orphanHeading.dataset.tlePresetManagerOrphanHeading = 'true';
+        orphanHeading.style.textAlign = 'left';
+        orphanHeading.style.margin = '0.5rem 0 0.15rem';
+        orphanHeading.appendChild(quickUI.node('strong', '', '未匹配预设的条目方案'));
+        state.list.appendChild(orphanHeading);
+
+        const orphanGroups = new Map();
+        for (const scheme of orphanSchemes) {
+          const key = String(scheme.presetIdentity || scheme.presetName || '未知预设');
+          let group = orphanGroups.get(key);
+          if (!group) {
+            group = { name: String(scheme.presetName || key), schemes: [] };
+            orphanGroups.set(key, group);
+          }
+          group.schemes.push(scheme);
+        }
+        for (const [index, group] of orphanGroups.values().entries()) {
+          const section = quickUI.node('div', '');
+          section.dataset.tlePromptEntryPresetGroup = 'orphan:' + index;
+          if (index > 0) {
+            section.style.borderTop = '1px solid var(--SmartThemeBorderColor, currentColor)';
+            section.style.marginTop = '0.35rem';
+            section.style.paddingTop = '0.35rem';
+          }
+          const heading = quickUI.node('p', '');
+          heading.dataset.tlePromptEntryPresetHeading = 'true';
+          heading.style.textAlign = 'left';
+          heading.style.margin = '0.4rem 0 0.15rem';
+          heading.appendChild(quickUI.node('strong', '', group.name));
+          section.appendChild(heading);
+          section.appendChild(createEntryHeader(false));
+          appendSchemeRows(section, group.schemes, null, false);
+          state.list.appendChild(section);
+        }
+      }
+
+      setStatus(state, '已读取 ' + presets.length + ' 个预设、' + usableFormats.length +
+        ' 个可用推理格式、' + schemes.length + ' 套条目方案。');
     } catch (error) {
       setStatus(state, '读取失败：' + (error?.message || String(error)));
     } finally {
@@ -813,10 +845,6 @@ export function createPresetCompanionModule(context) {
         state.refresh.disabled = false;
       }
     }
-  }
-  async function render(state) {
-    if (state?.activeTab === 'entries') return renderPromptSchemes(state);
-    return renderReasoning(state);
   }
 
   async function openModal() {
@@ -830,19 +858,18 @@ export function createPresetCompanionModule(context) {
       @media (max-width: 700px) {
         [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-row="true"] {
           display: grid !important;
-          grid-template-columns: minmax(0, 1fr) auto;
-          grid-template-areas: "name name" "select create";
+          grid-template-columns: 4.5em minmax(0, 1fr) auto;
+          grid-template-areas: "label select create";
           align-items: center;
           column-gap: 0.5rem;
           row-gap: 0.1rem;
           margin-bottom: 0.45rem;
         }
-        [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-name="true"] {
-          grid-area: name;
-          width: 100%;
+        [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-label="true"] {
+          grid-area: label;
           min-width: 0;
           text-align: left;
-          overflow-wrap: anywhere;
+          white-space: nowrap;
         }
         [data-tle-preset-reasoning-manager="true"] [data-tle-preset-reasoning-select="true"] {
           grid-area: select;
@@ -879,15 +906,6 @@ export function createPresetCompanionModule(context) {
     headerActions.style.gap = '0.35rem';
     headerActions.style.marginLeft = 'auto';
     headerActions.style.flexShrink = '0';
-    const tabs = quickUI.node('div', 'flex-container alignItemsCenter');
-    tabs.dataset.tlePresetSchemeTabs = 'true';
-    tabs.style.display = 'flex';
-    tabs.style.alignItems = 'center';
-    tabs.style.justifyContent = 'flex-start';
-    tabs.style.gap = '0.25rem';
-    tabs.style.flexWrap = 'wrap';
-    tabs.style.width = '100%';
-    tabs.style.margin = '0 0 0.2rem';
     const status = quickUI.node('p', 'notes', '等待读取…');
     status.style.textAlign = 'left';
     status.style.margin = '0.2rem 0 0.25rem';
@@ -895,26 +913,9 @@ export function createPresetCompanionModule(context) {
     list.style.textAlign = 'left';
     list.style.marginTop = '0';
     const state = {
-      root, heading, status, list, tabs, activeTab: 'reasoning',
+      root, heading, status, list,
       refresh: null, popup: null, closePopup: null, childPopup: null,
     };
-    const reasoningTab = makeTextButton('推理格式', () => {
-      activateTab('reasoning');
-      void render(state);
-    });
-    const entriesTab = makeTextButton('条目方案', () => {
-      activateTab('entries');
-      void render(state);
-    });
-    const activateTab = tab => {
-      const reasoningActive = tab === 'reasoning';
-      state.activeTab = tab;
-      reasoningTab.setAttribute('aria-pressed', String(reasoningActive));
-      entriesTab.setAttribute('aria-pressed', String(!reasoningActive));
-      reasoningTab.style.color = reasoningActive ? 'var(--SmartThemeQuoteColor, inherit)' : '';
-      entriesTab.style.color = reasoningActive ? '' : 'var(--SmartThemeQuoteColor, inherit)';
-    };
-    tabs.append(reasoningTab, entriesTab);
     const refresh = makeTextButton('刷新', () => void render(state));
     refresh.dataset.tlePresetSchemeRefresh = 'true';
     refresh.style.margin = '0';
@@ -925,8 +926,7 @@ export function createPresetCompanionModule(context) {
     close.style.margin = '0';
     headerActions.append(refresh, close);
     header.append(heading, headerActions);
-    activateTab('reasoning');
-    root.append(mobileLayout, header, tabs, status, list);
+    root.append(mobileLayout, header, status, list);
     modalState = state;
     entryButton?.setAttribute('aria-expanded', 'true');
 
