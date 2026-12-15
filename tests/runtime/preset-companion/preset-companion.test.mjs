@@ -68,6 +68,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const promptSchemes = [];
   const promptSchemeBindings = new Map();
   const promptSchemeWrites = [];
+  const appliedSchemeIds = [];
   let activationCount = 0;
 
   const manager = {
@@ -190,6 +191,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       return { changed: true };
     },
     async applyPromptEntryScheme(id) {
+      appliedSchemeIds.push(id);
       return { applied: [{ id }], missing: [], locked: [] };
     },
   };
@@ -399,10 +401,54 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.deepEqual(reasoningChanges, [],
     'Creating a bound format must not dispatch a global reasoning change event.');
 
-  createButton.click();
+
+  const entriesTab = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '条目方案');
+  assert.ok(entriesTab, 'The unified manager should expose a separate entry-scheme tab.');
+  entriesTab.click();
+  await waitFor(() => managerPopup.content.querySelector('[aria-label="预设「Preset A」的默认条目方案"]'),
+    'The entry-scheme tab should render the current preset default selector.');
+  const saveSchemeButton = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '保存当前状态为方案');
+  assert.ok(saveSchemeButton);
+  assert.match(managerPopup.content.textContent, /方案只记录条目标识与启用状态/);
+  assert.match(managerPopup.content.textContent, /应用后不会持续覆盖你的手动调整/);
+  saveSchemeButton.click();
   await waitFor(() => popupInstances.length === 3 && popupInstances[2].wrapper,
+    'Saving current entry switches should use a native confirmation popup.');
+  const schemePopup = popupInstances[2];
+  const schemeNameInput = schemePopup.content.querySelector('input');
+  assert.ok(schemeNameInput);
+  schemeNameInput.value = '日常聊天';
+  schemePopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
+  await waitFor(() => promptSchemeWrites.length === 1
+    && managerPopup.content.querySelector('[data-tle-prompt-entry-scheme-row]'),
+  'The current entry state should be saved as a reusable scheme.');
+  assert.deepEqual(promptSchemeWrites, [{ id: 'scheme-1', name: '日常聊天', preset: 'Preset A' }]);
+  const defaultSchemeSelect = managerPopup.content.querySelector('[aria-label="预设「Preset A」的默认条目方案"]');
+  assert.equal(defaultSchemeSelect.options[1].textContent, '日常聊天');
+  defaultSchemeSelect.value = 'scheme-1';
+  defaultSchemeSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await waitFor(() => promptSchemeBindings.get('Preset A') === 'scheme-1',
+    'Selecting a scheme should bind it as the current preset default.');
+  const applySchemeButton = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '立即应用');
+  assert.ok(applySchemeButton && !applySchemeButton.disabled);
+  applySchemeButton.click();
+  await waitFor(() => appliedSchemeIds.includes('scheme-1'),
+    'The manager should delegate immediate application to Session Companion.');
+
+  const reasoningTab = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '推理格式');
+  reasoningTab.click();
+  await waitFor(() => managerPopup.content.querySelector('[data-tle-preset-reasoning-create]'),
+    'The original reasoning-format tab should remain available.');
+  const secondCreateButton = [...managerPopup.content.querySelectorAll('button')]
+    .find(button => button.textContent.trim() === '新建');
+  secondCreateButton.click();
+  await waitFor(() => popupInstances.length === 4 && popupInstances[3].wrapper,
     'A second nested editor should open before the module is stopped.');
-  const pendingChildPopup = popupInstances[2];
+  const pendingChildPopup = popupInstances[3];
   destroy();
   await waitFor(() => managerPopup.resolved && pendingChildPopup.resolved,
     'Stopping the module should close both the manager and its nested native editor.');
