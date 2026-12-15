@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.12');
+assert.equal(definition.version, '1.0.13');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -268,7 +268,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.12');
+  assert.equal(definition.version, '1.0.13');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -294,7 +294,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const managerPopup = popupInstances[0];
   assert.equal(managerPopup.type, nativeContext.POPUP_TYPE.TEXT);
   assert.equal(managerPopup.options.large, true);
-  assert.equal(managerPopup.options.cancelButton, '关闭');
+  assert.equal(managerPopup.options.okButton, false);
+  assert.equal(managerPopup.options.cancelButton, undefined,
+    'The native footer cancel button must not be forced; the manager uses its top-right close action.');
   assert.match(managerPopup.content.textContent, /预设方案管理/);
   assert.match(managerPopup.content.textContent, /推理格式/);
   assert.match(managerPopup.content.textContent, /条目方案/);

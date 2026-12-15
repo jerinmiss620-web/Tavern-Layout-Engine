@@ -909,7 +909,6 @@ export function createPresetCompanionModule(context) {
     try {
       const dialog = openNativePopup(root, 'TEXT', {
         okButton: false,
-        cancelButton: '关闭',
         wide: true,
         large: true,
         allowVerticalScrolling: true,
