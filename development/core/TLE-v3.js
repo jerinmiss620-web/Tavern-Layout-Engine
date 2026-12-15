@@ -3635,6 +3635,7 @@
   var QUICK_GROUP_LEGACY_KEY = "tle.quickGroups.v1";
   var REASONING_CACHE_KEY = "tle.sidebarInfo.reasoningFormat.v1";
   var PRESET_BINDINGS_KEY = "tle.presetReasoningBindings.v1";
+  var PROMPT_ENTRY_SCHEMES_KEY = "tle.presetPromptEntrySchemes.v1";
   var PRESET_SELECT_ID = "settings_preset_openai";
   var CATALOG_MODULES = Object.freeze([
     Object.freeze({ id: "preset", title: "\u5F53\u524D\u9884\u8BBE", jump: true }),
@@ -3770,6 +3771,216 @@
         return normalizeBindings(null);
       }
     }
+    function normalizePromptEntrySchemeStore(raw) {
+      const schemes = [];
+      const ids = /* @__PURE__ */ new Set();
+      for (const item of Array.isArray(raw?.schemes) ? raw.schemes : []) {
+        const id = String(item?.id || "").trim();
+        const name = String(item?.name || "").trim();
+        const presetIdentity = normalizePresetIdentityKey(item?.presetIdentity);
+        const presetName = String(item?.presetName || "").trim();
+        if (!id || ids.has(id) || !name || !presetIdentity || !presetName || !item?.states || typeof item.states !== "object" || Array.isArray(item.states)) continue;
+        const states = /* @__PURE__ */ Object.create(null);
+        for (const [entryId, enabled] of Object.entries(item.states)) {
+          if (entryId && typeof enabled === "boolean") states[entryId] = enabled;
+        }
+        if (!Object.keys(states).length) continue;
+        ids.add(id);
+        schemes.push({ id, name, presetIdentity, presetName, states });
+      }
+      const byId = new Map(schemes.map((item) => [item.id, item]));
+      const bindings = /* @__PURE__ */ Object.create(null);
+      if (raw?.bindings && typeof raw.bindings === "object" && !Array.isArray(raw.bindings)) {
+        for (const [rawKey, rawId] of Object.entries(raw.bindings)) {
+          const key = normalizePresetIdentityKey(rawKey);
+          const scheme = byId.get(String(rawId || ""));
+          if (key && scheme?.presetIdentity === key) bindings[key] = scheme.id;
+        }
+      }
+      return { schemaVersion: 1, schemes, bindings };
+    }
+    function normalizePresetIdentityKey(value) {
+      try {
+        const pair = JSON.parse(String(value || ""));
+        if (!Array.isArray(pair) || pair.length !== 2 || pair[0] !== PRESET_SELECT_ID || typeof pair[1] !== "string" || !pair[1].trim()) return null;
+        return JSON.stringify([PRESET_SELECT_ID, pair[1].trim()]);
+      } catch {
+        return null;
+      }
+    }
+    function readPromptEntrySchemeStore() {
+      try {
+        return normalizePromptEntrySchemeStore(
+          JSON.parse(hostWindow2.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY) || "null")
+        );
+      } catch {
+        return normalizePromptEntrySchemeStore(null);
+      }
+    }
+    function persistPromptEntrySchemeStore(next) {
+      const normalized = normalizePromptEntrySchemeStore(next);
+      const before = readPromptEntrySchemeStore();
+      if (JSON.stringify(before) === JSON.stringify(normalized)) return false;
+      try {
+        hostWindow2.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalized));
+        return true;
+      } catch (error) {
+        throw fail4("\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u4FDD\u5B58\u5931\u8D25\uFF1A" + (error?.message || error));
+      }
+    }
+    function promptEntrySchemeCopy(item) {
+      return item ? {
+        id: item.id,
+        name: item.name,
+        presetIdentity: item.presetIdentity,
+        presetName: item.presetName,
+        states: { ...item.states }
+      } : null;
+    }
+    function getPromptEntrySchemes(preset = null) {
+      const key = preset == null ? null : resourceIdentity(typeof preset === "string" ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset } : preset, PRESET_SELECT_ID);
+      return readPromptEntrySchemeStore().schemes.filter((item) => !key || item.presetIdentity === key).map(promptEntrySchemeCopy);
+    }
+    function getPromptEntryScheme(id) {
+      const item = readPromptEntrySchemeStore().schemes.find((entry) => entry.id === String(id || ""));
+      return promptEntrySchemeCopy(item);
+    }
+    function getPresetPromptEntryScheme(preset) {
+      const key = resourceIdentity(typeof preset === "string" ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset } : preset, PRESET_SELECT_ID);
+      if (!key) return null;
+      const data = readPromptEntrySchemeStore();
+      const id = data.bindings[key];
+      return promptEntrySchemeCopy(data.schemes.find((item) => item.id === id && item.presetIdentity === key));
+    }
+    function findUniquePreset(preset, presets) {
+      const key = resourceIdentity(preset, PRESET_SELECT_ID);
+      if (!key) throw fail4("\u9884\u8BBE\u8EAB\u4EFD\u65E0\u6548\uFF0C\u65E0\u6CD5\u4FDD\u5B58\u6761\u76EE\u65B9\u6848\u3002");
+      const matches = (Array.isArray(presets) ? presets : []).filter((item) => resourceIdentity(item, PRESET_SELECT_ID) === key && !item.disabled);
+      if (matches.length !== 1) throw fail4("\u5F53\u524D\u9884\u8BBE\u4E0D\u5B58\u5728\u3001\u91CD\u540D\u6216\u4E0D\u53EF\u7528\u3002");
+      return matches[0];
+    }
+    let promptEntrySchemeSequence = 0;
+    function savePromptEntryScheme({ preset, name, states, id = null } = {}, signal = null) {
+      return enqueuePresetBindingWrite(async () => {
+        assertSignal4(signal);
+        const presets = await quickCatalog("preset", { mount: true, signal });
+        const selectedPreset = findUniquePreset(preset, presets);
+        const presetIdentity = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+        const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || "").trim();
+        const normalizedName = String(name || "").trim();
+        if (!normalizedName) throw fail4("\u6761\u76EE\u65B9\u6848\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A\u3002");
+        if (!states || typeof states !== "object" || Array.isArray(states)) throw fail4("\u6761\u76EE\u65B9\u6848\u72B6\u6001\u65E0\u6548\u3002");
+        const cleanStates = /* @__PURE__ */ Object.create(null);
+        for (const [entryId, enabled] of Object.entries(states)) {
+          if (entryId && typeof enabled === "boolean") cleanStates[entryId] = enabled;
+        }
+        if (!Object.keys(cleanStates).length) throw fail4("\u5F53\u524D\u9884\u8BBE\u6CA1\u6709\u53EF\u4FDD\u5B58\u7684\u53EF\u5207\u6362\u6761\u76EE\u3002");
+        const data = readPromptEntrySchemeStore();
+        const existing = id ? data.schemes.find((item) => item.id === String(id)) : null;
+        if (id && !existing) throw fail4("\u8981\u66F4\u65B0\u7684\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        if (existing && existing.presetIdentity !== presetIdentity) {
+          throw fail4("\u4E0D\u80FD\u5C06\u4E00\u4E2A\u9884\u8BBE\u7684\u6761\u76EE\u65B9\u6848\u6539\u7ED1\u5230\u53E6\u4E00\u4E2A\u9884\u8BBE\u3002");
+        }
+        const duplicate = data.schemes.find((item) => item.presetIdentity === presetIdentity && item.id !== existing?.id && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+        if (duplicate) throw fail4("\u8BE5\u9884\u8BBE\u5DF2\u7ECF\u5B58\u5728\u540C\u540D\u6761\u76EE\u65B9\u6848\u3002");
+        const schemeId = existing?.id || hostWindow2.crypto?.randomUUID?.() || "prompt-" + Date.now().toString(36) + "-" + (++promptEntrySchemeSequence).toString(36);
+        const scheme = { id: schemeId, name: normalizedName, presetIdentity, presetName, states: cleanStates };
+        data.schemes = existing ? data.schemes.map((item) => item.id === schemeId ? scheme : item) : [...data.schemes, scheme];
+        persistPromptEntrySchemeStore(data);
+        return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+      });
+    }
+    function renamePromptEntryScheme(id, name, signal = null) {
+      return enqueuePresetBindingWrite(() => {
+        assertSignal4(signal);
+        const data = readPromptEntrySchemeStore();
+        const scheme = data.schemes.find((item) => item.id === String(id || ""));
+        if (!scheme) throw fail4("\u8981\u91CD\u547D\u540D\u7684\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\u3002");
+        const nextName = String(name || "").trim();
+        if (!nextName) throw fail4("\u6761\u76EE\u65B9\u6848\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A\u3002");
+        if (data.schemes.some((item) => item.id !== scheme.id && item.presetIdentity === scheme.presetIdentity && item.name.toLocaleLowerCase() === nextName.toLocaleLowerCase())) {
+          throw fail4("\u8BE5\u9884\u8BBE\u5DF2\u7ECF\u5B58\u5728\u540C\u540D\u6761\u76EE\u65B9\u6848\u3002");
+        }
+        if (scheme.name === nextName) return { changed: false, scheme: promptEntrySchemeCopy(scheme) };
+        scheme.name = nextName;
+        persistPromptEntrySchemeStore(data);
+        return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+      });
+    }
+    function deletePromptEntryScheme(id, signal = null) {
+      return enqueuePresetBindingWrite(() => {
+        assertSignal4(signal);
+        const data = readPromptEntrySchemeStore();
+        const schemeId = String(id || "");
+        const before = data.schemes.length;
+        data.schemes = data.schemes.filter((item) => item.id !== schemeId);
+        for (const [key, value] of Object.entries(data.bindings)) {
+          if (value === schemeId) delete data.bindings[key];
+        }
+        if (data.schemes.length === before) return { changed: false };
+        persistPromptEntrySchemeStore(data);
+        return { changed: true };
+      });
+    }
+    function setPresetPromptEntryScheme(preset, schemeId, signal = null) {
+      return enqueuePresetBindingWrite(async () => {
+        assertSignal4(signal);
+        const presets = await quickCatalog("preset", { mount: true, signal });
+        const selectedPreset = findUniquePreset(preset, presets);
+        const key = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+        const data = readPromptEntrySchemeStore();
+        if (schemeId == null || schemeId === "") {
+          const changed2 = Object.hasOwn(data.bindings, key);
+          if (changed2) {
+            delete data.bindings[key];
+            persistPromptEntrySchemeStore(data);
+          }
+          return { changed: changed2, scheme: null };
+        }
+        const scheme = data.schemes.find((item) => item.id === String(schemeId));
+        if (!scheme) throw fail4("\u6240\u9009\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        if (scheme.presetIdentity !== key) throw fail4("\u6761\u76EE\u65B9\u6848\u5C5E\u4E8E\u53E6\u4E00\u4E2A\u9884\u8BBE\uFF0C\u4E0D\u80FD\u8DE8\u9884\u8BBE\u7ED1\u5B9A\u3002");
+        const changed = data.bindings[key] !== scheme.id;
+        if (changed) {
+          data.bindings[key] = scheme.id;
+          persistPromptEntrySchemeStore(data);
+        }
+        return { changed, scheme: promptEntrySchemeCopy(scheme) };
+      });
+    }
+    function renamePromptEntrySchemePreset(before, after) {
+      const from = resourceIdentity(before, PRESET_SELECT_ID);
+      const to = resourceIdentity(after, PRESET_SELECT_ID);
+      if (!from || !to || from === to) return false;
+      const data = readPromptEntrySchemeStore();
+      let changed = false;
+      for (const scheme of data.schemes) {
+        if (scheme.presetIdentity !== from) continue;
+        scheme.presetIdentity = to;
+        scheme.presetName = String(after.identity || after.label || after.value || "").trim();
+        changed = true;
+      }
+      if (Object.hasOwn(data.bindings, from)) {
+        if (Object.hasOwn(data.bindings, to)) throw fail4("\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u7ED1\u5B9A\u8FC1\u79FB\u53D1\u751F\u51B2\u7A81\uFF0C\u4FDD\u7559\u539F\u7ED1\u5B9A\u3002");
+        data.bindings[to] = data.bindings[from];
+        delete data.bindings[from];
+        changed = true;
+      }
+      return changed ? persistPromptEntrySchemeStore(data) : false;
+    }
+    function removePresetPromptEntryBinding(presetName) {
+      const key = resourceIdentity({
+        selectId: PRESET_SELECT_ID,
+        identity: presetName,
+        label: presetName,
+        value: presetName
+      }, PRESET_SELECT_ID);
+      if (!key) return false;
+      const data = readPromptEntrySchemeStore();
+      if (!Object.hasOwn(data.bindings, key)) return false;
+      delete data.bindings[key];
+      return persistPromptEntrySchemeStore(data);
+    }
     function ensurePresetReasoningCoordinator() {
       if (presetReasoningCoordinator) return presetReasoningCoordinator;
       presetReasoningCoordinator = createTransitionCoordinator({
@@ -3886,6 +4097,7 @@
             const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
             const next = renamePresetBinding(readPresetBindings(), before, after, presets);
             persistPresetBindings(next);
+            renamePromptEntrySchemePreset(before, after);
           }).catch((error) => {
             try {
               options.onError?.(error, { type: "preset-reasoning-rename" });
@@ -3900,9 +4112,12 @@
           return enqueuePresetBindingWrite(() => {
             const next = readPresetBindings();
             const key = JSON.stringify([PRESET_SELECT_ID, name]);
-            if (!Object.hasOwn(next.bindings, key)) return false;
-            delete next.bindings[key];
-            return persistPresetBindings(next);
+            if (Object.hasOwn(next.bindings, key)) {
+              delete next.bindings[key];
+              persistPresetBindings(next);
+            }
+            removePresetPromptEntryBinding(name);
+            return true;
           }).catch((error) => {
             try {
               options.onError?.(error, { type: "preset-reasoning-delete" });
@@ -5064,6 +5279,47 @@
             assertActive();
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u7ED1\u5B9A\u3002");
             return readPresetBinding(preset);
+          },
+          getPromptEntrySchemes(preset = null) {
+            assertActive();
+            if (!["preset.companion", "session.companion"].includes(ownerId)) {
+              throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u548C\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return getPromptEntrySchemes(preset);
+          },
+          getPromptEntryScheme(id2) {
+            assertActive();
+            if (!["preset.companion", "session.companion"].includes(ownerId)) {
+              throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u548C\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return getPromptEntryScheme(id2);
+          },
+          getPresetPromptEntryScheme(preset) {
+            assertActive();
+            if (!["preset.companion", "session.companion"].includes(ownerId)) {
+              throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u548C\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return getPresetPromptEntryScheme(preset);
+          },
+          savePromptEntryScheme(input) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FDD\u5B58\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            return savePromptEntryScheme(input, signal);
+          },
+          renamePromptEntryScheme(id2, name) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u91CD\u547D\u540D\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            return renamePromptEntryScheme(id2, name, signal);
+          },
+          deletePromptEntryScheme(id2) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u5220\u9664\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            return deletePromptEntryScheme(id2, signal);
+          },
+          setPresetPromptEntryScheme(preset, schemeId) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FEE\u6539\u9884\u8BBE\u9ED8\u8BA4\u6761\u76EE\u65B9\u6848\u3002");
+            return setPresetPromptEntryScheme(preset, schemeId, signal);
           },
           setPresetBinding(preset, reasoning) {
             assertActive();
