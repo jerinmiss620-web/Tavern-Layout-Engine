@@ -192,7 +192,7 @@ export function createSessionCompanionModule(context) {
     generationRetryTimer: 0, lastScheduleToken: '',
     startupRestorePending: false, startupRetryTimer: 0,
     promptOverlay: null, promptManager: null, promptBridge: null, promptResetPending: false,
-    promptSuppressSettingsEvent: false, promptInternalWrite: false,
+    promptSuppressSettingsEvent: false,
     promptModule: null, promptModulePromise: null, promptManagerRequest: null,
     promptLastPresetName: '', promptSchemeApplierCleanup: null,
     reasoningToken: null,
@@ -2202,7 +2202,6 @@ export function createSessionCompanionModule(context) {
       reasoningToken = resourceCatalog.beginRoleTransition({
         ...plan.fields,
         __tlePresetIntent: presetIntent,
-        __tlePromptEntryIntent: Boolean(savedPromptState),
       }, {
         chooseConflict: companionChooseReasoningConflict,
         saveRoleReasoning: (target, meta) => companionSaveRoleReasoning(id, role.key, target, meta),
