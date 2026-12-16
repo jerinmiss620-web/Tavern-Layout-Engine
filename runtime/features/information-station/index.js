@@ -223,6 +223,7 @@ export function createInformationStationModule(context) {
   const unregisterProviders = [];
   const PROVIDERS = Object.freeze([
     { id: 'preset', key: 'preset', label: '当前预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
+    { id: 'preset-scheme', key: 'preset', label: '当前预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: true, jump: true },
     { id: 'api', key: 'api', label: '当前模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
     { id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
     { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
@@ -357,6 +358,7 @@ export function createInformationStationModule(context) {
   let tavernContextRead = false;
   let renderFrame = 0;
   function invalidateProviderValues() {
+    schemeRevision++;
     providerReadCache.clear();
     tavernContextSnapshot = null;
     tavernContextRead = false;
@@ -373,6 +375,21 @@ export function createInformationStationModule(context) {
       '#settings_preset_openai', '#settings_preset_textgenerationwebui',
       '#settings_preset', '[data-preset-name]',
     ]) || '未读取';
+  }
+  const schemeButton = () => doc.querySelector('[data-tle-preset-scheme-entry]');
+  let schemeRevision = 0;
+  function readScheme() {
+    const bridge = schemeButton()?.tlePresetSchemes;
+    if (!bridge) return '预设配套未就绪';
+    const revision = ++schemeRevision;
+    const name = readPreset();
+    const update = label => {
+      if (context.signal.aborted || revision !== schemeRevision || bridge !== schemeButton()?.tlePresetSchemes) return;
+      providerReadCache.set('preset-scheme', label);
+      scheduleRender();
+    };
+    void bridge.read(name).then(snapshot => update(snapshot.label), () => update('当前状态未读取'));
+    return '读取中…';
   }
   function readApi() {
     const apiPanel = doc.querySelector('#rm_api_block');
@@ -453,6 +470,7 @@ export function createInformationStationModule(context) {
   function registerProvider(id, label, order, panelId, read) {
     const routeId = 'information.' + id;
     const unregisterRoute = uiRouter.register(routeId, () => {
+      if (id === 'preset-scheme' && schemeButton()) { schemeButton().click(); return true; }
       if (panelId === 'characterWorldBook') return nativeNavigation.openCharacterWorldBook();
       return nativeNavigation.openPanel(panelId);
     });
@@ -475,6 +493,7 @@ export function createInformationStationModule(context) {
     }
   }
   registerProvider('preset', '当前预设', 10, 'preset', readPreset);
+  registerProvider('preset-scheme', '当前预设方案', 15, 'preset', readScheme);
   registerProvider('api', '当前模型', 20, 'api', readApi);
   registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning);
   registerProvider('world-info', '全局世界书', 40, 'worldInfo', readWorldInfo);
@@ -551,13 +570,18 @@ export function createInformationStationModule(context) {
     async function loadEntries() {
       const mount = mountCatalogOnLoad;
       mountCatalogOnLoad = false;
+      if (id === 'preset-scheme') {
+        const bridge = schemeButton()?.tlePresetSchemes;
+        if (!bridge) throw new Error('请先启用或更新预设配套。');
+        return (await bridge.read(readPreset())).entries;
+      }
       return resourceCatalog.list(provider.catalogId, { mount });
     }
     const refreshButton = quickUI.button('刷新', () => { void load(); });
     refreshButton.classList.remove('menu_button_icon');
     footer.appendChild(refreshButton);
     if (getRenderSettings(id).jump) {
-      const jumpButton = quickUI.button('跳转原面板', () => {
+      const jumpButton = quickUI.button(id === 'preset-scheme' ? '管理方案' : '跳转原面板', () => {
         closeQuickPicker();
         activateInfo(id);
       });
@@ -566,19 +590,19 @@ export function createInformationStationModule(context) {
     }
     current.body.append(searchWrap, list, status, footer);
 
-    const groupState = resourceCatalog.groupsFor(resourceCatalog.readGroups(), provider.catalogId);
+    const groupState = id === 'preset-scheme' ? [] : resourceCatalog.groupsFor(resourceCatalog.readGroups(), provider.catalogId);
     const collapsed = new Set(groupState.filter(group => group.collapsed).map(group => group.id));
 
     function renderChoicesImpl() {
       if (!quickUI.isCurrentPanel(current)) return;
       const query = search.value.trim().toLocaleLowerCase();
-      const groupData = resourceCatalog.readGroups();
-      const groups = resourceCatalog.groupsFor(groupData, provider.catalogId);
+      const groupData = id === 'preset-scheme' ? null : resourceCatalog.readGroups();
+      const groups = groupData ? resourceCatalog.groupsFor(groupData, provider.catalogId) : [];
       const grouped = new Map(groups.map(group => [group.id, []]));
       grouped.set('ungrouped', []);
       const groupById = new Map(groups.map(group => [group.id, group]));
       for (const item of entries) {
-        const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
+        const groupId = groupData && resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
         const group = groupById.get(groupId) ? groupId : 'ungrouped';
         const haystack = [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
           .filter(Boolean).join(' ').toLocaleLowerCase();
@@ -597,7 +621,7 @@ export function createInformationStationModule(context) {
         details.open = Boolean(query) || !collapsed.has(group.id);
         const summary = doc.createElement('summary');
         summary.className = 'inline-drawer-header';
-        const groupLabel = group.id === 'ungrouped'
+        const groupLabel = id === 'preset-scheme' ? '条目方案' : group.id === 'ungrouped'
           ? '未分组'
           : resourceCatalog.groupLabel(group);
         summary.textContent = groupLabel + '（' + matches.length + '）';
@@ -691,7 +715,11 @@ export function createInformationStationModule(context) {
           statusAfterRender = '选项已变化，请重新选择。';
           return;
         }
-        await resourceCatalog.apply(provider.catalogId, candidate);
+        if (id === 'preset-scheme') {
+          if (!quickUI.isCurrentPanel(current) || item.presetName !== candidate.presetName) return;
+          await schemeButton().tlePresetSchemes.choose(item.presetName, key);
+        } else await resourceCatalog.apply(provider.catalogId, candidate);
+        if (!quickUI.isCurrentPanel(current)) return;
         if (provider.catalogId === 'api' || provider.catalogId === 'worldInfo') {
           entries = await loadEntries();
         } else {
@@ -700,6 +728,7 @@ export function createInformationStationModule(context) {
       } catch (error) {
         statusAfterRender = error?.message || '操作失败。';
       } finally {
+        if (id === 'preset-scheme' || id === 'preset') { invalidateProviderValues(); scheduleRender(); }
         busy = false;
         renderChoices();
         if (statusAfterRender && quickUI.isCurrentPanel(current)) status.textContent = statusAfterRender;
@@ -920,7 +949,15 @@ export function createInformationStationModule(context) {
     if (event?.type === 'invalidate') invalidateProviderValues();
     scheduleRender();
   });
-  const unsubscribeNavigation = uiNavigation.subscribe(render);
+  station.addEventListener('tle-preset-scheme-change', () => {
+    schemeRevision++;
+    providerReadCache.delete('preset-scheme');
+    scheduleRender();
+  }, { signal: context.signal });
+  const unsubscribeNavigation = uiNavigation.subscribe(() => {
+    providerReadCache.delete('preset-scheme');
+    render();
+  });
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
   const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
   const nativeInfoChangeRoots = '#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement';
