@@ -224,6 +224,7 @@ export function createInformationStationModule(context) {
   const PROVIDERS = Object.freeze([
     { id: 'preset', key: 'preset', label: '当前预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
     { id: 'preset-scheme', key: 'presetScheme', label: '当前预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: false, jump: true },
+    { id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
     { id: 'api', key: 'api', label: '当前模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
     { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
     { id: 'theme', key: 'theme', label: '当前 UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
@@ -390,12 +391,8 @@ export function createInformationStationModule(context) {
       scheduleRender();
     };
     void bridge.read(name).then(snapshot => {
-      const reasoning = readReasoning();
       const scheme = String(snapshot?.label || '').trim();
-      const parts = [];
-      if (reasoning) parts.push(reasoning);
-      if (scheme && scheme !== '尚未配置') parts.push(scheme);
-      update(parts.join(' · ') || '尚未配置');
+      update(scheme || '尚未配置');
     }, () => update('当前状态未读取'));
     return '读取中…';
   }
@@ -444,7 +441,9 @@ export function createInformationStationModule(context) {
     const context = getTavernContext();
     const active = String(context?.powerUserSettings?.reasoning?.name || '').trim();
     if (active) return active;
-    return ''; // No active reasoning format is configured.
+    try {
+      return String(host.getLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1') || '').trim() || '未读取';
+    } catch { return '未读取'; }
   }
   function readWorldInfo() {
     return selectedLabel(['#WorldInfo #world_info', '#world_info', '#world_editor_select']) || '未选择全局世界书';
@@ -505,6 +504,7 @@ export function createInformationStationModule(context) {
   }
   registerProvider('preset', '当前预设', 10, 'preset', readPreset);
   registerProvider('preset-scheme', '当前预设方案', 15, 'preset', readScheme);
+  registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning);
   registerProvider('api', '当前模型', 20, 'api', readApi);
   registerProvider('world-info', '全局世界书', 40, 'worldInfo', readWorldInfo);
   registerProvider('theme', '当前 UI 主题', 50, 'theme', readTheme);
