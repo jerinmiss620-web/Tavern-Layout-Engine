@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.509",
+  "latest_version": "0.3.510",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.509",
-    "source_path": "test-releases/v0.3.509/TLE.js",
-    "source_commit": "34fab9539a0681b25256144789dc3931ea02472b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/34fab9539a0681b25256144789dc3931ea02472b/test-releases/v0.3.509/TLE.js",
-    "changelog_path": "test-releases/v0.3.509/CHANGELOG.md",
-    "sha256": "da49315fb0e7f7879686dc1aa0c1fb2333bc84e0ca340fca0308adb862024c09",
-    "size_bytes": 1016247
+    "version": "0.3.510",
+    "source_path": "test-releases/v0.3.510/TLE.js",
+    "source_commit": "b4bc7de602d8480678d7cd8bb9b1fa5f6c0f7ca6",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b4bc7de602d8480678d7cd8bb9b1fa5f6c0f7ca6/test-releases/v0.3.510/TLE.js",
+    "changelog_path": "test-releases/v0.3.510/CHANGELOG.md",
+    "sha256": "d721bbce794abab57bf72c7116b2ab4a151a953c4884fa44224ce93f5c0966a9",
+    "size_bytes": 1016305
   },
-  "status": "TEST Core v0.3.509 · # 信息站 · 自适应标题与全局世界书 - 普通信息行改为标题自然宽度、状态值占剩余空间，移除旧的 44% 宽度限制及无效 Flex 属性；保留左右点击、字体、颜色、流式传输布局。 - ST 与 TT",
+  "status": "TEST Core v0.3.510 · # 引擎面板 · 原生标题样式 - 普通小分区标题仅使用酒馆原生 standoutHeader 类，采用 div，不使用 h4。 - 移除分区横线及 12px 纵向 padding，不新增标题 CSS",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "feb2107ec1d128f9ef2d288f569d70a0d923a3d3",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/feb2107ec1d128f9ef2d288f569d70a0d923a3d3/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "b0425dc86c698555cb68aff096cacf3908eec843",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b0425dc86c698555cb68aff096cacf3908eec843/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "feb2107ec1d128f9ef2d288f569d70a0d923a3d3",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/feb2107ec1d128f9ef2d288f569d70a0d923a3d3/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "b0425dc86c698555cb68aff096cacf3908eec843",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b0425dc86c698555cb68aff096cacf3908eec843/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.509：# 信息站 · 自适应标题与全局世界书 - 普通信息行改为标题自然宽度、状态值占剩余空间，移除旧的 44% 宽度限制及无效 Flex 属性；保留左右点击、字体、颜色、流式传输布局。 - ST 与 TT 全局世界书读取统一到快切使用的原生 #world_info 多选控件，显示所有启用的全局世界书；未启用与未读取区分，禁止回退到角色世界书编辑器。 - 快切后刷新该状态，保留其他已启用书目与独立角色世界书。沿用已有事件和缓存，不增加监听器、轮询或观察器。 - 信息站 1.0.37；Core 0.3.509；包含 0.3.508 引擎面板原生 h4 改动。Stable、Loader、永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.510：# 引擎面板 · 原生标题样式 - 普通小分区标题仅使用酒馆原生 standoutHeader 类，采用 div，不使用 h4。 - 移除分区横线及 12px 纵向 padding，不新增标题 CSS。 - 原有折叠标题、交互及信息站功能保持不变。 - Stable、Loader、Bootstrap 不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
