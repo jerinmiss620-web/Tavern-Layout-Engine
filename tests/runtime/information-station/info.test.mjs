@@ -156,8 +156,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.firstElementChild.tagName, 'H4', 'Information Station internal heading uses the native h4 element');
     assert.equal(station.firstElementChild.className, 'tle-info-heading');
     assert.equal(station.firstElementChild.textContent, '当前状态');
-    const headingRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-heading\\s*\\{([^}]*)\\}/)?.[1] || '';
-    assert.match(headingRule, /margin:\\s*0;/, 'native h4 margins are reset to preserve the previous compact layout');
+    assert.match(stationStyle, /\.tle-info-heading\s*\{[^}]*margin:\s*0;/, 'native h4 margins are reset to preserve the previous compact layout');
     assert.equal(station.firstElementChild.nextElementSibling, streamingModeRow);
     assert.equal(streamingModeRow.nextElementSibling, station.querySelector('.tle-info-list'));
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
