@@ -47,7 +47,8 @@ if (usesRuntimeV3()) {
   assert.ok(informationStation.includes('scheduleRender()'),
     'Information Station coalesces registry invalidations into a scheduled render');
   assert.ok(informationStation.includes('observer?.disconnect()'));
-  assert.ok(informationStation.includes("if (main.getAttribute('aria-haspopup') !== hasPopup)"));
+  assert.ok(informationStation.includes("if (valueAction.getAttribute('aria-haspopup') !== 'dialog')"),
+    'the right-side status action owns the quick-picker dialog semantics');
   assert.ok(informationStation.includes("if (value.textContent !== valueText) value.textContent = valueText"));
 
   // Native streaming remains a narrowly scoped Host capability, not raw Tavern
