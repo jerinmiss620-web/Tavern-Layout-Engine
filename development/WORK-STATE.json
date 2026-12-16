@@ -1,35 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T12:12:00.000Z",
+  "updated_at": "2026-12-16T04:53:21.596Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.502-ui-fixes",
-  "task": "Test Core 0.3.502: two screenshot-requested UI fixes",
+  "task_id": "test-release-v0.3.502",
+  "task": "Test Core v0.3.502 release",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "8829e77999f702f4cab90e5328e1a5b7093d4587",
-  "phase": "source-and-tests-ready-for-release",
+  "recorded_at_commit": "a12698272791f7e6f0499e5af66b20dabef58dd9",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 49719518815",
+  "ci": "GitHub Actions run 49721800182",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed",
-    "Created tracked Issues #267 and #268 for the two remaining screenshot-requested changes",
-    "Centered the existing Preset Scheme Manager save-current-configuration button without changing its behavior",
-    "Changed Disguise Companion main content stack gap from 12px to 4px",
-    "Changed only new Disguise Companion draft default to latest five floors; existing saved plans retain their saved/legacy scope",
-    "Bumped Preset Companion to 1.0.24 and Disguise Companion to 1.0.2; staged Core 0.3.502",
-    "Added focused automated regression tests for both changes"
+    "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Run complete npm test and runtime regression suite after correcting the malformed Information Station test assertion",
-    "Build immutable Core 0.3.502 with Preset Companion 1.0.24 and Disguise Companion 1.0.2",
-    "Publish Test Feed and verify remote SHA-256 and byte lengths",
-    "Confirm Stable manifests and Bootstrap 1.0.6 remain untouched",
-    "User real-environment acceptance of both UI changes"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Run guarded Test release for 0.3.502 using development/release-notes/test-core-0.3.502.md; then verify all remote artifacts.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit a12698272791f7e6f0499e5af66b20dabef58dd9.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
