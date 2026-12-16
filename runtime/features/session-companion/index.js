@@ -455,7 +455,7 @@ export function createSessionCompanionModule(context) {
     const current = companionPromptSnapshotFromManager(manager, presetName);
     const data = companionRead();
     const existing = data.promptBaselines[presetName];
-    const baseline = existing
+    const baseline = existing && companionRuntime.promptOverlay?.presetName === presetName
       ? companionPromptExtendStateMap(existing, current.states)
       : companionPromptMergeStateMaps({}, current.states);
     if (JSON.stringify(existing || {}) !== JSON.stringify(baseline)) {
@@ -1085,17 +1085,14 @@ export function createSessionCompanionModule(context) {
       if (state.chatTools.open && companionRuntime.promptOverlay?.schemeId) void companionRefreshQuickPrompt();
       return;
     }
-    const previousPreset = companionRuntime.promptLastPresetName;
+    // The host has already loaded the new preset. Drop ownership of the old
+    // overlay without restoring it into the new order or replaying a binding.
     companionRuntime.promptLastPresetName = presetName;
     quickCustom = null;
-    if (state.chatTools.open) { const select = pageRoot?.querySelector('[data-companion-prompt-quick]'); if (select) select.disabled = true; }
-    void companionPromptApplyPresetDefault(presetName).catch(error => {
-      if (signal.aborted) return;
-      if (companionPromptCurrentPresetName(host.getTavernContext?.() || {}, companionRuntime.promptManager) === presetName) {
-        companionRuntime.promptLastPresetName = previousPreset;
-      }
-      companionNotice('warning', '预设「' + presetName + '」的默认条目方案未能应用：' + (error?.message || String(error)));
-    }).finally(() => { if (state.chatTools.open) void companionRefreshQuickPrompt(); });
+    const overlay = companionRuntime.promptOverlay;
+    companionRuntime.promptOverlay = null;
+    companionPromptClearActive(overlay);
+    if (state.chatTools.open) void companionRefreshQuickPrompt();
   }
 
   async function companionCatalogs() {
@@ -2435,31 +2432,7 @@ export function createSessionCompanionModule(context) {
           console.warn('[配套侠] 跳过不可用项目：' + field.name, error);
         }
       }
-      if (!savedPromptState) {
-        const currentPreset = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, companionRuntime.promptManager);
-        if (currentPreset
-          && resourceCatalog.getPresetPromptEntryScheme(companionPromptPresetDescriptor(currentPreset))) {
-          try {
-            const prepared = await companionPromptManager(true);
-            const result = await companionPromptApplyPresetDefault(currentPreset, {
-              role, planId: null, resetExisting: false, prepared,
-            });
-            if (result.scheme && result.applied?.length) finished++;
-            const details = [];
-            if (result.missing?.length) details.push('找不到 ' + result.missing.length + ' 个已记录条目标识');
-            if (result.locked?.length) details.push(result.locked.length + ' 个条目当前被原生管理器锁定');
-            if (details.length) skipped.push({
-              name: '预设条目方案',
-              target: result.scheme?.name || currentPreset,
-              reason: details.join('；') + '；其余匹配项已应用',
-            });
-          } catch (error) {
-            if (signal.aborted || companionCurrentRole()?.key !== role.key
-              || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) throw error;
-            skipped.push({ name: '预设条目方案', target: currentPreset, reason: error?.message || '应用失败' });
-          }
-        }
-      }
+      // Only explicit role entry settings (including followPreset) opt in.
       if (signal.aborted || companionCurrentRole()?.key !== role.key
         || !resourceCatalog.isRoleTransitionCurrent(reasoningToken)) {
         const error = new Error('角色方案事务已取消，停止应用旧方案。');
@@ -2583,27 +2556,10 @@ export function createSessionCompanionModule(context) {
           if (chatContext.isGenerating()) companionRuntime.promptResetPending = true;
           else {
             companionRuntime.promptResetPending = false;
-            void companionPromptResetOverlay().then(async reset => {
+            void companionPromptResetOverlay().then(reset => {
               if (reset.issue) {
                 companionNotice('warning', '无法恢复上一角色的预设条目原始状态：' + reset.issue);
                 return;
-              }
-              if (choice || (!changed && !startupRestore) || signal.aborted
-                || companionCurrentRole()?.key !== role.key) return;
-              const presetName = companionPromptCurrentPresetName(
-                host.getTavernContext?.() || {}, companionRuntime.promptManager
-              );
-              if (!presetName) return;
-              try {
-                const result = await companionPromptApplyPresetDefault(presetName, {
-                  role, resetExisting: false,
-                });
-                companionRuntime.promptLastPresetName = presetName;
-                if (result.scheme && result.applied?.length) {
-                  companionNotice('success', '已应用预设「' + presetName + '」的默认条目方案「' + result.scheme.name + '」。');
-                }
-              } catch (error) {
-                companionNotice('warning', '预设默认条目方案未能应用：' + (error?.message || String(error)));
               }
             }).finally(() => { if (state.chatTools.open) void companionRefreshQuickPrompt(); });
           }
