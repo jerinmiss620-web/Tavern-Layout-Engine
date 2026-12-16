@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "preset.grouping@1.0.5",
+      "title": "预设分组",
+      "version": "1.0.5",
+      "published_at": "2026-12-16T00:56:02.271Z",
+      "items": []
+    },
+    {
       "id": "preset.companion@1.0.22",
       "title": "预设配套",
       "version": "1.0.22",
@@ -148,13 +155,6 @@
       "title": "预设配套",
       "version": "1.0.13",
       "published_at": "2026-12-15T05:09:55.215Z",
-      "items": []
-    },
-    {
-      "id": "preset.companion@1.0.12",
-      "title": "预设配套",
-      "version": "1.0.12",
-      "published_at": "2026-12-15T04:53:23.444Z",
       "items": []
     }
   ]
