@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.504",
+  "latest_version": "0.3.506",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.504",
-    "source_path": "test-releases/v0.3.504/TLE.js",
-    "source_commit": "7fd779a4a2efc330f188c89a99ebf3f41bd19e6c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7fd779a4a2efc330f188c89a99ebf3f41bd19e6c/test-releases/v0.3.504/TLE.js",
-    "changelog_path": "test-releases/v0.3.504/CHANGELOG.md",
-    "sha256": "4f91a7450ec7ce0cf112be1140b66fa1b28c65e09cf8be854b22029bb6d35232",
-    "size_bytes": 1015777
+    "version": "0.3.506",
+    "source_path": "test-releases/v0.3.506/TLE.js",
+    "source_commit": "ffa533b0df5d68b68033c79eb707ab9b82ea5dfd",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ffa533b0df5d68b68033c79eb707ab9b82ea5dfd/test-releases/v0.3.506/TLE.js",
+    "changelog_path": "test-releases/v0.3.506/CHANGELOG.md",
+    "sha256": "b787f7775c87599faf606f783d8ad546cb05bc919bffd2d89856e0542d56224d",
+    "size_bytes": 1016029
   },
-  "status": "TEST Core v0.3.504 · # Test Core 0.3.504 ## #269 预设条目方案：一次性应用 - 信息站只显示每个预设最近一次成功应用的方案名称，不扫描原生条目、不比较全部保存方案、不显示虚假的实时匹配状态。实时",
+  "status": "TEST Core v0.3.506 · # 信息站 · 当前状态 - 侧栏信息站功能名称不变，区域标题改为「当前状态」，标题随信息站显隐。 - 标签精简为流式传输、预设、预设方案、推理格式、模型、全局世界书、UI 主题、角色、角色世界书，设",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "f174640d26f348725ecb1060e34a3ba164f29ada",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f174640d26f348725ecb1060e34a3ba164f29ada/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "41b564ad187409aaa89ee297b6c26935494e4fce",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/41b564ad187409aaa89ee297b6c26935494e4fce/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "f174640d26f348725ecb1060e34a3ba164f29ada",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f174640d26f348725ecb1060e34a3ba164f29ada/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "41b564ad187409aaa89ee297b6c26935494e4fce",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/41b564ad187409aaa89ee297b6c26935494e4fce/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.504：# Test Core 0.3.504 ## #269 预设条目方案：一次性应用 - 信息站只显示每个预设最近一次成功应用的方案名称，不扫描原生条目、不比较全部保存方案、不显示虚假的实时匹配状态。实时总启用数仍由预设分组提供。 - 公共条目方案和角色配套引用的公共/默认条目方案只在明确应用时修改匹配开关。后续手动调整、保存或切换无绑定角色不会恢复旧公共方案；不接管原生保存。角色专属自定义快照的既有隔离保护保持。 - 普通设置更新不触发条目方案通知；没有新增常驻 Observer、轮询或定时器。旧版本首次没有历史应用记录时显示「尚未应用」。 ## #270 预设变更与方案继承 - 精确按条目标识应用，跳过缺失、锁定项，保留新增项当前开关；无匹配项不报告成功。 - 原生删除预设保留方案、默认绑定及推理格式绑定；同名重新导入可重新找到。原生重命名同步方案、绑定、角色引用及历史记录，冲突拒绝合并，写入失败回滚。 - 当前预设提供「继承方 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.506：# 信息站 · 当前状态 - 侧栏信息站功能名称不变，区域标题改为「当前状态」，标题随信息站显隐。 - 标签精简为流式传输、预设、预设方案、推理格式、模型、全局世界书、UI 主题、角色、角色世界书，设置与实际呈现完全同序。 - 补齐预设方案独立显示与管理跳转设置；沿用现有直接打开管理弹窗的入口，不新增快切弹窗。 - 保留现有设置键、原生主题、方案状态按应用记录读取的缓存机制；不新增观察器、计时器或监听器。 - 信息站 1.0.35；Core 0.3.506；Stable、Loader 与永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
