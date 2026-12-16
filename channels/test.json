@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.500",
+  "latest_version": "0.3.502",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.500",
-    "source_path": "test-releases/v0.3.500/TLE.js",
-    "source_commit": "5a1863df558bf906ae2f359aa2e30e440f33a9e5",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5a1863df558bf906ae2f359aa2e30e440f33a9e5/test-releases/v0.3.500/TLE.js",
-    "changelog_path": "test-releases/v0.3.500/CHANGELOG.md",
-    "sha256": "1518422219736f2e06bde4be01428cf951b2602a9e170ea49f1e919d907b6f56",
+    "version": "0.3.502",
+    "source_path": "test-releases/v0.3.502/TLE.js",
+    "source_commit": "a12698272791f7e6f0499e5af66b20dabef58dd9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a12698272791f7e6f0499e5af66b20dabef58dd9/test-releases/v0.3.502/TLE.js",
+    "changelog_path": "test-releases/v0.3.502/CHANGELOG.md",
+    "sha256": "e51508b59c54f38679a9571e5f51971368ef1ab1f657128e33f49915fb22bdcc",
     "size_bytes": 1008985
   },
-  "status": "TEST Core v0.3.500 · # v0.3.500 ## 信息站：推理格式与预设方案合并 - 移除独立「当前推理格式」信息项。 - 「当前预设方案」统一显示当前生效的推理格式与预设条目方案状态；只显示已配置部分，均未配置时显示「尚",
+  "status": "TEST Core v0.3.502 · # Test Core 0.3.502 ## 预设方案管理 - 「保存当前配置为方案」按钮在原有操作容器内水平居中。 - 不改变按钮尺寸、文案、外观、保存/更新逻辑或其他布局。 ## 伪装侠 - 主内",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "ed0118577cf1810f6b13e16f6914581910f941dd",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ed0118577cf1810f6b13e16f6914581910f941dd/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "1376b78c934f8deaf4b1abfdac7dae319976e7f7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1376b78c934f8deaf4b1abfdac7dae319976e7f7/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "ed0118577cf1810f6b13e16f6914581910f941dd",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ed0118577cf1810f6b13e16f6914581910f941dd/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "1376b78c934f8deaf4b1abfdac7dae319976e7f7",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1376b78c934f8deaf4b1abfdac7dae319976e7f7/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.500：# v0.3.500 ## 信息站：推理格式与预设方案合并 - 移除独立「当前推理格式」信息项。 - 「当前预设方案」统一显示当前生效的推理格式与预设条目方案状态；只显示已配置部分，均未配置时显示「尚未配置」。 - 示例：`推理格式名称 · 条目方案名称 · 18/24`；不再单独占用「当前推理格式」信息项。 - 点击该信息项或箭头，直达原预设面板第一行的「方案」按钮，打开唯一的「预设方案管理」面板。 - 不增加新的快切面板或重复管理逻辑；保留原预设面板入口。 ## 信息站导航防错 - 原有管理入口未挂载时明确返回失败，不回退打开普通预设面板。 ## 本次功能包版本 - 信息站 1.0.31 ## 发布边界 - Test 候选，不晋升 Stable。 - Stable Core、Stable Loader、Test Loader、Bootstrap 1.0.6 保持不变。 - 自动化及远端发行验证通过后，仍需 ST Window Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.502：# Test Core 0.3.502 ## 预设方案管理 - 「保存当前配置为方案」按钮在原有操作容器内水平居中。 - 不改变按钮尺寸、文案、外观、保存/更新逻辑或其他布局。 ## 伪装侠 - 主内容纵向间距由 12px 收紧至 4px。 - 新建空白方案默认作用范围为「最新 5 楼」。 - 已保存方案及旧方案的既有作用范围保持不变，不因新建默认值调整而迁移。 ## 功能包版本 - 预设配套 1.0.24 - 伪装侠 1.0.2 ## Issue - #267 预设方案管理保存按钮居中 - #268 伪装侠间距与最新 5 楼默认值 ## 发布边界 - 仅 Test 候选；不晋升 Stable。 - Stable Loader、Test Loader、Bootstrap 1.0.6 均不改动。 - 完成自动化、不可变产物构建、Test Feed 发布和远端 SHA-256/字节数验证后，再交付实机验收。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
