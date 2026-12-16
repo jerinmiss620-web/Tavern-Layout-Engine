@@ -472,7 +472,12 @@ export function createInformationStationModule(context) {
   function registerProvider(id, label, order, panelId, read) {
     const routeId = 'information.' + id;
     const unregisterRoute = uiRouter.register(routeId, () => {
-      if (id === 'preset-scheme' && schemeButton()) { schemeButton().click(); return true; }
+      if (id === 'preset-scheme') {
+        const entry = schemeButton();
+        if (!entry) return false;
+        entry.click();
+        return true;
+      }
       if (panelId === 'characterWorldBook') return nativeNavigation.openCharacterWorldBook();
       return nativeNavigation.openPanel(panelId);
     });
