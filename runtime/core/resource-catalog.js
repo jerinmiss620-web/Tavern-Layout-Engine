@@ -480,8 +480,9 @@ export function createResourceCatalogService(options = {}) {
           : [...beforeSchemes.schemes, scheme],
       };
       const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
-      if (!normalizedSchemes.schemes.some(item => item.id === schemeId)
-        || normalizedSchemes.bindings[presetKey] !== schemeId) {
+      // Saving a scheme must not silently make it the preset default.
+      // Applying a scheme and setting the preset default are separate actions.
+      if (!normalizedSchemes.schemes.some(item => item.id === schemeId)) {
         throw fail('配置方案校验失败，未写入任何数据。');
       }
 
