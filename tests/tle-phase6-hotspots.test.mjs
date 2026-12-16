@@ -39,7 +39,7 @@ if (usesRuntimeV3()) {
   assert.ok(informationStation.includes('function syncNativeStreamingModeView('));
   assert.ok(informationStation.includes('function toggleNativeStreamingMode('));
   assert.ok(informationStation.includes('host.setNativeStreamingEnabled(!state.enabled)'));
-  assert.ok(informationStation.includes('station.append(streamingModeRow, rows)'));
+  assert.ok(informationStation.includes('station.append(heading, streamingModeRow, rows)'));
   assert.ok(informationStation.includes("streamingModeButton.addEventListener('click'"));
   assert.doesNotMatch(informationStation, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle/);
   assert.ok(informationStation.includes('uiInfo.subscribe(event =>'));
