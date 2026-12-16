@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T04:54:47.946Z",
+  "updated_at": "2026-12-16T13:08:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.502",
-  "task": "Test Core v0.3.502 release",
+  "task_id": "test-release-v0.3.503-information-station-scheme-read-cache",
+  "task": "Test Core 0.3.503: prevent idle Information Station preset-scheme flicker",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "03e2433ecabba29f3190675bfb98254550ebc43d",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "4bcdc5c12a1733c204f5972696b788ed6107512e",
+  "phase": "source-and-regression-tests-staged",
+  "status": "in-progress",
   "pr": null,
   "ci": "GitHub Actions run 49721800182",
   "completed": [
@@ -19,10 +19,19 @@
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Deduplicated Information Station preset-scheme async reads by bridge identity and active preset name",
+    "Preserved resolved scheme label across unrelated provider-cache invalidations",
+    "Added regression tests for deduplication and explicit scheme-change invalidation",
+    "Created tracked Issue #269"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Run full npm test and runtime regression suite",
+    "Build immutable Test Core 0.3.503 and Information Station 1.0.33",
+    "Publish Test Feed and verify remote SHA-256 and byte lengths",
+    "User idle-state verification: no flicker; verify preset/scheme changes refresh correctly"
+  ],
+  "next_step": "Run guarded Test release for Core 0.3.503; do not promote Stable.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
