@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.501",
+      "version": "0.3.502",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -108,7 +108,7 @@
     },
     {
       "id": "preset.companion",
-      "version": "1.0.23",
+      "version": "1.0.24",
       "entry": "runtime/features/preset-companion/entry.js",
       "order": 34,
       "root": "runtime/features/preset-companion",
@@ -189,7 +189,7 @@
     },
     {
       "id": "session.mask",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "root": "runtime/features/session-mask",
       "entry": "runtime/features/session-mask/entry.js",
       "format": "iife",
@@ -295,5 +295,5 @@
       "order": 62
     }
   ],
-  "version": "0.3.501"
+  "version": "0.3.502"
 }
