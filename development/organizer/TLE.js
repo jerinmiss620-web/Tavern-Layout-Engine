@@ -4401,7 +4401,6 @@
       if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ""))) return null;
       const select = hostDocument2.getElementById(id);
       if (!select || select.tagName !== "SELECT") return null;
-      if (id === "world_info" && !select.multiple) return null;
       if (/model/i.test(id) && !hostDocument2.querySelector("#rm_api_block")?.contains(select)) return null;
       return select;
     }
@@ -4553,13 +4552,8 @@
         multiple: false
       }));
     }
-    function readGlobalWorldInfoNames() {
-      const select = quickSelect("world_info");
-      if (!select) return null;
-      return [...new Set([...select.selectedOptions].filter((option) => option.value && !option.hidden).map((option) => option.textContent.trim()).filter(Boolean))];
-    }
     function quickWorldInfoSelectItems() {
-      return quickSelectItems("world_info").filter((item) => item.value && item.label !== "\uFF08\u672A\u9009\u62E9\uFF09").map((item) => ({
+      return quickSelectItems("world_info").map((item) => ({
         ...item,
         legacyKey: item.key,
         key: JSON.stringify(["world_info", item.label]),
@@ -5408,10 +5402,6 @@
           listForManagement(id2) {
             assertActive();
             return quickManagerCatalog(String(id2 || ""), { signal });
-          },
-          readGlobalWorldInfoNames() {
-            assertActive();
-            return readGlobalWorldInfoNames();
           },
           readThemeManagerSource() {
             assertActive();
@@ -20660,7 +20650,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.509";
+  var version = "0.3.508";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
