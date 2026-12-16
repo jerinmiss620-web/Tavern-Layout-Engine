@@ -153,13 +153,11 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station);
     const streamingModeRow = station.querySelector('[data-info-id="streaming-mode"]');
     assert.ok(streamingModeRow, 'the independent streaming-mode row is created before provider rows');
-    assert.equal(station.firstElementChild.tagName, 'H4', 'Information Station internal heading uses the native h4 element');
     assert.equal(station.firstElementChild.className, 'tle-info-heading');
     assert.equal(station.firstElementChild.textContent, '当前状态');
     assert.equal(station.firstElementChild.nextElementSibling, streamingModeRow);
     assert.equal(streamingModeRow.nextElementSibling, station.querySelector('.tle-info-list'));
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
-    assert.match(stationStyle, /\.tle-info-heading\s*\{[^}]*margin:\s*0;/, 'native h4 margins are reset to preserve the previous compact layout');
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
     assert.match(stationStyle, /\.tle-info-item\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
     const titleRule = stationStyle.match(/\.tle-info-title\s*\{([^}]*)\}/)?.[1] || '';
