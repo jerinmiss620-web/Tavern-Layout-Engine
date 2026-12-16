@@ -266,14 +266,16 @@ export function createEnginePanelUI(options = {}) {
   const informationSettings = makeNode(hostDocument, 'div', 'tle-info-settings');
   const informationSettingRows = new Map();
   const informationProviders = [
-    ['preset', '当前预设', true],
-    ['api', '当前模型', true],
-    ['reasoning', '当前推理格式', true],
+    ['preset', '预设', true],
+    ['preset-scheme', '预设方案', false],
+    ['reasoning', '推理格式', true],
+    ['api', '模型', true],
     ['world-info', '全局世界书', true],
-    ['theme', '当前 UI 主题', true],
-    ['character', '当前角色', true],
-    ['character-world-book', '当前角色世界书', false],
+    ['theme', 'UI 主题', true],
+    ['character', '角色', true],
+    ['character-world-book', '角色世界书', false],
   ];
+  const informationQuickIds = new Set(informationProviders.filter(([, , supportsQuick]) => supportsQuick).map(([id]) => id));
   for (const [id, labelText, supportsQuick] of informationProviders) {
     const row = makeNode(hostDocument, 'div', 'tle-info-setting');
     row.dataset.tleInfoSetting = id;
@@ -287,7 +289,7 @@ export function createEnginePanelUI(options = {}) {
       input.dataset.tleInfoOption = key;
       if (key === 'quick' && !supportsQuick) {
         input.disabled = true;
-        input.title = '当前角色世界书仅支持跳转';
+        input.title = id === 'preset-scheme' ? '预设方案直通方案管理，无需额外快切' : '角色世界书仅支持跳转';
       }
       label.append(input, makeNode(hostDocument, 'small', '', caption));
       row.appendChild(label);
@@ -305,9 +307,9 @@ export function createEnginePanelUI(options = {}) {
   streamingShortcutInput.dataset.tleInfoStreamOption = 'enabled';
   streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument, 'small', '', '启用'));
   streamingShortcutRow.appendChild(streamingShortcutLabel);
-  informationSettings.appendChild(streamingShortcutRow);
+  informationSettings.prepend(streamingShortcutRow);
   const informationHint = makeNode(hostDocument, 'p', 'tle-muted',
-    '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。当前角色世界书仅支持跳转。「流式传输」只控制信息站快捷复选框的显示，不改变酒馆原生流式状态。');
+    '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。预设方案直通方案管理，角色世界书仅支持跳转。「流式传输」只控制信息站快捷入口的显示，不改变酒馆原生流式状态。');
   informationHint.dataset.tleInfoHint = '';
   const informationQuickHint = makeNode(hostDocument, 'p', 'tle-muted',
     '快切：点击信息打开居中选择弹窗；右侧箭头仍可跳转。分组整理与批量删除统一进入侧边导航栏「整理侠」。User 身份切换已移至导航顶部的 Hello 问候按钮。');
@@ -1392,13 +1394,13 @@ export function createEnginePanelUI(options = {}) {
       controls.quick.checked = setting?.quick === true;
       controls.jump.checked = setting?.jump === true;
       controls.visible.disabled = !available;
-      controls.quick.disabled = !available || id === 'character-world-book';
+      controls.quick.disabled = !available || !informationQuickIds.has(id);
       controls.jump.disabled = !available;
     }
     streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
     streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== 'function';
     informationHint.textContent = informationApi
-      ? '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。当前角色世界书仅支持跳转。「流式传输」只控制信息站快捷复选框的显示，不改变酒馆原生流式状态。'
+      ? '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。预设方案直通方案管理，角色世界书仅支持跳转。「流式传输」只控制信息站快捷入口的显示，不改变酒馆原生流式状态。'
       : '信息站功能包尚未就绪；启动后可读取并修改各项目设置。';
 
     const galleryHomeApi = options.getModuleAPI?.('gallery.home');

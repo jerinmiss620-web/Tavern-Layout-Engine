@@ -249,6 +249,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   };
   const informationSettings = {
     preset: { visible: true, quick: true, jump: true },
+    'preset-scheme': { visible: true, quick: false, jump: true },
     api: { visible: true, quick: true, jump: true },
     reasoning: { visible: true, quick: true, jump: true },
     'world-info': { visible: true, quick: true, jump: true },
@@ -261,7 +262,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'information-station': {
       getSettings() { return structuredClone(informationSettings); },
       setProviderSetting(id, key, value) {
-        if (!informationSettings[id] || (key === 'quick' && id === 'character-world-book')) return false;
+        if (!informationSettings[id] || (key === 'quick' && ['preset-scheme', 'character-world-book'].includes(id))) return false;
         informationSettings[id][key] = value;
         return true;
       },
@@ -669,9 +670,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engineStyle.includes('[data-tle-quick-panel] .menu_button'), 'Quick UI panel markers receive the shared no-wrap contract');
   assert.equal(engineStyle.includes('${ID.'), false,
     'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
-  for (const id of ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book']) {
+  const expectedInformationRows = [['preset', '预设'], ['preset-scheme', '预设方案'], ['reasoning', '推理格式'], ['api', '模型'], ['world-info', '全局世界书'], ['theme', 'UI 主题'], ['character', '角色'], ['character-world-book', '角色世界书']];
+  for (const [id, label] of expectedInformationRows) {
     const row = engine.element.querySelector('[data-tle-info-setting="' + id + '"]');
     assert.ok(row, 'information setting row restored: ' + id);
+    assert.equal(row.firstElementChild.textContent, label);
     for (const key of ['visible', 'quick', 'jump']) {
       assert.ok(row.querySelector('[data-tle-info-option="' + key + '"]'), 'information setting: ' + id + '/' + key);
     }
@@ -679,6 +682,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
   const streamingSettingRow = engine.element.querySelector('[data-tle-info-streaming-setting]');
   assert.ok(streamingSettingRow, 'Information Station has a separate streaming visibility setting');
+  assert.deepEqual([...streamingSettingRow.parentElement.children].map(row => row.dataset.tleInfoSetting || 'streaming-mode'), ['streaming-mode', ...expectedInformationRows.map(([id]) => id)]);
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset-scheme"][data-tle-info-option="quick"]').disabled, true);
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset-scheme"][data-tle-info-option="jump"]').disabled, false);
   assert.equal(streamingSettingRow.querySelectorAll('input').length, 1,
     'the streaming detail contains only one enable switch');
   assert.equal(streamingSettingRow.querySelector('small')?.textContent, '启用');
@@ -1000,7 +1006,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
   assert.match(informationHint.textContent, /信息站由上方导航栏展示模式控制/);
-  assert.match(informationHint.textContent, /当前角色世界书仅支持跳转/);
+  assert.match(informationHint.textContent, /预设方案直通方案管理，角色世界书仅支持跳转/);
   assert.match(informationHint.textContent, /流式传输.*不改变酒馆原生流式状态/);
   const streamingShortcutRow = engine.element.querySelector('[data-tle-info-streaming-setting]');
   assert.ok(streamingShortcutRow);
@@ -1034,6 +1040,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   presetVisible.checked = false;
   presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(informationSettings.preset.visible, false);
+  const schemeVisible = engine.element.querySelector('[data-tle-info-id="preset-scheme"][data-tle-info-option="visible"]');
+  assert.equal(schemeVisible.checked, true, 'scheme visibility is independent of preset visibility');
+  schemeVisible.checked = false;
+  schemeVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings['preset-scheme'].visible, false);
+  schemeVisible.checked = true;
+  schemeVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings['preset-scheme'].visible, true);
   const presetQuick = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="quick"]');
   assert.equal(presetQuick.disabled, false, 'quick-switch preference remains independently configurable while the provider is hidden');
   presetQuick.checked = false;

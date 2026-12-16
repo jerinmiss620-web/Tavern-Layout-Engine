@@ -150,7 +150,9 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station);
     const streamingModeRow = station.querySelector('[data-info-id="streaming-mode"]');
     assert.ok(streamingModeRow, 'the independent streaming-mode row is created before provider rows');
-    assert.equal(station.firstElementChild, streamingModeRow);
+    assert.equal(station.firstElementChild.className, 'tle-info-heading');
+    assert.equal(station.firstElementChild.textContent, '当前状态');
+    assert.equal(station.firstElementChild.nextElementSibling, streamingModeRow);
     assert.equal(streamingModeRow.nextElementSibling, station.querySelector('.tle-info-list'));
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
@@ -211,12 +213,12 @@ test('Information Station restores its built-in providers, visibility and native
       'provider rows are rendered when Information Station becomes visible');
     const titles = [...station.querySelector('.tle-info-list').querySelectorAll('.tle-info-title')].map(node => node.textContent);
     assert.deepEqual(titles, [
-      '当前模型',
-      '当前推理格式',
+      '推理格式',
+      '模型',
       '全局世界书',
-      '当前 UI 主题',
-      '当前角色',
-      '当前角色世界书',
+      'UI 主题',
+      '角色',
+      '角色世界书',
     ], 'legacy per-provider visibility is restored and User Persona remains outside the station');
     const informationApi = core.getModuleAPI('information-station');
     assert.ok(informationApi);
@@ -264,7 +266,7 @@ test('Information Station restores its built-in providers, visibility and native
       'the streaming mode remains the first Information Station row even when Current Preset is hidden');
     const streamingModeButton = streamingModeRow.querySelector('.tle-info-stream-state');
     assert.ok(streamingModeButton);
-    assert.equal(streamingModeRow.querySelector('.tle-info-title').textContent, '当前传输模式');
+    assert.equal(streamingModeRow.querySelector('.tle-info-title').textContent, '流式传输');
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '流式');
     assert.equal(streamingModeButton.getAttribute('aria-label'), '当前传输模式 流式，点击切换为非流式');
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot'), null);
@@ -530,18 +532,21 @@ test('Information Station restores its built-in providers, visibility and native
     streamOption.dispatchEvent(new win.Event('change', { bubbles: true }));
     assert.equal(streamingModeRow.hidden, false);
     assert.equal(win.getComputedStyle(streamingModeRow).display, 'grid');
-    assert.equal(station.firstElementChild, streamingModeRow);
+    assert.equal(station.firstElementChild.nextElementSibling, streamingModeRow);
     assert.equal(nativeStreamChanges, nativeChangesBefore);
     assert.equal(streamSaves, nativeSavesBefore);
     assert.equal(tavernContext.chatCompletionSettings.stream_openai, true);
 
-    const canonicalIds = ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book'];
+    const canonicalIds = ['preset', 'preset-scheme', 'reasoning', 'api', 'world-info', 'theme', 'character', 'character-world-book'];
     const list = station.querySelector('.tle-info-list');
     const readOrder = () => [...list.children].map(row => row.dataset.infoId);
     const retainedTheme = list.querySelector('[data-info-id="theme"]');
     informationApi.setProviderSetting('preset', 'visible', true);
+    assert.equal(informationApi.getSettings()['preset-scheme'].visible, false, 'legacy shared visibility is migrated but preferences are independent');
+    assert.equal(informationApi.setProviderSetting('preset-scheme', 'quick', true), false, 'scheme has no redundant picker');
+    informationApi.setProviderSetting('preset-scheme', 'visible', true);
     assert.deepEqual(readOrder(), canonicalIds, 'restoring the first provider restores its canonical slot');
-    for (const id of ['reasoning', 'api', 'character', 'world-info']) {
+    for (const id of ['preset-scheme', 'reasoning', 'api', 'character', 'world-info']) {
       informationApi.setProviderSetting(id, 'visible', false);
       assert.deepEqual(readOrder(), canonicalIds.filter(value => value !== id));
       informationApi.setProviderSetting(id, 'visible', true);
@@ -553,6 +558,10 @@ test('Information Station restores its built-in providers, visibility and native
     informationApi.setStreamingShortcutEnabled(false);
     assert.equal(station.hidden, true);
     assert.deepEqual(readOrder(), []);
+    assert.equal(station.hidden, true, 'the heading alone never keeps the station visible');
+    informationApi.setStreamingShortcutEnabled(true);
+    assert.equal(station.hidden, false, 'streaming alone retains the heading');
+    informationApi.setStreamingShortcutEnabled(false);
     for (const id of [...canonicalIds].reverse()) informationApi.setProviderSetting(id, 'visible', true);
     assert.deepEqual(readOrder(), canonicalIds, 'reverse enable order does not change canonical ordering');
     informationApi.setStreamingShortcutEnabled(true);

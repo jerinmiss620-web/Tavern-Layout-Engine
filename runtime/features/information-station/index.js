@@ -22,6 +22,12 @@ const STYLE = `
         padding: 2px 0 0;
         box-sizing: border-box;
       }
+      #top-settings-holder > .tle-sidebar-info .tle-info-heading {
+        padding: 2px;
+        font-size: .80em;
+        line-height: 1.25;
+        opacity: .58;
+      }
       #top-settings-holder > .tle-sidebar-info .tle-info-item {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 22px;
@@ -198,12 +204,15 @@ export function createInformationStationModule(context) {
   station.setAttribute('aria-label', '侧栏信息站');
   station.hidden = true;
   station.dataset.tleOwner = 'information-station';
+  const heading = doc.createElement('div');
+  heading.className = 'tle-info-heading';
+  heading.textContent = '当前状态';
   const streamingModeRow = doc.createElement('div');
   streamingModeRow.className = 'tle-info-item tle-info-streaming-mode';
   streamingModeRow.dataset.infoId = 'streaming-mode';
   const streamingModeTitle = doc.createElement('span');
   streamingModeTitle.className = 'tle-info-title';
-  streamingModeTitle.textContent = '当前传输模式';
+  streamingModeTitle.textContent = '流式传输';
   const streamingModeButton = doc.createElement('button');
   streamingModeButton.type = 'button';
   streamingModeButton.className = 'tle-info-stream-state';
@@ -214,7 +223,7 @@ export function createInformationStationModule(context) {
   streamingModeRow.append(streamingModeTitle, streamingModeButton);
   const rows = doc.createElement('div');
   rows.className = 'tle-info-list';
-  station.append(streamingModeRow, rows);
+  station.append(heading, streamingModeRow, rows);
   const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry');
   if (engineHubEntry) holder.insertBefore(station, engineHubEntry);
   else holder.appendChild(station);
@@ -222,14 +231,14 @@ export function createInformationStationModule(context) {
   const unregisterSurface = surfaces.register('information-station', station);
   const unregisterProviders = [];
   const PROVIDERS = Object.freeze([
-    { id: 'preset', key: 'preset', label: '当前预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
-    { id: 'preset-scheme', key: 'presetScheme', label: '当前预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: false, jump: true },
-    { id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
-    { id: 'api', key: 'api', label: '当前模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
+    { id: 'preset', key: 'preset', label: '预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
+    { id: 'preset-scheme', key: 'presetScheme', label: '预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: false, jump: true },
+    { id: 'reasoning', key: 'reasoning', label: '推理格式', order: 20, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
+    { id: 'api', key: 'api', label: '模型', order: 30, panelId: 'api', catalogId: 'api', quick: true, jump: true },
     { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
-    { id: 'theme', key: 'theme', label: '当前 UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
-    { id: 'character', key: 'character', label: '当前角色', order: 60, panelId: 'character', catalogId: 'character', quick: true, jump: true },
-    { id: 'character-world-book', key: 'characterWorldBook', label: '当前角色世界书', order: 70, panelId: 'characterWorldBook', catalogId: null, quick: false, jump: true },
+    { id: 'theme', key: 'theme', label: 'UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
+    { id: 'character', key: 'character', label: '角色', order: 60, panelId: 'character', catalogId: 'character', quick: true, jump: true },
+    { id: 'character-world-book', key: 'characterWorldBook', label: '角色世界书', order: 70, panelId: 'characterWorldBook', catalogId: null, quick: false, jump: true },
   ]);
   const providerById = new Map(PROVIDERS.map(item => [item.id, item]));
   function normalizeSettings(raw) {
@@ -497,14 +506,19 @@ export function createInformationStationModule(context) {
       throw error;
     }
   }
-  registerProvider('preset', '当前预设', 10, 'preset', readPreset);
-  registerProvider('preset-scheme', '当前预设方案', 15, 'preset', readScheme);
-  registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning);
-  registerProvider('api', '当前模型', 20, 'api', readApi);
-  registerProvider('world-info', '全局世界书', 40, 'worldInfo', readWorldInfo);
-  registerProvider('theme', '当前 UI 主题', 50, 'theme', readTheme);
-  registerProvider('character', '当前角色', 60, 'character', readCharacter);
-  registerProvider('character-world-book', '当前角色世界书', 70, 'characterWorldBook', readCharacterWorldBook);
+  const readers = {
+    preset: readPreset,
+    'preset-scheme': readScheme,
+    reasoning: readReasoning,
+    api: readApi,
+    'world-info': readWorldInfo,
+    theme: readTheme,
+    character: readCharacter,
+    'character-world-book': readCharacterWorldBook,
+  };
+  for (const provider of PROVIDERS) {
+    registerProvider(provider.id, provider.label, provider.order, provider.panelId, readers[provider.id]);
+  }
 
   function activateInfo(id) {
     const state = surfaces.getState();
