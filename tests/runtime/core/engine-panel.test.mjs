@@ -383,10 +383,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     '引擎状态', '首页功能', '导航交互', '导航栏样式', '信息站项目设置',
     '快捷聊天按钮', '用户设置', '对话补全预设', '布局模块', '宿主环境',
   ];
-  const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section h4')];
+  const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section .standoutHeader')];
   assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
   for (const heading of ordinaryHeadings) {
     assert.equal(heading.closest('.inline-drawer-header'), null, 'Ordinary headings are not drawers');
+    assert.equal(heading.tagName, 'DIV', 'Ordinary headings use a plain element with the native standoutHeader class');
     assert.equal(heading.className, 'standoutHeader', 'Ordinary headings reuse Tavern native standoutHeader styling');
     assert.equal(heading.hasAttribute('style'), false);
     assert.equal(heading.hasAttribute('role'), false);
@@ -673,7 +674,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the Engine Status row retains the Stable status marker and placement');
   assert.match(coreStatus.parentElement.nextElementSibling.textContent, /紧急恢复只卸载当前页面 Core/);
   const coreSafetyButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
-  assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('h4')?.textContent.includes('引擎状态'),
+  assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('.standoutHeader')?.textContent.includes('引擎状态'),
     'Core pause and restore controls remain in the Stable Engine Status section');
   assert.ok(engine.element.querySelector('footer.tle-author-credit'),
     'the Stable author-credit footer remains at the bottom of the control panel');
