@@ -478,7 +478,6 @@ export function createResourceCatalogService(options = {}) {
         schemes: existing
           ? beforeSchemes.schemes.map(item => item.id === schemeId ? scheme : item)
           : [...beforeSchemes.schemes, scheme],
-        bindings: { ...beforeSchemes.bindings, [presetKey]: schemeId },
       };
       const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
       if (!normalizedSchemes.schemes.some(item => item.id === schemeId)

@@ -680,7 +680,6 @@ export function createPresetCompanionModule(context) {
       }
 
       const currentName = promptSchemePresetName(currentPreset);
-      const currentBinding = resourceCatalog.getPresetPromptEntryScheme(currentPreset);
       const usableFormats = formats.filter(item => !item.disabled);
       const presetSchemes = new Map();
       const matchedSchemeIds = new Set();

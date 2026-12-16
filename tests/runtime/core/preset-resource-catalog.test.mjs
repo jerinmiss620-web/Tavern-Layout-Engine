@@ -232,7 +232,7 @@ test('assigning a reasoning binding to the active preset applies it immediately 
   host.dom.window.close();
 });
 
-test('saving a preset configuration atomically binds the active reasoning format and default entry scheme', async () => {
+test('saving a preset configuration atomically binds the active reasoning format without changing the default entry scheme', async () => {
   const host = makeHost();
   const controller = new host.window.AbortController();
   const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
@@ -256,6 +256,9 @@ test('saving a preset configuration atomically binds the active reasoning format
   assert.deepEqual(view.getPresetBinding(presetA), {
     selectId: 'reasoning_select', value: 'format-y',
   });
+  assert.equal(view.getPresetPromptEntryScheme(presetA), null,
+    'Saving a configuration must not silently change the preset default entry scheme.');
+  await view.setPresetPromptEntryScheme(presetA, result.scheme.id);
   assert.equal(view.getPresetPromptEntryScheme(presetA).id, result.scheme.id);
   assert.equal(view.getPresetPromptEntryScheme(presetA).name, '日常配置');
 
