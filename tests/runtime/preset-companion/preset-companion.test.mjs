@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.21');
+assert.equal(definition.version, '1.0.23');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -255,6 +255,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       return { changed: true };
     },
     async applyPromptEntryScheme(id) {
+      const scheme = promptSchemes.find(item => item.id === id);
+      for (const item of nativePromptOrder) item.enabled = scheme.states[item.identifier];
       appliedSchemeIds.push(id);
       return { applied: [{ id }], missing: [], locked: [] };
     },
@@ -318,7 +320,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.21');
+  assert.equal(definition.version, '1.0.23');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -673,6 +675,15 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(savedDefaultRow.querySelectorAll('button').length, 3,
     'The default scheme should expose only its three management actions.');
 
+  // Same count, different switches: a saved default must still be applicable.
+  nativePromptOrder[0].enabled = false;
+  nativePromptOrder[1].enabled = true;
+  refreshButton.click();
+  await waitFor(() => managerPopup.rootContent.querySelector('[data-tle-prompt-entry-apply]'));
+  assert.equal(managerPopup.rootContent.querySelector('[data-tle-prompt-entry-current]'), null);
+  assert.match(managerPopup.rootContent.textContent, /自定义 · 1\/2/);
+  nativePromptOrder[0].enabled = true;
+  nativePromptOrder[1].enabled = false;
   promptSchemes.push({
     id: 'scheme-preset-a-alt',
     name: '备用方案',
@@ -743,6 +754,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   nativePromptDefinitions.push({ identifier: 'entryC', marker: false });
   nativePromptOrder.push({ identifier: 'entryC', enabled: true });
   nativePromptOrder[0].enabled = false;
+  nativePromptOrder[1].enabled = false;
   const updateConfiguration = [...managerPopup.rootContent.querySelectorAll(
     '[data-tle-preset-configuration-actions] button')]
     .find(button => button.textContent.trim() === '保存当前配置为方案');
