@@ -16,7 +16,7 @@ function makeInlineDrawer(document, id, headingContent, expanded = false) {
   const drawer = makeNode(document, 'div', id ? 'inline-drawer ' + id : 'inline-drawer');
   if (id) drawer.id = id;
 
-  const heading = makeNode(document, 'div', 'inline-drawer-toggle inline-drawer-header interactable');
+  const heading = makeNode(document, 'div', 'inline-drawer-toggle inline-drawer-header interactable standoutHeader');
   heading.tabIndex = 0;
   heading.setAttribute('role', 'button');
   heading.setAttribute('aria-expanded', String(Boolean(expanded)));
