@@ -179,7 +179,7 @@ export function createEnginePanelUI(options = {}) {
   updateSection.appendChild(updateDrawer.drawer);
 
   const homeSection = makeNode(hostDocument, 'section', 'tle-section');
-  homeSection.appendChild(makeNode(hostDocument, 'h4', 'standoutHeader', '首页功能'));
+  homeSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '首页功能'));
   const recordPreviewSetting = makeNode(hostDocument, 'label', 'tle-row');
   const recordPreviewInput = hostDocument.createElement('input');
   recordPreviewInput.type = 'checkbox';
@@ -193,7 +193,7 @@ export function createEnginePanelUI(options = {}) {
   homeSection.append(recordPreviewSetting, recordPreviewHint);
 
   const navigationInteractionSection = makeNode(hostDocument, 'section', 'tle-section');
-  navigationInteractionSection.appendChild(makeNode(hostDocument, 'h4', 'standoutHeader', '导航交互'));
+  navigationInteractionSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '导航交互'));
   function makeNavigationSetting(key, labelText) {
     const label = makeNode(hostDocument, 'label', 'tle-row');
     const input = hostDocument.createElement('input');
@@ -217,7 +217,7 @@ export function createEnginePanelUI(options = {}) {
   );
 
   const navigationSection = makeNode(hostDocument, 'section', 'tle-section');
-  navigationSection.appendChild(makeNode(hostDocument, 'h4', 'standoutHeader', '导航栏样式'));
+  navigationSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '导航栏样式'));
   const navigationField = makeNode(hostDocument, 'div', 'tle-select-heading');
   const navigationLabel = makeNode(hostDocument, 'label', 'tle-muted', '显示模式');
   const navigationMode = hostDocument.createElement('select');
@@ -262,7 +262,7 @@ export function createEnginePanelUI(options = {}) {
   navigationSection.appendChild(navWidthField);
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-section');
-  informationSection.appendChild(makeNode(hostDocument, 'h4', 'standoutHeader', '信息站项目设置'));
+  informationSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '信息站项目设置'));
   const informationSettings = makeNode(hostDocument, 'div', 'tle-info-settings');
   const informationSettingRows = new Map();
   const informationProviders = [
@@ -324,7 +324,7 @@ export function createEnginePanelUI(options = {}) {
   informationSection.appendChild(companionActions);
 
   const chatShortcutSection = makeNode(hostDocument, 'section', 'tle-section');
-  chatShortcutSection.appendChild(makeNode(hostDocument, 'h4', 'standoutHeader', '快捷聊天按钮'));
+  chatShortcutSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '快捷聊天按钮'));
   const chatShortcutField = makeNode(hostDocument, 'div', 'tle-select-heading');
   const chatShortcutLabel = makeNode(hostDocument, 'label', '', '点击后的目标');
   const chatShortcutDestination = hostDocument.createElement('select');
@@ -434,7 +434,7 @@ export function createEnginePanelUI(options = {}) {
   ];
   for (const [groupTitle, entries] of foldOptionGroups) {
     const group = makeNode(hostDocument, 'div', '');
-    group.appendChild(makeNode(hostDocument, 'h4', 'standoutHeader', groupTitle));
+    group.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', groupTitle));
     const settings = makeNode(hostDocument, 'div', 'tle-rows');
     for (const [key, labelText] of entries) {
       const label = makeNode(hostDocument, 'label', 'tle-row');
@@ -451,7 +451,7 @@ export function createEnginePanelUI(options = {}) {
   foldSection.appendChild(foldGroups);
 
   const layoutSection = makeNode(hostDocument, 'section', 'tle-section');
-  layoutSection.appendChild(makeNode(hostDocument, 'h4', 'standoutHeader', '布局模块'));
+  layoutSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '布局模块'));
   const presetLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
   presetLayoutRow.append(makeNode(hostDocument, 'span', '', '预设双栏工作区'));
   const presetLayoutStatus = makeNode(hostDocument, 'span', 'tle-muted', '等待预设面板');
@@ -827,7 +827,7 @@ export function createEnginePanelUI(options = {}) {
   const engineStateRow = makeNode(hostDocument, 'div', 'tle-row');
   const coreSafetyStatus = makeNode(hostDocument, 'span', 'tle-muted', 'Core 功能包正常运行。');
   coreSafetyStatus.dataset.tleStatus = '';
-  engineStateRow.append(makeNode(hostDocument, 'h4', 'standoutHeader', '引擎状态'), coreSafetyStatus);
+  engineStateRow.append(makeNode(hostDocument, 'div', 'standoutHeader', '引擎状态'), coreSafetyStatus);
   const coreSafetyHint = makeNode(hostDocument, 'p', 'tle-muted',
     'Core 功能包可独立暂停或恢复；紧急恢复只卸载当前页面 Core，不修改 Loader 或 Bootstrap。');
   const coreSafetyActions = makeNode(hostDocument, 'div', 'tle-action-group');
@@ -906,7 +906,7 @@ export function createEnginePanelUI(options = {}) {
   diagnosticOutput.placeholder = '诊断报告或性能报告会在此处提供；如果浏览器不允许自动复制，可在这里手动选择复制。';
   diagnosticReportOutputDrawer.content.appendChild(diagnosticOutput);
 
-  const hostEnvironmentHeading = makeNode(hostDocument, 'h4', 'standoutHeader', '宿主环境');
+  const hostEnvironmentHeading = makeNode(hostDocument, 'div', 'standoutHeader', '宿主环境');
   const iframeHostRow = makeNode(hostDocument, 'div', 'tle-row');
   iframeHostRow.append(makeNode(hostDocument, 'span', '', 'iframe 宿主访问'));
   const iframeHostStatus = makeNode(hostDocument, 'span', '', hostWindow ? '已连接' : '未连接');
