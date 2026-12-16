@@ -23,6 +23,7 @@ const STYLE = `
         box-sizing: border-box;
       }
       #top-settings-holder > .tle-sidebar-info .tle-info-heading {
+        margin: 0;
         padding: 2px;
         font-size: .80em;
         line-height: 1.25;
@@ -172,7 +173,7 @@ export function createInformationStationModule(context) {
   station.setAttribute('aria-label', '侧栏信息站');
   station.hidden = true;
   station.dataset.tleOwner = 'information-station';
-  const heading = doc.createElement('div');
+  const heading = doc.createElement('h4');
   heading.className = 'tle-info-heading';
   heading.textContent = '当前状态';
   const streamingModeRow = doc.createElement('div');
