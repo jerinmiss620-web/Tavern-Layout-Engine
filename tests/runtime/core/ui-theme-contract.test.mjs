@@ -86,9 +86,14 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.ok(quick.includes('backdrop-filter: none !important'));
   assert.ok(!quick.includes("menu_button menu_button_icon tle-quick-close"));
 
-  // Information Station copy and jump controls keep their transparent TLE treatment.
-  assert.ok(info.includes('button.tle-info-copy:hover'));
-  assert.ok(info.includes('button.tle-info-arrow:hover'));
+  // Independent Information Station name and value actions keep transparent, theme-aware hover/focus styling.
+  for (const action of ['title', 'value']) {
+    assert.ok(info.includes('.tle-info-' + action + '-action:enabled:hover'));
+    assert.ok(info.includes('.tle-info-' + action + '-action:enabled:focus-visible'));
+    assert.ok(info.includes(action + "Action.className = 'tle-info-" + action + "-action'"));
+  }
+  assert.match(info, /\.tle-info-value-action:enabled:focus-visible\s*\{[^}]*color:\s*var\(--SmartThemeQuoteColor[^}]*background:\s*transparent !important;[^}]*box-shadow:\s*none !important;/);
+  assert.doesNotMatch(info, /tle-info-copy|tle-info-arrow/);
   assert.match(info, /\.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;[\s\S]*?justify-content:\s*start;/,
     'Information Station keeps streaming mode in its compact, left-aligned two-column first row.');
   assert.match(info, /button\.tle-info-stream-state\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?color:\s*var\(--SmartThemeBodyColor/,
@@ -97,8 +102,7 @@ test('TLE preserves proprietary control styling and delegates only native contro
     'the active streaming state uses the quote color and a translucent theme background.');
   assert.doesNotMatch(info, /tle-v3-info-stream-toggle|data-tle-stream-toggle/,
     'Information Station no longer uses the streaming checkbox.');
-  assert.ok(!info.includes("copy.className = 'menu_button tle-info-copy'"));
-  assert.ok(!info.includes("jump.className = 'menu_button"));
+  assert.doesNotMatch(info, /(?:titleAction|valueAction)\.className\s*=\s*['"]menu_button/);
 
   // Navigation owns the rail/header styles; Core chat-tools owns the chat shortcut.
   assert.ok(navigation.includes('#tle-mobile-hamburger {'));
