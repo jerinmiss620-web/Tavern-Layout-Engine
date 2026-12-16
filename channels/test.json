@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.502",
+  "latest_version": "0.3.503",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.502",
-    "source_path": "test-releases/v0.3.502/TLE.js",
-    "source_commit": "a12698272791f7e6f0499e5af66b20dabef58dd9",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a12698272791f7e6f0499e5af66b20dabef58dd9/test-releases/v0.3.502/TLE.js",
-    "changelog_path": "test-releases/v0.3.502/CHANGELOG.md",
-    "sha256": "e51508b59c54f38679a9571e5f51971368ef1ab1f657128e33f49915fb22bdcc",
+    "version": "0.3.503",
+    "source_path": "test-releases/v0.3.503/TLE.js",
+    "source_commit": "21769e4d5c826c1dfa7e336821b6c5970c1d1793",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/21769e4d5c826c1dfa7e336821b6c5970c1d1793/test-releases/v0.3.503/TLE.js",
+    "changelog_path": "test-releases/v0.3.503/CHANGELOG.md",
+    "sha256": "3adca04b4117a1a001f21652f0123a45fa4d128e2f44dae3e99e87ebc61f6612",
     "size_bytes": 1008985
   },
-  "status": "TEST Core v0.3.502 · # Test Core 0.3.502 ## 预设方案管理 - 「保存当前配置为方案」按钮在原有操作容器内水平居中。 - 不改变按钮尺寸、文案、外观、保存/更新逻辑或其他布局。 ## 伪装侠 - 主内",
+  "status": "TEST Core v0.3.503 · # Test Core 0.3.503 ## 信息站：修复当前预设方案无操作闪烁 - 当前预设方案的异步读取按「桥接实例 + 当前预设名称」去重。 - 同一预设的重复渲染及无关信息站缓存失效不再重复发",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "1376b78c934f8deaf4b1abfdac7dae319976e7f7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1376b78c934f8deaf4b1abfdac7dae319976e7f7/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "5eee7804a64c3d856ebebd91e8c77e64aa638fa2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5eee7804a64c3d856ebebd91e8c77e64aa638fa2/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "1376b78c934f8deaf4b1abfdac7dae319976e7f7",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1376b78c934f8deaf4b1abfdac7dae319976e7f7/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "5eee7804a64c3d856ebebd91e8c77e64aa638fa2",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/5eee7804a64c3d856ebebd91e8c77e64aa638fa2/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.502：# Test Core 0.3.502 ## 预设方案管理 - 「保存当前配置为方案」按钮在原有操作容器内水平居中。 - 不改变按钮尺寸、文案、外观、保存/更新逻辑或其他布局。 ## 伪装侠 - 主内容纵向间距由 12px 收紧至 4px。 - 新建空白方案默认作用范围为「最新 5 楼」。 - 已保存方案及旧方案的既有作用范围保持不变，不因新建默认值调整而迁移。 ## 功能包版本 - 预设配套 1.0.24 - 伪装侠 1.0.2 ## Issue - #267 预设方案管理保存按钮居中 - #268 伪装侠间距与最新 5 楼默认值 ## 发布边界 - 仅 Test 候选；不晋升 Stable。 - Stable Loader、Test Loader、Bootstrap 1.0.6 均不改动。 - 完成自动化、不可变产物构建、Test Feed 发布和远端 SHA-256/字节数验证后，再交付实机验收。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.503：# Test Core 0.3.503 ## 信息站：修复当前预设方案无操作闪烁 - 当前预设方案的异步读取按「桥接实例 + 当前预设名称」去重。 - 同一预设的重复渲染及无关信息站缓存失效不再重复发起读取。 - 仅在当前预设变化、桥接实例变化或预设条目方案明确变更时重新读取。 - 保留异步过期响应保护；不增加定时器、轮询或新的 MutationObserver。 ## 功能包版本 - 信息站 1.0.33 ## Issue - #269 信息站当前预设方案无操作闪烁 ## 发布边界 - 仅 Test 候选，不晋升 Stable。 - Stable Core、Stable Loader、Test Loader、Bootstrap 1.0.6 均不改动。 - 自动化、不可变产物构建、Test Feed 发布及远端 SHA-256/字节数验证通过后，再进行实机验收。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
