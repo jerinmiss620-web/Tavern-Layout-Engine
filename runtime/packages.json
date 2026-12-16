@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.27",
+      "version": "1.0.28",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -108,7 +108,7 @@
     },
     {
       "id": "preset.companion",
-      "version": "1.0.21",
+      "version": "1.0.23",
       "entry": "runtime/features/preset-companion/entry.js",
       "order": 34,
       "root": "runtime/features/preset-companion",
@@ -127,7 +127,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.14",
+      "version": "1.0.15",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
