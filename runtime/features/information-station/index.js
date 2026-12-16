@@ -380,13 +380,26 @@ export function createInformationStationModule(context) {
   }
   const schemeButton = () => doc.querySelector('[data-tle-preset-scheme-entry]');
   let schemeRevision = 0;
+  let schemeReadState = null;
   function readScheme() {
     const bridge = schemeButton()?.tlePresetSchemes;
-    if (!bridge) return '预设配套未就绪';
-    const revision = ++schemeRevision;
+    if (!bridge) {
+      schemeReadState = null;
+      return '预设配套未就绪';
+    }
     const name = readPreset();
+    // Reuse the last result for the same preset/bridge. Layout renders and
+    // unrelated Information Station invalidations must not restart async reads.
+    if (schemeReadState?.bridge === bridge && schemeReadState.name === name) {
+      return schemeReadState.label || '读取中…';
+    }
+    const revision = ++schemeRevision;
+    schemeReadState = { bridge, name, label: '', revision };
     const update = label => {
-      if (context.signal.aborted || revision !== schemeRevision || bridge !== schemeButton()?.tlePresetSchemes) return;
+      if (context.signal.aborted || revision !== schemeRevision
+        || schemeReadState?.revision !== revision
+        || bridge !== schemeButton()?.tlePresetSchemes) return;
+      schemeReadState.label = label;
       providerReadCache.set('preset-scheme', label);
       scheduleRender();
     };
@@ -961,6 +974,7 @@ export function createInformationStationModule(context) {
   });
   station.addEventListener('tle-preset-scheme-change', () => {
     schemeRevision++;
+    schemeReadState = null;
     providerReadCache.delete('preset-scheme');
     scheduleRender();
   }, { signal: context.signal });
