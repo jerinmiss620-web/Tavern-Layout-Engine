@@ -180,14 +180,16 @@ test('Information Station restores its built-in providers, visibility and native
     ]) assert.ok(navigationStyle.includes(selector), 'Stable navigation compatibility selector missing: ' + selector);
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?max-height:\s*none;[\s\S]*?margin:\s*2px 0 0;[\s\S]*?padding:\s*2px 0 0;/,
       'the original station container geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) 22px;[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\);[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
       'the original information row geometry is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-title\s*\{[\s\S]*?max-width:\s*44%;[\s\S]*?font-size:\s*\.80em;/,
       'the original information label width and typography are preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value\s*\{[\s\S]*?font-size:\s*\.95em;/,
       'the original information value typography is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-arrow\s*\{[\s\S]*?height:\s*26px;/,
-      'the original jump control geometry is preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value-action\s*\{[\s\S]*?text-align:\s*right;/,
+      'the status value is right-aligned in its independent click target');
+    assert.match(stationStyle, /\.tle-info-title-action:enabled:hover[\s\S]*?text-decoration:\s*underline;/,
+      'independent click targets have a subtle hover affordance');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;/,
       'the independent streaming-mode row has its own two-column layout.');
 
@@ -290,13 +292,13 @@ test('Information Station restores its built-in providers, visibility and native
       'Character World Book never supports quick switching');
     assert.equal(informationApi.setProviderSetting('character-world-book', 'quick', true), false,
       'the unsupported quick-switch option cannot be enabled through the API');
-    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-arrow').hidden, false);
-    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-arrow').hidden, true);
-    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-copy').getAttribute('aria-haspopup'), 'dialog');
-    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-copy').disabled, false);
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-title-action').disabled, false);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-title-action').disabled, true);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-value-action').getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-title-action').disabled, false);
 
     assert.equal(informationApi.setProviderSetting('character', 'quick', true), true);
-    station.querySelector('[data-info-id="character"] .tle-info-copy').click();
+    station.querySelector('[data-info-id="character"] .tle-info-value-action').click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const characterPicker = win.document.querySelector('[data-tle-quick-panel="information.quick.character"]');
     assert.ok(characterPicker, 'the Character quick switch opens its own picker');
@@ -409,7 +411,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(noOpMutations.length, 0, 'an unchanged Information Station refresh must not write DOM');
     noOpObserver.disconnect();
 
-    const presetMain = station.querySelector('[data-info-id="preset"] .tle-info-copy');
+    const presetMain = station.querySelector('[data-info-id="preset"] .tle-info-value-action');
     presetMain.click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const picker = win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]');
@@ -429,7 +431,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(presetChanges, 1);
     assert.equal(win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]'), null);
 
-    station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
+    station.querySelector('[data-info-id="preset"] .tle-info-title-action').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'jump arrow opens the native preset drawer independently of quick switching');
     drawerPanel.classList.remove('openDrawer');
@@ -447,7 +449,7 @@ test('Information Station restores its built-in providers, visibility and native
         assert.equal(station.hidden, false, 'a render during Organizer ownership must not hide the preserved Information Station');
         assert.equal(station.hidden, false);
         assert.equal(station.hasAttribute('inert'), false);
-        station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
+        station.querySelector('[data-info-id="preset"] .tle-info-title-action').click();
         assert.equal(drawerPanel.classList.contains('openDrawer'), true,
           'Information Station jumps remain actionable while Organizer owns the drawer');
         drawerPanel.classList.remove('openDrawer');
@@ -486,7 +488,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.hidden, false, 'a render during Engine Hub ownership must not hide the preserved Information Station');
     assert.equal(station.hidden, false);
     assert.equal(station.hasAttribute('inert'), false);
-    station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
+    station.querySelector('[data-info-id="preset"] .tle-info-title-action').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'Information Station jumps remain actionable while the real Engine Hub owns the drawer');
     drawerPanel.classList.remove('openDrawer');
@@ -502,7 +504,7 @@ test('Information Station restores its built-in providers, visibility and native
     informationApi.refresh();
     assert.equal(station.hidden, false, 'Information Station remains visible after repeated open and close');
     assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
-    assert.equal(station.querySelector('[data-info-id="preset"] .tle-info-arrow').hidden, true);
+    assert.equal(station.querySelector('[data-info-id="preset"] .tle-info-title-action').disabled, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"]'), null);
     assert.equal(streamingModeRow.hidden, false,
