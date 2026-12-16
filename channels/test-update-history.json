@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.497",
+      "title": "TLE",
+      "version": "0.3.497",
+      "published_at": "2026-12-16T03:57:16.887Z",
+      "items": []
+    },
+    {
       "id": "preset.grouping@1.0.5",
       "title": "预设分组",
       "version": "1.0.5",
@@ -148,13 +155,6 @@
       "title": "预设配套",
       "version": "1.0.14",
       "published_at": "2026-12-15T05:17:17.415Z",
-      "items": []
-    },
-    {
-      "id": "preset.companion@1.0.13",
-      "title": "预设配套",
-      "version": "1.0.13",
-      "published_at": "2026-12-15T05:09:55.215Z",
       "items": []
     }
   ]
