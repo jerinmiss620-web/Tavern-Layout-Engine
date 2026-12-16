@@ -223,15 +223,15 @@ test('shows the whole-preset enabled count and refreshes counters on native stat
   assert.equal(list.querySelector('.pfg-count')?.textContent, '1/3');
 
   // A native checkbox change updates the global and local counts without a full regroup.
-  order[1].enabled = true;
-  inputs[1].checked = true;
-  inputs[1].dispatchEvent(new host.Event('change', { bubbles: true }));
+  order[0].enabled = true;
+  inputs[0].checked = true;
+  inputs[0].dispatchEvent(new host.Event('change', { bubbles: true }));
   await wait(80);
   assert.equal(total.textContent, '启用 2/3');
   assert.equal(list.querySelector('.pfg-count')?.textContent, '2/3');
 
   // Programmatic changes (e.g. a companion scheme application) are covered by SETTINGS_UPDATED.
-  order[0].enabled = false;
+  order[1].enabled = false;
   eventSource.emit('settings-updated');
   await wait(80);
   assert.equal(total.textContent, '启用 1/3');
