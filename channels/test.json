@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.506",
+  "latest_version": "0.3.507",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.506",
-    "source_path": "test-releases/v0.3.506/TLE.js",
-    "source_commit": "ffa533b0df5d68b68033c79eb707ab9b82ea5dfd",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ffa533b0df5d68b68033c79eb707ab9b82ea5dfd/test-releases/v0.3.506/TLE.js",
-    "changelog_path": "test-releases/v0.3.506/CHANGELOG.md",
-    "sha256": "b787f7775c87599faf606f783d8ad546cb05bc919bffd2d89856e0542d56224d",
+    "version": "0.3.507",
+    "source_path": "test-releases/v0.3.507/TLE.js",
+    "source_commit": "dfd4d7a74da94aa2eb6aefa51dee4fdd80ff07cd",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dfd4d7a74da94aa2eb6aefa51dee4fdd80ff07cd/test-releases/v0.3.507/TLE.js",
+    "changelog_path": "test-releases/v0.3.507/CHANGELOG.md",
+    "sha256": "cc42e3c4d0e41fefa98489aa84acfe6b0bf8a24f70370214ee4716ffc7d8de23",
     "size_bytes": 1016029
   },
-  "status": "TEST Core v0.3.506 · # 信息站 · 当前状态 - 侧栏信息站功能名称不变，区域标题改为「当前状态」，标题随信息站显隐。 - 标签精简为流式传输、预设、预设方案、推理格式、模型、全局世界书、UI 主题、角色、角色世界书，设",
+  "status": "TEST Core v0.3.507 · # 信息站 · 两端独立点击 - 信息站各行改为左右两端对齐：左侧名称点击进入对应的酒馆原生面板，右侧状态值点击打开对应的快切面板。 - 移除行尾「>」箭头，不再将两个不同操作混在同一个点击区域。 -",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "41b564ad187409aaa89ee297b6c26935494e4fce",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/41b564ad187409aaa89ee297b6c26935494e4fce/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "5b3463a63e0388d58919114160ef202ff5d3a9ae",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5b3463a63e0388d58919114160ef202ff5d3a9ae/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "41b564ad187409aaa89ee297b6c26935494e4fce",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/41b564ad187409aaa89ee297b6c26935494e4fce/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "5b3463a63e0388d58919114160ef202ff5d3a9ae",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/5b3463a63e0388d58919114160ef202ff5d3a9ae/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.506：# 信息站 · 当前状态 - 侧栏信息站功能名称不变，区域标题改为「当前状态」，标题随信息站显隐。 - 标签精简为流式传输、预设、预设方案、推理格式、模型、全局世界书、UI 主题、角色、角色世界书，设置与实际呈现完全同序。 - 补齐预设方案独立显示与管理跳转设置；沿用现有直接打开管理弹窗的入口，不新增快切弹窗。 - 保留现有设置键、原生主题、方案状态按应用记录读取的缓存机制；不新增观察器、计时器或监听器。 - 信息站 1.0.35；Core 0.3.506；Stable、Loader 与永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.507：# 信息站 · 两端独立点击 - 信息站各行改为左右两端对齐：左侧名称点击进入对应的酒馆原生面板，右侧状态值点击打开对应的快切面板。 - 移除行尾「>」箭头，不再将两个不同操作混在同一个点击区域。 - 两侧使用独立按钮与独立键盘焦点；可用状态沿用主题强调色，悬停/聚焦时显示轻微下划线。 - 不支持快切的项目右侧仅展示状态，不制造无效入口；预设方案继续直达原有方案管理弹窗。 - 保留信息站「当前状态」标题、项目顺序、独立显隐设置与现有读取缓存策略；不新增监听器、观察器或定时器。 - 信息站 1.0.36；Core 0.3.507；Stable、Loader 与永久 Bootstrap 1.0.6 不变。 验收：分别验证左侧名称与右侧状态值触发不同操作；关闭原生跳转后仅左侧禁用，关闭快切后仅右侧禁用；信息站无变化刷新不产生额外 DOM 写入。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
