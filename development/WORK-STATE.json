@@ -1,27 +1,35 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T04:36:08.710Z",
+  "updated_at": "2026-12-16T12:00:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.501",
-  "task": "Test Core v0.3.501 release",
+  "task_id": "test-release-v0.3.502-ui-fixes",
+  "task": "Test Core 0.3.502: close two screenshot-requested UI omissions",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "4901d15bc5cc542c01e01c19c769bc92790a88be",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "84b03cb65240df51ef8e1dffc6fafe69fdeb8e01",
+  "phase": "source-and-regression-tests-staged",
   "status": "in-progress",
   "pr": null,
   "ci": "GitHub Actions run 49719518815",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed"
+    "Manifest pinned to the immutable source commit and pushed",
+    "Created tracked Issues #267 and #268 for the two remaining screenshot-requested changes",
+    "Centered the existing Preset Scheme Manager save-current-configuration button without changing its behavior",
+    "Changed Disguise Companion main content stack gap from 12px to 4px",
+    "Changed only new Disguise Companion draft default to latest five floors; existing saved plans retain their saved/legacy scope",
+    "Bumped Preset Companion to 1.0.24 and Disguise Companion to 1.0.2; staged Core 0.3.502",
+    "Added focused automated regression tests for both changes"
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Run full npm test and runtime regression suite",
+    "Build immutable Core 0.3.502 and updated Preset Companion / Disguise Companion packages",
+    "Publish Test Core and runtime package Feed",
+    "Verify remote artifact SHA-256, byte lengths, and compatibility",
+    "User real-environment verification of centered button and new-plan default"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Run guarded Test release for Core 0.3.502; do not promote Stable.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
