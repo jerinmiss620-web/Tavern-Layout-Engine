@@ -191,6 +191,48 @@ export function createPresetCompanionModule(context) {
     return states;
   }
 
+  function countStates(states) {
+    const values = Object.values(states);
+    return values.filter(Boolean).length + '/' + values.length;
+  }
+
+  async function liveSchemeSnapshot(expectedName, candidates = null, binding = null) {
+    const manager = await getPromptManager();
+    const selected = quickUI.select('settings_preset_openai');
+    const name = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
+      || selected?.selectedOptions?.[0]?.textContent || '').trim();
+    if (!name || name !== expectedName) throw new Error('预设已切换，请刷新后重试。');
+    const states = readPromptEntryStates(manager);
+    // Match only writable switches, but count all rows like the native list.
+    const order = promptOrder(manager);
+    const total = order.filter(entry => entry.enabled).length + '/' + order.length;
+    const ids = Object.keys(states);
+    const schemes = candidates ?? resourceCatalog.getPromptEntrySchemes(name);
+    const matches = schemes.filter(item => Object.keys(item.states || {}).length === ids.length
+      && ids.every(id => Object.hasOwn(item.states, id) && item.states[id] === states[id]));
+    const preferred = binding ?? (matches.length > 1 ? resourceCatalog.getPresetPromptEntryScheme(name) : null);
+    const active = matches.find(item => item.id === preferred?.id) || matches[0];
+    return {
+      label: (active?.name || '自定义') + ' · ' + total,
+      activeId: active?.id,
+      entries: schemes.map(item => ({
+        key: item.id, label: item.name, detail: countStates(item.states),
+        selected: item.id === active?.id, presetName: name,
+      })),
+    };
+  }
+
+  async function applyAndVerify(id, name) {
+    const result = await resourceCatalog.applyPromptEntryScheme(id);
+    const manager = await getPromptManager();
+    const states = readPromptEntryStates(manager);
+    const scheme = resourceCatalog.getPromptEntrySchemes().find(item => item.id === id && item.presetName === name);
+    if (!scheme || Object.entries(scheme.states).some(([key, value]) => states[key] !== value)) {
+      throw new Error('条目未完全匹配，请检查缺失或锁定的条目。');
+    }
+    return result;
+  }
+
   function promptSchemePresetName(preset) {
     return String(preset?.identity || preset?.label || preset?.value || '').trim();
   }
@@ -597,6 +639,10 @@ export function createPresetCompanionModule(context) {
         for (const scheme of matchingSchemes) matchedSchemeIds.add(scheme.id);
       }
 
+      let live = null;
+      try { live = await liveSchemeSnapshot(currentName, presetSchemes.get(currentPreset), currentBinding); }
+      catch { /* Never claim a match when native entries are unavailable. */ }
+      if (sequence !== renderSequence || modalState !== state || signal.aborted) return;
       const description = quickUI.node('p', 'notes',
         '推理格式按预设独立绑定，切换时自动应用；新建格式保存到酒馆原生高级格式化列表。条目方案只保存条目标识与启用状态；「保存当前配置为方案」会同时保存当前推理格式和条目状态，并设为该预设默认方案。手动调整需主动保存或覆盖。');
       description.dataset.tlePresetManagerDescription = 'true';
@@ -715,9 +761,9 @@ export function createPresetCompanionModule(context) {
           const belongsToCurrentPreset = Boolean(isCurrentPreset && preset
             && (String(scheme.presetIdentity) === String(preset.key)
               || (!scheme.presetIdentity && scheme.presetName === currentName)));
-          const isDefaultScheme = belongsToCurrentPreset && currentBinding?.id === scheme.id;
+          const isCurrentScheme = belongsToCurrentPreset && live?.activeId === scheme.id;
 
-          if (isDefaultScheme) {
+          if (isCurrentScheme) {
             const currentTag = quickUI.node('span', '', '当前');
             currentTag.dataset.tlePromptEntryCurrent = 'true';
             currentTag.style.color = 'var(--SmartThemeQuoteColor, inherit)';
@@ -739,7 +785,7 @@ export function createPresetCompanionModule(context) {
                 bindingChanged = Boolean(bindingResult?.changed);
                 let result;
                 try {
-                  result = await resourceCatalog.applyPromptEntryScheme(scheme.id);
+                  result = await applyAndVerify(scheme.id, currentName);
                 } catch (applyError) {
                   if (bindingChanged) {
                     try {
@@ -853,7 +899,11 @@ export function createPresetCompanionModule(context) {
         }
         section.appendChild(heading);
         section.appendChild(createReasoningRow(preset, isCurrentPreset));
-        section.appendChild(createEntryHeader(schemeList.length > 0));
+        const entryHeader = createEntryHeader(schemeList.length > 0);
+        if (isCurrentPreset && schemeList.length) {
+          entryHeader.appendChild(quickUI.node('small', 'notes', live?.label || '当前状态未读取'));
+        }
+        section.appendChild(entryHeader);
         appendSchemeRows(section, schemeList, preset, isCurrentPreset);
         if (isCurrentPreset) {
           const saveButton = makeTextButton('保存当前配置为方案', async () => {
@@ -1091,7 +1141,14 @@ export function createPresetCompanionModule(context) {
       }
       root.remove();
       entryButton?.setAttribute('aria-expanded', 'false');
+      notifyStation();
     }
+  }
+
+  function notifyStation() {
+    const doc = entryButton?.ownerDocument;
+    const station = doc?.querySelector('[data-tle-owner="information-station"]');
+    station?.dispatchEvent(new doc.defaultView.Event('tle-preset-scheme-change'));
   }
 
   function mountEntryButton() {
@@ -1106,6 +1163,16 @@ export function createPresetCompanionModule(context) {
     const button = quickUI.button('方案', () => { void openModal(); }, 'margin0 menu_button');
     button.type = 'button';
     button.dataset.tlePresetSchemeEntry = 'true';
+    // Keep catalog permissions inside this module. The station only sees display
+    // data and can request a quick switch for the currently loaded preset.
+    button.tlePresetSchemes = Object.freeze({
+      read: name => liveSchemeSnapshot(name),
+      async choose(name, id) {
+        const live = await liveSchemeSnapshot(name);
+        if (!live.entries.some(item => item.key === id)) throw new Error('方案已变化，请刷新。');
+        return applyAndVerify(id, name);
+      },
+    });
     button.title = '管理预设推理格式与条目启用方案';
     button.setAttribute('aria-label', '方案');
     button.setAttribute('aria-haspopup', 'dialog');
@@ -1119,6 +1186,7 @@ export function createPresetCompanionModule(context) {
     const connectionBinding = actions.querySelector('#bind_preset_to_connection')?.closest('label');
     actions.insertBefore(button, connectionBinding || actions.firstChild);
     entryButton = button;
+    notifyStation();
     return true;
   }
 
@@ -1130,7 +1198,9 @@ export function createPresetCompanionModule(context) {
     modalState?.root?.remove();
     modalState = null;
     entryButton?.setAttribute('aria-expanded', 'false');
+    if (entryButton) delete entryButton.tlePresetSchemes;
     entryButton?.remove();
+    notifyStation();
     entryButton = null;
     try { deactivateBindings?.(); } catch {}
     deactivateBindings = null;
