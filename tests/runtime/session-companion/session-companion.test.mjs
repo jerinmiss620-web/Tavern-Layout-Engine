@@ -285,14 +285,16 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.equal(stored.promptActive['role.png'], undefined);
   assert.equal(stored.promptBaselines['Preset A'].entryA, true);
 
-  // A manual preset change applies that preset's default scheme once.
+  // Native A → B → A must ignore saved defaults on both presets.
+  resourceCatalog.bindPresetPromptEntryScheme('Preset A', 'scheme-shared');
+  const savesBeforeReload = saveCount;
   resourceCatalog.bindPresetPromptEntryScheme('Preset B', 'scheme-b');
   context.chatCompletionSettings.preset_settings_openai = 'Preset B';
   order[0].enabled = true;
   order[1].enabled = false;
   eventSource.emit('settings-updated');
-  assert.equal(await waitFor(() => order[0].enabled === false && order[1].enabled === true), true,
-    'The newly selected preset default scheme should apply once after the host reports the preset change.');
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.deepEqual(order.map(item => item.enabled), [true, false], 'B keeps native switches');
   order[0].enabled = true;
   order[1].enabled = true;
   eventSource.emit('settings-updated');
@@ -304,9 +306,16 @@ test('role-specific preset entry state is isolated from the shared preset and re
   // The real quick-switch must update native switches, not just the selected
   // label. An entry introduced after schemes were saved remains untouched.
   context.chatCompletionSettings.preset_settings_openai = 'Preset A';
+  order[0].enabled = true;
+  order[1].enabled = true;
   eventSource.emit('settings-updated');
   assert.equal(await waitFor(() => !quick.disabled
     && [...quick.options].some(item => item.value === 'scheme:scheme-alt')), true);
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.deepEqual(order.map(item => item.enabled), [true, true], 'A keeps native switches on return');
+  assert.equal(saveCount, savesBeforeReload);
+  assert.equal(resourceCatalog.getPresetPromptEntryScheme('Preset A').id, 'scheme-shared');
+  resourceCatalog.bindPresetPromptEntryScheme('Preset A', '');
   order.push({ identifier: 'entryC', enabled: true });
   manager.serviceSettings.prompts.push({ identifier: 'entryC', marker: false });
   const plansBeforeSwitch = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans;
@@ -328,6 +337,20 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans, plansBeforeSwitch,
     'Quick switching must not rewrite any existing role plans.');
 
+  assert.equal(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'))
+    .promptBaselines['Preset A'].entryB, true, 'A fresh native load replaces the old baseline');
+  // Leave with a live overlay. A rapid round trip must invalidate its ownership.
+  for (const name of ['Preset B', 'Preset A']) {
+    context.chatCompletionSettings.preset_settings_openai = name;
+    order[0].enabled = true;
+    order[1].enabled = true;
+    eventSource.emit('settings-updated');
+  }
+  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'custom'), true);
+  assert.deepEqual(order.map(item => item.enabled), [true, true, false]);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).promptActive, {});
+  assert.equal(saveCount, savesBeforeReload);
+
   await core.stop('session.companion');
   assert.equal(manager.saveServiceSettings, originalSave,
     'The native prompt save bridge must be restored on module stop.');
@@ -338,7 +361,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.12');
+  assert.equal(sessionCompanion.version, '1.0.14');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -402,7 +425,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.12');
+  assert.equal(sessionCompanion.version, '1.0.14');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   // Fresh startup intentionally clears stale active prompt tracking; create a live
   // runtime entry after startup to verify rename migration of the active state.
