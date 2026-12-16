@@ -335,7 +335,7 @@ export function startPresetGrouping(host, signal) {
   if (signal?.aborted) throw new Error('预设分组已停用。');
   if (host[KEY] || doc.querySelector(`[${OWN}]`)) throw new Error('请先在酒馆助手中停用原「提示词自动分组折叠」脚本，再启用 TLE 预设分组。');
   let listLife = null;
-  let dead=false, timer=null, list=null, toolbar=null, observer=null, retryCount=0;
+  let dead=false, timer=null, countTimer=null, list=null, toolbar=null, observer=null, retryCount=0;
   const MAX_REFRESH_RETRIES=8;
   let rows=[], nodes=[], groups=[], headings=new Map(), sortState=null, currentKey='', query='', mode=true;
   let preferences={ version:1, presets:{} }, lastError='', context=null;
@@ -355,7 +355,9 @@ export function startPresetGrouping(host, signal) {
     .pfg-toolbar input{box-sizing:border-box;min-width:0;width:100%;margin:0}
     .pfg-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:0}
     .pfg-toolbar button{box-sizing:border-box;min-width:0;width:100%;margin:0;padding:4px;font:inherit;white-space:nowrap;text-align:center}
-    .pfg-status{min-width:0;opacity:.8;overflow-wrap:anywhere}
+    .pfg-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;opacity:.8;overflow-wrap:anywhere;flex-wrap:wrap}
+    .pfg-status-detail{min-width:0;overflow-wrap:anywhere;flex:1 1 auto}
+    .pfg-total-count{white-space:nowrap;flex:0 0 auto}
     #completion_prompt_manager_list>.pfg-heading{display:block!important;padding:0!important;list-style:none;grid-column:1/-1}
     #completion_prompt_manager_list>.pfg-heading.pfg-hidden{display:none!important}
     #top-settings-holder #left-nav-panel #completion_prompt_manager_list .pfg-toggle{height:auto!important;padding-block:0.1em!important;margin:5px auto!important;min-height:32px;overflow:visible!important}
@@ -413,7 +415,35 @@ export function startPresetGrouping(host, signal) {
     observer?.disconnect();
     try { return fn(); } finally { if(!dead)observer?.observe(doc.body,{childList:true,subtree:true}); }
   }
-  function setStatus(text) { const out=toolbar?.querySelector('.pfg-status');if(out)out.textContent=text; }
+  function setStatus(text) { const out=toolbar?.querySelector('.pfg-status-detail');if(out)out.textContent=text; }
+  function clearCounts() {
+    const total=toolbar?.querySelector('.pfg-total-count');
+    if(total){total.textContent='';total.removeAttribute('title');}
+    for(const heading of headings.values()) {
+      const count=heading.querySelector('.pfg-count');
+      if(!count)continue;
+      const label=count.firstElementChild||count;
+      label.textContent='';count.removeAttribute('title');
+    }
+  }
+  function updateCounts() {
+    const prefix=new Array(rows.length+1);prefix[0]=0;
+    for(let i=0;i<rows.length;i++)prefix[i+1]=prefix[i]+(rows[i].enabled?1:0);
+    const total=rows.length, enabled=prefix[total]||0;
+    const overall=toolbar?.querySelector('.pfg-total-count');
+    if(overall) {
+      overall.textContent=total?`启用 ${enabled}/${total}`:'';
+      overall.title=total?`当前预设：${enabled} 条已启用 / 共 ${total} 条`:'';
+    }
+    for(const g of groups) {
+      const count=headings.get(g.key)?.querySelector('.pfg-count');
+      if(!count)continue;
+      const groupEnabled=prefix[g.end+1]-prefix[g.start];
+      const label=count.firstElementChild||count;
+      label.textContent=`${groupEnabled}/${g.end-g.start+1}`;
+      count.title=`${groupEnabled} 条已启用 / 共 ${g.end-g.start+1} 条`;
+    }
+  }
   function applyVisibility() {
     if(!list)return;
     const state=prefs(), q=query.trim().toLocaleLowerCase(), byKey=new Map(groups.map(g=>[g.key,g]));
@@ -430,6 +460,7 @@ export function startPresetGrouping(host, signal) {
       icon.classList.toggle('fa-circle-chevron-down',!open);icon.classList.toggle('down',!open);
     }
     setStatus(lastError || (mode?`识别 ${groups.filter(g=>!g.parentKey).length} 个分区、${groups.filter(g=>g.parentKey).length} 个子组 · ${rows.length} 条${q?' · 搜索临时展开':''} · 排序请切换原始列表`:'原始列表 · 已恢复拖拽'));
+    updateCounts();
   }
   function mountHeadings() {
     if(!mode)return;
@@ -481,7 +512,9 @@ export function startPresetGrouping(host, signal) {
     listen(expand,'click',()=>bulk(true));listen(collapse,'click',()=>bulk(false));
     const scan=el('button','重新识别','menu_button');scan.type='button';listen(scan,'click',()=>schedule(0));
     const actions=el('div',undefined,'pfg-actions');actions.append(expand,collapse,toggle,scan);
-    toolbar.append(search,actions,el('span','','pfg-status'));
+    const status=el('div',undefined,'pfg-status');
+    status.append(el('span','','pfg-status-detail'),el('b','','pfg-total-count'));
+    toolbar.append(search,actions,status);
     list.before(toolbar);
   }
   function updateToolbar() {
@@ -509,6 +542,10 @@ export function startPresetGrouping(host, signal) {
     toolbar?.remove();toolbar=null;listLife?.abort();listLife=new host.AbortController();list=target;
     // Even during asynchronous sortable re-initialization, block drag initiation.
     for(const event of ['mousedown','touchstart','pointerdown'])listen(list,event,e=>{if(mode){lockSort();e.stopPropagation();}},{capture:true,passive:true,signal:listLife.signal});
+    listen(list,'change',event=>{
+      const target=event.target;
+      if(target?.matches?.('input[type="checkbox"]')&&target.closest?.('li[data-pm-identifier]'))scheduleCountRefresh(30);
+    },{signal:listLife.signal});
   }
   function currentListIsIntact(target) {
     if(target!==list || !nodes.length || headings.size!==groups.length)return false;
@@ -543,7 +580,7 @@ export function startPresetGrouping(host, signal) {
           nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
           rows=[];groups=[];
         }
-        buildToolbar();updateToolbar();
+        buildToolbar();updateToolbar();clearCounts();
         setStatus('预设列表正在更新，自动重新识别中……');
       });
       if(retryCount<MAX_REFRESH_RETRIES) {
@@ -570,7 +607,7 @@ export function startPresetGrouping(host, signal) {
         clearDecoration(target);
         nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
         rows=[];groups=[];lastError=error?.message||String(error);
-        buildToolbar();updateToolbar();
+        buildToolbar();updateToolbar();clearCounts();
         setStatus('分组界面重建失败，已恢复原生条目显示；正在重试。');
         if(retryCount<MAX_REFRESH_RETRIES) {
           retryCount++;
@@ -583,6 +620,25 @@ export function startPresetGrouping(host, signal) {
     if(dead)return;
     if(resetRetries)retryCount=0;
     host.clearTimeout(timer);timer=host.setTimeout(refresh,delay);
+  }
+  function refreshCounts() {
+    countTimer=null;
+    if(dead||!list)return;
+    let snapshot;
+    try { snapshot=readRows(list); }
+    catch { clearCounts();return; }
+    if(snapshot.key!==currentKey || snapshot.native.length!==nodes.length
+      || snapshot.native.some((node,index)=>node!==nodes[index])) {
+      schedule(80);
+      return;
+    }
+    rows=snapshot.data;
+    updateCounts();
+  }
+  function scheduleCountRefresh(delay=50) {
+    if(dead)return;
+    host.clearTimeout(countTimer);
+    countTimer=host.setTimeout(refreshCounts,delay);
   }
   observer=new host.MutationObserver(records=>{
     const relevant=records.some(r=>{
@@ -606,8 +662,14 @@ export function startPresetGrouping(host, signal) {
   for(const key of ['OAI_PRESET_CHANGED_AFTER','PRESET_CHANGED']) {
     const event=c?.eventTypes?.[key];if(event&&c.eventSource?.on){const handler=()=>schedule();c.eventSource.on(event,handler);unsub.push(()=>c.eventSource.removeListener(event,handler));}
   }
+  const settingsUpdated=c?.eventTypes?.SETTINGS_UPDATED;
+  if(settingsUpdated&&c.eventSource?.on) {
+    const handler=()=>scheduleCountRefresh(60);
+    c.eventSource.on(settingsUpdated,handler);
+    unsub.push(()=>c.eventSource.removeListener(settingsUpdated,handler));
+  }
   function destroy() {
-    if(dead)return;dead=true;host.clearTimeout(timer);observer?.disconnect();
+    if(dead)return;dead=true;host.clearTimeout(timer);host.clearTimeout(countTimer);observer?.disconnect();
     clearDecoration();toolbar?.remove();style.remove();listLife?.abort();for(const stop of unsub){try{stop();}catch{}}
     signal?.removeEventListener('abort',destroy);
     if(host[KEY]?.destroy===destroy)delete host[KEY];
