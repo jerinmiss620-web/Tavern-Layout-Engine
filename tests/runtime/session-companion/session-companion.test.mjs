@@ -226,23 +226,10 @@ test('role-specific preset entry state is isolated from the shared preset and re
   dom.window.document.body.append(panel);
   const pageUI = pageRegistry.core.mountUI(panel, { getActivePage: () => 'session.companion', onFallback() {} });
   pageUI.setActive('session.companion');
-  const quick = panel.querySelector('[data-companion-prompt-quick]');
-  assert.ok(quick);
-  assert.equal(quick.getAttribute('aria-label'), '预设条目方案');
-  assert.equal(await waitFor(() => !quick.disabled), true);
-  assert.equal(quick.value, 'custom', 'a default binding is not proof that it is applied');
-  assert.equal([...quick.options].some(o => o.value === 'scheme:scheme-b'), false);
-  quick.value = 'scheme:scheme-shared';
-  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-shared'), true);
+  assert.equal(panel.querySelector('[data-companion-prompt-quick]'), null);
+  await resourceCatalog.applyPromptEntryScheme('scheme-shared');
   assert.equal(saveCount, 0);
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans, existingData.plans);
-  quick.value = 'default';
-  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'default'), true);
-  quick.value = 'scheme:scheme-shared';
-  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-shared'), true);
   assert.equal(resourceCatalog.getPresetPromptEntryScheme('Preset A').id, 'scheme-shared');
   resourceCatalog.bindPresetPromptEntryScheme('Preset A', '');
 
@@ -258,7 +245,6 @@ test('role-specific preset entry state is isolated from the shared preset and re
   order[1].enabled = true;
   eventSource.emit('settings-updated');
   await new Promise(resolve => setTimeout(resolve, 40));
-  assert.equal(await waitFor(() => quick.value === 'custom'), true, 'manual edits are not presented as the previously applied scheme');
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', true], ['entryB', true],
   ], 'A normal settings update must not reapply the saved role or shared scheme.');
@@ -309,8 +295,6 @@ test('role-specific preset entry state is isolated from the shared preset and re
   order[0].enabled = true;
   order[1].enabled = true;
   eventSource.emit('settings-updated');
-  assert.equal(await waitFor(() => !quick.disabled
-    && [...quick.options].some(item => item.value === 'scheme:scheme-alt')), true);
   await new Promise(resolve => setTimeout(resolve, 40));
   assert.deepEqual(order.map(item => item.enabled), [true, true], 'A keeps native switches on return');
   assert.equal(saveCount, savesBeforeReload);
@@ -319,19 +303,15 @@ test('role-specific preset entry state is isolated from the shared preset and re
   order.push({ identifier: 'entryC', enabled: true });
   manager.serviceSettings.prompts.push({ identifier: 'entryC', marker: false });
   const plansBeforeSwitch = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans;
-  quick.value = 'scheme:scheme-alt';
-  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-alt'
-    && order[0].enabled === true && order[1].enabled === false), true,
+  await resourceCatalog.applyPromptEntryScheme('scheme-alt');
+  assert.equal(await waitFor(() => order[0].enabled === true && order[1].enabled === false), true,
   'Switching to the second saved scheme must change the native entry states.');
   assert.equal(order[2].enabled, true, 'A newly introduced native entry must be preserved.');
   // The user can toggle an unrecorded entry after applying a saved scheme;
   // the next quick switch must retain the NEW live state, not the baseline.
   order[2].enabled = false;
-  quick.value = 'scheme:scheme-shared';
-  quick.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'scheme:scheme-shared'
-    && order[0].enabled === false && order[1].enabled === false), true,
+  await resourceCatalog.applyPromptEntryScheme('scheme-shared');
+  assert.equal(await waitFor(() => order[0].enabled === false && order[1].enabled === false), true,
   'Switching back must apply the first saved scheme without a Save/Apply click.');
   assert.equal(order[2].enabled, false, 'Switching older schemes must not reset a later native entry toggle.');
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).plans, plansBeforeSwitch,
@@ -346,7 +326,6 @@ test('role-specific preset entry state is isolated from the shared preset and re
     order[1].enabled = true;
     eventSource.emit('settings-updated');
   }
-  assert.equal(await waitFor(() => !quick.disabled && quick.value === 'custom'), true);
   assert.deepEqual(order.map(item => item.enabled), [true, true, false]);
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).promptActive, {});
   assert.equal(saveCount, savesBeforeReload);
@@ -361,7 +340,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.14');
+  assert.equal(sessionCompanion.version, '1.0.15');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -425,7 +404,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.14');
+  assert.equal(sessionCompanion.version, '1.0.15');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   // Fresh startup intentionally clears stale active prompt tracking; create a live
   // runtime entry after startup to verify rename migration of the active state.
