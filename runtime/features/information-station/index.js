@@ -223,7 +223,7 @@ export function createInformationStationModule(context) {
   const unregisterProviders = [];
   const PROVIDERS = Object.freeze([
     { id: 'preset', key: 'preset', label: '当前预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
-    { id: 'preset-scheme', key: 'preset', label: '当前预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: true, jump: true },
+    { id: 'preset-scheme', key: 'presetScheme', label: '当前预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: false, jump: true },
     { id: 'api', key: 'api', label: '当前模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
     { id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
     { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
@@ -235,7 +235,9 @@ export function createInformationStationModule(context) {
   function normalizeSettings(raw) {
     const result = Object.create(null);
     for (const provider of PROVIDERS) {
-      const saved = raw && typeof raw === 'object' ? raw[provider.key] : null;
+      const saved = raw && typeof raw === 'object'
+        ? (raw[provider.key] ?? (provider.id === 'preset-scheme' ? raw.preset : null))
+        : null;
       result[provider.key] = saved && typeof saved === 'object'
         ? {
           visible: saved.visible !== false,
