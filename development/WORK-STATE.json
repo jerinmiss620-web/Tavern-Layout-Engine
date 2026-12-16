@@ -1,29 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T04:08:00.000Z",
+  "updated_at": "2026-12-16T04:14:49.312Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.499",
   "task": "Test Core v0.3.499 release",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "882ab8b6a2a0e23649358cf0d520d839e8a4867e",
-  "phase": "source-staged",
+  "recorded_at_commit": "036d37cd9dd137e61b5e8e37c1fcbe91ff8cc877",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": null,
+  "ci": "GitHub Actions run 49716581528",
   "completed": [
-    "Audited immutable Test 0.3.498 artifacts and confirmed Information Station invokes the exact original Preset Companion header button",
-    "Corrected missing-entry fallback so Information Station cannot fall through to the generic preset panel",
-    "Added regression assertion for direct navigation and fail-closed behavior",
-    "Bumped Information Station to 1.0.30 and Core candidate to 0.3.499"
+    "Core source built",
+    "Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Run full npm test suite",
-    "Build immutable Core 0.3.499 and Information Station 1.0.30 artifacts",
-    "Publish Test compatibility feed",
-    "Verify remote SHA-256, byte lengths, and update-chain simulation"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Run guarded Test release for 0.3.499; do not promote Stable.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 036d37cd9dd137e61b5e8e37c1fcbe91ff8cc877.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
