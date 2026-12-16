@@ -4071,7 +4071,7 @@
           schemes: existing ? beforeSchemes.schemes.map((item) => item.id === schemeId ? scheme : item) : [...beforeSchemes.schemes, scheme]
         };
         const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
-        if (!normalizedSchemes.schemes.some((item) => item.id === schemeId) || normalizedSchemes.bindings[presetKey] !== schemeId) {
+        if (!normalizedSchemes.schemes.some((item) => item.id === schemeId)) {
           throw fail4("\u914D\u7F6E\u65B9\u6848\u6821\u9A8C\u5931\u8D25\uFF0C\u672A\u5199\u5165\u4EFB\u4F55\u6570\u636E\u3002");
         }
         const beforeBindings = readPresetBindings();
