@@ -5,7 +5,7 @@ import { createUIInfoRegistry } from '../../../runtime/core/ui-registries.js';
 import { createInformationStationModule } from '../../../runtime/features/information-station/index.js';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 
-test('station compares all 24 switches, scopes options and applies without rebinding', async () => {
+test('station reads only the last application record, never scans native switches when idle', async () => {
   const { window } = new JSDOM(`<div id="top-settings-holder">
     <section id="openai_api-presets"><div class="standoutHeader"><div class="flex-container gap3px"></div></div>
     <select id="settings_preset_openai"><option>A</option><option>B</option></select></section></div>`);
@@ -19,24 +19,28 @@ test('station compares all 24 switches, scopes options and applies without rebin
   window.SillyTavern = {getContext:()=>({ Popup:class {}, POPUP_TYPE:{}, POPUP_RESULT:{}, getPresetManager:()=>null })};
   const scheme = {id:'test18',name:'test_18/24',presetName:'A',
     states:Object.fromEntries(order.map((item,i)=>[item.identifier,i<18]))};
-  let calls=0, panel;
+  let calls=0, panel, labelReads=0, schemeReads=0, imports=0;
+  const history=new Map();
   const noWrite = () => { throw Error('unexpected write'); };
   const catalog = {
     list:noWrite, getPresetBinding:noWrite, setPresetBinding:noWrite, applyCurrentPresetBinding:noWrite,
     activatePresetBindings:()=>()=>{}, savePromptEntryScheme:noWrite, savePresetConfiguration:noWrite,
     renamePromptEntryScheme:noWrite, deletePromptEntryScheme:noWrite, setPresetPromptEntryScheme:noWrite,
     getPresetPromptEntryScheme:()=>scheme,
-    getPromptEntrySchemes:name=>!name || name==='A' ? [scheme] : [],
+    getLastPromptEntryScheme(name) { labelReads++; return history.get(name); },
+    getPromptEntrySchemes(name) { schemeReads++; return !name || name==='A' ? [scheme] : []; },
     applyPromptEntryScheme(id) {
       assert.equal(id,scheme.id);
       calls++;
       for (const item of order) item.enabled=scheme.states[item.identifier];
-      return {applied:order};
+      history.set('A',scheme);
+      doc.querySelector('[data-tle-owner="information-station"]').dispatchEvent(new window.Event('tle-preset-scheme-change'));
+      return {applied:order.map(item=>item.identifier)};
     },
   };
   const ui = {
     select:id=>doc.getElementById(id),
-    importScript:async()=>({promptManager:manager}),
+    importScript:async()=>{ imports++; return {promptManager:manager}; },
     node:(tag,cls,text)=>Object.assign(doc.createElement(tag),{className:cls,textContent:text||''}),
     button(label,action,cls) {
       const button=this.node('button',cls,label);
@@ -68,27 +72,32 @@ test('station compares all 24 switches, scopes options and applies without rebin
   const row=doc.querySelector('[data-info-id="preset-scheme"]');
   assert.equal(row.previousElementSibling.dataset.infoId,'preset');
   await tick();
-  assert.match(row.textContent,/自定义 · 15\/24/);
-  row.querySelector('button').click();
-  await tick();
-  const option=doc.querySelector('[data-quick-key="test18"]');
-  assert.equal(option.getAttribute('aria-pressed'),'false');
-  option.click();
+  assert.match(row.textContent,/尚未应用/);
+  assert.equal(labelReads,1); assert.equal(schemeReads,0); assert.equal(imports,0);
+  for(let i=0;i<10;i++) { station.api.refresh(); await tick(); }
+  assert.equal(labelReads,1); assert.equal(schemeReads,0); assert.equal(imports,0);
+  assert.equal(row.dataset.quick,'false', 'The station keeps direct management navigation, not a new picker.');
+  const bridge=doc.querySelector('[data-tle-preset-scheme-entry]').tlePresetSchemes;
+  assert.equal((await bridge.read('A')).entries[0].selected,false);
+  await bridge.choose('A','test18');
   await tick();
   assert.equal(calls,1);
-  assert.match(row.textContent,/test_18\/24 · 18\/24/);
+  assert.match(row.textContent,/test_18\/24/);
+  assert.equal(order.filter(x=>x.enabled).length,18);
+  const afterApplyReads=labelReads, afterApplySchemes=schemeReads;
   order[0].enabled=false;
   order[23].enabled=true;
   station.api.refresh();
   await tick();
-  assert.match(row.textContent,/自定义 · 18\/24/);
+  assert.match(row.textContent,/test_18\/24/);
+  assert.equal(labelReads,afterApplyReads); assert.equal(schemeReads,afterApplySchemes); assert.equal(imports,0);
   const select=ui.select('settings_preset_openai');
   select.selectedIndex=1;
   select.dispatchEvent(new window.Event('change',{bubbles:true}));
   await tick();
-  row.querySelector('button').click();
-  await tick();
-  assert.equal(doc.querySelector('[data-quick-key="test18"]'),null);
+  assert.match(row.textContent,/尚未应用/);
+  assert.equal(labelReads,afterApplyReads+1);
+  assert.deepEqual((await bridge.read('B')).entries,[]);
   assert.equal(calls,1);
   ui.closePanel();
   abort.abort();station.dispose();destroy();window.close();

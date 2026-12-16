@@ -77,7 +77,7 @@ test('resource catalog shares one preset coordinator across manual switches and 
   const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
   const roleView = host.service.createModuleView({ id: 'session.companion', signal: roleController.signal });
   const deactivate = presetView.activatePresetBindings();
-  assert.deepEqual(host.subscriptions, ['PRESET_RENAMED', 'PRESET_DELETED']);
+  assert.deepEqual(host.subscriptions, ['PRESET_RENAMED']);
 
   const presets = await presetView.list('preset', { mount: true });
   const formats = await presetView.list('reasoning', { mount: true });
@@ -383,7 +383,7 @@ test('duplicate preset names keep bindings inert and block ambiguous rename migr
   host.dom.window.close();
 });
 
-test('preset rename and delete events migrate or remove only the matching binding', async () => {
+test('preset rename migrates and native deletion preserves the matching binding', async () => {
   const host = makeHost();
   const controller = new host.window.AbortController();
   const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
@@ -402,7 +402,7 @@ test('preset rename and delete events migrate or remove only the matching bindin
   assert.deepEqual(view.getPresetBinding(renamed), { selectId: 'reasoning_select', value: 'format-x' });
 
   await host.emit('PRESET_DELETED', { apiId: 'openai', name: 'Preset A Renamed' });
-  assert.equal(view.getPresetBinding(renamed), null);
+  assert.deepEqual(view.getPresetBinding(renamed), { selectId: 'reasoning_select', value: 'format-x' });
   deactivate();
   controller.abort();
   host.service.destroy();
@@ -451,6 +451,17 @@ test('preset entry schemes are shared, preset-scoped, and migrate bindings on re
     'Preset Companion must delegate immediate application to Session Companion.');
   unregisterApplier();
 
+  sessionView.recordPromptEntryApplication('Preset A', saved.scheme);
+  assert.deepEqual(presetView.getLastPromptEntryScheme('Preset A'), { id: saved.scheme.id, name: saved.scheme.name });
+  const roleStore = {
+    schema: 1, plans: [{ id: 'plan-a', name: '角色方案', roles: ['role.png'], fields: {
+      preset: { selectId: PRESET, identity: 'Preset A', label: 'Preset A', value: '0' },
+      promptEntries: { byRole: { 'role.png': { mode: 'shared', presetName: 'Preset A', schemeId: saved.scheme.id } } },
+    } }],
+    promptBaselines: { 'Preset A': { entryA: false } },
+    promptActive: { 'role.png': { presetName: 'Preset A', planId: 'plan-a' } },
+  };
+  host.window.localStorage.setItem('tle.companion.v1', JSON.stringify(roleStore));
   const renamedOption = host.document.querySelector('#settings_preset_openai option[value="0"]');
   renamedOption.textContent = 'Preset A Renamed';
   host.setPresetName('Preset A Renamed');
@@ -462,11 +473,27 @@ test('preset entry schemes are shared, preset-scoped, and migrate bindings on re
   const migrated = presetView.getPresetPromptEntryScheme(renamedPreset);
   assert.equal(migrated.id, saved.scheme.id);
   assert.equal(migrated.presetName, 'Preset A Renamed');
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A'), null);
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A Renamed').id, saved.scheme.id);
+  const migratedRole = JSON.parse(host.window.localStorage.getItem('tle.companion.v1'));
+  assert.equal(migratedRole.plans[0].fields.preset.identity, 'Preset A Renamed');
+  assert.equal(migratedRole.plans[0].fields.promptEntries.byRole['role.png'].presetName, 'Preset A Renamed');
+  assert.equal(migratedRole.plans[0].fields.promptEntries.byRole['role.png'].schemeId, saved.scheme.id);
+  assert.deepEqual(migratedRole.promptBaselines, { 'Preset A Renamed': { entryA: false } });
+  assert.equal(migratedRole.promptActive['role.png'].presetName, 'Preset A Renamed');
+  // Delete and import the same name: no loss or auto application.
+  renamedOption.remove();
+  await host.emit('PRESET_DELETED', { apiId: 'openai', name: 'Preset A Renamed' });
+  assert.equal(presetView.getPromptEntrySchemes('Preset A Renamed').length, 1);
+  host.presetSelect.append(renamedOption);
+  assert.equal(presetView.getPresetPromptEntryScheme(renamedPreset).id, saved.scheme.id);
 
   await presetView.renamePromptEntryScheme(saved.scheme.id, '沉浸式角色扮演');
   assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id).name, '沉浸式角色扮演');
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A Renamed').name, '沉浸式角色扮演');
   await presetView.deletePromptEntryScheme(saved.scheme.id);
   assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id), null);
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A Renamed'), null);
   assert.equal(presetView.getPresetPromptEntryScheme(renamedPreset), null,
     'Deleting a scheme must also clear any preset default binding that referenced it.');
 
@@ -475,4 +502,45 @@ test('preset entry schemes are shared, preset-scoped, and migrate bindings on re
   sessionController.abort();
   host.service.destroy();
   host.dom.window.close();
+});
+
+test('rename conflicts and storage failures do not partially migrate preset and role records', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const role = host.service.createModuleView({ id: 'session.companion', signal: controller.signal });
+  view.activatePresetBindings();
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const a = presets.find(item => item.identity === 'Preset A');
+  const b = presets.find(item => item.identity === 'Preset B');
+  const saved = await view.savePromptEntryScheme({ preset: a, name: 'A scheme', states: { e: true } });
+  await view.setPresetPromptEntryScheme(a, saved.scheme.id);
+  await view.setPresetBinding(a, formats[0]);
+  await view.savePromptEntryScheme({ preset: b, name: 'B scheme', states: { e: false } });
+  role.recordPromptEntryApplication('Preset A', saved.scheme);
+  const storage = host.window.localStorage;
+  storage.setItem('tle.companion.v1', JSON.stringify({ schema: 1, plans: [], promptBaselines: { 'Preset A': { e: false } } }));
+  const keys = ['tle.presetPromptEntrySchemes.v1','tle.presetReasoningBindings.v1','tle.presetPromptEntryLastApplied.v1','tle.companion.v1'];
+  const snapshot = keys.map(key => storage.getItem(key));
+  // Target name has independent archived records; even a unique native name cannot merge them.
+  host.presetSelect.options[1].remove();
+  host.presetSelect.options[0].textContent = 'Preset B';
+  host.setPresetName('Preset B');
+  await host.emit('PRESET_RENAMED', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset B' });
+  assert.deepEqual(keys.map(key => storage.getItem(key)), snapshot);
+  // Fail the last write; all earlier successful writes must be rolled back.
+  host.presetSelect.options[0].textContent = 'Preset A 2026-12-16';
+  host.setPresetName('Preset A 2026-12-16');
+  const original = host.window.Storage.prototype.setItem;
+  host.window.Storage.prototype.setItem = function(key, value) {
+    if (key === 'tle.companion.v1') throw new Error('simulated failed role-store rename');
+    return original.call(this,key,value);
+  };
+  try { await host.emit('PRESET_RENAMED', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A 2026-12-16' }); }
+  finally { host.window.Storage.prototype.setItem = original; }
+  assert.deepEqual(keys.map(key => storage.getItem(key)), snapshot);
+  assert.equal(view.getLastPromptEntryScheme('Preset A').id, saved.scheme.id);
+  assert.equal(view.getLastPromptEntryScheme('Preset A 2026-12-16'), null);
+  controller.abort(); host.service.destroy(); host.dom.window.close();
 });

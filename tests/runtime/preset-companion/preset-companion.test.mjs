@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.23');
+assert.equal(definition.version, '1.0.25');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -80,6 +80,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     states: { entryA: true, entryB: false, entryC: true },
   }];
   const promptSchemeBindings = new Map();
+  const lastApplied = new Map();
   const promptSchemeBindingWrites = [];
   const promptSchemeWrites = [];
   const presetConfigurationWrites = [];
@@ -190,8 +191,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       reasoningSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
       return { status: 'applied' };
     },
+    getLastPromptEntryScheme(name) { return lastApplied.get(name); },
     getPromptEntrySchemes(selectedPreset = null) {
-      return promptSchemes.filter(item => !selectedPreset || item.presetIdentity === selectedPreset.key);
+      return promptSchemes.filter(item => !selectedPreset || (typeof selectedPreset === 'string' ? item.presetName === selectedPreset : item.presetIdentity === selectedPreset.key));
     },
     getPresetPromptEntryScheme(selectedPreset) {
       const id = promptSchemeBindings.get(selectedPreset.identity);
@@ -258,6 +260,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
       const scheme = promptSchemes.find(item => item.id === id);
       for (const item of nativePromptOrder) item.enabled = scheme.states[item.identifier];
       appliedSchemeIds.push(id);
+      lastApplied.set(scheme.presetName, scheme);
       return { applied: [{ id }], missing: [], locked: [] };
     },
   };
@@ -320,7 +323,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.23');
+  assert.equal(definition.version, '1.0.25');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -564,7 +567,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(actionsRow.parentElement, currentSection);
   assert.equal(currentSection.lastElementChild, actionsRow,
     'Save configuration belongs to the entire current preset section, not its entry-scheme heading.');
-  assert.equal(actionsRow.querySelectorAll('button').length, 1);
+  assert.equal(actionsRow.querySelectorAll('button').length, 2);
+  assert.ok(actionsRow.querySelector('[data-tle-prompt-entry-inherit]'));
   assert.equal(managerPopup.rootContent.querySelectorAll('[data-tle-preset-configuration-actions]').length, 1);
   assert.ok([...managerPopup.rootContent.querySelectorAll('[data-tle-prompt-entry-heading]')]
     .every(heading => !heading.querySelector('button')));
@@ -672,16 +676,16 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(savedDefaultCount.style.whiteSpace, 'nowrap');
   assert.ok(savedDefaultRow.querySelector('[data-tle-prompt-entry-current]'),
     'The one-click saved scheme should be marked as the current default immediately.');
-  assert.equal(savedDefaultRow.querySelectorAll('button').length, 3,
-    'The default scheme should expose only its three management actions.');
+  assert.equal(savedDefaultRow.querySelectorAll('button').length, 4,
+    'The default scheme must remain re-applicable after manual changes.');
 
   // Same count, different switches: a saved default must still be applicable.
   nativePromptOrder[0].enabled = false;
   nativePromptOrder[1].enabled = true;
   refreshButton.click();
   await waitFor(() => managerPopup.rootContent.querySelector('[data-tle-prompt-entry-apply]'));
-  assert.equal(managerPopup.rootContent.querySelector('[data-tle-prompt-entry-current]'), null);
-  assert.match(managerPopup.rootContent.textContent, /自定义 · 1\/2/);
+  assert.ok(managerPopup.rootContent.querySelector('[data-tle-prompt-entry-current]'));
+  assert.match(managerPopup.rootContent.textContent, /上次应用：尚未应用/);
   nativePromptOrder[0].enabled = true;
   nativePromptOrder[1].enabled = false;
   promptSchemes.push({
@@ -703,13 +707,13 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const presetARow = presetARows.find(row => row.textContent.includes('日常聊天'));
   const presetAAltRow = presetARows.find(row => row.textContent.includes('备用方案'));
   assert.ok(presetARow && presetAAltRow);
-  const presetAIconActions = [...presetARow.querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
+  const presetAIconActions = [...presetARow.querySelectorAll('[data-tle-prompt-entry-scheme-actions] button:not([data-tle-prompt-entry-apply])')];
   assert.deepEqual(presetAIconActions.map(button => button.getAttribute('aria-label')), ['覆盖', '重命名', '删除']);
   assert.ok(presetAIconActions.every(button => button.textContent.trim() === '' && button.querySelector('i')));
   assert.ok(presetAIconActions.every(button => button.querySelector('i').classList.contains('fa-fw')),
     'Icon actions should use consistent fixed-width Font Awesome glyphs.');
   assert.ok(presetARow.querySelector('[data-tle-prompt-entry-current]'));
-  assert.equal(presetARow.querySelectorAll('button').length, 3);
+  assert.equal(presetARow.querySelectorAll('button').length, 4);
   const presetAAltActions = [...presetAAltRow.querySelectorAll('[data-tle-prompt-entry-scheme-actions] button')];
   const applySchemeButton = presetAAltActions.find(button => button.textContent.trim() === '应用');
   assert.ok(applySchemeButton && !applySchemeButton.disabled);
@@ -735,7 +739,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     .find(Boolean);
   const currentTag = currentPresetRow.querySelector('[data-tle-prompt-entry-current]');
   assert.ok(currentTag);
-  assert.equal(currentTag.textContent, '当前');
+  assert.equal(currentTag.textContent, '默认');
   assert.equal(currentTag.style.color, 'var(--SmartThemeQuoteColor, inherit)');
   assert.equal(currentTag.style.border, '1px solid var(--SmartThemeQuoteColor, inherit)');
   assert.equal(currentTag.style.borderRadius, '999px');
@@ -743,9 +747,9 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(currentTag.style.whiteSpace, 'nowrap');
   assert.equal(currentTag.style.backgroundColor, '',
     'The current capsule must not add a custom background color.');
-  assert.equal(currentPresetRow.querySelectorAll('button').length, 3,
-    'The default scheme should use the current pill instead of an Apply button.');
-  assert.ok(!currentPresetRow.querySelector('[data-tle-prompt-entry-apply]'));
+  assert.equal(currentPresetRow.querySelectorAll('button').length, 4,
+    'The default badge must not replace the explicit Apply action.');
+  assert.ok(currentPresetRow.querySelector('[data-tle-prompt-entry-apply]'));
   assert.ok(![...managerPopup.rootContent.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'));
   assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));
@@ -778,12 +782,39 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     { entryA: false, entryB: false, entryC: true });
   assert.equal(presetConfigurationWrites[1].id, 'scheme-1');
 
+  // Inherit from another version: saved source is unchanged and the target
+  // native list is never mutated. New native entries retain their current value.
+  const source = promptSchemes.find(item => item.id === 'scheme-preset-b');
+  source.states.removed = false;
+  delete source.states.entryC;
+  nativePromptDefinitions.push({ identifier: 'locked', marker: true });
+  nativePromptOrder.push({ identifier: 'locked', enabled: false });
+  source.states.locked = true;
+  const sourceBefore = structuredClone(source);
+  const nativeBefore = structuredClone(nativePromptOrder);
+  refreshButton.click();
+  await tick();
+  const inheritButton = managerPopup.rootContent.querySelector('[data-tle-prompt-entry-inherit]');
+  inheritButton.click();
+  await waitFor(() => popupInstances.length === 5 && popupInstances[4].wrapper);
+  const inheritPopup = popupInstances[4];
+  assert.match(inheritPopup.rootContent.querySelector('[data-tle-prompt-entry-inheritance-preview]').textContent,
+    /精确匹配 2 项；缺失 1 项；锁定 1 项；新增 1 项/);
+  inheritPopup.rootContent.querySelector('input').value = '继承 B 版本';
+  inheritPopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
+  await waitFor(() => promptSchemes.some(item => item.name === '继承 B 版本'));
+  const inherited = promptSchemes.find(item => item.name === '继承 B 版本');
+  assert.deepEqual(inherited.states, { entryA: true, entryB: false, entryC: true });
+  assert.deepEqual(source, sourceBefore);
+  assert.deepEqual(nativePromptOrder, nativeBefore);
+  assert.equal(promptSchemeBindings.get('Preset A'), 'scheme-1');
+  await tick();
   const secondCreateButton = managerPopup.rootContent.querySelector(
     '[data-tle-preset-reasoning-current="true"] [data-tle-preset-reasoning-create]');
   secondCreateButton.click();
-  await waitFor(() => popupInstances.length === 5 && popupInstances[4].wrapper,
+  await waitFor(() => popupInstances.length === 6 && popupInstances[5].wrapper,
     'A second nested editor should open before the module is stopped.');
-  const pendingChildPopup = popupInstances[4];
+  const pendingChildPopup = popupInstances[5];
   closeButton.click();
   await waitFor(() => managerPopup.resolved,
     'The top-right close action should close the native manager popup.');

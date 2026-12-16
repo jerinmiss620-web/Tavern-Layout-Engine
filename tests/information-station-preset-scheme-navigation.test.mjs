@@ -15,8 +15,8 @@ test('Information Station preset scheme opens the existing Preset Scheme Manager
   assert.ok(source.includes("id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true") &&
     source.includes("registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning)"),
     'reasoning format must remain an independent quick-switch item');
-  assert.ok(source.includes("const scheme = String(snapshot?.label || '').trim();") &&
-    source.includes("update(scheme || '尚未配置');"),
+  assert.ok(source.includes("const label = bridge.label(name) || '尚未应用';") &&
+    source.includes("schemeReadState = { bridge, name, label };"),
     'the preset-scheme row must display only the entry-scheme label');
   assert.ok(!source.includes("const reasoning = readReasoning();"),
     'reasoning format must not be concatenated into the preset-scheme label');

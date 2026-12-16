@@ -360,7 +360,6 @@ export function createInformationStationModule(context) {
   let tavernContextRead = false;
   let renderFrame = 0;
   function invalidateProviderValues() {
-    schemeRevision++;
     providerReadCache.clear();
     tavernContextSnapshot = null;
     tavernContextRead = false;
@@ -379,35 +378,18 @@ export function createInformationStationModule(context) {
     ]) || '未读取';
   }
   const schemeButton = () => doc.querySelector('[data-tle-preset-scheme-entry]');
-  let schemeRevision = 0;
   let schemeReadState = null;
   function readScheme() {
     const bridge = schemeButton()?.tlePresetSchemes;
-    if (!bridge) {
+    if (!bridge?.label) {
       schemeReadState = null;
       return '预设配套未就绪';
     }
     const name = readPreset();
-    // Reuse the last result for the same preset/bridge. Layout renders and
-    // unrelated Information Station invalidations must not restart async reads.
-    if (schemeReadState?.bridge === bridge && schemeReadState.name === name) {
-      return schemeReadState.label || '读取中…';
-    }
-    const revision = ++schemeRevision;
-    schemeReadState = { bridge, name, label: '', revision };
-    const update = label => {
-      if (context.signal.aborted || revision !== schemeRevision
-        || schemeReadState?.revision !== revision
-        || bridge !== schemeButton()?.tlePresetSchemes) return;
-      schemeReadState.label = label;
-      providerReadCache.set('preset-scheme', label);
-      scheduleRender();
-    };
-    void bridge.read(name).then(snapshot => {
-      const scheme = String(snapshot?.label || '').trim();
-      update(scheme || '尚未配置');
-    }, () => update('当前状态未读取'));
-    return '读取中…';
+    if (schemeReadState?.bridge === bridge && schemeReadState.name === name) return schemeReadState.label;
+    const label = bridge.label(name) || '尚未应用';
+    schemeReadState = { bridge, name, label };
+    return label;
   }
   function readApi() {
     const apiPanel = doc.querySelector('#rm_api_block');
@@ -973,7 +955,6 @@ export function createInformationStationModule(context) {
     scheduleRender();
   });
   station.addEventListener('tle-preset-scheme-change', () => {
-    schemeRevision++;
     schemeReadState = null;
     providerReadCache.delete('preset-scheme');
     scheduleRender();

@@ -63,6 +63,8 @@ async function waitFor(predicate, timeoutMs = 5000) {
 function makeResourceCatalog() {
   let epoch = 0;
   let applier = null;
+  const appliedHistory = new Map();
+  let schemeReads=0;
   const schemes = new Map([
     ['scheme-shared', {
       id: 'scheme-shared',
@@ -93,7 +95,9 @@ function makeResourceCatalog() {
     cancelRoleTransition(token) { if (token !== epoch) return false; epoch++; return true; },
     isRoleTransitionCurrent(token) { return token === epoch; },
     getPromptEntrySchemes() { return [...schemes.values()]; },
-    getPromptEntryScheme(id) { return schemes.get(String(id || '')) || null; },
+    getPromptEntryScheme(id) { schemeReads++; return schemes.get(String(id || '')) || null; },
+    recordPromptEntryApplication(name, scheme) { appliedHistory.set(name, scheme); },
+    appliedHistory, getSchemeReads: () => schemeReads,
     getPresetPromptEntryScheme(preset) {
       const name = typeof preset === 'string' ? preset : preset?.identity || preset?.label || preset?.value;
       return schemes.get(presetBindings.get(String(name || ''))) || null;
@@ -237,9 +241,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
     ['entryA', false], ['entryB', false],
   ]);
   stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
-  assert.deepEqual(stored.promptActive['role.png'], {
-    planId: null, presetName: 'Preset A', source: 'shared', schemeId: 'scheme-shared',
-  });
+  assert.equal(stored.promptActive['role.png'], undefined, 'Named scheme must not acquire native save ownership.');
 
   order[0].enabled = true;
   order[1].enabled = true;
@@ -248,7 +250,9 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', true], ['entryB', true],
   ], 'A normal settings update must not reapply the saved role or shared scheme.');
+  const rendersBeforeSave = renderCount;
   await manager.saveServiceSettings();
+  assert.equal(renderCount, rendersBeforeSave, 'Native save must not render or restore a one-shot scheme.');
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', true], ['entryB', true],
   ], 'Native save must restore the exact live user state, not the saved scheme snapshot.');
@@ -258,15 +262,13 @@ test('role-specific preset entry state is isolated from the shared preset and re
     'Manual toggles must not silently rewrite the saved custom role scheme.');
   assert.equal(saveCount, 1);
 
-  // A genuine single-character switch must restore the shared preset baseline
-  // before the next role is considered; the next role has no plan.
+  // A role without a scheme must not overwrite a one-shot named scheme or later edits.
   context.characterId = 1;
   eventSource.emit('chat-changed');
-  assert.equal(await waitFor(() => order[0].enabled === true && order[1].enabled === false), true,
-    'The shared preset baseline should restore after the role-change debounce.');
+  await new Promise(resolve => setTimeout(resolve, 250));
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
-    ['entryA', true], ['entryB', false],
-  ], 'Switching roles must restore the shared preset baseline.');
+    ['entryA', true], ['entryB', true],
+  ], 'Switching to a role without a scheme must preserve the manual changes.');
   stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
   assert.equal(stored.promptActive['role.png'], undefined);
   assert.equal(stored.promptBaselines['Preset A'].entryA, true);
@@ -318,7 +320,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
     'Quick switching must not rewrite any existing role plans.');
 
   assert.equal(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'))
-    .promptBaselines['Preset A'].entryB, true, 'A fresh native load replaces the old baseline');
+    .promptBaselines['Preset A'].entryB, false, 'Named schemes must never rewrite the role isolation baseline');
   // Leave with a live overlay. A rapid round trip must invalidate its ownership.
   for (const name of ['Preset B', 'Preset A']) {
     context.chatCompletionSettings.preset_settings_openai = name;
@@ -330,6 +332,38 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).promptActive, {});
   assert.equal(saveCount, savesBeforeReload);
 
+  // A named shared role is also a one-shot application. A removed or locked
+  // identifier is reported but does not undo matched entries or change new ones.
+  manager.serviceSettings.prompts.push({ identifier: 'locked', marker: true });
+  order.push({ identifier: 'locked', enabled: true });
+  resourceCatalog.addScheme({ id:'partial', name:'Partial', presetName:'Preset A',
+    states:{entryA:false, removed:true, locked:false} });
+  const partial = await resourceCatalog.applyPromptEntryScheme('partial');
+  assert.deepEqual(partial.applied,['entryA']);
+  assert.deepEqual(partial.missing,['removed']);
+  assert.deepEqual(partial.locked,['locked']);
+  assert.deepEqual(partial.newEntries,['entryB','entryC']);
+  assert.equal(order[3].enabled,true);
+  assert.equal(manager.saveServiceSettings,originalSave);
+  resourceCatalog.addScheme({id:'absent',name:'Absent',presetName:'Preset A',states:{missing:true}});
+  await assert.rejects(resourceCatalog.applyPromptEntryScheme('absent'),/没有可应用/);
+  assert.equal(resourceCatalog.appliedHistory.get('Preset A').id,'partial');
+  const nextData = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  nextData.plans[0].fields.promptEntries.byRole['role.png'] = {mode:'shared',presetName:'Preset A',schemeId:'scheme-shared'};
+  dom.window.localStorage.setItem('tle.companion.v1',JSON.stringify(nextData));
+  pageUI.destroy();
+  const readsBeforeRole = resourceCatalog.getSchemeReads();
+  context.characterId=0; eventSource.emit('chat-changed');
+  assert.equal(await waitFor(() => resourceCatalog.appliedHistory.get('Preset A')?.id==='scheme-shared'),true);
+  assert.equal(resourceCatalog.getSchemeReads(),readsBeforeRole+1);
+  assert.equal(order[2].enabled,false);
+  assert.equal(manager.saveServiceSettings,originalSave);
+  order[0].enabled=true;
+  for(let i=0;i<10;i++) eventSource.emit('settings-updated');
+  await new Promise(resolve=>setTimeout(resolve,40));
+  assert.equal(order[0].enabled,true);
+  assert.equal(resourceCatalog.getSchemeReads(),readsBeforeRole+1);
+  assert.deepEqual(JSON.parse(dom.window.localStorage.getItem('tle.companion.v1')).promptActive,{});
   await core.stop('session.companion');
   assert.equal(manager.saveServiceSettings, originalSave,
     'The native prompt save bridge must be restored on module stop.');
@@ -340,7 +374,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.15');
+  assert.equal(sessionCompanion.version, '1.0.16');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -404,21 +438,8 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.15');
+  assert.equal(sessionCompanion.version, '1.0.16');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
-  // Fresh startup intentionally clears stale active prompt tracking; create a live
-  // runtime entry after startup to verify rename migration of the active state.
-  const liveData = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
-  liveData.promptActive = { 'role.png': { planId: 'plan-1', presetName: 'Preset A' } };
-  dom.window.localStorage.setItem('tle.companion.v1', JSON.stringify(liveData));
-  eventSource.emit('preset-renamed', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A2' });
-  const migratedPresetPlan = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
-  assert.equal(migratedPresetPlan.plans[0].fields.preset.identity, 'Preset A2');
-  assert.equal(migratedPresetPlan.plans[0].fields.promptEntries.byRole['role.png'].presetName, 'Preset A2');
-  assert.equal(migratedPresetPlan.promptBaselines['Preset A'], undefined);
-  assert.deepEqual(migratedPresetPlan.promptBaselines['Preset A2'], { entryA: true });
-  assert.equal(migratedPresetPlan.promptActive['role.png'].presetName, 'Preset A2');
-
   pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
     getActivePage: () => activePage,
     onFallback: id => {
@@ -574,7 +595,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
 
   const storedBeforeStop = dom.window.localStorage.getItem('tle.companion.v1');
   assert.equal(JSON.parse(storedBeforeStop).plans[0].id, 'plan-1');
-  assert.equal(JSON.parse(storedBeforeStop).promptBaselines['Preset A2'].entryA, true);
+  assert.equal(JSON.parse(storedBeforeStop).promptBaselines['Preset A'].entryA, true);
 
   await core.stop('session.companion');
   assert.equal(pageRegistry.core.get('session.companion'), null);
