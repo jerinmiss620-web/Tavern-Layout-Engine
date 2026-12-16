@@ -697,7 +697,7 @@ export function createPresetCompanionModule(context) {
       const live = lastSchemeSnapshot(currentName, presetSchemes.get(currentPreset));
       if (sequence !== renderSequence || modalState !== state || signal.aborted) return;
       const description = quickUI.node('p', 'notes',
-        '推理格式按预设独立绑定，切换时自动应用；新建格式保存到酒馆原生高级格式化列表。条目方案只保存条目标识与启用状态；「保存当前配置为方案」会同时保存当前推理格式和条目状态，并设为该预设默认方案。条目方案仅在手动或角色配套应用时修改开关；上次应用名称不代表实时状态。手动调整需主动保存或覆盖。');
+        '推理格式按预设独立绑定，切换时自动应用；新建格式保存到酒馆原生高级格式化列表。条目方案只保存条目标识与启用状态；「应用」只修改当前预设的条目开关，「设为默认」只修改该预设的默认绑定，两者互不影响。「保存当前配置为方案」同时保存当前推理格式和条目状态，但不改变默认方案。上次应用名称不代表实时状态。手动调整需主动保存或覆盖。');
       description.dataset.tlePresetManagerDescription = 'true';
       description.style.textAlign = 'left';
       description.style.fontSize = 'clamp(12px, 0.85em, 14px)';
@@ -811,12 +811,16 @@ export function createPresetCompanionModule(context) {
 
           const actions = quickUI.node('div', 'flex-container alignItemsCenter');
           actions.dataset.tlePromptEntrySchemeActions = 'true';
-          const belongsToCurrentPreset = Boolean(isCurrentPreset && preset
+          const belongsToPreset = Boolean(preset
             && (String(scheme.presetIdentity) === String(preset.key)
-              || (!scheme.presetIdentity && scheme.presetName === currentName)));
-          const isCurrentScheme = belongsToCurrentPreset && currentBinding?.id === scheme.id;
+              || (!scheme.presetIdentity && scheme.presetName === promptSchemePresetName(preset))));
+          const belongsToCurrentPreset = Boolean(isCurrentPreset && belongsToPreset);
+          const presetDefault = belongsToPreset
+            ? resourceCatalog.getPresetPromptEntryScheme(preset)
+            : null;
+          const isDefaultScheme = belongsToPreset && presetDefault?.id === scheme.id;
 
-          if (isCurrentScheme) {
+          if (isDefaultScheme) {
             const currentTag = quickUI.node('span', '', '默认');
             currentTag.dataset.tlePromptEntryCurrent = 'true';
             currentTag.style.color = 'var(--SmartThemeQuoteColor, inherit)';
@@ -830,32 +834,14 @@ export function createPresetCompanionModule(context) {
             const applyButton = makeTextButton('应用', async () => {
               if (applyButton.disabled) return;
               applyButton.disabled = true;
-              const previousDefaultId = currentBinding?.id || null;
-              let bindingChanged = false;
               let resultMessage = '';
               try {
-                const bindingResult = await resourceCatalog.setPresetPromptEntryScheme(
-                  currentPreset, scheme.id);
-                bindingChanged = Boolean(bindingResult?.changed);
-                let result;
-                try {
-                  result = await applyAndVerify(scheme.id, currentName);
-                } catch (applyError) {
-                  if (bindingChanged) {
-                    try {
-                      await resourceCatalog.setPresetPromptEntryScheme(currentPreset, previousDefaultId);
-                    } catch (rollbackError) {
-                      throw new Error('立即应用失败：' + (applyError?.message || String(applyError))
-                        + '；恢复原默认方案失败：' + (rollbackError?.message || String(rollbackError)));
-                    }
-                  }
-                  throw applyError;
-                }
-                resultMessage = '已应用「' + scheme.name + '」并设为当前预设的默认方案：成功 ' +
+                const result = await applyAndVerify(scheme.id, currentName);
+                resultMessage = '已应用「' + scheme.name + '」：成功 ' +
                   (result?.applied?.length ?? 0) + ' 项，跳过 ' +
                   ((result?.missing?.length ?? 0) + (result?.locked?.length ?? 0)) + ' 项（缺失 ' +
                   (result?.missing?.length ?? 0) + '，锁定 ' + (result?.locked?.length ?? 0) +
-                  '）；新增 ' + (result?.newEntries?.length ?? 0) + ' 项保持原状态。';
+                  '）；新增 ' + (result?.newEntries?.length ?? 0) + ' 项保持原状态。默认方案未改变。';
               } catch (error) {
                 resultMessage = '应用失败：' + (error?.message || String(error));
               } finally {
@@ -867,6 +853,27 @@ export function createPresetCompanionModule(context) {
             });
             applyButton.dataset.tlePromptEntryApply = 'true';
             actions.appendChild(applyButton);
+          }
+
+          if (belongsToPreset && !isDefaultScheme) {
+            const defaultButton = makeTextButton('设为默认', async () => {
+              if (defaultButton.disabled) return;
+              defaultButton.disabled = true;
+              try {
+                await resourceCatalog.setPresetPromptEntryScheme(preset, scheme.id);
+                if (modalState === state && !signal.aborted) {
+                  await render(state);
+                  setStatus(state, '已将「' + scheme.name + '」设为预设「'
+                    + promptSchemePresetName(preset) + '」的默认方案；当前条目状态未改变。');
+                }
+              } catch (error) {
+                setStatus(state, '设置默认失败：' + (error?.message || String(error)));
+              } finally {
+                if (modalState === state && !signal.aborted) defaultButton.disabled = false;
+              }
+            });
+            defaultButton.dataset.tlePromptEntrySetDefault = 'true';
+            actions.appendChild(defaultButton);
           }
 
           const overwriteButton = makeIconButton('覆盖', 'fa-solid fa-floppy-disk fa-fw', async () => {
@@ -967,7 +974,7 @@ export function createPresetCompanionModule(context) {
             try {
               const saved = await saveCurrentPresetConfiguration(state, currentPreset);
               if (saved && modalState === state && !signal.aborted) {
-                setStatus(state, '已保存当前预设的推理格式与条目方案，并设为默认配置。');
+                setStatus(state, '已保存当前预设的推理格式与条目方案；默认方案未改变。');
                 await render(state);
               }
             } catch (error) {
