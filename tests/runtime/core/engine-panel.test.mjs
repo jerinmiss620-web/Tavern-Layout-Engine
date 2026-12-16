@@ -380,19 +380,21 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
   assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0);
   const ordinarySectionTitles = [
-    '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
-    '用户设置', '对话补全预设', '布局模块', '宿主环境',
+    '引擎状态', '首页功能', '导航交互', '导航栏样式', '信息站项目设置',
+    '快捷聊天按钮', '用户设置', '对话补全预设', '布局模块', '宿主环境',
   ];
   const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section h4')];
   assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
   for (const heading of ordinaryHeadings) {
     assert.equal(heading.closest('.inline-drawer-header'), null, 'Ordinary headings are not drawers');
-    assert.equal(heading.hasAttribute('class'), false);
+    assert.equal(heading.className, 'standoutHeader', 'Ordinary headings reuse Tavern native standoutHeader styling');
     assert.equal(heading.hasAttribute('style'), false);
     assert.equal(heading.hasAttribute('role'), false);
   }
   assert.doesNotMatch(engineStyle, /#tle-control-panel \.tle-section\s*\{[^}]*border-(?:top|bottom)/,
     'Engine Hub section dividers are removed');
+  assert.doesNotMatch(engineStyle, /#tle-control-panel \.tle-section\s*\{[^}]*padding:\s*12px\s+0/,
+    'Engine Hub no longer imposes the legacy 12px vertical section padding');
   assert.doesNotMatch(engineStyle, /(?:tle-info-subheading|tle-fold-options > strong)/);
   assert.doesNotMatch(engineStyle, /[^{}]*\bh4\b[^{}]*\{/,
     'Native h4 headings inherit host styling without additional CSS');
