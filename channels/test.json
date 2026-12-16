@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.507",
+  "latest_version": "0.3.508",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.507",
-    "source_path": "test-releases/v0.3.507/TLE.js",
-    "source_commit": "dfd4d7a74da94aa2eb6aefa51dee4fdd80ff07cd",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dfd4d7a74da94aa2eb6aefa51dee4fdd80ff07cd/test-releases/v0.3.507/TLE.js",
-    "changelog_path": "test-releases/v0.3.507/CHANGELOG.md",
-    "sha256": "cc42e3c4d0e41fefa98489aa84acfe6b0bf8a24f70370214ee4716ffc7d8de23",
-    "size_bytes": 1016029
+    "version": "0.3.508",
+    "source_path": "test-releases/v0.3.508/TLE.js",
+    "source_commit": "78465bfb7e4ed1ac6c24140d5b1ba20a8c98ef81",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/78465bfb7e4ed1ac6c24140d5b1ba20a8c98ef81/test-releases/v0.3.508/TLE.js",
+    "changelog_path": "test-releases/v0.3.508/CHANGELOG.md",
+    "sha256": "eace846edb9eed0b6bd5df5dc4f19923d0a8c77e88bc51c0d67014bb31539067",
+    "size_bytes": 1015682
   },
-  "status": "TEST Core v0.3.507 · # 信息站 · 两端独立点击 - 信息站各行改为左右两端对齐：左侧名称点击进入对应的酒馆原生面板，右侧状态值点击打开对应的快切面板。 - 移除行尾「>」箭头，不再将两个不同操作混在同一个点击区域。 -",
+  "status": "TEST Core v0.3.508 · # 引擎面板 · 原生小分区标题 - 普通小分区改为酒馆原生 h4，移除分区横线及失效的旧标题样式；不添加标题 CSS 或运行时逻辑。 - 原有 inline-drawer-header 折叠标题、展",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "5b3463a63e0388d58919114160ef202ff5d3a9ae",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5b3463a63e0388d58919114160ef202ff5d3a9ae/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "0f7b1cdc6502b6826a633aba078ce4eaaf7db0de",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0f7b1cdc6502b6826a633aba078ce4eaaf7db0de/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "5b3463a63e0388d58919114160ef202ff5d3a9ae",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/5b3463a63e0388d58919114160ef202ff5d3a9ae/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "0f7b1cdc6502b6826a633aba078ce4eaaf7db0de",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0f7b1cdc6502b6826a633aba078ce4eaaf7db0de/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.507：# 信息站 · 两端独立点击 - 信息站各行改为左右两端对齐：左侧名称点击进入对应的酒馆原生面板，右侧状态值点击打开对应的快切面板。 - 移除行尾「>」箭头，不再将两个不同操作混在同一个点击区域。 - 两侧使用独立按钮与独立键盘焦点；可用状态沿用主题强调色，悬停/聚焦时显示轻微下划线。 - 不支持快切的项目右侧仅展示状态，不制造无效入口；预设方案继续直达原有方案管理弹窗。 - 保留信息站「当前状态」标题、项目顺序、独立显隐设置与现有读取缓存策略；不新增监听器、观察器或定时器。 - 信息站 1.0.36；Core 0.3.507；Stable、Loader 与永久 Bootstrap 1.0.6 不变。 验收：分别验证左侧名称与右侧状态值触发不同操作；关闭原生跳转后仅左侧禁用，关闭快切后仅右侧禁用；信息站无变化刷新不产生额外 DOM 写入。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.508：# 引擎面板 · 原生小分区标题 - 普通小分区改为酒馆原生 h4，移除分区横线及失效的旧标题样式；不添加标题 CSS 或运行时逻辑。 - 原有 inline-drawer-header 折叠标题、展开状态、功能设置和其他交互保持不变。 - 包含未完成发行的 0.3.507 信息站改动：保留「当前状态」标题及项目顺序，左侧名称原生跳转、右侧状态值快切，独立控制；预设方案继续直达原管理弹窗，并修复保存非默认方案的校验。 - 信息站 1.0.36；Core 0.3.508；Stable、Loader 与永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
