@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.496",
+      "version": "0.3.497",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -279,7 +279,7 @@
     },
     {
       "id": "preset.grouping",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "root": "runtime/features/preset-grouping",
       "entry": "runtime/features/preset-grouping/entry.js",
       "format": "iife",
