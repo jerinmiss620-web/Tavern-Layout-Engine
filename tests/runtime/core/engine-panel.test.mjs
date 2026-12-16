@@ -605,6 +605,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     const icon = heading?.querySelector('.inline-drawer-icon');
     assert.ok(drawer && heading && content, 'Stable disclosure exists: ' + label);
     assert.ok(heading.classList.contains('inline-drawer-header'));
+    assert.ok(heading.classList.contains('standoutHeader'), 'Native drawer headers reuse Tavern standoutHeader styling');
     assert.equal(heading.querySelector('h4'), null);
     assert.ok(heading.textContent.includes(label));
     assert.equal(content.style.display, expanded ? 'block' : 'none',
