@@ -4068,8 +4068,7 @@
         };
         const nextSchemes = {
           ...beforeSchemes,
-          schemes: existing ? beforeSchemes.schemes.map((item) => item.id === schemeId ? scheme : item) : [...beforeSchemes.schemes, scheme],
-          bindings: { ...beforeSchemes.bindings, [presetKey]: schemeId }
+          schemes: existing ? beforeSchemes.schemes.map((item) => item.id === schemeId ? scheme : item) : [...beforeSchemes.schemes, scheme]
         };
         const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
         if (!normalizedSchemes.schemes.some((item) => item.id === schemeId) || normalizedSchemes.bindings[presetKey] !== schemeId) {
@@ -20655,7 +20654,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.504";
+  var version = "0.3.505";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
