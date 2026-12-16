@@ -11129,14 +11129,16 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
-      ["preset", "\u5F53\u524D\u9884\u8BBE", true],
-      ["api", "\u5F53\u524D\u6A21\u578B", true],
-      ["reasoning", "\u5F53\u524D\u63A8\u7406\u683C\u5F0F", true],
+      ["preset", "\u9884\u8BBE", true],
+      ["preset-scheme", "\u9884\u8BBE\u65B9\u6848", false],
+      ["reasoning", "\u63A8\u7406\u683C\u5F0F", true],
+      ["api", "\u6A21\u578B", true],
       ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
-      ["theme", "\u5F53\u524D UI \u4E3B\u9898", true],
-      ["character", "\u5F53\u524D\u89D2\u8272", true],
-      ["character-world-book", "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66", false]
+      ["theme", "UI \u4E3B\u9898", true],
+      ["character", "\u89D2\u8272", true],
+      ["character-world-book", "\u89D2\u8272\u4E16\u754C\u4E66", false]
     ];
+    const informationQuickIds = new Set(informationProviders.filter(([, , supportsQuick]) => supportsQuick).map(([id]) => id));
     for (const [id, labelText, supportsQuick] of informationProviders) {
       const row = makeNode(hostDocument2, "div", "tle-info-setting");
       row.dataset.tleInfoSetting = id;
@@ -11150,7 +11152,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         input.dataset.tleInfoOption = key;
         if (key === "quick" && !supportsQuick) {
           input.disabled = true;
-          input.title = "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
+          input.title = id === "preset-scheme" ? "\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u65E0\u9700\u989D\u5916\u5FEB\u5207" : "\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
         }
         label.append(input, makeNode(hostDocument2, "small", "", caption));
         row.appendChild(label);
@@ -11168,12 +11170,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     streamingShortcutInput.dataset.tleInfoStreamOption = "enabled";
     streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument2, "small", "", "\u542F\u7528"));
     streamingShortcutRow.appendChild(streamingShortcutLabel);
-    informationSettings.appendChild(streamingShortcutRow);
+    informationSettings.prepend(streamingShortcutRow);
     const informationHint = makeNode(
       hostDocument2,
       "p",
       "tle-muted",
-      "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u590D\u9009\u6846\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002"
+      "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u5165\u53E3\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002"
     );
     informationHint.dataset.tleInfoHint = "";
     const informationQuickHint = makeNode(
@@ -12294,12 +12296,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         controls.quick.checked = setting?.quick === true;
         controls.jump.checked = setting?.jump === true;
         controls.visible.disabled = !available2;
-        controls.quick.disabled = !available2 || id === "character-world-book";
+        controls.quick.disabled = !available2 || !informationQuickIds.has(id);
         controls.jump.disabled = !available2;
       }
       streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
       streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== "function";
-      informationHint.textContent = informationApi ? "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u590D\u9009\u6846\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
+      informationHint.textContent = informationApi ? "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u5165\u53E3\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
       const galleryHomeApi = options.getModuleAPI?.("gallery.home");
       recordPreviewInput.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
       recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== "function";
@@ -20654,7 +20656,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.505";
+  var version = "0.3.506";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
