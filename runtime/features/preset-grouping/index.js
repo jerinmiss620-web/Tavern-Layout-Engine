@@ -539,6 +539,7 @@ export function startPresetGrouping(host, signal) {
   }
   function bindList(target) {
     if(target===list)return;
+    host.clearTimeout(countTimer);countTimer=null;
     toolbar?.remove();toolbar=null;listLife?.abort();listLife=new host.AbortController();list=target;
     // Even during asynchronous sortable re-initialization, block drag initiation.
     for(const event of ['mousedown','touchstart','pointerdown'])listen(list,event,e=>{if(mode){lockSort();e.stopPropagation();}},{capture:true,passive:true,signal:listLife.signal});
@@ -557,6 +558,7 @@ export function startPresetGrouping(host, signal) {
     timer=null;if(dead)return;
     const target=doc.getElementById('completion_prompt_manager_list');
     if(!target) {
+      host.clearTimeout(countTimer);countTimer=null;
       pauseObserve(()=>{
         clearDecoration();listLife?.abort();toolbar?.remove();toolbar=null;list=null;
         nodes=[];rows=[];groups=[];
@@ -629,6 +631,7 @@ export function startPresetGrouping(host, signal) {
     catch { clearCounts();return; }
     if(snapshot.key!==currentKey || snapshot.native.length!==nodes.length
       || snapshot.native.some((node,index)=>node!==nodes[index])) {
+      clearCounts();
       schedule(80);
       return;
     }
