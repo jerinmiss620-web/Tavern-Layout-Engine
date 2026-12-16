@@ -380,8 +380,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
   assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0);
   const ordinarySectionTitles = [
-    '引擎状态', '首页功能', '导航交互', '导航栏样式', '信息站项目设置',
-    '快捷聊天按钮', '用户设置', '对话补全预设', '布局模块', '宿主环境',
+    '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
+    '信息站项目设置', '用户设置', '对话补全预设', '布局模块', '宿主环境',
   ];
   const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section .standoutHeader')];
   assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
