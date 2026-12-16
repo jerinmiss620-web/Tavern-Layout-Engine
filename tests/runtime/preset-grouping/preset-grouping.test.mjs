@@ -181,3 +181,69 @@ test('automatically restores grouping when TT removes only TLE-owned group headi
   assert.equal(list.querySelectorAll('.pfg-hidden, .pfg-member, .pfg-heading').length, 0);
   dom.window.close();
 });
+
+
+test('shows the whole-preset enabled count and refreshes counters on native state changes', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const host = dom.window, doc = host.document, list = doc.querySelector('ul');
+  const inputs = [...list.children].map((node, index) => {
+    const input = doc.createElement('input');
+    input.type = 'checkbox';
+    input.checked = data[index].enabled;
+    node.appendChild(input);
+    return input;
+  });
+  const order = data.map(row => ({ identifier: row.id, enabled: row.enabled }));
+  const settings = {
+    prompts: data.map(row => ({ identifier: row.id, ...row })),
+    prompt_order: [{ character_id: 7, order }],
+  };
+  const handlers = new Map();
+  const eventSource = {
+    on(type, handler) {
+      if (!handlers.has(type)) handlers.set(type, new Set());
+      handlers.get(type).add(handler);
+    },
+    removeListener(type, handler) { handlers.get(type)?.delete(handler); },
+    emit(type, ...args) { for (const handler of [...(handlers.get(type) || [])]) handler(...args); },
+  };
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings,
+    getPresetManager: () => ({ getSelectedPresetName: () => 'Test' }),
+    accountStorage: { getItem: () => null, setItem: () => {} },
+    eventTypes: { SETTINGS_UPDATED: 'settings-updated' },
+    eventSource,
+  }) };
+  const wait = ms => new Promise(resolve => host.setTimeout(resolve, ms));
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  await wait(140);
+
+  const total = doc.querySelector('.pfg-total-count');
+  assert.equal(total?.textContent, '启用 1/3');
+  assert.equal(list.querySelector('.pfg-count')?.textContent, '1/3');
+
+  // A native checkbox change updates the global and local counts without a full regroup.
+  order[1].enabled = true;
+  inputs[1].checked = true;
+  inputs[1].dispatchEvent(new host.Event('change', { bubbles: true }));
+  await wait(80);
+  assert.equal(total.textContent, '启用 2/3');
+  assert.equal(list.querySelector('.pfg-count')?.textContent, '2/3');
+
+  // Programmatic changes (e.g. a companion scheme application) are covered by SETTINGS_UPDATED.
+  order[0].enabled = false;
+  eventSource.emit('settings-updated');
+  await wait(80);
+  assert.equal(total.textContent, '启用 1/3');
+  assert.equal(list.querySelector('.pfg-count')?.textContent, '1/3');
+
+  // The whole-preset count remains visible in native-list mode.
+  doc.querySelector('.pfg-mode').click();
+  assert.equal(total.textContent, '启用 1/3');
+
+  stop();
+  assert.equal(handlers.get('settings-updated')?.size || 0, 0,
+    'the settings listener is removed when preset grouping stops');
+  assert.equal(doc.querySelectorAll('[data-pfg-owned]').length, 0);
+  dom.window.close();
+});
