@@ -30,12 +30,13 @@ const STYLE = `
       }
       #top-settings-holder > .tle-sidebar-info .tle-info-item {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: max-content minmax(0, 1fr);
         align-items: center;
         gap: 6px;
         width: 100%;
         min-width: 0;
         padding: 5px 2px;
+        box-sizing: border-box;
         margin: 0;
         border: 0;
         border-radius: 0;
@@ -48,7 +49,6 @@ const STYLE = `
       #top-settings-holder > .tle-sidebar-info .tle-info-title-action,
       #top-settings-holder > .tle-sidebar-info .tle-info-value-action {
         display: block;
-        width: 100%;
         min-width: 0;
         margin: 0;
         padding: 1px 0;
@@ -79,21 +79,15 @@ const STYLE = `
       #top-settings-holder > .tle-sidebar-info .tle-info-value-action:disabled { opacity: 1; }
       #top-settings-holder > .tle-sidebar-info .tle-info-title {
         display: block;
-        flex: 0 1 auto;
-        min-width: 0;
-        max-width: 44%;
         margin: 0;
-        overflow: hidden;
         font-size: .80em;
         line-height: 1.25;
         letter-spacing: .015em;
         opacity: .58;
         white-space: nowrap;
-        text-overflow: ellipsis;
       }
       #top-settings-holder > .tle-sidebar-info .tle-info-value {
         display: block;
-        flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         font-size: .95em;
@@ -113,9 +107,6 @@ const STYLE = `
 #top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode {
   grid-template-columns: auto auto;
   justify-content: start;
-}
-#top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode .tle-info-title {
-  max-width: none;
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
   display: inline-flex;
@@ -427,7 +418,9 @@ export function createInformationStationModule(context) {
     } catch { return '未读取'; }
   }
   function readWorldInfo() {
-    return selectedLabel(['#WorldInfo #world_info', '#world_info', '#world_editor_select']) || '未选择全局世界书';
+    const names = resourceCatalog.readGlobalWorldInfoNames();
+    if (names === null) return '未读取全局世界书';
+    return names.length ? names.join('、') : '未启用';
   }
   function readTheme() {
     const context = getTavernContext();
@@ -725,6 +718,7 @@ export function createInformationStationModule(context) {
         statusAfterRender = error?.message || '操作失败。';
       } finally {
         if (id === 'preset-scheme' || id === 'preset') { invalidateProviderValues(); scheduleRender(); }
+        if (id === 'world-info') { providerReadCache.delete(id); scheduleRender(); }
         busy = false;
         renderChoices();
         if (statusAfterRender && quickUI.isCurrentPanel(current)) status.textContent = statusAfterRender;

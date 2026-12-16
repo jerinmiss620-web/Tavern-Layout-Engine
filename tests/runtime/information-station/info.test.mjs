@@ -24,7 +24,10 @@ test('Information Station restores its built-in providers, visibility and native
       <select id="chat_completion_source"><option value="openai" selected>OpenAI</option></select>
       <label>Model <select id="model_openai"><option value="gpt-4.1" selected>GPT-4.1</option></select></label>
     </div>
-    <select id="world_info"><option value="global" selected>Global Book</option></select>
+    <div id="WorldInfo">
+      <select id="world_info" multiple><option value="">Placeholder</option><option value="0" selected>Global Book</option><option value="1" selected>Second Global</option><option value="2">Alice World</option></select>
+      <select id="world_editor_select"><option value="2" selected>Alice World</option></select>
+    </div>
     <input id="stream_toggle" type="checkbox" checked>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
@@ -156,6 +159,12 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(streamingModeRow.nextElementSibling, station.querySelector('.tle-info-list'));
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
+    assert.match(stationStyle, /\.tle-info-item\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
+    const titleRule = stationStyle.match(/\.tle-info-title\s*\{([^}]*)\}/)?.[1] || '';
+    const valueRule = stationStyle.match(/\.tle-info-value\s*\{([^}]*)\}/)?.[1] || '';
+    assert.doesNotMatch(titleRule, /max-width|text-overflow|\bflex\s*:/);
+    assert.doesNotMatch(valueRule, /\bflex\s*:/);
+    assert.match(valueRule, /min-width:\s*0;[\s\S]*text-overflow:\s*ellipsis;/);
     const streamModeRowRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{([^}]*)\}/)?.[1] || '';
     const streamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{([^}]*)\}/)?.[1] || '';
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{\s*font-size:\s*0\.8em;\s*\}/,
@@ -180,10 +189,10 @@ test('Information Station restores its built-in providers, visibility and native
     ]) assert.ok(navigationStyle.includes(selector), 'Stable navigation compatibility selector missing: ' + selector);
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?max-height:\s*none;[\s\S]*?margin:\s*2px 0 0;[\s\S]*?padding:\s*2px 0 0;/,
       'the original station container geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\);[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
-      'the original information row geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-title\s*\{[\s\S]*?max-width:\s*44%;[\s\S]*?font-size:\s*\.80em;/,
-      'the original information label width and typography are preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*max-content minmax\(0, 1fr\);[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
+      'information rows retain spacing while allocating a natural title width');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-title\s*\{[\s\S]*?font-size:\s*\.80em;/,
+      'information title typography is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value\s*\{[\s\S]*?font-size:\s*\.95em;/,
       'the original information value typography is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value-action\s*\{[\s\S]*?text-align:\s*right;/,
@@ -263,6 +272,46 @@ test('Information Station restores its built-in providers, visibility and native
       'visibility ranking continues to prefer the visible native model control');
     duplicateModel.remove();
     informationApi.refresh();
+    // Native global selection is independent of the editor and role binding.
+    const globalRow = station.querySelector('[data-info-id="world-info"]');
+    const currentGlobals = () => globalRow.querySelector('.tle-info-value').textContent;
+    const globalSelect = win.document.getElementById('world_info');
+    assert.equal(currentGlobals(), 'Global Book、Second Global');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-value').textContent, 'Alice World');
+    const globalEditor = win.document.getElementById('world_editor_select');
+    for (const option of globalSelect.options) option.selected = false;
+    globalSelect.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(currentGlobals(), '未启用', 'an open role-book editor cannot become a global book');
+    globalEditor.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(currentGlobals(), '未启用');
+    globalSelect.remove();
+    informationApi.refresh();
+    assert.equal(currentGlobals(), '未读取全局世界书', 'a missing native control is not an empty selection or editor fallback');
+    globalEditor.before(globalSelect);
+    globalSelect.options[1].selected = true;
+    globalSelect.options[2].selected = true;
+    informationApi.refresh();
+    assert.equal(currentGlobals(), 'Global Book、Second Global');
+    globalRow.querySelector('.tle-info-value-action').click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    const globalPicker = win.document.querySelector('[data-tle-quick-panel="information.quick.world-info"]');
+    assert.ok(globalPicker);
+    const globalChoice = name => [...globalPicker.querySelectorAll('[data-quick-key]')]
+      .find(button => button.dataset.quickKey === JSON.stringify(['world_info', name]));
+    assert.equal(globalChoice('Global Book').getAttribute('aria-pressed'), 'true');
+    assert.equal(globalChoice('Second Global').getAttribute('aria-pressed'), 'true');
+    assert.equal(globalChoice('Alice World').getAttribute('aria-pressed'), 'false');
+    assert.equal(globalChoice('Placeholder'), undefined);
+    globalChoice('Global Book').click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    globalPicker.querySelector('.tle-quick-close').click();
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(currentGlobals(), 'Second Global', 'quick-switch preserves the other global selections');
+    assert.equal(globalEditor.value, '2');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-value').textContent, 'Alice World');
     assert.equal(informationApi.getSettings().preset.visible, false);
     assert.equal(streamingModeRow.hidden, false,
       'the streaming mode remains the first Information Station row even when Current Preset is hidden');

@@ -806,6 +806,9 @@ export function createResourceCatalogService(options = {}) {
     if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ''))) return null;
     const select = hostDocument.getElementById(id);
     if (!select || select.tagName !== 'SELECT') return null;
+    // ST and TT expose enabled global books through this native multiple select.
+    // The single-select world_editor_select is never a global selection source.
+    if (id === 'world_info' && !select.multiple) return null;
     if (/model/i.test(id) && !hostDocument.querySelector('#rm_api_block')?.contains(select)) return null;
     return select;
   }
@@ -950,8 +953,15 @@ export function createResourceCatalogService(options = {}) {
       multiple: false,
     }));
   }
+  function readGlobalWorldInfoNames() {
+    const select = quickSelect('world_info');
+    if (!select) return null;
+    return [...new Set([...select.selectedOptions]
+      .filter(option => option.value && !option.hidden)
+      .map(option => option.textContent.trim()).filter(Boolean))];
+  }
   function quickWorldInfoSelectItems() {
-    return quickSelectItems('world_info').map(item => ({
+    return quickSelectItems('world_info').filter(item => item.value && item.label !== '（未选择）').map(item => ({
       ...item,
       legacyKey: item.key,
       key: JSON.stringify(['world_info', item.label]),
@@ -1760,6 +1770,7 @@ export function createResourceCatalogService(options = {}) {
       const view = Object.freeze({
         list(id, options = {}) { assertActive(); return quickCatalog(String(id || ''), { ...options, signal }); },
         listForManagement(id) { assertActive(); return quickManagerCatalog(String(id || ''), { signal }); },
+        readGlobalWorldInfoNames() { assertActive(); return readGlobalWorldInfoNames(); },
         readThemeManagerSource() {
           assertActive();
           if (ownerId !== 'organizer') throw fail('只有 Organizer 模块可以读取 Theme Manager Lite 分组来源。');
