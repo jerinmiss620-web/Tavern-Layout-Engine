@@ -30,7 +30,7 @@ const STYLE = `
       }
       #top-settings-holder > .tle-sidebar-info .tle-info-item {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 22px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         align-items: center;
         gap: 6px;
         width: 100%;
@@ -45,12 +45,9 @@ const STYLE = `
         font: inherit;
         box-shadow: none;
       }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy {
-        display: flex;
-        flex-direction: row;
-        align-items: baseline;
-        justify-content: flex-start;
-        gap: 6px;
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action {
+        display: block;
         width: 100%;
         min-width: 0;
         margin: 0;
@@ -61,20 +58,25 @@ const STYLE = `
         background: transparent !important;
         box-shadow: none !important;
         font: inherit;
-        text-align: left;
         cursor: default;
       }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:enabled { cursor: pointer; }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:hover,
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:focus-visible {
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action { text-align: left; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action { text-align: right; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:enabled,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:enabled { cursor: pointer; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:enabled:hover,
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:enabled:focus-visible,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:enabled:hover,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:enabled:focus-visible {
         color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 2px;
         background: transparent !important;
         box-shadow: none !important;
       }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:disabled {
-        opacity: 1;
-      }
-      #top-settings-holder > .tle-sidebar-info .tle-info-copy { min-width: 0; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:disabled,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:disabled { opacity: 1; }
       #top-settings-holder > .tle-sidebar-info .tle-info-title {
         display: block;
         flex: 0 1 auto;
@@ -100,32 +102,7 @@ const STYLE = `
         text-overflow: ellipsis;
       }
 
-      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {
-        display: grid;
-        place-items: center;
-        width: 22px;
-        min-width: 22px;
-        height: 26px;
-        margin: 0;
-        padding: 0;
-        border: 0 !important;
-        border-radius: 5px !important;
-        color: inherit;
-        background: transparent !important;
-        box-shadow: none !important;
-        font-size: .8em;
-        line-height: 1;
-        opacity: .52;
-        cursor: pointer;
-        transition: color .16s ease, opacity .16s ease, transform .16s ease;
-      }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:hover,
-      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:focus-visible {
-        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
-        background: transparent !important;
-        opacity: 1;
-      }
-      #top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump="false"] .tle-info-arrow { display: none; }
+
       #top-settings-holder > .tle-sidebar-info .tle-info-empty {
         margin: 2px 6px;
         font-size: .8em;
@@ -894,46 +871,45 @@ export function createInformationStationModule(context) {
         row = doc.createElement('div');
         row.className = 'tle-info-item';
         row.dataset.infoId = item.id;
-        const copy = doc.createElement('button');
-        copy.type = 'button';
-        copy.className = 'tle-info-copy';
-        copy.addEventListener('click', () => {
-          const setting = getRenderSettings(item.id);
-          if (setting.quick && providerById.has(item.id)) openQuickPicker(item.id, copy);
-          else if (setting.jump) activateInfo(item.id);
-        });
-        const title = doc.createElement('span');
-        title.className = 'tle-info-title';
-        const value = doc.createElement('span');
-        value.className = 'tle-info-value';
-        copy.append(title, value);
-        row.appendChild(copy);
-        const jump = doc.createElement('button');
-        jump.type = 'button';
-        jump.className = 'tle-info-arrow fa-solid fa-chevron-right';
-        jump.setAttribute('aria-label', '跳转到' + item.label);
-        jump.addEventListener('click', () => {
-          if (item.routeId && getRenderSettings(item.id).jump) {
+        const titleAction = doc.createElement('button');
+        titleAction.type = 'button';
+        titleAction.className = 'tle-info-title-action';
+        titleAction.addEventListener('click', () => {
+          if (getRenderSettings(item.id).jump) {
             closeQuickPicker(false);
             activateInfo(item.id);
           }
         });
-        row.appendChild(jump);
+        const title = doc.createElement('span');
+        title.className = 'tle-info-title';
+        titleAction.appendChild(title);
+        row.appendChild(titleAction);
+        const valueAction = doc.createElement('button');
+        valueAction.type = 'button';
+        valueAction.className = 'tle-info-value-action';
+        valueAction.addEventListener('click', () => {
+          if (getRenderSettings(item.id).quick && providerById.has(item.id)) {
+            openQuickPicker(item.id, valueAction);
+          }
+        });
+        const value = doc.createElement('span');
+        value.className = 'tle-info-value';
+        valueAction.appendChild(value);
+        row.appendChild(valueAction);
       }
       if (row !== nextRow) rows.insertBefore(row, nextRow);
       nextRow = row.nextElementSibling;
 
       const setting = getRenderSettings(item.id);
-      const main = row.querySelector('.tle-info-copy');
-      const jump = row.querySelector('.tle-info-arrow');
-      const disabled = !setting.quick && !setting.jump;
-      if (main.disabled !== disabled) main.disabled = disabled;
-      const hasPopup = setting.quick ? 'dialog' : 'false';
-      if (main.getAttribute('aria-haspopup') !== hasPopup) main.setAttribute('aria-haspopup', hasPopup);
+      const titleAction = row.querySelector('.tle-info-title-action');
+      const valueAction = row.querySelector('.tle-info-value-action');
+      const titleDisabled = !item.routeId || !setting.jump;
+      if (titleAction.disabled !== titleDisabled) titleAction.disabled = titleDisabled;
+      const valueDisabled = !setting.quick || !providerById.has(item.id);
+      if (valueAction.disabled !== valueDisabled) valueAction.disabled = valueDisabled;
+      if (valueAction.getAttribute('aria-haspopup') !== 'dialog') valueAction.setAttribute('aria-haspopup', 'dialog');
       const expanded = String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id);
-      if (main.getAttribute('aria-expanded') !== expanded) main.setAttribute('aria-expanded', expanded);
-      const jumpHidden = !item.routeId || !setting.jump;
-      if (jump && jump.hidden !== jumpHidden) jump.hidden = jumpHidden;
+      if (valueAction.getAttribute('aria-expanded') !== expanded) valueAction.setAttribute('aria-expanded', expanded);
       const quick = String(setting.quick);
       const jumpSetting = String(setting.jump);
       if (row.dataset.quick !== quick) row.dataset.quick = quick;
