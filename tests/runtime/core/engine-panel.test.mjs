@@ -378,18 +378,24 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
-  assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0,
-    'Engine Hub module headings must retain the Stable 0.3.369 strong/b text sizing instead of browser-default h3 sizing');
-  const stableSectionTitles = [
-    '首页功能', '导航交互', '导航栏样式', '快捷聊天按钮',
-    '聊天界面功能', '侧栏信息站设置', '可选功能包', '折叠侠设置',
-    '布局模块', '引擎体检仪', '兼容性修复',
+  assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0);
+  const ordinarySectionTitles = [
+    '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
+    '用户设置', '对话补全预设', '布局模块', '宿主环境',
   ];
-  const sectionTitleNodes = [...engine.element.querySelectorAll('.tle-section strong, .tle-section b')];
-  for (const title of stableSectionTitles) {
-    assert.ok(sectionTitleNodes.some(node => node.textContent.trim() === title),
-      'Engine Hub section title must retain the Stable 0.3.369 label: ' + title);
+  const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section h4')];
+  assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
+  for (const heading of ordinaryHeadings) {
+    assert.equal(heading.closest('.inline-drawer-header'), null, 'Ordinary headings are not drawers');
+    assert.equal(heading.hasAttribute('class'), false);
+    assert.equal(heading.hasAttribute('style'), false);
+    assert.equal(heading.hasAttribute('role'), false);
   }
+  assert.doesNotMatch(engineStyle, /#tle-control-panel \.tle-section\s*\{[^}]*border-(?:top|bottom)/,
+    'Engine Hub section dividers are removed');
+  assert.doesNotMatch(engineStyle, /(?:tle-info-subheading|tle-fold-options > strong)/);
+  assert.doesNotMatch(engineStyle, /[^{}]*\bh4\b[^{}]*\{/,
+    'Native h4 headings inherit host styling without additional CSS');
   const restoredHelpText = [
     '默认开启。开启后首页显示「记录预览」',
     '关闭时 PC 保持常驻侧边栏',
@@ -596,6 +602,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     const content = drawer?.querySelector(':scope > .inline-drawer-content');
     const icon = heading?.querySelector('.inline-drawer-icon');
     assert.ok(drawer && heading && content, 'Stable disclosure exists: ' + label);
+    assert.ok(heading.classList.contains('inline-drawer-header'));
+    assert.equal(heading.querySelector('h4'), null);
+    assert.ok(heading.textContent.includes(label));
     assert.equal(content.style.display, expanded ? 'block' : 'none',
       'Stable initial disclosure state is restored: ' + label);
     assert.equal(heading.getAttribute('aria-expanded'), String(expanded),
@@ -661,7 +670,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the Engine Status row retains the Stable status marker and placement');
   assert.match(coreStatus.parentElement.nextElementSibling.textContent, /紧急恢复只卸载当前页面 Core/);
   const coreSafetyButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
-  assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('strong')?.textContent.includes('引擎状态'),
+  assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('h4')?.textContent.includes('引擎状态'),
     'Core pause and restore controls remain in the Stable Engine Status section');
   assert.ok(engine.element.querySelector('footer.tle-author-credit'),
     'the Stable author-credit footer remains at the bottom of the control panel');
