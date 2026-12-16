@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T12:00:00.000Z",
+  "updated_at": "2026-12-16T12:12:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.502-ui-fixes",
-  "task": "Test Core 0.3.502: close two screenshot-requested UI omissions",
+  "task": "Test Core 0.3.502: two screenshot-requested UI fixes",
   "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
   "base_commit": "68f9b06e6f222d988ce38c9164505112ab60f27f",
-  "recorded_at_commit": "84b03cb65240df51ef8e1dffc6fafe69fdeb8e01",
-  "phase": "source-and-regression-tests-staged",
+  "recorded_at_commit": "8829e77999f702f4cab90e5328e1a5b7093d4587",
+  "phase": "source-and-tests-ready-for-release",
   "status": "in-progress",
   "pr": null,
   "ci": "GitHub Actions run 49719518815",
@@ -23,13 +23,13 @@
     "Added focused automated regression tests for both changes"
   ],
   "pending": [
-    "Run full npm test and runtime regression suite",
-    "Build immutable Core 0.3.502 and updated Preset Companion / Disguise Companion packages",
-    "Publish Test Core and runtime package Feed",
-    "Verify remote artifact SHA-256, byte lengths, and compatibility",
-    "User real-environment verification of centered button and new-plan default"
+    "Run complete npm test and runtime regression suite after correcting the malformed Information Station test assertion",
+    "Build immutable Core 0.3.502 with Preset Companion 1.0.24 and Disguise Companion 1.0.2",
+    "Publish Test Feed and verify remote SHA-256 and byte lengths",
+    "Confirm Stable manifests and Bootstrap 1.0.6 remain untouched",
+    "User real-environment acceptance of both UI changes"
   ],
-  "next_step": "Run guarded Test release for Core 0.3.502; do not promote Stable.",
+  "next_step": "Run guarded Test release for 0.3.502 using development/release-notes/test-core-0.3.502.md; then verify all remote artifacts.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
