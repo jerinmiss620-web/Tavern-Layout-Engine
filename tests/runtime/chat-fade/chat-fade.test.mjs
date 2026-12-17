@@ -139,7 +139,14 @@ test('Chat Fade keeps its existing controls and preferences, mirrors wallpaper, 
   assert.equal(h.activeResizeObservers, 0);
   assert.equal(h.subscriptions.size, 0, 'disabled Chat Fade must not subscribe to chat lifecycle events');
 
+  const wallpaper = doc.getElementById('bg1');
+  wallpaper.style.backgroundImage = 'url("https://chat-fade.test/unused.png")';
+  let wallpaperGeometryReads = 0;
+  const originalRect = wallpaper.getBoundingClientRect;
+  wallpaper.getBoundingClientRect = () => { wallpaperGeometryReads++; return originalRect(); };
   dispatchChange(win, h.enabledInput, true);
+  assert.equal(wallpaperGeometryReads, 0, 'a painted page theme takes precedence without measuring its unused wallpaper');
+  assert.match(doc.getElementById('tle-chat-fade-engine-style').textContent, /padding-block-end: 35px !important/);
   assert.equal(win.localStorage.getItem('tle.chatFade.enabled'), 'true');
   assert.ok(doc.getElementById('tle-chat-fade-engine-style'));
   assert.ok(doc.getElementById('chat').classList.contains('tle-chat-fade-active'));

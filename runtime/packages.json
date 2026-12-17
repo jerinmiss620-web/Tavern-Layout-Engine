@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.511",
+      "version": "0.3.512",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.39",
+      "version": "1.0.40",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.38",
+      "version": "1.0.39",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -226,7 +226,7 @@
     },
     {
       "id": "chat.fade",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "root": "runtime/features/chat-fade",
       "entry": "runtime/features/chat-fade/entry.js",
       "format": "iife",
@@ -279,7 +279,7 @@
     },
     {
       "id": "preset.grouping",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "root": "runtime/features/preset-grouping",
       "entry": "runtime/features/preset-grouping/entry.js",
       "format": "iife",
@@ -295,5 +295,5 @@
       "order": 62
     }
   ],
-  "version": "0.3.511"
+  "version": "0.3.512"
 }

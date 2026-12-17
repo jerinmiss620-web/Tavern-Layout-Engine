@@ -264,3 +264,45 @@ test('shows the whole-preset enabled count and refreshes counters on native stat
   assert.equal(doc.querySelectorAll('[data-pfg-owned]').length, 0);
   dom.window.close();
 });
+
+test('A/B switching reuses two exact structural analyses, refreshes live counts and invalidates changed definitions', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"></ul></body></html>');
+  const host=dom.window, doc=host.document, list=doc.querySelector('ul');
+  let preset='A', settings;
+  const events=new Set();
+  host.SillyTavern={getContext:()=>({
+    chatCompletionSettings:settings, getPresetManager:()=>({getSelectedPresetName:()=>preset}),
+    accountStorage:{getItem:()=>null,setItem:()=>{}},
+    eventTypes:{PRESET_CHANGED:'preset'},eventSource:{on:(_,h)=>events.add(h),removeListener:(_,h)=>events.delete(h)}
+  })};
+  function select(name, title=name, enabled=true) {
+    preset=name;
+    const defs=data.map((row,i)=>({...row,identifier:row.id,name:i===0?'┏'+title+'┓':i===2?'┗'+title+'┛':row.name}));
+    settings={prompts:defs,prompt_order:[{character_id:7,order:defs.map((row,i)=>({identifier:row.id,enabled:i===1&&enabled}))}]};
+    list.replaceChildren(...defs.map(row=>{const li=doc.createElement('li');li.dataset.pmIdentifier=row.id;return li;}));
+    for (const emit of events)emit();
+  }
+  const original=promptFoldCore.analyze;
+  let analyses=0;
+  promptFoldCore.analyze=(rows)=>{analyses++;return original(rows);};
+  let stop;
+  const wait=()=>new Promise(resolve=>host.setTimeout(resolve,180));
+  try {
+    select('A');stop=startPresetGrouping(host,new host.AbortController().signal);await wait();
+    select('B');await wait();
+    select('A','A',false);await wait();
+    assert.equal(analyses,2);
+    assert.equal(doc.querySelector('.pfg-title').textContent,'A');
+    assert.equal(doc.querySelector('.pfg-count').textContent,'0/3');
+    select('B');await wait();
+    assert.equal(analyses,2);
+    select('A','New A');await wait();
+    assert.equal(analyses,3);
+    assert.equal(doc.querySelector('.pfg-title').textContent,'New A');
+    host.__promptFoldPrototype.refresh();await wait();
+    assert.equal(analyses,4,'manual rescan must bypass reuse');
+    select('C');await wait();select('B');await wait();
+    assert.equal(analyses,6,'cache retains only two presets');
+    assert.equal(doc.querySelector('.pfg-title').textContent,'B');
+  } finally {stop?.();promptFoldCore.analyze=original;dom.window.close();}
+});

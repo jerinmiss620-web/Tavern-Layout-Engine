@@ -379,6 +379,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
   assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0);
+  assert.match(engineStyle, /#tle-control-panel > section \{ margin-block: 5px 10px; \}/);
   const ordinarySectionTitles = [
     '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
     '信息站项目设置', '用户设置', '对话补全预设', '布局模块', '宿主环境',
@@ -869,6 +870,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the original optional-package card exposes its More details action');
   assert.ok(wallpaperCard.querySelector('.tle-optional-card-header .tle-optional-heading-copy'));
   assert.ok(wallpaperCard.querySelector('.tle-optional-meta .tle-optional-version'));
+  assert.match(overrideCard.querySelector('.tle-optional-version').textContent, /v1\.88\.25/);
   wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
   const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');
   assert.ok(optionalDetailsPanel, 'More opens the original Quick UI popup surface');

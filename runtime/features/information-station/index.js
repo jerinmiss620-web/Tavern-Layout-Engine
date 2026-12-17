@@ -314,8 +314,11 @@ export function createInformationStationModule(context) {
 
       // Only ambiguous selectors need visibility ranking. Keep the previous
       // behavior for hosts that expose multiple native controls for one field.
-      const ranked = [...nodes].map((node, index) => {
+      let firstValue = '';
+      for (const node of nodes) {
         const value = readValue(node);
+        if (!value) continue;
+        if (!firstValue) firstValue = value;
         let visible = false;
         try {
           const rect = node.getBoundingClientRect();
@@ -323,10 +326,11 @@ export function createInformationStationModule(context) {
           visible = Boolean(node.getClientRects().length && rect.width > 0 && rect.height > 0
             && style?.display !== 'none' && style?.visibility !== 'hidden');
         } catch {}
-        return { value, visible, index };
-      }).filter(item => item.value);
-      ranked.sort((a, b) => Number(b.visible) - Number(a.visible) || a.index - b.index);
-      if (ranked[0]?.value) return ranked[0].value;
+        // The first visible nonempty match wins; hidden fallbacks keep DOM order.
+        // Stop reading layout as soon as that winner is known.
+        if (visible) return value;
+      }
+      if (firstValue) return firstValue;
     }
     return '';
   }

@@ -1,12 +1,12 @@
 const OWNER = 'jerinmiss620-web';
 const REPOSITORY = 'Tavern-Layout-Engine';
-const MANIFEST_COMMIT = 'bcbb981fd097b67117b4206ae9dc9ad4a436b729';
+const MANIFEST_COMMIT = 'bbad97091eaaa140f3fa19338396da4af644448d';
 const MANIFEST_SOURCES = Object.freeze([
+  { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
+  { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
+  { label: 'Fastly · 固定快照', url: 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
+  { label: 'TestingCF · 固定快照', url: 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
   { label: 'GitHub Raw · 正式清单', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json' },
-  { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json' },
-  { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json' },
-  { label: 'Fastly · 固定快照', url: 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json' },
-  { label: 'TestingCF · 固定快照', url: 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json' },
 ]);
 const PACKAGE_DEFINITIONS = Object.freeze({
   'theme-wallpaper': Object.freeze({
@@ -32,13 +32,13 @@ const PACKAGE_DEFINITIONS = Object.freeze({
     key: 'freesia-override',
     id: '66c0243c-e963-48a3-a960-ed641bbb332e',
     displayName: 'Freesia 覆盖侠',
-    scriptName: 'Freesia 覆盖侠 v1.88.7',
-    version: '1.88.7',
+    scriptName: 'Freesia 覆盖侠 v1.88.25',
+    version: '1.88.25',
     folder: 'freesia-override',
-    filename: 'freesia-override-v1.88.7.json',
-    sourceCommit: '9d48d95b115a45489093c564b77ae6b8b2bd0121',
-    sizeBytes: 234373,
-    sha256: '42602b507ce4b7d789820576d310f1f817cec6605a48ae1a93fe69312c116554',
+    filename: 'freesia-override-v1.88.25.json',
+    sourceCommit: 'c9cda58f0654528ef90162c32d82cd11dd7901de',
+    sizeBytes: 340714,
+    sha256: 'c719ef42a7697c59c20e137acb3bda3c5e9cce6f9c7f8b6232b41add35a06000',
     minBytes: 10000,
     maxBytes: 400000,
     summary: '气泡居中／自定义字体／行高与字间距／滚动条与头像定位',
@@ -144,8 +144,8 @@ function isManifestUrlAllowed(url) {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
     const rawMain = '/' + OWNER + '/' + REPOSITORY + '/refs/heads/main/optional-modules/manifest.json';
-    const rawPinned = '/' + OWNER + '/' + REPOSITORY + '/' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
-    const cdnPinned = '/gh/' + OWNER + '/' + REPOSITORY + '@' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
+    const rawPinned = '/' + OWNER + '/' + REPOSITORY + '/' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json';
+    const cdnPinned = '/gh/' + OWNER + '/' + REPOSITORY + '@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json';
     if (parsed.hostname === 'raw.githubusercontent.com') {
       return parsed.pathname === rawMain || parsed.pathname === rawPinned;
     }
@@ -189,7 +189,8 @@ function findScripts(trees, definition) {
   const names = [];
   walkScripts(trees, item => {
     if (item.id === definition.id) ids.push(item);
-    else if (item.name === definition.scriptName) names.push(item);
+    else if (item.name === definition.scriptName ||
+      (definition.key === 'freesia-override' && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || ''))) names.push(item);
   });
   return { ids, names };
 }
@@ -213,6 +214,13 @@ function rewriteTrees(trees, definition, action) {
 }
 
 function describeState(mode, definition, script) {
+  if ((mode === 'enabled' || mode === 'disabled') && definition.key === 'freesia-override') {
+    const installed = String(script?.name || '').match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
+    if (installed && installed !== definition.version) {
+      return '已安装 v' + installed + (mode === 'enabled' ? ' · 已启用' : ' · 已停用') +
+        '；本包提供 v' + definition.version + '，请在酒馆助手手动更新（不会覆盖现有脚本）。';
+    }
+  }
   if (mode === 'enabled') {
     return script?.name === definition.scriptName
       ? '已安装并启用 · 脚本由酒馆助手独立管理'

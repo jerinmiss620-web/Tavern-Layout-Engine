@@ -337,6 +337,9 @@ export function startPresetGrouping(host, signal) {
   let listLife = null;
   let dead=false, timer=null, countTimer=null, list=null, toolbar=null, observer=null, retryCount=0;
   let forceRescan=false;
+  // At most two validated structural snapshots (current and previous preset).
+  // No live DOM references, listeners or persistence; discard on teardown.
+  const analysisCache=new Map();
   const MAX_REFRESH_RETRIES=8;
   let rows=[], nodes=[], groups=[], headings=new Map(), sortState=null, currentKey='', query='', mode=true;
   let preferences={ version:1, presets:{} }, lastError='', context=null;
@@ -451,11 +454,22 @@ export function startPresetGrouping(host, signal) {
     if(!list)return;
     const state=prefs(), q=query.trim().toLocaleLowerCase(), byKey=new Map(groups.map(g=>[g.key,g]));
     const ancestorsClosed=g=> {let p=byKey.get(g.parentKey);while(p){if(!state.open[p.key])return true;p=byKey.get(p.parentKey);}return false;};
-    const matching=rows.map((r,i)=>!q || r.name.toLocaleLowerCase().includes(q) || groups.some(g=>g.start<=i&&g.end>=i&&g.title.toLocaleLowerCase().includes(q)));
-    nodes.forEach((node,i)=>node.classList.toggle('pfg-hidden', mode && (!matching[i] || (!q && groups.some(g=>g.start<=i&&g.end>=i&&!state.open[g.key])))));
+    // Mark covered ranges once rather than searching every group for every row.
+    const coverage=new Int32Array(rows.length+1);
+    for(const g of groups)if(q ? g.title.toLocaleLowerCase().includes(q) : !state.open[g.key]) {
+      coverage[g.start]++;coverage[g.end+1]--;
+    }
+    const matchingPrefix=new Uint32Array(rows.length+1);
+    let covered=0;
+    nodes.forEach((node,i)=>{
+      covered+=coverage[i];
+      const matching=!q || covered>0 || rows[i].name.toLocaleLowerCase().includes(q);
+      matchingPrefix[i+1]=matchingPrefix[i]+Number(matching);
+      node.classList.toggle('pfg-hidden',mode&&(!matching||(!q&&covered>0)));
+    });
     for(const g of groups) {
       const heading=headings.get(g.key);if(!heading)continue;
-      heading.classList.toggle('pfg-hidden',!!q ? !matching.slice(g.start,g.end+1).some(Boolean) : ancestorsClosed(g));
+      heading.classList.toggle('pfg-hidden',!!q ? matchingPrefix[g.end+1]===matchingPrefix[g.start] : ancestorsClosed(g));
       const open=!!q || !!state.open[g.key], button=heading.querySelector('.pfg-toggle');
       button.setAttribute('aria-expanded',String(open));
       const icon=button.querySelector('.inline-drawer-icon');
@@ -468,9 +482,13 @@ export function startPresetGrouping(host, signal) {
   function mountHeadings() {
     if(!mode)return;
     lockSort();list.classList.add('pfg-grouped');
+    // The recognizer produces bounded nested groups; record nesting once.
+    const depthByRow=new Int8Array(nodes.length);
+    depthByRow.fill(-1);
+    for(const g of groups)for(let i=g.start;i<=g.end;i++)
+      depthByRow[i]=Math.max(depthByRow[i],Math.min(g.depth,5));
     nodes.forEach((node,i)=>{
-      const containers=groups.filter(g=>g.start<=i&&i<=g.end);
-      if(containers.length){node.classList.add('pfg-member');node.style.setProperty('--pfg-nesting',`${Math.min(Math.max(...containers.map(g=>g.depth)),5)*12}px`);}
+      if(depthByRow[i]>=0){node.classList.add('pfg-member');node.style.setProperty('--pfg-nesting',`${depthByRow[i]*12}px`);}
     });
     for(const g of groups) {
       const heading=own(el('li',undefined,'pfg-heading'));
@@ -557,9 +575,9 @@ export function startPresetGrouping(host, signal) {
     if(current.length!==nodes.length || current.some((node,index)=>node!==nodes[index]))return false;
     return [...headings.values()].every(node=>node.isConnected && node.parentElement===target);
   }
-  function sameStructure(data) {
-    return data.length===rows.length && data.every((row,i)=>{
-      const old=rows[i];
+  function sameStructure(data, previous=rows) {
+    return data.length===previous.length && data.every((row,i)=>{
+      const old=previous[i];
       return row.id===old.id && row.name===old.name && row.content===old.content && row.marker===old.marker;
     });
   }
@@ -604,7 +622,8 @@ export function startPresetGrouping(host, signal) {
     }
 
     retryCount=0;
-    const structureUnchanged=!forceRescan && snapshot.key===currentKey && sameStructure(snapshot.data);
+    const rescan=forceRescan;
+    const structureUnchanged=!rescan && snapshot.key===currentKey && sameStructure(snapshot.data);
     forceRescan=false;
     // Native state-only changes must not re-run the content recognizer or
     // destroy working headings, even when SETTINGS/PRESET events are repeated.
@@ -618,7 +637,14 @@ export function startPresetGrouping(host, signal) {
       bindList(target);
       if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
       nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
-      if(!structureUnchanged)groups=core.analyze(rows).groups;
+      if(!structureUnchanged) {
+        const cached=analysisCache.get(snapshot.key);
+        groups=!rescan && cached && sameStructure(rows,cached.data)
+          ? cached.groups : core.analyze(rows).groups;
+        analysisCache.delete(snapshot.key);
+        analysisCache.set(snapshot.key,{data:rows,groups});
+        if(analysisCache.size>2)analysisCache.delete(analysisCache.keys().next().value);
+      }
       lastError='';
       try {
         buildToolbar();toolbar.querySelector('input').value=query;
@@ -694,7 +720,7 @@ export function startPresetGrouping(host, signal) {
     clearDecoration();toolbar?.remove();style.remove();listLife?.abort();for(const stop of unsub){try{stop();}catch{}}
     signal?.removeEventListener('abort',destroy);
     if(host[KEY]?.destroy===destroy)delete host[KEY];
-    rows=[];nodes=[];groups=[];headings.clear();
+    rows=[];nodes=[];groups=[];headings.clear();analysisCache.clear();
   }
   host[KEY]={destroy,refresh:()=>{forceRescan=true;schedule(0);},inspect:()=>({version:'0.5.2',mode,presetKey:currentKey,rowCount:rows.length,groups:groups.map(g=>({...g})),error:lastError})};
   signal?.addEventListener('abort',destroy,{once:true});
