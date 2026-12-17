@@ -87,13 +87,26 @@ test('Quick UI creates safe DOM nodes and module-scoped buttons', async () => {
     assert.equal(node.tagName, 'P');
     assert.equal(node.textContent, '<not html>');
     assert.equal(node.querySelector('*'), null);
+    const nativeAddListener = dom.window.EventTarget.prototype.addEventListener;
+    let buttonSignalRegistrations = 0;
+    dom.window.EventTarget.prototype.addEventListener = function (type, listener, options) {
+      if (this.tagName === 'BUTTON' && type === 'click' && options?.signal) buttonSignalRegistrations++;
+      return nativeAddListener.call(this, type, listener, options);
+    };
     const button = quickUI.button('Run', () => clicks++);
+    for (let i = 0; i < 50; i++) {
+      const temporary = quickUI.button('Temporary', () => {});
+      dom.window.document.body.append(temporary);
+      temporary.remove();
+    }
+    dom.window.EventTarget.prototype.addEventListener = nativeAddListener;
+    assert.equal(buttonSignalRegistrations, 0, 'ephemeral buttons must not be rooted by the module signal');
     dom.window.document.body.append(button);
     button.click();
     assert.equal(clicks, 1);
     await core.stop('probe');
     button.click();
-    assert.equal(clicks, 1, 'button listeners must be released with the owning module');
+    assert.equal(clicks, 1, 'button callbacks must be inert after the owning module stops');
     assert.throws(() => quickUI.node('div'), /运行时引用已失效/);
   } finally {
     await core.destroy();

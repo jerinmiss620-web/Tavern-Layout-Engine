@@ -211,7 +211,7 @@ test('shows the whole-preset enabled count and refreshes counters on native stat
     chatCompletionSettings: settings,
     getPresetManager: () => ({ getSelectedPresetName: () => 'Test' }),
     accountStorage: { getItem: () => null, setItem: () => {} },
-    eventTypes: { SETTINGS_UPDATED: 'settings-updated' },
+    eventTypes: { SETTINGS_UPDATED: 'settings-updated', PRESET_CHANGED: 'preset-changed' },
     eventSource,
   }) };
   const wait = ms => new Promise(resolve => host.setTimeout(resolve, ms));
@@ -236,6 +236,23 @@ test('shows the whole-preset enabled count and refreshes counters on native stat
   await wait(80);
   assert.equal(total.textContent, '启用 1/3');
   assert.equal(list.querySelector('.pfg-count')?.textContent, '1/3');
+
+  // Repeated preset events and native descendant mutations with unchanged
+  // prompt structure keep the actual heading button, focus and listeners.
+  const heading = list.querySelector('.pfg-heading');
+  eventSource.emit('preset-changed');
+  inputs[0].parentElement.append(doc.createElement('span'));
+  await wait(160);
+  assert.equal(list.querySelector('.pfg-heading'), heading);
+  assert.equal(total.textContent, '启用 1/3');
+
+  // Changing the prompt definition must still rebuild the heading structure.
+  settings.prompts[0].name = '┏新版┓';
+  settings.prompts[2].name = '┗新版┛';
+  eventSource.emit('preset-changed');
+  await wait(160);
+  assert.notEqual(list.querySelector('.pfg-heading'), heading);
+  assert.equal(list.querySelector('.pfg-title')?.textContent, '新版');
 
   // The whole-preset count remains visible in native-list mode.
   doc.querySelector('.pfg-mode').click();

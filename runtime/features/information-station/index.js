@@ -407,7 +407,11 @@ export function createInformationStationModule(context) {
   function readReasoning() {
     const current = selectedLabel(['#reasoning_select', '#reasoning_format_select', '#reasoning_format']);
     if (current) {
-      try { host.setLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1', current); } catch {}
+      try {
+        if (host.getLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1') !== current) {
+          host.setLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1', current);
+        }
+      } catch {}
       return current;
     }
     const context = getTavernContext();
@@ -593,9 +597,8 @@ export function createInformationStationModule(context) {
       for (const item of entries) {
         const groupId = groupData && resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
         const group = groupById.get(groupId) ? groupId : 'ungrouped';
-        const haystack = [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
-          .filter(Boolean).join(' ').toLocaleLowerCase();
-        if (!query || haystack.includes(query)) grouped.get(group).push(item);
+        if (!query || [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
+          .filter(Boolean).join(' ').toLocaleLowerCase().includes(query)) grouped.get(group).push(item);
       }
 
       const fragment = doc.createDocumentFragment();
@@ -616,10 +619,10 @@ export function createInformationStationModule(context) {
         summary.textContent = groupLabel + '（' + matches.length + '）';
         details.appendChild(summary);
         details.addEventListener('toggle', () => {
-          if (search.value.trim()) return;
+          if (current.abort.signal.aborted || !details.isConnected || search.value.trim()) return;
           if (details.open) collapsed.delete(group.id);
           else collapsed.add(group.id);
-        }, { signal: current.abort.signal });
+        });
 
         for (const item of matches) {
           const button = quickUI.button('', () => { void choose(item); }, 'tle-quick-option');
@@ -720,8 +723,10 @@ export function createInformationStationModule(context) {
         if (id === 'preset-scheme' || id === 'preset') { invalidateProviderValues(); scheduleRender(); }
         if (id === 'world-info') { providerReadCache.delete(id); scheduleRender(); }
         busy = false;
-        renderChoices();
-        if (statusAfterRender && quickUI.isCurrentPanel(current)) status.textContent = statusAfterRender;
+        if (!context.signal.aborted && !current.abort.signal.aborted && quickUI.isCurrentPanel(current)) {
+          renderChoices();
+          if (statusAfterRender) status.textContent = statusAfterRender;
+        }
       }
     }
 
@@ -730,20 +735,23 @@ export function createInformationStationModule(context) {
       busy = true;
       status.textContent = '正在读取…';
       for (const button of footer.querySelectorAll('button')) button.disabled = true;
-      renderChoices();
+      // Disable the existing controls in place. A successful load builds the
+      // list once, after busy is cleared, instead of generating it three times.
+      for (const button of list.querySelectorAll('button[data-quick-key]')) button.disabled = true;
+      let loadError = '';
       try {
         entries = await loadEntries();
-        status.textContent = entries.length ? entries.length + ' 项' : '没有可用选项。';
-        renderChoices();
         return true;
       } catch (error) {
-        status.textContent = error?.message || '读取失败。';
-        list.replaceChildren();
+        loadError = error?.message || '读取失败。';
         return false;
       } finally {
         busy = false;
-        for (const button of footer.querySelectorAll('button')) button.disabled = false;
-        renderChoices();
+        if (!context.signal.aborted && !current.abort.signal.aborted && quickUI.isCurrentPanel(current)) {
+          for (const button of footer.querySelectorAll('button')) button.disabled = false;
+          renderChoices();
+          if (loadError) status.textContent = loadError;
+        }
       }
     };
 
@@ -953,7 +961,7 @@ export function createInformationStationModule(context) {
   const onChange = event => {
     const target = event?.target?.nodeType === 1 ? event.target : event?.target?.parentElement;
     if (target) {
-      if (station.contains(target) || target.closest?.('.tle-sidebar-info')) return;
+      if (station.contains(target) || target.closest?.('.tle-sidebar-info, #completion_prompt_manager_list, .pfg-toolbar')) return;
       if (!target.closest?.(nativeInfoChangeRoots)) return;
     }
     invalidateProviderValues();
@@ -967,7 +975,7 @@ export function createInformationStationModule(context) {
     const relevant = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (!target || station.contains(target) || target.closest?.('.tle-sidebar-info')
-        || target.closest?.('#chat, #chat-container, #chat-messages, .mes')) return false;
+        || target.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list, .pfg-toolbar')) return false;
       if (target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')) return true;
       return [...(record.addedNodes || [])].some(node => {
         if (node.nodeType !== 1) return false;

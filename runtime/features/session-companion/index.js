@@ -933,7 +933,10 @@ export function createSessionCompanionModule(context) {
       companionPromptRestoreBaseline(manager, presetName);
     }
     const result = companionPromptApplyToManager(manager, resolvedState.states);
-    manager.render?.(false);
+    // A custom baseline may already have changed the native order during
+    // preflight; keep its required render. For other schemes, unchanged
+    // switches need no native prompt-list reconstruction.
+    if (isolate || result.changed.length) manager.render?.(false);
     const overlay = {
       roleKey: role.key,
       planId,
@@ -1144,7 +1147,6 @@ export function createSessionCompanionModule(context) {
       if (signal?.aborted || !quickUI?.makePanel) { resolve(null); return; }
       shell = quickUI.makePanel('推理格式绑定冲突', null, 'preset-reasoning-conflict');
       shell?.abort?.signal?.addEventListener?.('abort', onPanelAbort, { once: true });
-      shell?.abort?.signal?.addEventListener('abort', onAbort, { once: true });
       const description = quickUI.node('p', 'tle-muted',
         '当前角色方案与预设「' + String(preset?.label || preset?.identity || '当前预设') + '」绑定的推理格式不一致。请选择本次应用使用的格式。');
       const options = quickUI.node('div', 'tle-companion-reasoning-options');
@@ -1314,6 +1316,7 @@ export function createSessionCompanionModule(context) {
       setDefault.classList.toggle('active', isDefault);
       setDefault.setAttribute('aria-pressed', String(isDefault));
       const apply = companionTextButton('应用', () => { void companionApply(plan.id); });
+      apply.dataset.companionApply = '';
       apply.disabled = companionRuntime.applying;
       controls.append(setDefault, apply);
       headingRow.append(titleRow, controls);
@@ -2068,6 +2071,7 @@ export function createSessionCompanionModule(context) {
       if (!select.multiple) throw new Error('当前全局世界书控件不是多选控件，已停止修改以避免误选。');
       const options = [...select.options];
       const available = options.filter(option => !option.hidden && !option.disabled && !option.parentElement?.disabled);
+      const availableOptions = new Set(available);
       const availableValues = new Set(available.map(option => String(option.value)));
       const requestedSet = new Set(uniqueRequested);
       const issues = uniqueRequested
@@ -2076,15 +2080,27 @@ export function createSessionCompanionModule(context) {
           value,
           label: target.items?.find(item => String(item.value) === value)?.label || value,
         }));
+      let changed = false;
       for (const option of options) {
-        if (availableValues.has(String(option.value))) {
-          option.selected = requestedSet.has(String(option.value));
+        if (availableOptions.has(option)) {
+          const next = requestedSet.has(String(option.value));
+          if (option.selected !== next) {
+            option.selected = next;
+            changed = true;
+          }
         } else if (option.selected && !requestedSet.has(String(option.value))) {
           issues.push({ value: String(option.value), label: String(option.textContent || option.value) });
         }
       }
-      for (const option of available) option.selected = requestedSet.has(String(option.value));
-      select.dispatchEvent(new HOST_WIN.Event('change', { bubbles: true }));
+      // A native DOM selection can be stale; only suppress its change event
+      // if the authoritative global enabled list independently agrees.
+      let active = null;
+      try { active = resourceCatalog.readGlobalWorldInfoNames?.(); } catch {}
+      const selected = [...select.selectedOptions].map(option => String(option.value));
+      if (changed || !Array.isArray(active) || active.length !== selected.length
+        || selected.some(value => !active.includes(value))) {
+        select.dispatchEvent(new HOST_WIN.Event('change', { bubbles: true }));
+      }
       return { issues };
     });
     if (!result) throw new Error('无法取得全局世界书控件。');
@@ -2112,7 +2128,13 @@ export function createSessionCompanionModule(context) {
     }
     if (automatic) companionRuntime.pending = null;
     companionRuntime.applying = true;
-    if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList();
+    if (state.chatTools.open && state.chatTools.page === PAGE_ID) {
+      // The plan data has not changed yet; don't recreate the entire page
+      // and its controls just to mark Apply busy.
+      for (const button of state.chatTools.panel?.querySelectorAll('[data-companion-apply]') || []) {
+        button.disabled = true;
+      }
+    }
     let finished = 0;
     let reasoningToken = null;
     try {

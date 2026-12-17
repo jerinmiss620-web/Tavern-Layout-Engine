@@ -336,6 +336,7 @@ export function startPresetGrouping(host, signal) {
   if (host[KEY] || doc.querySelector(`[${OWN}]`)) throw new Error('请先在酒馆助手中停用原「提示词自动分组折叠」脚本，再启用 TLE 预设分组。');
   let listLife = null;
   let dead=false, timer=null, countTimer=null, list=null, toolbar=null, observer=null, retryCount=0;
+  let forceRescan=false;
   const MAX_REFRESH_RETRIES=8;
   let rows=[], nodes=[], groups=[], headings=new Map(), sortState=null, currentKey='', query='', mode=true;
   let preferences={ version:1, presets:{} }, lastError='', context=null;
@@ -432,16 +433,18 @@ export function startPresetGrouping(host, signal) {
     const total=rows.length, enabled=prefix[total]||0;
     const overall=toolbar?.querySelector('.pfg-total-count');
     if(overall) {
-      overall.textContent=total?`启用 ${enabled}/${total}`:'';
-      overall.title=total?`当前预设：${enabled} 条已启用 / 共 ${total} 条`:'';
+      const text=total?`启用 ${enabled}/${total}`:'', title=total?`当前预设：${enabled} 条已启用 / 共 ${total} 条`:'';
+      if(overall.textContent!==text)overall.textContent=text;
+      if(overall.title!==title)overall.title=title;
     }
     for(const g of groups) {
       const count=headings.get(g.key)?.querySelector('.pfg-count');
       if(!count)continue;
       const groupEnabled=prefix[g.end+1]-prefix[g.start];
       const label=count.firstElementChild||count;
-      label.textContent=`${groupEnabled}/${g.end-g.start+1}`;
-      count.title=`${groupEnabled} 条已启用 / 共 ${g.end-g.start+1} 条`;
+      const text=`${groupEnabled}/${g.end-g.start+1}`, title=`${groupEnabled} 条已启用 / 共 ${g.end-g.start+1} 条`;
+      if(label.textContent!==text)label.textContent=text;
+      if(count.title!==title)count.title=title;
     }
   }
   function applyVisibility() {
@@ -510,7 +513,7 @@ export function startPresetGrouping(host, signal) {
     function bulk(open) { if(!mode)return;for(const g of groups)prefs().open[g.key]=open;save();pauseObserve(applyVisibility); }
     const expand=el('button','全部展开','menu_button pfg-bulk'),collapse=el('button','全部折叠','menu_button pfg-bulk');expand.type=collapse.type='button';
     listen(expand,'click',()=>bulk(true));listen(collapse,'click',()=>bulk(false));
-    const scan=el('button','重新识别','menu_button');scan.type='button';listen(scan,'click',()=>schedule(0));
+    const scan=el('button','重新识别','menu_button');scan.type='button';listen(scan,'click',()=>{forceRescan=true;schedule(0);});
     const actions=el('div',undefined,'pfg-actions');actions.append(expand,collapse,toggle,scan);
     const status=el('div',undefined,'pfg-status');
     status.append(el('span','','pfg-status-detail'),el('b','','pfg-total-count'));
@@ -549,10 +552,16 @@ export function startPresetGrouping(host, signal) {
     },{signal:listLife.signal});
   }
   function currentListIsIntact(target) {
-    if(target!==list || !nodes.length || headings.size!==groups.length)return false;
+    if(target!==list || !nodes.length || headings.size!==(mode?groups.length:0))return false;
     const current=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
     if(current.length!==nodes.length || current.some((node,index)=>node!==nodes[index]))return false;
     return [...headings.values()].every(node=>node.isConnected && node.parentElement===target);
+  }
+  function sameStructure(data) {
+    return data.length===rows.length && data.every((row,i)=>{
+      const old=rows[i];
+      return row.id===old.id && row.name===old.name && row.content===old.content && row.marker===old.marker;
+    });
   }
   function refresh() {
     timer=null;if(dead)return;
@@ -595,12 +604,22 @@ export function startPresetGrouping(host, signal) {
     }
 
     retryCount=0;
+    const structureUnchanged=!forceRescan && snapshot.key===currentKey && sameStructure(snapshot.data);
+    forceRescan=false;
+    // Native state-only changes must not re-run the content recognizer or
+    // destroy working headings, even when SETTINGS/PRESET events are repeated.
+    if(structureUnchanged && currentListIsIntact(target) && toolbar?.isConnected && !lastError) {
+      rows=snapshot.data;
+      updateCounts();
+      return;
+    }
     pauseObserve(()=>{
       clearDecoration(target);
       bindList(target);
       if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
       nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
-      groups=core.analyze(rows).groups;lastError='';
+      if(!structureUnchanged)groups=core.analyze(rows).groups;
+      lastError='';
       try {
         buildToolbar();toolbar.querySelector('input').value=query;
         mountHeadings();updateToolbar();applyVisibility();
@@ -629,8 +648,7 @@ export function startPresetGrouping(host, signal) {
     let snapshot;
     try { snapshot=readRows(list); }
     catch { clearCounts();return; }
-    if(snapshot.key!==currentKey || snapshot.native.length!==nodes.length
-      || snapshot.native.some((node,index)=>node!==nodes[index])) {
+    if(snapshot.key!==currentKey || !sameStructure(snapshot.data) || !currentListIsIntact(list)) {
       clearCounts();
       schedule(80);
       return;
@@ -678,7 +696,7 @@ export function startPresetGrouping(host, signal) {
     if(host[KEY]?.destroy===destroy)delete host[KEY];
     rows=[];nodes=[];groups=[];headings.clear();
   }
-  host[KEY]={destroy,refresh:()=>schedule(0),inspect:()=>({version:'0.5.2',mode,presetKey:currentKey,rowCount:rows.length,groups:groups.map(g=>({...g})),error:lastError})};
+  host[KEY]={destroy,refresh:()=>{forceRescan=true;schedule(0);},inspect:()=>({version:'0.5.2',mode,presetKey:currentKey,rowCount:rows.length,groups:groups.map(g=>({...g})),error:lastError})};
   signal?.addEventListener('abort',destroy,{once:true});
   schedule(0);
   return destroy;

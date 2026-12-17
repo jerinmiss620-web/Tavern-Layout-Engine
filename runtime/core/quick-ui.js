@@ -253,7 +253,12 @@ export function createQuickUIService(options = {}) {
       const button = createNode('button', className, label);
       if (button.classList.contains('menu_button')) button.classList.add('menu_button_icon');
       button.type = 'button';
-      button.addEventListener('click', action, { signal });
+      // Buttons belong to their DOM nodes, not to the long-lived module signal.
+      // Replacing a list must let detached buttons and their closures be collected.
+      // Retained external references still cannot invoke a disposed module.
+      button.addEventListener('click', function (event) {
+        if (!destroyed && !viewDestroyed && !signal.aborted) action.call(this, event);
+      });
       return button;
     }
 
