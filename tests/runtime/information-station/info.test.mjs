@@ -446,7 +446,25 @@ test('Information Station restores its built-in providers, visibility and native
       'ambiguous native selectors retain visibility ranking when multiple controls exist');
     assert.equal(presetRow.querySelector('.tle-info-value').textContent, 'Dreamy Sweets',
       'visibility ranking continues to prefer the visible native preset control');
+    // Drain the native-control insertion, then verify that unrelated native
+    // panel redraws do not re-read geometry, while option updates still do.
+    await new Promise(resolve => win.setTimeout(resolve, 45));
+    presetRectReads = 0;
+    const unrelated = win.document.createElement('span');
+    unrelated.textContent = 'unrelated native settings redraw';
+    win.document.getElementById('rm_api_block').append(unrelated);
+    await new Promise(resolve => win.setTimeout(resolve, 45));
+    assert.equal(presetRectReads, 0, 'unrelated settings mutations must not invalidate native model/preset reads');
+    const option = modelSelect.selectedOptions[0];
+    const originalLabel = option.textContent;
+    option.textContent = 'Native renamed model';
+    await new Promise(resolve => win.setTimeout(resolve, 45));
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'Native renamed model',
+      'native option replacement still refreshes the displayed provider');
+    option.textContent = originalLabel;
+    unrelated.remove();
     hiddenPresetDuplicate.remove();
+    await new Promise(resolve => win.setTimeout(resolve, 45));
     assert.equal(presetRow.querySelector('[data-tle-stream-toggle]'), null,
       'the native streaming control is no longer attached to Current Preset');
 
