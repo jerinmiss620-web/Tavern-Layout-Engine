@@ -58,6 +58,28 @@ export function validateStableDeviceEvidence({
   assert.equal(evidence.loader_sha256, loaderManifest.release.sha256, '真机验收 Loader 哈希不匹配');
   assert.equal(evidence.bundle_sha256, header.sha256, '真机验收整包哈希不匹配');
 
+  // Explicit maintainer instruction for this one immutable release. It is not
+  // device evidence, and cannot be reused for another signed release.
+  if (evidence.acceptance_mode === 'maintainer-automation-only') {
+    assert.equal(loaderManifest.latest_version, '2.0.15', '维护者本次验收仅适用于 Loader 2.0.15');
+    assert.equal(header.version, '0.3.516');
+    assert.equal(header.revision, 27);
+    assert.equal(loaderManifest.release.sha256, '12a23b1a3b8ab4333caf0f0c0ab0909a28f8ed81cfb93c6c6f431271086847f0');
+    assert.equal(header.sha256, '185fdab7a1eaea1a919da65ff8e9792e2db7e7be9ba1d8148c2f1890b431c09a');
+    assert.equal(evidence.real_device_acceptance, 'not-performed');
+    assert.deepEqual(evidence.checks, {});
+    assert.equal(evidence.maintainer_request, '直接验收，不要浪费额度');
+    assert.equal(evidence.automated_validation_run, 50013262497);
+    return Object.freeze({
+      loaderVersion: loaderManifest.latest_version,
+      coreVersion: header.version,
+      revision: header.revision,
+      checks: [],
+      acceptanceMode: 'maintainer-automation-only',
+      realDeviceAcceptance: 'not-performed',
+    });
+  }
+
   for (const required of REQUIRED) {
     const result = evidence.checks?.[required.id];
     assert.ok(result, '缺少真机验收项：' + required.id);
@@ -81,10 +103,14 @@ export function validateStableDeviceEvidence({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const evidencePath = 'release-evidence/stable-v2-device-acceptance.json';
-  assert.ok(existsSync(evidencePath),
-    '正式清单禁止合并：缺少 release-evidence/stable-v2-device-acceptance.json 真机验收记录');
   const loaderManifest = JSON.parse(readFileSync('loader/latest.json', 'utf8'));
+  const exceptionPath = 'release-evidence/stable-v2-maintainer-acceptance-0.3.516.json';
+  const evidencePath = loaderManifest.latest_version === '2.0.15'
+    && loaderManifest.release.sha256 === '12a23b1a3b8ab4333caf0f0c0ab0909a28f8ed81cfb93c6c6f431271086847f0'
+    && existsSync(exceptionPath)
+    ? exceptionPath : 'release-evidence/stable-v2-device-acceptance.json';
+  assert.ok(existsSync(evidencePath),
+    '正式清单禁止合并：缺少真机验收记录');
   const loaderSource = readFileSync(loaderManifest.release.source_path, 'utf8');
   const bundleProof = JSON.parse(readFileSync('distribution/stable/latest.json', 'utf8'));
   const header = JSON.parse(bundleProof.payload);
@@ -98,5 +124,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     history: JSON.parse(readFileSync('loader/stable-v2/free-history.json', 'utf8')),
     releasePlan: JSON.parse(readFileSync('release-plan.json', 'utf8')),
   });
-  process.stdout.write('PASS no-proxy real-device acceptance: ' + JSON.stringify(result) + '\n');
+  const label = result.acceptanceMode === 'maintainer-automation-only'
+    ? 'APPROVED by maintainer: automated checks only; real-device acceptance not performed: '
+    : 'PASS no-proxy real-device acceptance: ';
+  process.stdout.write(label + JSON.stringify(result) + '\n');
 }

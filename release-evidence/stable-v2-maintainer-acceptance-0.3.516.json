@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "acceptance_mode": "maintainer-automation-only",
+  "loader_version": "2.0.15",
+  "core_version": "0.3.516",
+  "revision": 27,
+  "loader_sha256": "12a23b1a3b8ab4333caf0f0c0ab0909a28f8ed81cfb93c6c6f431271086847f0",
+  "bundle_sha256": "185fdab7a1eaea1a919da65ff8e9792e2db7e7be9ba1d8148c2f1890b431c09a",
+  "checks": {},
+  "real_device_acceptance": "not-performed",
+  "maintainer_request": "直接验收，不要浪费额度",
+  "automated_validation_run": 50013262497,
+  "scope": "This exact signed release only; future releases still require actual no-proxy device evidence."
+}
