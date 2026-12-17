@@ -49,33 +49,42 @@ jobs:
               }
               eligible.push({name, sha, tag: prefix + name});
             }
-            // Complete and verify every backup before any deletion.
-            for (const item of eligible) {
-              let actual;
-              try {
-                actual = (await github.rest.git.getRef({owner, repo, ref: 'tags/' + item.tag})).data.object.sha;
-              } catch (e) {
-                if (e.status !== 404) throw e;
-                await github.rest.git.createRef({owner, repo, ref: 'refs/tags/' + item.tag, sha: item.sha});
-                actual = (await github.rest.git.getRef({owner, repo, ref: 'tags/' + item.tag})).data.object.sha;
-              }
-              if (actual !== item.sha) throw new Error('Archive tag SHA mismatch: ' + item.tag);
-              core.info('Verified archive: ' + item.name + ' -> ' + item.tag + ' @ ' + actual);
-            }
+            // Fetch only branch tips; use Git transport for bulk archive creation and verification.
+            const git = args => execFileSync('git', args, {encoding:'utf8', timeout: 180000, maxBuffer: 8 * 1024 * 1024});
+            git(['fetch', '--depth=1', '--no-tags', 'origin', '+refs/heads/*:refs/remotes/origin/*']);
+            const remoteTags = () => new Map(git(['ls-remote','--refs','origin','refs/tags/' + prefix + '*'])
+              .trim().split('\n').filter(Boolean).map(row => { const [sha, ref] = row.split('\t'); return [ref, sha]; }));
+            const existing = remoteTags();
+            const tagSpecs = [];
             for (const {name, sha, tag} of eligible) {
+              const ref = 'refs/tags/' + tag;
+              if (existing.has(ref) && existing.get(ref) !== sha) throw new Error('Archive mismatch: ' + tag);
+              if (!existing.has(ref)) tagSpecs.push(sha + ':' + ref);
+            }
+            if (tagSpecs.length) git(['push','--atomic','origin',...tagSpecs]);
+            const verified = remoteTags();
+            for (const {name, sha, tag} of eligible) {
+              if (verified.get('refs/tags/' + tag) !== sha) throw new Error('Unverified archive: ' + tag);
+              core.info('Verified archive: ' + name + ' -> ' + tag + ' @ ' + sha);
+            }
+            const leases = items => items.map(({name,sha}) => '--force-with-lease=refs/heads/' + name + ':' + sha);
+            const deletes = items => items.map(({name}) => ':refs/heads/' + name);
+            // Atomic batch where possible, with an exact-SHA lease on each ref.
+            let batchOK = false;
+            if (eligible.length) {
               try {
-                const live = (await github.rest.repos.getBranch({owner, repo, branch:name})).data;
-                if (live.protected || live.commit.sha !== sha || preserve(name)) {
-                  kept.push({name, reason:'protected or advanced before deletion'}); continue;
-                }
-                // Compare-and-delete using an explicit SHA lease; never delete a later commit.
-                execFileSync('git', ['push', '--force-with-lease=refs/heads/' + name + ':' + sha,
-                  'origin', ':refs/heads/' + name], {stdio:'pipe', timeout: 30000});
-                deleted.push({name, sha, tag});
-                core.info('Deleted archived branch: ' + name);
+                git(['push','--atomic',...leases(eligible),'origin',...deletes(eligible)]);
+                batchOK = true;
+              } catch(e) { core.warning('Atomic delete rejected; retrying individual leased refs: ' + String(e.stderr || e.message)); }
+            }
+            for (const item of eligible) {
+              try {
+                if (!batchOK) git(['push',...leases([item]),'origin',...deletes([item])]);
+                deleted.push(item);
+                core.info('Deleted archived branch: ' + item.name);
               } catch (e) {
-                errors.push({name, error: String(e.stderr || e.message)});
-                core.warning('Retained or already absent: ' + name + ': ' + String(e.stderr || e.message));
+                errors.push({name:item.name, error:String(e.stderr || e.message)});
+                core.warning('Not deleted: ' + item.name + ': ' + String(e.stderr || e.message));
               }
             }
             const remaining = await github.paginate(github.rest.repos.listBranches, {owner, repo, per_page:100});
