@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.516",
+      "title": "TLE",
+      "version": "0.3.516",
+      "published_at": "2026-12-17T08:44:22.187Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.515",
       "title": "TLE",
       "version": "0.3.515",
@@ -133,13 +140,6 @@
       "title": "预设配套",
       "version": "1.0.22",
       "published_at": "2026-12-15T23:52:39.828Z",
-      "items": []
-    },
-    {
-      "id": "session.companion@1.0.13",
-      "title": "配套侠",
-      "version": "1.0.13",
-      "published_at": "2026-12-15T23:52:03.891Z",
       "items": []
     }
   ]
