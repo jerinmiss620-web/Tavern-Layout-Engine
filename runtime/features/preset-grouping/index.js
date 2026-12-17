@@ -465,7 +465,8 @@ export function startPresetGrouping(host, signal) {
       covered+=coverage[i];
       const matching=!q || covered>0 || rows[i].name.toLocaleLowerCase().includes(q);
       matchingPrefix[i+1]=matchingPrefix[i]+Number(matching);
-      node.classList.toggle('pfg-hidden',mode&&(!matching||(!q&&covered>0)));
+      const hidden=mode&&(!matching||(!q&&covered>0));
+      if(node.classList.contains('pfg-hidden')!==hidden)node.classList.toggle('pfg-hidden',hidden);
     });
     for(const g of groups) {
       const heading=headings.get(g.key);if(!heading)continue;
@@ -479,7 +480,7 @@ export function startPresetGrouping(host, signal) {
     setStatus(lastError || (mode?`识别 ${groups.filter(g=>!g.parentKey).length} 个分区、${groups.filter(g=>g.parentKey).length} 个子组 · ${rows.length} 条${q?' · 搜索临时展开':''} · 排序请切换原始列表`:'原始列表 · 已恢复拖拽'));
     updateCounts();
   }
-  function mountHeadings() {
+  function mountHeadings(reuse=false) {
     if(!mode)return;
     lockSort();list.classList.add('pfg-grouped');
     // The recognizer produces bounded nested groups; record nesting once.
@@ -488,9 +489,17 @@ export function startPresetGrouping(host, signal) {
     for(const g of groups)for(let i=g.start;i<=g.end;i++)
       depthByRow[i]=Math.max(depthByRow[i],Math.min(g.depth,5));
     nodes.forEach((node,i)=>{
-      if(depthByRow[i]>=0){node.classList.add('pfg-member');node.style.setProperty('--pfg-nesting',`${depthByRow[i]*12}px`);}
+      const member=depthByRow[i]>=0, nesting=member?`${depthByRow[i]*12}px`:'';
+      if(node.classList.contains('pfg-member')!==member)node.classList.toggle('pfg-member',member);
+      if(node.style.getPropertyValue('--pfg-nesting')!==nesting) {
+        if(member)node.style.setProperty('--pfg-nesting',nesting);else node.style.removeProperty('--pfg-nesting');
+      }
     });
     for(const g of groups) {
+      // A validated native redraw of the same preset can reattach the existing
+      // header and its handlers instead of allocating another identical tree.
+      const retained=reuse&&headings.get(g.key);
+      if(retained){list.insertBefore(retained,nodes[g.start]);continue;}
       const heading=own(el('li',undefined,'pfg-heading'));
       const drawer=el('div',undefined,'inline-drawer pfg-drawer');
       if(g.depth)drawer.style.marginInlineStart=`${Math.min(g.depth,5)*12}px`;
@@ -633,8 +642,22 @@ export function startPresetGrouping(host, signal) {
       return;
     }
     pauseObserve(()=>{
-      clearDecoration(target);
-      bindList(target);
+      const repair=mode && structureUnchanged && target===list && toolbar?.isConnected && !lastError
+        && headings.size===(mode?groups.length:0);
+      if(repair) {
+        // Remove only decorations on obsolete native rows and cloned headings.
+        // Keep active headings and their listeners; never cache detached DOM
+        // from an inactive preset.
+        const live=new Set(snapshot.native), owned=new Set(headings.values());
+        for(const node of nodes)if(!live.has(node)){
+          node.classList.remove('pfg-hidden','pfg-member');
+          node.style.removeProperty('--pfg-nesting');
+        }
+        for(const node of target.querySelectorAll('li.pfg-heading['+OWN+']'))if(!owned.has(node))node.remove();
+      } else {
+        clearDecoration(target);
+        bindList(target);
+      }
       if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
       nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
       if(!structureUnchanged) {
@@ -648,7 +671,7 @@ export function startPresetGrouping(host, signal) {
       lastError='';
       try {
         buildToolbar();toolbar.querySelector('input').value=query;
-        mountHeadings();updateToolbar();applyVisibility();
+        mountHeadings(repair);updateToolbar();applyVisibility();
       } catch(error) {
         // Rendering is also transactional: never leave hidden prompts without headings.
         clearDecoration(target);
@@ -707,8 +730,9 @@ export function startPresetGrouping(host, signal) {
   });
   observer.observe(doc.body,{childList:true,subtree:true});
   const c=getContext();
+  const presetEvents=new Set();
   for(const key of ['OAI_PRESET_CHANGED_AFTER','PRESET_CHANGED']) {
-    const event=c?.eventTypes?.[key];if(event&&c.eventSource?.on){const handler=()=>schedule();c.eventSource.on(event,handler);unsub.push(()=>c.eventSource.removeListener(event,handler));}
+    const event=c?.eventTypes?.[key];if(event&&c.eventSource?.on&&!presetEvents.has(event)){presetEvents.add(event);const handler=()=>schedule();c.eventSource.on(event,handler);unsub.push(()=>c.eventSource.removeListener(event,handler));}
   }
   const settingsUpdated=c?.eventTypes?.SETTINGS_UPDATED;
   if(settingsUpdated&&c.eventSource?.on) {

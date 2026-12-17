@@ -127,6 +127,7 @@ test('Information Station restores its built-in providers, visibility and native
   });
   let navigation;
   let surfaces;
+  let infoRegistry;
   core.register({
     id: 'navigation', version: '1.0.25', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
@@ -143,7 +144,7 @@ test('Information Station restores its built-in providers, visibility and native
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
       'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write',
     ],
-    init: createInformationStationModule,
+    init(context) { infoRegistry = context.services.get('ui-info'); return createInformationStationModule(context); },
   });
 
   try {
@@ -245,6 +246,20 @@ test('Information Station restores its built-in providers, visibility and native
       'an explicit Information Station refresh invalidates and rebuilds the minimal context once');
     assert.equal(modelRectReads, 0,
       'repeated snapshots of a unique native model selector remain geometry-free');
+    // A targeted information invalidation must not re-read unrelated context.
+    const readsBeforeTargeted = informationContextReads;
+    infoRegistry.invalidate('api');
+    informationApi.refresh(); // explicit full refresh consumes the pending frame
+    const readsAfterExplicit = informationContextReads;
+    assert.equal(readsAfterExplicit, readsBeforeTargeted + 1);
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(informationContextReads, readsAfterExplicit,
+      'the pending frame must not repeat a synchronous explicit refresh');
+    infoRegistry.invalidate('api');
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(informationContextReads, readsAfterExplicit,
+      'API-only invalidation must not rebuild the unrelated character context');
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'GPT-4.1');
     const apiPanel = win.document.getElementById('rm_api_block');
     const duplicateModel = win.document.createElement('select');
     duplicateModel.id = 'model_alternate';

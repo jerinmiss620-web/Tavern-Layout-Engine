@@ -513,8 +513,14 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       return false;
     }
 
-    const chatRect = chat.getBoundingClientRect();
-    if (!(chatRect.width > 0 && chatRect.height > 0)) {
+    // An active CSS-only mask follows the live chat box automatically.
+    // Theme notifications still re-evaluate the actual computed backgrounds,
+    // but an unchanged page mask does not require a layout measurement.
+    const activePageMask = backgroundMode === 'page' && state.chatFade.active
+      && state.chatFade.backgroundSource === 'page' && state.chatFade.chat === chat
+      && chat.classList.contains(CHAT_FADE_CLASS) && chatCss.display !== 'none' && chatCss.visibility !== 'hidden';
+    const chatRect = activePageMask ? null : chat.getBoundingClientRect();
+    if (!activePageMask && !(chatRect.width > 0 && chatRect.height > 0)) {
       clearChatFadeVisual();
       setChatFadeStatus('渐隐侠正在等待聊天区域完成布局。');
       return false;

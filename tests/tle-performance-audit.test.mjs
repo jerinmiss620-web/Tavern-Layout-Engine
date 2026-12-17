@@ -17,7 +17,7 @@ if (usesRuntimeV3()) {
   assert.equal(informationStation.includes('host.getNavigationContext()'), false,
     'Information Station must not build the full navigation snapshot for its seven display values.');
   assert.ok(informationStation.includes('const providerReadCache = new Map()'));
-  assert.ok(informationStation.includes('function invalidateProviderValues()'));
+  assert.ok(informationStation.includes('function invalidateProviderValues(ids = null)'));
   assert.ok(informationStation.includes('const active = candidates.length === 1 ? candidates[0] : candidates.find'),
     'A unique model selector must bypass geometry ranking.');
 

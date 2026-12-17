@@ -332,10 +332,16 @@ export function createInformationStationModule(context) {
   let tavernContextSnapshot = null;
   let tavernContextRead = false;
   let renderFrame = 0;
-  function invalidateProviderValues() {
-    providerReadCache.clear();
-    tavernContextSnapshot = null;
-    tavernContextRead = false;
+  function invalidateProviderValues(ids = null) {
+    if (ids === null) providerReadCache.clear();
+    else for (const id of ids) providerReadCache.delete(id);
+    // Native preset / API selection does not change the current character,
+    // world book or theme snapshot. Context-backed invalidations still reset
+    // the shared minimal context so their next read sees current host state.
+    if (ids === null || ids.some(id => ['reasoning', 'theme', 'character', 'character-world-book', 'persona'].includes(id))) {
+      tavernContextSnapshot = null;
+      tavernContextRead = false;
+    }
   }
   function getTavernContext() {
     if (tavernContextRead) return tavernContextSnapshot;
@@ -830,6 +836,12 @@ export function createInformationStationModule(context) {
   }
 
   function render() {
+    // Synchronous layout/settings renders consume the same pending snapshot.
+    // Do not run the already queued render again on the next animation frame.
+    if (renderFrame && typeof host.hostWindow.cancelAnimationFrame === 'function') {
+      host.hostWindow.cancelAnimationFrame(renderFrame);
+      renderFrame = 0;
+    }
     syncStreamingShortcutVisibility(streamingModeRow);
     const ownerId = surfaces.getState().ownerId;
     const visible = uiNavigation.getMode() === 'info'
@@ -939,7 +951,12 @@ export function createInformationStationModule(context) {
   }
 
   const unsubscribeInfo = uiInfo.subscribe(event => {
-    if (event?.type === 'invalidate') invalidateProviderValues();
+    if (event?.type === 'invalidate') {
+      const id = event.id;
+      // The preset label and its bound scheme are coupled; keep their cache
+      // invalidation together while preserving unrelated provider snapshots.
+      invalidateProviderValues(id === 'preset' ? ['preset', 'preset-scheme', 'reasoning'] : id ? [id] : null);
+    }
     scheduleRender();
   });
   station.addEventListener('tle-preset-scheme-change', () => {
@@ -947,7 +964,8 @@ export function createInformationStationModule(context) {
     providerReadCache.delete('preset-scheme');
     scheduleRender();
   }, { signal: context.signal });
-  const unsubscribeNavigation = uiNavigation.subscribe(() => {
+  const unsubscribeNavigation = uiNavigation.subscribe(event => {
+    if (event?.type !== 'mode') return;
     providerReadCache.delete('preset-scheme');
     render();
   });
@@ -959,6 +977,16 @@ export function createInformationStationModule(context) {
     if (target) {
       if (station.contains(target) || target.closest?.('.tle-sidebar-info, #completion_prompt_manager_list, .pfg-toolbar')) return;
       if (!target.closest?.(nativeInfoChangeRoots)) return;
+      if (target.closest?.('#settings_preset_openai, #settings_preset_textgenerationwebui, #settings_preset, [data-preset-name]')) {
+        invalidateProviderValues(['preset', 'preset-scheme', 'reasoning']);
+        scheduleRender();
+        return;
+      }
+      if (target.closest?.('#reasoning_select, #reasoning_format_select, #reasoning_format')) {
+        invalidateProviderValues(['reasoning']);
+        scheduleRender();
+        return;
+      }
     }
     invalidateProviderValues();
     scheduleRender();

@@ -169,6 +169,10 @@ test('Chat Fade keeps its existing controls and preferences, mirrors wallpaper, 
   }
   h.flushFrames();
   assert.equal(pageChatGeometryReads, 0, 'same-root chat lifecycle must not remeasure an active page mask');
+  win.dispatchEvent(new win.Event('resize'));
+  h.flushFrames();
+  assert.equal(pageChatGeometryReads, 0, 'active CSS page masks do not require geometry on resize notifications');
+  assert.ok(pageChat.classList.contains('tle-chat-fade-active'));
   pageChat.getBoundingClientRect = originalChatRect;
 
   dispatchChange(win, h.paddingInput, false);

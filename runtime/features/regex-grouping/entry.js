@@ -3,7 +3,7 @@ import { startRegexGrouping } from './index.js';
 export const definition = Object.freeze({
   id: 'regex.grouping',
   name: '正则分组',
-  version: '1.0.2',
+  version: '1.0.3',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: false,

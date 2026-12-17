@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { definition } from '../../../runtime/features/regex-grouping/entry.js';
-import { startRegexGrouping, loadRegexNativeModules, isNativeRegexListAlreadyFlat } from '../../../runtime/features/regex-grouping/index.js';
+import { startRegexGrouping, loadRegexNativeModules, isNativeRegexListAlreadyFlat, isRegexGroupingMutation } from '../../../runtime/features/regex-grouping/index.js';
 
 test('regex grouping is default-off and refuses a running legacy script without replacing it', async () => {
   assert.equal(definition.enabledByDefault, false);
@@ -79,5 +79,20 @@ test('native regex flatten fast path accepts only the exact direct native rows',
   assert.equal(isNativeRegexListAlreadyFlat(list, []), false);
   list.replaceChildren();
   assert.equal(isNativeRegexListAlreadyFlat(list, []), true);
+  dom.window.close();
+});
+
+test('only native regex changes schedule an automatic grouping rebuild', () => {
+  const dom = new JSDOM('<body><div id="regex_container"><div class="rgm-header"><span>Group</span></div><div id="saved_regex_scripts"><div class="regex-script-label"><span>native</span></div></div><div class="other">Other</div></div><div id="chat"></div></body>');
+  const d = dom.window.document;
+  const mutation = (target, addedNodes = [], removedNodes = []) => ({ target, addedNodes, removedNodes });
+  assert.equal(isRegexGroupingMutation(mutation(d.querySelector('.rgm-header span'), [d.createTextNode('new')])), false);
+  assert.equal(isRegexGroupingMutation(mutation(d.querySelector('.other'), [d.createTextNode('new')])), false);
+  assert.equal(isRegexGroupingMutation(mutation(d.querySelector('#chat'), [d.createElement('div')])), false);
+  assert.equal(isRegexGroupingMutation(mutation(d.querySelector('.regex-script-label span'), [d.createTextNode('native changed')])), true);
+  assert.equal(isRegexGroupingMutation(mutation(d.querySelector('#saved_regex_scripts'), [], [d.querySelector('.regex-script-label')])), true);
+  assert.equal(isRegexGroupingMutation(mutation(d.body, [], [d.querySelector('#regex_container')])), true);
+  const bulk = d.createElement('div'); bulk.className = 'regex_bulk_operations';
+  assert.equal(isRegexGroupingMutation(mutation(d.querySelector('#regex_container'), [bulk])), true);
   dom.window.close();
 });

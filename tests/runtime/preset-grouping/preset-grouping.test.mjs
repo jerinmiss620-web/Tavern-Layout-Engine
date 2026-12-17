@@ -172,10 +172,24 @@ test('automatically restores grouping when TT removes only TLE-owned group headi
 
   assert.equal(list.querySelectorAll('.pfg-heading[data-pfg-owned]').length, 1,
     'the observer detects removal of an owned heading and remounts it automatically');
+  assert.equal(list.querySelector('.pfg-heading'), originalHeading,
+    'host removal of a valid heading reuses the existing header and listeners');
   assert.ok(members.every(node => node.isConnected && node.classList.contains('pfg-hidden')),
     'native grouped members remain attached and correctly folded after automatic recovery');
   assert.ok(members.every(node => node.classList.contains('pfg-member')),
     'native members retain their grouping membership');
+
+  const clonedHeading = originalHeading.cloneNode(true);
+  const clonedMembers = members.map(node => node.cloneNode(true));
+  list.replaceChildren(clonedHeading, ...clonedMembers);
+  await wait(180);
+  assert.equal(list.querySelectorAll('.pfg-heading').length, 1);
+  assert.equal(list.querySelector('.pfg-heading'), originalHeading);
+  assert.equal(clonedHeading.isConnected, false, 'a host-copied synthetic heading is not retained');
+  assert.ok(clonedMembers.every(node => node.classList.contains('pfg-hidden')));
+  originalHeading.querySelector('.pfg-toggle').click();
+  assert.ok(clonedMembers.every(node => !node.classList.contains('pfg-hidden')),
+    'the reused handler still controls the current native rows');
 
   stop();
   assert.equal(list.querySelectorAll('.pfg-hidden, .pfg-member, .pfg-heading').length, 0);

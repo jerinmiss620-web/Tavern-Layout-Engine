@@ -31,6 +31,23 @@ export function isNativeRegexListAlreadyFlat(list, rows) {
         return node?.nodeType === 1 && node.id === row.id && node.classList.contains('regex-script-label');
     });
 }
+// Group chrome is operated by the grouping manager itself. Its text/menu
+// edits do not change native scripts; explicit group actions already render.
+export function isRegexGroupingMutation(record) {
+    const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+    if (!target) return false;
+    if (target.closest?.('.rgm-toolbar, .rgm-bulk-tools, .rgm-bulk-panels, .rgm-feedback, .rgm-search-bar, .rgm-startup-status, .rgm-header, .rgm-menu-line, .rgm-edit-line, .rgm-single-copy-menu, .rgm-button')) return false;
+    const changed = [...record.addedNodes, ...record.removedNodes];
+    const nativeStructure = '#regex_container, #saved_regex_scripts, #saved_preset_scripts, #saved_scoped_scripts';
+    if (target.closest?.('#saved_regex_scripts, #saved_preset_scripts, #saved_scoped_scripts')) return true;
+    if (changed.some(node => node.nodeType === 1 && (node.matches?.(nativeStructure) || node.querySelector?.(nativeStructure)))) return true;
+    // Preserve native bulk-operation and header changes, including replacing
+    // the buttons within the existing shell rather than the shell itself.
+    if (target.closest?.('#regex_container .regex_bulk_operations')) return true;
+    const shell = '.regex_bulk_operations, .inline-drawer-header, label[for="regex_bulk_edit"], #open_regex_editor';
+    return !!target.closest?.('#regex_container') && changed.some(node => node.nodeType === 1
+        && (node.matches?.(shell) || node.querySelector?.(shell)));
+}
 export async function startRegexGrouping(HOST, signal) {
     'use strict';
     // Startup compatibility for scripts running inside a Tavern Helper iframe.
@@ -203,6 +220,9 @@ function cloneRegexData(value, host) {
         throw new Error(!$ ? '酒馆的 jQuery 尚不可用。' : '当前酒馆缺少原生正则读写接口，请更新 TT／酒馆。');
     }
     const rootEvents = [];
+    function clearRootEvents() {
+        for (const { node, event, handler, options } of rootEvents.splice(0)) node.removeEventListener(event, handler, options);
+    }
     function listen(node, event, handler, options) {
         node.addEventListener(event, handler, options);
         rootEvents.push({ node, event, handler, options });
@@ -790,7 +810,14 @@ function mountSearch(root, header) {
 
 function mountToolbar() {
     const root = document.getElementById('regex_container'); if (!root) return;
-    if (toolbar?.isConnected) { syncBulkMode(); return; }
+    if (toolbar?.isConnected && root.contains(toolbar)) { syncBulkMode(); return; }
+    if (toolbar) {
+        // Native redraws may replace the entire regex panel. Release handlers
+        // and relocated controls from the previous panel before mounting again.
+        clearRootEvents();
+        cleanupManagerChrome();
+        toolbar.remove();
+    }
     toolbar = element('section', undefined, 'rgm-toolbar'); toolbar.id = 'regex_native_manager';
     toolbar.hidden = !panelState.tools;
     toolsButton = button('分组工具', () => {
@@ -953,6 +980,7 @@ function cleanupManagerChrome() {
     document.querySelector('#regex_container .regex_bulk_operations')?.classList.remove('rgm-bulk-layout');
     bulkTools?.remove(); bulkPanels?.remove(); toolsButton?.remove(); feedbackMessage?.remove(); searchBar?.remove(); searchButton?.remove();
     document.getElementById('regex_container')?.classList.remove('rgm-search-active');
+    nativeButtons.clear(); relocatedEntries.length = 0; suppressedEntries.length = 0;
 }
 function updateGroupOptions() {
     if (!groupInput) return; const current = groupInput.value; groupInput.replaceChildren(); options(groupInput, [['', '选择分组…']]);
@@ -1025,7 +1053,10 @@ function sorting(list, enabled) {
         if (!instance) return;
         if (!nativeSortStates.has(list) || nativeSortStates.get(list).instance !== instance)
             nativeSortStates.set(list, { instance, disabled: !!instance.options.disabled });
-        $(list).sortable(enabled ? 'option' : 'disable', ...(enabled ? ['disabled', nativeSortStates.get(list).disabled] : []));
+        const disabled = !enabled || nativeSortStates.get(list).disabled;
+        if (Boolean(instance.options.disabled) !== disabled) {
+            $(list).sortable(enabled ? 'option' : 'disable', ...(enabled ? ['disabled', disabled] : []));
+        }
     } catch { /* The host may have recreated its sortable. */ }
 }
 function restoreNativeSorting() {
@@ -1121,6 +1152,10 @@ function groupHeader(group, binding, nodes) {
 // Called by index.js immediately after its native renderer finishes.
 function enhanceRegexManager({ reload }) {
     refreshNative = reload;
+    for (const [list, snapshot] of nativeSortStates) if (!list.isConnected) {
+        try { if ($(list).sortable('instance') === snapshot.instance) $(list).sortable('option', 'disabled', snapshot.disabled); } catch {}
+        nativeSortStates.delete(list);
+    }
     ensureHelperStyle();
     mountToolbar(); groupsOnScreen = [];
     const searching = !!searchQuery.trim(); let matchedTotal = 0, sourceTotal = 0;
@@ -1222,11 +1257,7 @@ function enhanceRegexManager({ reload }) {
     }
     observer = new HOST.MutationObserver(records => {
         if (runtime.disposed || busy) return;
-        const relevant = records.some(record => {
-            const node = record.target;
-            if (node.closest?.('.rgm-toolbar, .rgm-bulk-tools, .rgm-bulk-panels, .rgm-feedback, .rgm-search-bar, .rgm-startup-status')) return false;
-            return node.closest?.('#regex_container') || [...record.addedNodes, ...record.removedNodes].some(item => item.nodeType === 1 && (item.id === 'regex_container' || item.querySelector?.('#regex_container')));
-        });
+        const relevant = records.some(isRegexGroupingMutation);
         if (relevant) {
             HOST.clearTimeout(renderTimer);
             renderTimer = HOST.setTimeout(renderExisting, 100);
@@ -1237,7 +1268,7 @@ function enhanceRegexManager({ reload }) {
         runtime.disposed = true; startup.cleanup(); observer.disconnect();
         signal?.removeEventListener('abort', abort);
         HOST.clearTimeout(renderTimer);
-        for (const { node, event, handler, options } of rootEvents) node.removeEventListener(event, handler, options);
+        clearRootEvents();
         try { flattenNativeLists(true); } catch { /* The page may already be gone. */ }
         restoreNativeSorting();
         cleanupManagerChrome(); toolbar?.remove(); document.getElementById('rgm_helper_styles')?.remove();
