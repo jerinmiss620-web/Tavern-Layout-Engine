@@ -1,0 +1,124 @@
+name: Prepare Stable Core 0.3.515 signed candidate
+on:
+  push:
+    branches: [release-stable-v2-free-0.3.515-20261217]
+    paths: ['.github/workflows/prepare-stable-0.3.515.yml']
+permissions:
+  contents: write
+concurrency:
+  group: stable-0.3.515-candidate
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verify exact Test Core and all package pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "1ce1eb8a5ee614f3fdc1c4b030f2b1b7df24a089"
+          git merge-base --is-ancestor "be6ab53c79da8cce6ecc57a4bd9ca9cfbe48a289" HEAD
+          node scripts/build-core.mjs
+          node scripts/build-core.mjs --output development/organizer/TLE.js
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          import {buildRuntimeArtifacts,verifyPinnedArtifacts} from './scripts/build-runtime-feed.mjs';
+          const json=p=>JSON.parse(readFileSync(p,'utf8'));
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const test=json('channels/test.json'), feed=json('channels/test-runtime-packages.json');
+          assert.equal(test.latest_version,'0.3.515'); assert.equal(feed.version,'0.3.515');
+          const r=test.release, core=readFileSync('development/organizer/TLE.js');
+          assert.equal(hash(core),r.sha256); assert.equal(core.length,r.size_bytes);
+          assert.deepEqual(core,readFileSync(r.source_path));
+          assert.deepEqual(core,execFileSync('git',['show',r.source_commit+':'+r.source_path],{maxBuffer:12000000}));
+          const built=await buildRuntimeArtifacts({write:false});
+          assert.equal(feed.packages.length,14); assert.equal(built.length,14);
+          for(const p of feed.packages){
+            const b=built.find(x=>x.id===p.id);
+            assert.ok(b);assert.equal(b.version,p.version);assert.equal(b.sha256,p.sha256);assert.equal(b.size_bytes,p.size_bytes);
+            assert.equal(hash(readFileSync(p.source_path)),p.sha256);
+          }
+          verifyPinnedArtifacts(feed,(sha,path)=>execFileSync('git',['show',sha+':'+path],{encoding:'utf8',maxBuffer:12000000}));
+          NODE
+          node scripts/build-chat-fade-module.mjs --check
+          node --test tests/runtime/*/*.test.mjs
+      - name: Stage exact Stable Core and package feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/stage-stable-core-v3.mjs stage
+          cmp releases/v0.3.515/TLE.js test-releases/v0.3.515/TLE.js
+          cat > releases/v0.3.515/CHANGELOG.md <<'EOF'
+          # TLE v0.3.515
+          
+          - 整合已发行的 Test 0.3.515 与 14 个配套功能包。
+          - 预设方案管理：推理格式独立绑定、条目方案应用与默认分离、信息站快切入口、预设分组计数。
+          - 信息站：当前状态、模型与全局世界书显示、左右独立点击、流式传输两端对齐。
+          - 引擎面板：原生小分区标题、引擎状态独立成行；渐隐侠免折叠留白 35px。
+          - 保留已完成的事件合批、状态读取和渲染生命周期优化；不宣称所有宿主切换均已提速。
+          - 保持永久 Bootstrap 1.0.6 不变；按既有签名整包流程交付。
+          EOF
+          git add releases release-plan.json development/core/TLE-v3.js development/organizer/TLE.js
+          git commit -m "release(core): stage verified Test 0.3.515 bytes"
+          node scripts/stage-stable-core-v3.mjs pin "$(git rev-parse HEAD)"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const old=JSON.parse(readFileSync('runtime/packages/latest.json','utf8'));
+          const test=JSON.parse(readFileSync('channels/test-runtime-packages.json','utf8'));
+          assert.equal(old.channel,'stable'); assert.equal(test.channel,'test'); assert.equal(test.version,'0.3.515');
+          assert.deepEqual(old.packages.map(p=>p.id),test.packages.map(p=>p.id));
+          const next={...test,channel:'stable',revision:old.revision};
+          writeFileSync('runtime/packages/latest.json',JSON.stringify(next,null,2)+'\n');
+          NODE
+          node scripts/promote-stable-v2-free.mjs stage-feed
+          git add channels/stable.json runtime/packages/latest.json
+          git commit -m "release(stable): stage exact Test Core and fourteen immutable package pins"
+          npm run build:stable-v2
+          node scripts/promote-stable-v2-free.mjs stage-bundle
+          git add distribution/stable
+          git commit -m "release(stable): pin immutable distribution bundle"
+      - name: Sign and verify candidate using existing release scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build-stable-v2.mjs --free
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
+          node scripts/promote-stable-v2-free.mjs stage-release
+          git add distribution/stable loader/runtime loader/stable-v2/free-history.json
+          git commit -m "release(stable): stage signed 0.3.515 delivery"
+          node scripts/promote-stable-v2-free.mjs write-manifest "$(git rev-parse HEAD)"
+          git add loader/latest.json release-plan.json
+          git commit -m "release(stable): stage signed Loader manifest for Core 0.3.515"
+          manifest_commit="$(git rev-parse HEAD)"
+          node scripts/create-stable-v2-preview-bootstrap.mjs "$manifest_commit"
+          version="$(node -p "JSON.parse(require('fs').readFileSync('loader/latest.json')).latest_version")"
+          git add "loader/bootstrap/TLE-Permanent-Bootstrap-Preview-${version}.js"
+          git commit -m "test(stable): stage temporary device-acceptance preview"
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
+          node tests/tle-update-chain.test.mjs
+          npm test
+          node scripts/release.mjs verify
+      - name: Push isolated candidate only; leave main and Test feeds unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "1ce1eb8a5ee614f3fdc1c4b030f2b1b7df24a089"
+          git push origin HEAD:refs/heads/release-stable-v2-free-0.3.515-20261217
+          TLE_MANIFEST_REF=release-stable-v2-free-0.3.515-20261217 node scripts/check-stable-v2-delivery.mjs
