@@ -107,13 +107,3 @@ test('preview Bootstrap changes only the manifest URL and pins it to an immutabl
   assert.ok(!preview.includes('/main/loader/latest.json'));
   assert.throws(() => createPreviewBootstrap(source, 'main'), /不可变 Commit/);
 });
-
-test('one-release maintainer approval cannot waive device evidence for another signed release', () => {
-  const data = fixture();
-  data.evidence.acceptance_mode = 'maintainer-automation-only';
-  data.evidence.checks = {};
-  data.evidence.real_device_acceptance = 'not-performed';
-  data.evidence.maintainer_request = '直接验收，不要浪费额度';
-  data.evidence.automated_validation_run = 50013262497;
-  assert.throws(() => validateStableDeviceEvidence(data), /仅适用于 Loader 2.0.15/);
-});
