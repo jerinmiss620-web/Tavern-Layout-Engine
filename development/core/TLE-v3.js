@@ -10583,6 +10583,7 @@ body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer
 }
 body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-overlay) { z-index: 10020 !important; }
 
+      #tle-control-panel > section { margin-block: 5px 10px; }
       #tle-control-panel .tle-header {
         display: flex;
         flex-direction: column;
@@ -11298,12 +11299,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "\u9ED8\u8BA4\u5173\u95ED\u3002\u81EA\u52A8\u8BC6\u522B #bg1 \u58C1\u7EB8\u4E0E html/body \u4E3B\u9898 CSS \u80CC\u666F\uFF1A\u4E3B\u9898\u660E\u786E\u8BBE\u7F6E CSS \u80CC\u666F\u56FE\uFF08\u5305\u62EC\u6E10\u53D8\uFF09\u65F6\u4F18\u5148\u900F\u51FA\u4E3B\u9898\u80CC\u666F\uFF1B\u666E\u901A\u5E95\u8272\u4E0B\u4ECD\u4F18\u5148\u955C\u50CF\u53EF\u89C1\u58C1\u7EB8\u3002\u4E3B\u9898\u5207\u6362\u540E\u81EA\u52A8\u91CD\u65B0\u8BC6\u522B\uFF0C\u4FDD\u7559\u6D88\u606F\u6BDB\u73BB\u7483\u4E0E\u4E0A\u4E0B\u900F\u660E\u6E10\u9690\uFF0C\u4E0D\u8986\u76D6\u4E3B\u9898\u88C5\u9970\u3002"
     );
     chatSection.append(fadeSetting.label, fadeHint);
-    const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u589E\u52A0\u6700\u65B0\u6D88\u606F\u514D\u906E\u6321\u7559\u767D\uFF0870px\uFF09", "10px 0 0 24px");
+    const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u589E\u52A0\u6700\u65B0\u6D88\u606F\u514D\u906E\u6321\u7559\u767D\uFF0835px\uFF09", "10px 0 0 24px");
     const fadePaddingHint = makeNode(
       hostDocument2,
       "p",
       "tle-muted",
-      "\u9ED8\u8BA4\u52FE\u9009\u3002\u4EC5\u5728\u6E10\u9690\u4FA0\u5F00\u542F\u65F6\uFF0C\u4E3A #chat \u589E\u52A0 padding-block-end: 70px\uFF1B\u53D6\u6D88\u52FE\u9009\u5373\u53EF\u5173\u95ED\u8FD9\u6BB5\u989D\u5916\u7559\u767D\u3002"
+      "\u9ED8\u8BA4\u52FE\u9009\u3002\u4EC5\u5728\u6E10\u9690\u4FA0\u5F00\u542F\u65F6\uFF0C\u4E3A #chat \u589E\u52A0 padding-block-end: 35px\uFF1B\u53D6\u6D88\u52FE\u9009\u5373\u53EF\u5173\u95ED\u8FD9\u6BB5\u989D\u5916\u7559\u767D\u3002"
     );
     fadePaddingHint.style.marginLeft = "24px";
     chatSection.append(fadePaddingSetting.label, fadePaddingHint);
@@ -11408,7 +11409,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       override: {
         name: "\u{1F524} Freesia \u8986\u76D6\u4FA0",
         summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4E0E Gutter\uFF0F\u5934\u50CF\u5B9A\u4F4D",
-        version: "v1.88.7",
+        version: "v1.88.25",
         author: "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09",
         entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
         intro: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF1A\u53EF\u4EE5\u8FB9\u770B\u804A\u5929\u8FB9\u8C03\u6574\u5E03\u5C40\u548C\u5B57\u4F53\u3002\u4E0D\u60F3\u4FEE\u6539\u4E3B\u9898 CSS\uFF0C\u4E5F\u80FD\u4EC5\u5F00\u542F\u5B9E\u65F6\u4F7F\u7528\u3002",
@@ -13289,13 +13290,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   // runtime/core/optional-script-manager.js
   var OWNER = "jerinmiss620-web";
   var REPOSITORY = "Tavern-Layout-Engine";
-  var MANIFEST_COMMIT = "bcbb981fd097b67117b4206ae9dc9ad4a436b729";
+  var MANIFEST_COMMIT = "bbad97091eaaa140f3fa19338396da4af644448d";
   var MANIFEST_SOURCES = Object.freeze([
-    { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" },
-    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
-    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
-    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
-    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" }
+    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" }
   ]);
   var PACKAGE_DEFINITIONS = Object.freeze({
     "theme-wallpaper": Object.freeze({
@@ -13326,13 +13327,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       key: "freesia-override",
       id: "66c0243c-e963-48a3-a960-ed641bbb332e",
       displayName: "Freesia \u8986\u76D6\u4FA0",
-      scriptName: "Freesia \u8986\u76D6\u4FA0 v1.88.7",
-      version: "1.88.7",
+      scriptName: "Freesia \u8986\u76D6\u4FA0 v1.88.25",
+      version: "1.88.25",
       folder: "freesia-override",
-      filename: "freesia-override-v1.88.7.json",
-      sourceCommit: "9d48d95b115a45489093c564b77ae6b8b2bd0121",
-      sizeBytes: 234373,
-      sha256: "42602b507ce4b7d789820576d310f1f817cec6605a48ae1a93fe69312c116554",
+      filename: "freesia-override-v1.88.25.json",
+      sourceCommit: "c9cda58f0654528ef90162c32d82cd11dd7901de",
+      sizeBytes: 340714,
+      sha256: "c719ef42a7697c59c20e137acb3bda3c5e9cce6f9c7f8b6232b41add35a06000",
       minBytes: 1e4,
       maxBytes: 4e5,
       summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D",
@@ -13500,8 +13501,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const parsed = new URL(url);
       if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
       const rawMain = "/" + OWNER + "/" + REPOSITORY + "/refs/heads/main/optional-modules/manifest.json";
-      const rawPinned = "/" + OWNER + "/" + REPOSITORY + "/" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
-      const cdnPinned = "/gh/" + OWNER + "/" + REPOSITORY + "@" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
+      const rawPinned = "/" + OWNER + "/" + REPOSITORY + "/" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json";
+      const cdnPinned = "/gh/" + OWNER + "/" + REPOSITORY + "@" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json";
       if (parsed.hostname === "raw.githubusercontent.com") {
         return parsed.pathname === rawMain || parsed.pathname === rawPinned;
       }
@@ -13534,7 +13535,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const names = [];
     walkScripts(trees, (item) => {
       if (item.id === definition.id) ids.push(item);
-      else if (item.name === definition.scriptName) names.push(item);
+      else if (item.name === definition.scriptName || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
     });
     return { ids, names };
   }
@@ -13556,6 +13557,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return result;
   }
   function describeState(mode, definition, script) {
+    if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-override") {
+      const installed = String(script?.name || "").match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
+      if (installed && installed !== definition.version) {
+        return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
+      }
+    }
     if (mode === "enabled") {
       return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u7531\u9152\u9986\u52A9\u624B\u72EC\u7ACB\u7BA1\u7406" : "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
     }
@@ -20659,7 +20666,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.511";
+  var version = "0.3.512";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
