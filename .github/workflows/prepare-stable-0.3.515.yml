@@ -89,7 +89,7 @@ jobs:
           node scripts/promote-stable-v2-free.mjs stage-feed
           git add channels/stable.json runtime/packages/latest.json
           git commit -m "release(stable): stage exact Test Core and fourteen immutable package pins"
-          npm run build:stable-v2
+          node scripts/build-stable-v2.mjs --staged-free-rehearsal
           node scripts/promote-stable-v2-free.mjs stage-bundle
           git add distribution/stable
           git commit -m "release(stable): pin immutable distribution bundle"
