@@ -1,4 +1,4 @@
-name: One-time merged branch cleanup
+name: One-time archived branch cleanup
 
 on:
   push:
@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: read
 
 concurrency:
   group: tle-merged-branch-cleanup
@@ -21,73 +20,67 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Delete only merged, unprotected, unused branches
+          fetch-depth: 1
+      - name: Archive the explicitly inventoried obsolete branch tips, then remove only those tips
         uses: actions/github-script@v7
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const { execFileSync } = require('node:child_process');
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const branches = await github.paginate(github.rest.repos.listBranches, {
-              owner, repo, per_page: 100
-            });
-            const [openPRs, closedPRs] = await Promise.all([
-              github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 }),
-              github.paginate(github.rest.pulls.list, { owner, repo, state: 'closed', per_page: 100 })
-            ]);
-            const inUse = new Set(openPRs
-              .filter(pr => pr.head.repo?.full_name === `${owner}/${repo}`)
-              .map(pr => pr.head.ref));
-            // Squash-merged PR heads are not ancestors of main. Delete only
-            // when the branch still points at the exact merged PR head SHA.
-            const mergedPRHeads = new Map(closedPRs
-              .filter(pr => pr.merged_at && pr.head.repo?.full_name === `${owner}/${repo}`)
-              .map(pr => [pr.head.ref, pr.head.sha]));
-            const preserve = name =>
-              name === 'main' ||
-              name.startsWith('archive/') ||
+            const { owner, repo } = context.repo;
+            // One-time inventory approved on 2026-12-17. Newly created or advanced branches are never removed.
+            // Tags retain all original commits and changelog Markdown without cluttering the branch list.
+            const plan = [["audit/performance-profile-20261202","4860ae3f7fb587576a36962ee87c104f3cdf6246"],["diagnostics/performance-baseline-20261202","9c248a9822a983bc640a508501c01cc0eb5a170a"],["docs/development-efficiency-roadmap-20261204","45d93b7f6762c7c9d927bc6a782d87f719c87702"],["feat/issue-128-native-character-tags-20261213","3a5463bb6b44667d39c70b4c543c5067040b6085"],["feat/module-focused-test-runner-20261204","20a11c09b28998453f7d9d5a9fac1a2a672d4efb"],["feat/organizer-resources-phase2-workspace-20261204","3a77164a209a1cbe9812f39b80680129e03ea211"],["feat/organizer-workspace-extraction-20261204","bdcc0182e2e0f4010dad036993f893e76a2b6fff"],["feat/organizer-workspace-module-20261204","f246df93c6fd8ca75108ab65735c581f6038a992"],["feat/pr107-process-acceptance-20261204","29931bb009182c52b2f33a971a0629aac34bf4f4"],["feat/preset-stream-toggle-quick-switch-20261203","32a896bbcfe98876d87e17bd53055065708c570e"],["feature/companion-profiles-20261123","abdf78232951ed0c22130f73852d5b8d1ee0fb1d"],["feature/freesia-override-scrollbar-v1.88.7-20261128","61b5663f657143d496265ad0f21395ccef3112c9"],["feature/nav-compat-gesture-v0.3.214","297b84847eac2f47bc8e20628a0804eb3f8bae81"],["fix/companion-manager-width-v0.3.215","f85c5e0476a2de268c3f48ee12abb7a03032553b"],["fix/issue-200-companion-manager-desktop-sizing-20261214","a8a0dae622766c0e6fd8aae315f8b890925ab453"],["fix/mobile-debugger-incident-capture-20261213","36cdccc59b89c7f4fc7867db8b44beba3ec81d1b"],["fix/module-manifest-api-fallback-20261203","10b1f44e4174f33225c8b2cbd700d983bc0a8a33"],["fix/performance-sampler-per-generation-20261202","c2b0be31634b5af8a3d8d44feb46dae04a49deba"],["fix/stable-manual-recovery-20261213","faba87d644956af786d55c7ec5eb4a698c3b61ac"],["fix/stable-runtime-feed-semver-cdn-20261214","3c6aa01f0193d23a0dc2d7526924ab27a4d28b86"],["fix/stable-v2-preserve-failed-candidate-history-20261214","64ae1d5f837b1ce6820bbb2703cb1e36bd812c5f"],["fix/stable-v2-release-loop-guard-20261214","647fbf364815f8ea7dcbbd7e50cb6bd1f9eec5bb"],["fix/staged-free-signing-validation-20261214","770896b2b6051ae3745d0c847e8695df3f404915"],["fix/test-candidate-guard-context-20261204","5f1dae38a855a9d479e2a2bc1647b044ef9eada2"],["fix/tt-abi1-core-host-compat-20261214","44d3b48886bddfdbfe44df400b81aa94af672858"],["fix/tt-preset-group-heading-removal-20261215","0ba6a0af4db87f60435e5f633a2afe31cbaf04fa"],["fix/ui-theme-shadow-cleanup-20261216","12650b0e7208c1a504de9f04d90758476000ccd4"],["fix/264-information-station-live-switches-20261216","017eb5a671bb1fcf57f33197f253118f19629fa0"],["fix/264-preserve-native-preset-switches-20261216","ea4276ea133359a00871c5d7ad1d7f16b2dc79a0"],["integration/test-0.3.497-staging-20261216","01c0fa1a7710f10438640d795485407bfc8734c7"],["perf/stable-bundle-startup-20261215","2e03bf93dc527c295bb23a5b141f99808135ccef"],["preview-stable-v2-device-49564346512-1","c5b969d8df97897ab5d7c7370e0594bb649cb58c"],["preview-stable-v2-device-49578334050-1","2ceda526909c8b26f7c8a5c0e0d9a51d0ec344a8"],["preview-stable-v2-device-49578999772-1","648c3dc57b7a3390e1dd2323b10a883350cd3a8d"],["preview-stable-v2-device-49580077638-1","39e74a6617f40176eda081137a03a787afa5b548"],["preview-stable-v2-device-49587416524-1","891b5536ea626859ffcbacf38cd09087a2fc12ea"],["preview-stable-v2-device-49593592724-1","f9aa31edf6c7beff4cd25ff6518fb3ddbbcb1137"],["preview-stable-v2-device-49604812498-1","addfc1dbb0f789c7602363a0378607f2ad180da9"],["preview-stable-v2-device-49605173661-1","09d024e9762618bb41a528f6a83130f1ee5273b9"],["preview-stable-v2-device-49610565378-1","5b7203110684b0b911f78f7dc985c5ad582e9678"],["preview-stable-v2-device-49610818325-1","dd5553adf126f88b51b786f2c9e2fb0bf8bb06c2"],["preview-stable-v2-device-49611581548-1","be3f1a6d5f318bc87971a48155a677a7fe246e6e"],["preview-stable-v2-device-49615398044-1","0fd449465c44a090a9a207375793534d5ece4f00"],["rebuild/core-sha256-insecure-context-20261214","e5e5d622b7dd08394348ab5dda22555e577289a3"],["rebuild/information-station-current-status-20261217","be6ab53c79da8cce6ecc57a4bd9ca9cfbe48a289"],["rebuild/issue-127-organizer-background-grid-20261210","6cdda597947f2d414dcbba53c1c4e05649d083d8"],["rebuild/issue-129-test-20261213","439989c1a07a819f8c9aed2dcb8dd6162d6e2094"],["rebuild/issue-129-theme-wallpaper-group-20261211","b0523d36f219132d7a1fd99b0ecc1380c2ab49fd"],["rebuild/issue-130-organizer-theme-delete-no-reload-20261208","8b646543acae36d98d303a8a653ea1f554388ac8"],["rebuild/issue-138-theme-script-companion-20261213","b83342c8a6e8f45ca198d16e2e7a0a93ec56563f"],["rebuild/issue-144-theme-group-sync-20261211","f998a52a81156471f1dc1d78fbe597f23d4612fd"],["rebuild/issue-157-organizer-layout-v2-20261213","3cf5a023bc70884900142ff2801415ecef0a3164"],["rebuild/issue-159-desktop-avatar-20261212","aa407c4995dcb21375dd5fa667ebba44112612b8"],["rebuild/issue-160-helper-quick-menu-20261212","fa7f908cb4d30382e51e32e1222609b5facf0960"],["rebuild/issue-175-organizer-directory-width-20261213","3497c13ddedb5feee7513ef35e9b20746f6883c9"],["rebuild/issue-181-preset-grouping-prefix-theme-20261214","128182b0caeaa4b7755c0e2ec06c6df93bf369ba"],["rebuild/issue-181-regex-appearance-20261214","7e92264df0cd9177104551316d25044d80935e22"],["rebuild/issue-182-chat-companion-buttons-20261213","41fe4f26379af76f10c71643648b81fa05933ec7"],["rebuild/issue-182-fullscreen-surface-recovery-20261213","92886d6f8a6875b01c9206a584f7bd914bf32542"],["rebuild/issue-189-theme-resource-labels-20261214","ce65da12d547edeb7216bb48b1e39918b1b4c57c"],["rebuild/issue-194-mobile-debugger-incident-capture-20261214","17e405058d2d9cfb1cac157e1a986659701b9e73"],["rebuild/issue-246-preset-entry-schemes-20261215","ff2a5fd1782f9b91311f735ed0267f9d93a66269"],["rebuild/issue-249-tt-preset-grouping-20261215","0ba6a0af4db87f60435e5f633a2afe31cbaf04fa"],["rebuild/issue-249-tt-preset-grouping-stacked-20261215","3376fa312ce31d9b8a4739c6ad47206c1590c936"],["rebuild/issue-257-ui-theme-shadow-cleanup-20261216","98dd31f80f9bb192a7cdde0c20b20998c72c4511"],["rebuild/issue-262-quick-preset-switch-20261216","b5397d3e1412fd11865f66fc969154d449b5021f"],["rebuild/issue-265-preset-grouping-count-20261216","8d16f90da250c067242a23f49741afa024424455"],["rebuild/mobile-debugger-incident-capture-20261213","6a5fd33fb5007f6ba56f6c48f73fe65ce1fa5c47"],["rebuild/mobile-debugger-incident-capture-test-20261214","c4b2379e5cbb1478a045ffbe61d085fecfc545fc"],["rebuild/organizer-layout-v2-20261212","f1b3e0d063c5ac4416de02187c62f8468cdef954"],["rebuild/perf-information-station-20261212","28345498fe1bcb8e864d29e5cbf6fdbd639e3123"],["rebuild/stable-loader-2.0.14-integration-20261217","cb3982359e72a15c4ebac32eae0a37e4f87564c1"],["rebuild/test-loader-fast-track-20261214","67636b311cbbb99bdfbf5fb68bc40d530a5ef9f0"],["rebuild/tle-runtime-20261206","964220ed78a6381d1caba91ba6f687db59553b31"],["release/organizer-workspace-test-20261205-v2","d1e20e17c6c2e1491537460c0a77f9629cb0db3d"],["release/organizer-workspace-test-20261205","1ae3ed97a711f1b18aa3d9ae227036396c49ffe1"],["release/test-v0.3.375","4b8552b7be79df08223081f6c91ed0498e116193"],["release-stable-v2-free-0.3.515-20261217","38425e3b931730504e4f50768dd1edb55663d246"],["release-stable-v2-free-200-20261214","3ff925773932ea604c7a2e80072eb253d825d745"],["release-stable-v2-free-49164546254-1","68f4e9fb8ad09d32e541b83a063a1de42bafc914"],["release-stable-v2-free-49172927132-1","a59a561a8e37c3eda659a3cfa53691cc4f5b9c20"],["release-stable-v2-free-49181047827-1","54049b1f55520699cc33bf384ee09d65f0bd8202"],["release-stable-v2-free-49212092682-1","4d47dc1be6da0f156b2cb17a58885155d8e12156"],["release-stable-v2-free-49225218392-1","3edb7765365bcb3c5017b1bf9aea94508587d5c6"],["release-stable-v2-free-49297955973-1","a5a78bc8f798c467cefd23121b2d7cb7103247d0"],["release-stable-v2-free-49314571152-1","1c9e4263ad05058eb6353465d9ab8f3208f8e754"],["staging/pr255-startup-identity-20261216","d1c1b394eaa43131ab25ac845fb34902bc8727e3"],["staging/ui-polish-20261216","6a6bf4c6456f92cbf8c5b46af44d8517844cd96f"],["test/tt-chatsurface-compat-0.3.195","e2474f8f50c524175535b895dc4b2b37468194c5"]];
+            const prefix = 'archive-branches/20261217/';
+            const preserve = name => name === 'main' || name.startsWith('archive/') ||
               name === 'integration/phase-3.6.3-scroll-bottom-20261130' ||
               name === 'stable-loader-v2-candidate';
-            execFileSync('git', [
-              'fetch', '--no-tags', 'origin',
-              '+refs/heads/*:refs/remotes/origin/*', '--prune'
-            ], { stdio: 'inherit' });
-            const deleted = [];
+            const branches = await github.paginate(github.rest.repos.listBranches, {owner, repo, per_page: 100});
+            const byName = new Map(branches.map(b => [b.name, b]));
+            const eligible = [];
             const kept = [];
-            for (const branch of branches) {
-              const name = branch.name;
-              if (preserve(name) || branch.protected || inUse.has(name)) {
-                kept.push({ name, reason: preserve(name) ? 'preserved branch' :
-                  branch.protected ? 'protected' : 'open PR head' });
+            const deleted = [];
+            const errors = [];
+            for (const [name, sha] of plan) {
+              const current = byName.get(name);
+              if (!current || preserve(name) || current.protected || current.commit.sha !== sha) {
+                kept.push({name, reason: !current ? 'already absent' : 'protected or changed'});
                 continue;
               }
-              let merged = mergedPRHeads.get(name) === branch.commit.sha;
-              if (!merged) {
-                try {
-                  execFileSync('git', [
-                    'merge-base', '--is-ancestor',
-                    `refs/remotes/origin/${name}`, 'refs/remotes/origin/main'
-                  ], { stdio: 'ignore' });
-                  merged = true;
-                } catch {}
-              }
-              if (!merged) {
-                kept.push({ name, reason: 'contains commits not merged into main' });
-                continue;
-              }
-              await github.rest.git.deleteRef({
-                owner, repo, ref: `heads/${name}`
-              });
-              deleted.push(name);
-              core.info(`Deleted merged branch: ${name}`);
+              eligible.push({name, sha, tag: prefix + name});
             }
-            core.summary
-              .addHeading('TLE merged branch cleanup')
-              .addRaw(`Deleted: ${deleted.length}\nKept: ${kept.length}\nOpen PRs protected: ${inUse.size}`)
-              .addCodeBlock(JSON.stringify({ deleted, kept }, null, 2), 'json')
-              .write();
-            core.setOutput('deleted', String(deleted.length));
-            core.setOutput('kept', String(kept.length));
+            // Complete and verify every backup before any deletion.
+            for (const item of eligible) {
+              let actual;
+              try {
+                actual = (await github.rest.git.getRef({owner, repo, ref: 'tags/' + item.tag})).data.object.sha;
+              } catch (e) {
+                if (e.status !== 404) throw e;
+                await github.rest.git.createRef({owner, repo, ref: 'refs/tags/' + item.tag, sha: item.sha});
+                actual = (await github.rest.git.getRef({owner, repo, ref: 'tags/' + item.tag})).data.object.sha;
+              }
+              if (actual !== item.sha) throw new Error('Archive tag SHA mismatch: ' + item.tag);
+              core.info('Verified archive: ' + item.name + ' -> ' + item.tag + ' @ ' + actual);
+            }
+            for (const {name, sha, tag} of eligible) {
+              try {
+                const live = (await github.rest.repos.getBranch({owner, repo, branch:name})).data;
+                if (live.protected || live.commit.sha !== sha || preserve(name)) {
+                  kept.push({name, reason:'protected or advanced before deletion'}); continue;
+                }
+                // Compare-and-delete using an explicit SHA lease; never delete a later commit.
+                execFileSync('git', ['push', '--force-with-lease=refs/heads/' + name + ':' + sha,
+                  'origin', ':refs/heads/' + name], {stdio:'pipe', timeout: 30000});
+                deleted.push({name, sha, tag});
+                core.info('Deleted archived branch: ' + name);
+              } catch (e) {
+                errors.push({name, error: String(e.stderr || e.message)});
+                core.warning('Retained or already absent: ' + name + ': ' + String(e.stderr || e.message));
+              }
+            }
+            const remaining = await github.paginate(github.rest.repos.listBranches, {owner, repo, per_page:100});
+            core.summary.addHeading('TLE archived branch cleanup')
+              .addRaw('Archived and deleted: ' + deleted.length + '\nRemaining: ' + remaining.length)
+              .addCodeBlock(JSON.stringify({deleted, kept, errors, remaining:remaining.map(b=>b.name)}, null, 2),'json').write();
+            core.info('Final remaining branches: ' + JSON.stringify(remaining.map(b=>b.name)));
+            if (errors.length) core.setFailed('Some branch deletions were rejected; their backups remain intact.');
