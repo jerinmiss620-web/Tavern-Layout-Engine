@@ -170,7 +170,7 @@ else if (command === 'verify') await verify({ remote: process.argv.includes('--r
 else if (command === 'stage') {
   assert.ok(['core','loader'].includes(arg), 'Usage: stage core|loader X.Y.Z notes.md');
   assert.ok(arg === 'loader',
-    'Stable Core v2 staging is frozen. Core API v3 must pass feature parity and same-candidate ST/TT acceptance before Stable promotion.');
+    'Stable Core v2 staging is frozen; Core API v3 promotion uses scripts/stage-stable-core-v3.mjs. Follow RELEASE-POLICY.md: previously accepted device evidence is reusable and repeated three-device acceptance is not a release gate.');
   assert.match(version || '', versionRE); assert.ok(compare(version, plan[arg]) > 0);
   const target = sourcePath(arg, version);
   const targetDirectory = target.slice(0, target.lastIndexOf('/'));
