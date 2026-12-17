@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.513",
+  "latest_version": "0.3.514",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.513",
-    "source_path": "test-releases/v0.3.513/TLE.js",
-    "source_commit": "defb8aaa52e4e5b52d8dbe9f905547c1b156bbeb",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/defb8aaa52e4e5b52d8dbe9f905547c1b156bbeb/test-releases/v0.3.513/TLE.js",
-    "changelog_path": "test-releases/v0.3.513/CHANGELOG.md",
-    "sha256": "d1126c612d49c48716201d4d2683de529b47d2ab4c7854c8cbb628e4d766853b",
+    "version": "0.3.514",
+    "source_path": "test-releases/v0.3.514/TLE.js",
+    "source_commit": "be871740f06b31b0d08122638a24329e689b2a2b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/be871740f06b31b0d08122638a24329e689b2a2b/test-releases/v0.3.514/TLE.js",
+    "changelog_path": "test-releases/v0.3.514/CHANGELOG.md",
+    "sha256": "75df1082a5d445fb857b9c7b6ba3c687c5d4184eb8d0f4a2925bc53a178ac51d",
     "size_bytes": 1017202
   },
-  "status": "TEST Core v0.3.513 · # TLE 性能优化 · 第三轮与信息站 - 信息站流式传输使用原有状态行网格：名称居左，状态开关居右，取消胶囊边框、背景和圆角；原生流式状态、切换能力与信息站独立配置不变。 - 信息站仅在原生信息控",
+  "status": "TEST Core v0.3.514 · # TLE 功能切换性能优化 基于加速侠 1.4.10 的 ST 1.19.0 / Test 0.3.513 完整功能专项报告，针对有明确归因的功能包进一步减少重复工作。 - 预设分组：验证同一预设结",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "1c95acfb325962a5850197236133613491ad3603",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1c95acfb325962a5850197236133613491ad3603/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "246f2371cc6a1f43f9558c0f05c2f6f9dbe46b05",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/246f2371cc6a1f43f9558c0f05c2f6f9dbe46b05/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "1c95acfb325962a5850197236133613491ad3603",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1c95acfb325962a5850197236133613491ad3603/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "246f2371cc6a1f43f9558c0f05c2f6f9dbe46b05",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/246f2371cc6a1f43f9558c0f05c2f6f9dbe46b05/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.513：# TLE 性能优化 · 第三轮与信息站 - 信息站流式传输使用原有状态行网格：名称居左，状态开关居右，取消胶囊边框、背景和圆角；原生流式状态、切换能力与信息站独立配置不变。 - 信息站仅在原生信息控件、选项、标签或相应面板结构变化时因 DOM 变更失效缓存，避免无关面板重绘触发全量读取。原生 input/change、聊天生命周期及主动刷新照常生效。 - 预设分组合并并发结构刷新与计数刷新，复用同一原生节点快照、跳过重复 DOM 写入与无关聊天变更，保留精确分组、实时计数及部分重绘容错。 - 会话快捷入口不在扩展面板已关闭时因无关 TLE 点击或聊天切换重新扫描所有扩展折叠项；无状态变化时跳过重复验证，保留实际导航、折叠联动和失败校验。 - 渐隐侠同一聊天根节点上的已生效页面背景遮罩不因聊天加载重复测量；主题、尺寸、壁纸及聊天根替换照常刷新。 - 保留 0.3.512 的样式参数、35px 免遮挡留白与 Test 覆盖侠 v1 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.514：# TLE 功能切换性能优化 基于加速侠 1.4.10 的 ST 1.19.0 / Test 0.3.513 完整功能专项报告，针对有明确归因的功能包进一步减少重复工作。 - 预设分组：验证同一预设结构后，宿主替换原生条目或移除分组头时重用现有标题及事件处理；清理宿主复制的分组头、旧条目装饰，仅写入实际变化的分组状态。保留不完整列表的原生可见回退、准确计数、手动重新识别和拖拽恢复。 - 信息站：按指定信息项失效缓存，预设和条目方案联动失效；同步渲染消耗尚未执行的帧刷新，忽略无关导航项注册变更。保留明确原生刷新和聊天生命周期的完整更新、全局与角色世界书的独立来源、两端对齐的流式快捷开关。 - 正则分组：仅在原生正则列表或原生控件变化时自动重建；自身菜单/标题变更不触发重建。重挂面板前清理旧委托事件、原生按钮记录及失效排序引用；排序禁用状态未变时不再重复调用。 - 渐隐侠：已经生效的 CSS 页面背景渐隐在刷新时不再读取无用的聊天矩 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
