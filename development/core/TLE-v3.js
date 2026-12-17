@@ -6174,7 +6174,9 @@
         const button = createNode("button", className, label);
         if (button.classList.contains("menu_button")) button.classList.add("menu_button_icon");
         button.type = "button";
-        button.addEventListener("click", action, { signal });
+        button.addEventListener("click", function(event) {
+          if (!destroyed && !viewDestroyed && !signal.aborted) action.call(this, event);
+        });
         return button;
       }
       const view = Object.freeze({
@@ -20657,7 +20659,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.510";
+  var version = "0.3.511";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
