@@ -657,6 +657,16 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     scheduleChatFadeWallpaperSync();
   }
 
+  function refreshForChatLifecycle() {
+    const chat = getChatFadeChat();
+    // Page masks follow the live box without wallpaper geometry. Reloading
+    // messages inside the same active chat does not change their ownership.
+    // Theme/resize signals and an actual chat-root replacement still refresh.
+    if (state.chatFade.active && state.chatFade.backgroundSource === 'page'
+      && state.chatFade.chat === chat && chat?.classList.contains(CHAT_FADE_CLASS)) return;
+    scheduleChatFadeRefresh();
+  }
+
   function setChatFadeEnabled(enabled) {
     chatFadeEnabled = Boolean(enabled);
     try { HOST_WIN.localStorage.setItem(CHAT_FADE_ENABLED_KEY, String(chatFadeEnabled)); } catch {}
@@ -716,12 +726,13 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   return Object.freeze({
-    version: '1.0.1',
+    version: '1.0.3',
     start,
     destroy,
     setEnabled: setChatFadeEnabled,
     setBottomPaddingEnabled: setChatFadeBottomPaddingEnabled,
     refresh: scheduleChatFadeRefresh,
+    refreshForChatLifecycle,
     syncWallpaper: scheduleChatFadeWallpaperSync,
     containsWallpaperNode(node) {
       return Boolean(node && state.chatFade.bg1 && (node === state.chatFade.bg1 || state.chatFade.bg1.contains(node)));

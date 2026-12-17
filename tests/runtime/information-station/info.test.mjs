@@ -165,16 +165,14 @@ test('Information Station restores its built-in providers, visibility and native
     assert.doesNotMatch(titleRule, /max-width|text-overflow|\bflex\s*:/);
     assert.doesNotMatch(valueRule, /\bflex\s*:/);
     assert.match(valueRule, /min-width:\s*0;[\s\S]*text-overflow:\s*ellipsis;/);
-    const streamModeRowRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{([^}]*)\}/)?.[1] || '';
     const streamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{([^}]*)\}/)?.[1] || '';
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{\s*font-size:\s*0\.8em;\s*\}/,
-      'the streaming state button uses the requested compact 0.8em font size');
     const activeStreamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\.is-streaming\s*\{([^}]*)\}/)?.[1] || '';
-    assert.match(streamModeRowRule, /grid-template-columns:\s*auto auto/);
-    assert.match(streamModeRowRule, /justify-content:\s*start/);
-    assert.match(streamStateRule, /border-radius:\s*999px;[\s\S]*color:\s*var\(--SmartThemeBodyColor/);
+    assert.match(streamStateRule, /font-size:\s*0\.8em;/);
+    assert.match(streamStateRule, /justify-self:\s*end;/);
+    assert.match(streamStateRule, /border:\s*0 !important;/);
+    assert.match(streamStateRule, /background:\s*transparent !important;/);
     assert.match(activeStreamStateRule, /color:\s*var\(--SmartThemeQuoteColor/);
-    assert.match(activeStreamStateRule, /background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/);
+    assert.doesNotMatch(activeStreamStateRule, /border-color|background:/);
     assert.doesNotMatch(stationStyle, /tle-info-stream-dot/);
     assert.doesNotMatch(stationStyle, /tle-v3-info-stream-toggle/,
       'the Information Station no longer renders a streaming checkbox.');
@@ -199,8 +197,8 @@ test('Information Station restores its built-in providers, visibility and native
       'the status value is right-aligned in its independent click target');
     assert.match(stationStyle, /\.tle-info-title-action:enabled:hover[\s\S]*?text-decoration:\s*underline;/,
       'independent click targets have a subtle hover affordance');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;/,
-      'the independent streaming-mode row has its own two-column layout.');
+    assert.doesNotMatch(stationStyle, /\.tle-info-streaming-mode\s*\{/,
+      'the independent streaming row inherits the same two-column layout as all status rows.');
 
     assert.ok(station.classList.contains('tle-sidebar-info'));
     const holder = win.document.getElementById('top-settings-holder');

@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.512",
+      "version": "0.3.513",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.39",
+      "version": "1.0.40",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -170,7 +170,7 @@
     },
     {
       "id": "session.shortcuts",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "root": "runtime/features/session-shortcuts",
       "entry": "runtime/features/session-shortcuts/entry.js",
       "format": "iife",
@@ -226,7 +226,7 @@
     },
     {
       "id": "chat.fade",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "root": "runtime/features/chat-fade",
       "entry": "runtime/features/chat-fade/entry.js",
       "format": "iife",
@@ -279,7 +279,7 @@
     },
     {
       "id": "preset.grouping",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "root": "runtime/features/preset-grouping",
       "entry": "runtime/features/preset-grouping/entry.js",
       "format": "iife",

@@ -246,6 +246,18 @@ test('shows the whole-preset enabled count and refreshes counters on native stat
   assert.equal(list.querySelector('.pfg-heading'), heading);
   assert.equal(total.textContent, '启用 1/3');
 
+  // One structural refresh subsumes the concurrent count refresh.
+  let reads = 0;
+  const original = host.SillyTavern.getContext;
+  host.SillyTavern.getContext = () => { reads++; return original(); };
+  eventSource.emit('preset-changed');
+  eventSource.emit('settings-updated');
+  inputs[0].dispatchEvent(new host.Event('change',{bubbles:true}));
+  await wait(160);
+  assert.equal(reads, 1, 'pending structural refresh already updates all counts');
+  assert.equal(total.textContent, '启用 1/3');
+  host.SillyTavern.getContext = original;
+
   // Changing the prompt definition must still rebuild the heading structure.
   settings.prompts[0].name = '┏新版┓';
   settings.prompts[2].name = '┗新版┛';

@@ -407,7 +407,7 @@ export function startPresetGrouping(host, signal) {
     const lists=new Set([list,target].filter(Boolean));
     const nativeNodes=new Set(nodes);
     for(const root of lists)for(const node of root.querySelectorAll('li[data-pm-identifier]'))nativeNodes.add(node);
-    for(const node of nativeNodes){node.classList.remove('pfg-hidden','pfg-member');node.style.removeProperty('--pfg-nesting');}
+    for(const node of nativeNodes){if(node.classList.contains('pfg-hidden')||node.classList.contains('pfg-member'))node.classList.remove('pfg-hidden','pfg-member');if(node.style.getPropertyValue('--pfg-nesting'))node.style.removeProperty('--pfg-nesting');}
     const ownedHeadings=new Set(headings.values());
     for(const root of lists)for(const node of root.querySelectorAll('li.pfg-heading['+OWN+']'))ownedHeadings.add(node);
     for(const node of ownedHeadings)node.remove();
@@ -419,7 +419,7 @@ export function startPresetGrouping(host, signal) {
     observer?.disconnect();
     try { return fn(); } finally { if(!dead)observer?.observe(doc.body,{childList:true,subtree:true}); }
   }
-  function setStatus(text) { const out=toolbar?.querySelector('.pfg-status-detail');if(out)out.textContent=text; }
+  function setStatus(text) { const out=toolbar?.querySelector('.pfg-status-detail');if(out&&out.textContent!==text)out.textContent=text; }
   function clearCounts() {
     const total=toolbar?.querySelector('.pfg-total-count');
     if(total){total.textContent='';total.removeAttribute('title');}
@@ -569,9 +569,9 @@ export function startPresetGrouping(host, signal) {
       if(target?.matches?.('input[type="checkbox"]')&&target.closest?.('li[data-pm-identifier]'))scheduleCountRefresh(30);
     },{signal:listLife.signal});
   }
-  function currentListIsIntact(target) {
+  function currentListIsIntact(target,native) {
     if(target!==list || !nodes.length || headings.size!==(mode?groups.length:0))return false;
-    const current=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+    const current=native||Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
     if(current.length!==nodes.length || current.some((node,index)=>node!==nodes[index]))return false;
     return [...headings.values()].every(node=>node.isConnected && node.parentElement===target);
   }
@@ -627,7 +627,7 @@ export function startPresetGrouping(host, signal) {
     forceRescan=false;
     // Native state-only changes must not re-run the content recognizer or
     // destroy working headings, even when SETTINGS/PRESET events are repeated.
-    if(structureUnchanged && currentListIsIntact(target) && toolbar?.isConnected && !lastError) {
+    if(structureUnchanged && currentListIsIntact(target,snapshot.native) && toolbar?.isConnected && !lastError) {
       rows=snapshot.data;
       updateCounts();
       return;
@@ -666,15 +666,16 @@ export function startPresetGrouping(host, signal) {
   function schedule(delay=100,resetRetries=true){
     if(dead)return;
     if(resetRetries)retryCount=0;
+    host.clearTimeout(countTimer);countTimer=null;
     host.clearTimeout(timer);timer=host.setTimeout(refresh,delay);
   }
   function refreshCounts() {
     countTimer=null;
-    if(dead||!list)return;
+    if(dead||!list||timer!==null)return;
     let snapshot;
     try { snapshot=readRows(list); }
     catch { clearCounts();return; }
-    if(snapshot.key!==currentKey || !sameStructure(snapshot.data) || !currentListIsIntact(list)) {
+    if(snapshot.key!==currentKey || !sameStructure(snapshot.data) || !currentListIsIntact(list,snapshot.native)) {
       clearCounts();
       schedule(80);
       return;
@@ -683,13 +684,13 @@ export function startPresetGrouping(host, signal) {
     updateCounts();
   }
   function scheduleCountRefresh(delay=50) {
-    if(dead)return;
+    if(dead||timer!==null)return;
     host.clearTimeout(countTimer);
     countTimer=host.setTimeout(refreshCounts,delay);
   }
   observer=new host.MutationObserver(records=>{
     const relevant=records.some(r=>{
-      if(r.target.nodeType===1 && r.target.closest?.(`[${OWN}]`))return false;
+      if(r.target.nodeType===1 && r.target.closest?.(`[${OWN}], #chat, #chat-container, #chat-messages, .mes`))return false;
       if(r.target===list || list?.contains(r.target)) {
         const added=[...r.addedNodes], removed=[...r.removedNodes];
         const removedHeading=removed.some(node=>

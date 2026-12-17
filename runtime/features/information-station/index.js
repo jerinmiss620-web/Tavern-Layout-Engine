@@ -104,32 +104,26 @@ const STYLE = `
       }
 
 
-#top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode {
-  grid-template-columns: auto auto;
-  justify-content: start;
-}
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
   display: inline-flex;
-  flex: 0 0 auto;
+  justify-self: end;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 4px;
   min-width: 0;
   margin: 0;
-  padding: 2px 9px;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 28%, transparent);
-  border-radius: 999px;
+  padding: 1px 0;
+  border: 0 !important;
+  border-radius: 0 !important;
   color: var(--SmartThemeBodyColor, inherit);
-  background: transparent;
-  box-shadow: none;
+  background: transparent !important;
+  box-shadow: none !important;
   font: inherit;
+  font-size: 0.8em;
   line-height: 1.2;
   opacity: .62;
   cursor: pointer;
-  transition: background-color .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease;
-}
-#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
-  font-size: 0.8em;
+  transition: color .16s ease, opacity .16s ease;
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:hover,
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:focus-visible {
@@ -137,8 +131,6 @@ const STYLE = `
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state.is-streaming {
   color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
-  border-color: var(--SmartThemeQuoteColor, currentColor);
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 14%, transparent);
   opacity: 1;
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:disabled {
@@ -975,16 +967,21 @@ export function createInformationStationModule(context) {
   doc.addEventListener('input', onChange, { signal: context.signal });
   let unsubscribeHostEvents = () => false;
   try { unsubscribeHostEvents = host.subscribeNavigationEvents(onChange); } catch {}
+  const nativeInfoControls = '#settings_preset_openai, #settings_preset_textgenerationwebui, #settings_preset, [data-preset-name], [data-tle-preset-scheme-entry], #reasoning_select, #reasoning_format_select, #reasoning_format, #world_info, #themes, #your_name, #stream_toggle, #rm_api_block select, #rm_api_block label';
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
     const relevant = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (!target || station.contains(target) || target.closest?.('.tle-sidebar-info')
         || target.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list, .pfg-toolbar')) return false;
-      if (target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')) return true;
-      return [...(record.addedNodes || [])].some(node => {
+      // Native list redraws can emit hundreds of irrelevant child mutations.
+      // Only controls (including their options/labels) and replaced native panel
+      // roots affect the information snapshot; native input/change and host
+      // navigation events continue to invalidate it independently.
+      if (target.closest?.(nativeInfoControls)) return true;
+      return [...record.addedNodes, ...record.removedNodes].some(node => {
         if (node.nodeType !== 1) return false;
-        return node.matches?.('.drawer, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')
-          || Boolean(node.querySelector?.('#rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement'));
+        return node.matches?.(nativeInfoControls) || node.matches?.(nativeInfoChangeRoots)
+          || Boolean(node.querySelector?.(nativeInfoControls + ', ' + nativeInfoChangeRoots));
       });
     });
     if (relevant) {

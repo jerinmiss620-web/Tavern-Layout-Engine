@@ -158,6 +158,19 @@ test('Chat Fade keeps its existing controls and preferences, mirrors wallpaper, 
   assert.ok(h.activeMutationObservers >= 2);
   assert.equal(h.activeResizeObservers, 1);
 
+  await settleObservers();
+  h.flushFrames();
+  let pageChatGeometryReads = 0;
+  const pageChat = doc.getElementById('chat');
+  const originalChatRect = pageChat.getBoundingClientRect;
+  pageChat.getBoundingClientRect = () => { pageChatGeometryReads++; return originalChatRect(); };
+  for (const type of ['CHAT_CHANGED', 'CHAT_LOADED']) {
+    for (const handler of h.subscriptions.get(type) || []) handler();
+  }
+  h.flushFrames();
+  assert.equal(pageChatGeometryReads, 0, 'same-root chat lifecycle must not remeasure an active page mask');
+  pageChat.getBoundingClientRect = originalChatRect;
+
   dispatchChange(win, h.paddingInput, false);
   assert.equal(win.localStorage.getItem('tle.chatFade.bottomPadding'), 'false');
   assert.equal(doc.getElementById('chat').classList.contains('tle-chat-fade-bottom-padding'), false);
