@@ -11746,10 +11746,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     compatibilityTextInputs.set("navTextColor", navTextColorHex);
     compatibilitySection.appendChild(compatibilityDrawer.drawer);
     const engineStateSection = makeNode(hostDocument2, "section", "tle-section");
-    const engineStateRow = makeNode(hostDocument2, "div", "tle-row");
-    const coreSafetyStatus = makeNode(hostDocument2, "span", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
+    const engineStateHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u5F15\u64CE\u72B6\u6001");
+    const coreSafetyStatus = makeNode(hostDocument2, "p", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
     coreSafetyStatus.dataset.tleStatus = "";
-    engineStateRow.append(makeNode(hostDocument2, "div", "standoutHeader", "\u5F15\u64CE\u72B6\u6001"), coreSafetyStatus);
     const coreSafetyHint = makeNode(
       hostDocument2,
       "p",
@@ -11769,7 +11768,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       coreSafetyActions.appendChild(button);
       coreSafetyButtons.set(action, button);
     }
-    engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
+    engineStateSection.append(engineStateHeading, coreSafetyStatus, coreSafetyHint, coreSafetyActions);
     const diagnosticsSection = makeNode(hostDocument2, "section", "tle-section");
     const diagnosticsHeading = makeNode(hostDocument2, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
     const diagnosticsDrawer = makeInlineDrawer(hostDocument2, "", diagnosticsHeading, false);
@@ -20666,7 +20665,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.514";
+  var version = "0.3.515";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
