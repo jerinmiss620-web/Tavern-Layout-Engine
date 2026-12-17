@@ -824,10 +824,9 @@ export function createEnginePanelUI(options = {}) {
   compatibilitySection.appendChild(compatibilityDrawer.drawer);
 
   const engineStateSection = makeNode(hostDocument, 'section', 'tle-section');
-  const engineStateRow = makeNode(hostDocument, 'div', 'tle-row');
-  const coreSafetyStatus = makeNode(hostDocument, 'span', 'tle-muted', 'Core 功能包正常运行。');
+  const engineStateHeading = makeNode(hostDocument, 'div', 'standoutHeader', '引擎状态');
+  const coreSafetyStatus = makeNode(hostDocument, 'p', 'tle-muted', 'Core 功能包正常运行。');
   coreSafetyStatus.dataset.tleStatus = '';
-  engineStateRow.append(makeNode(hostDocument, 'div', 'standoutHeader', '引擎状态'), coreSafetyStatus);
   const coreSafetyHint = makeNode(hostDocument, 'p', 'tle-muted',
     'Core 功能包可独立暂停或恢复；紧急恢复只卸载当前页面 Core，不修改 Loader 或 Bootstrap。');
   const coreSafetyActions = makeNode(hostDocument, 'div', 'tle-action-group');
@@ -843,7 +842,7 @@ export function createEnginePanelUI(options = {}) {
     coreSafetyActions.appendChild(button);
     coreSafetyButtons.set(action, button);
   }
-  engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
+  engineStateSection.append(engineStateHeading, coreSafetyStatus, coreSafetyHint, coreSafetyActions);
 
   const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-section');
   const diagnosticsHeading = makeNode(hostDocument, 'b', '', '引擎体检仪');

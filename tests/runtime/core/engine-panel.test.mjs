@@ -671,9 +671,12 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       'Compatibility explanation matches its setting: ' + key);
   }
   const coreStatus = engine.element.querySelector('[data-tle-status]');
-  assert.ok(coreStatus?.closest('.tle-row')?.textContent.includes('引擎状态'),
-    'the Engine Status row retains the Stable status marker and placement');
-  assert.match(coreStatus.parentElement.nextElementSibling.textContent, /紧急恢复只卸载当前页面 Core/);
+  assert.equal(coreStatus?.tagName, 'P', 'Engine Status uses its own normal text paragraph');
+  assert.equal(coreStatus?.previousElementSibling?.className, 'standoutHeader');
+  assert.equal(coreStatus?.previousElementSibling?.textContent, '引擎状态',
+    'native heading stands on its own, with the status immediately below it');
+  assert.equal(coreStatus?.closest('.tle-row'), null, 'status is no longer squeezed into the heading row');
+  assert.match(coreStatus.nextElementSibling.textContent, /紧急恢复只卸载当前页面 Core/);
   const coreSafetyButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
   assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('.standoutHeader')?.textContent.includes('引擎状态'),
     'Core pause and restore controls remain in the Stable Engine Status section');
