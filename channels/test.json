@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.512",
+  "latest_version": "0.3.513",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.512",
-    "source_path": "test-releases/v0.3.512/TLE.js",
-    "source_commit": "003e4dfa6308a4381f4b7a1ce60b65e8f996c232",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/003e4dfa6308a4381f4b7a1ce60b65e8f996c232/test-releases/v0.3.512/TLE.js",
-    "changelog_path": "test-releases/v0.3.512/CHANGELOG.md",
-    "sha256": "56e2543e78850ebf10d5abe50b4af992b59bc937be5340d0daf9c3e695e8e09e",
+    "version": "0.3.513",
+    "source_path": "test-releases/v0.3.513/TLE.js",
+    "source_commit": "defb8aaa52e4e5b52d8dbe9f905547c1b156bbeb",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/defb8aaa52e4e5b52d8dbe9f905547c1b156bbeb/test-releases/v0.3.513/TLE.js",
+    "changelog_path": "test-releases/v0.3.513/CHANGELOG.md",
+    "sha256": "d1126c612d49c48716201d4d2683de529b47d2ab4c7854c8cbb628e4d766853b",
     "size_bytes": 1017202
   },
-  "status": "TEST Core v0.3.512 · # TLE 性能优化 · 第二轮与界面调整 - 预设分组在两套预设反复快切时复用精确结构识别结果；缓存最多两套，无 DOM 引用、无持久化。条目定义改变或手动重新识别时重新计算，开启计数实时读取；折叠",
+  "status": "TEST Core v0.3.513 · # TLE 性能优化 · 第三轮与信息站 - 信息站流式传输使用原有状态行网格：名称居左，状态开关居右，取消胶囊边框、背景和圆角；原生流式状态、切换能力与信息站独立配置不变。 - 信息站仅在原生信息控",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "d28a4f8c32332c08f58246ccb5f1a2fb6b376026",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d28a4f8c32332c08f58246ccb5f1a2fb6b376026/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "1c95acfb325962a5850197236133613491ad3603",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1c95acfb325962a5850197236133613491ad3603/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "d28a4f8c32332c08f58246ccb5f1a2fb6b376026",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/d28a4f8c32332c08f58246ccb5f1a2fb6b376026/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "1c95acfb325962a5850197236133613491ad3603",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1c95acfb325962a5850197236133613491ad3603/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.512：# TLE 性能优化 · 第二轮与界面调整 - 预设分组在两套预设反复快切时复用精确结构识别结果；缓存最多两套，无 DOM 引用、无持久化。条目定义改变或手动重新识别时重新计算，开启计数实时读取；折叠和搜索以范围计数减少重复扫描。 - 信息站保留原生控件优先级及左右独立快切；多个候选存在时，找到首个可见有效控件后停止不必要的布局读取。 - 渐隐侠在页面 CSS 背景图明确优先时跳过无效壁纸测量，避免重复的第二伪元素查询；最新消息免遮挡留白 70px → 35px。 - 引擎各 section 使用 margin-block: 5px 10px；导航原规则内横向 padding 12px、非图标模式间隔 8px 和内缩 2px，取消其他视口的旧覆盖值。 - Test 可选功能包 Freesia 覆盖侠更新为 v1.88.25；保留原管理 UUID、源码和严格下载验证；独立固定 Test 清单，不替换 Stable 清单，不主动覆盖 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.513：# TLE 性能优化 · 第三轮与信息站 - 信息站流式传输使用原有状态行网格：名称居左，状态开关居右，取消胶囊边框、背景和圆角；原生流式状态、切换能力与信息站独立配置不变。 - 信息站仅在原生信息控件、选项、标签或相应面板结构变化时因 DOM 变更失效缓存，避免无关面板重绘触发全量读取。原生 input/change、聊天生命周期及主动刷新照常生效。 - 预设分组合并并发结构刷新与计数刷新，复用同一原生节点快照、跳过重复 DOM 写入与无关聊天变更，保留精确分组、实时计数及部分重绘容错。 - 会话快捷入口不在扩展面板已关闭时因无关 TLE 点击或聊天切换重新扫描所有扩展折叠项；无状态变化时跳过重复验证，保留实际导航、折叠联动和失败校验。 - 渐隐侠同一聊天根节点上的已生效页面背景遮罩不因聊天加载重复测量；主题、尺寸、壁纸及聊天根替换照常刷新。 - 保留 0.3.512 的样式参数、35px 免遮挡留白与 Test 覆盖侠 v1 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
