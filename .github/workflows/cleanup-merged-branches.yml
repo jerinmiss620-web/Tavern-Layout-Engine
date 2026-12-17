@@ -34,12 +34,18 @@ jobs:
             const branches = await github.paginate(github.rest.repos.listBranches, {
               owner, repo, per_page: 100
             });
-            const openPRs = await github.paginate(github.rest.pulls.list, {
-              owner, repo, state: 'open', per_page: 100
-            });
+            const [openPRs, closedPRs] = await Promise.all([
+              github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 }),
+              github.paginate(github.rest.pulls.list, { owner, repo, state: 'closed', per_page: 100 })
+            ]);
             const inUse = new Set(openPRs
               .filter(pr => pr.head.repo?.full_name === `${owner}/${repo}`)
               .map(pr => pr.head.ref));
+            // Squash-merged PR heads are not ancestors of main. Delete only
+            // when the branch still points at the exact merged PR head SHA.
+            const mergedPRHeads = new Map(closedPRs
+              .filter(pr => pr.merged_at && pr.head.repo?.full_name === `${owner}/${repo}`)
+              .map(pr => [pr.head.ref, pr.head.sha]));
             const preserve = name =>
               name === 'main' ||
               name.startsWith('archive/') ||
@@ -58,14 +64,16 @@ jobs:
                   branch.protected ? 'protected' : 'open PR head' });
                 continue;
               }
-              let merged = false;
-              try {
-                execFileSync('git', [
-                  'merge-base', '--is-ancestor',
-                  `refs/remotes/origin/${name}`, 'refs/remotes/origin/main'
-                ], { stdio: 'ignore' });
-                merged = true;
-              } catch {}
+              let merged = mergedPRHeads.get(name) === branch.commit.sha;
+              if (!merged) {
+                try {
+                  execFileSync('git', [
+                    'merge-base', '--is-ancestor',
+                    `refs/remotes/origin/${name}`, 'refs/remotes/origin/main'
+                  ], { stdio: 'ignore' });
+                  merged = true;
+                } catch {}
+              }
               if (!merged) {
                 kept.push({ name, reason: 'contains commits not merged into main' });
                 continue;
