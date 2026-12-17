@@ -28,7 +28,8 @@ if (usesRuntimeV3()) {
     'Information Station native-panel observer must exist.');
   const infoObserver = informationStation.slice(infoObserverStart, infoObserverEnd);
   assert.ok(infoObserver.includes("target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo"));
-  assert.ok(infoObserver.includes("target.closest?.('#chat, #chat-container, #chat-messages, .mes')"));
+  assert.ok(infoObserver.includes("target.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list, .pfg-toolbar')"),
+    'Information Station must ignore both streamed chat and internal prompt/grouping redraws.');
   assert.ok(infoObserver.includes('const observedRoots = new Set(['));
   assert.ok(infoObserver.includes('observer?.observe(root, { childList: true, subtree: true })'));
   assert.equal(infoObserver.includes('characterData: true'), false,
