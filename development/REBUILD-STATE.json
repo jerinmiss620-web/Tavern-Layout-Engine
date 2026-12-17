@@ -896,32 +896,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-17T07:55:07.140Z",
+  "updated_at": "2026-12-17T07:55:11.593Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-17T07:55:07.140Z",
+    "updated_at": "2026-12-17T07:55:11.593Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.514",
     "task": "Test Core v0.3.514 release",
     "branch": "rebuild/information-station-current-status-20261217",
     "base_commit": "1ce1eb8a5ee614f3fdc1c4b030f2b1b7df24a089",
-    "recorded_at_commit": "affd6470d1c5f0d484e3b1b59465e9deaaae3ad3",
-    "phase": "local-regression-passed",
+    "recorded_at_commit": "5e0f5de8b0f0463e7fe3750544755c56ec4b9517",
+    "phase": "compatibility-feed-pushed",
     "status": "in-progress",
     "pr": null,
     "ci": "GitHub Actions run 50004838691",
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
-      "Local Test channel verification passed"
+      "Local Test channel verification passed",
+      "Compatibility feed pushed"
     ],
     "pending": [
-      "Compatibility feed synchronization",
       "Remote byte verification",
       "Remote Loader verification"
     ],
-    "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.",
+    "next_step": "Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
