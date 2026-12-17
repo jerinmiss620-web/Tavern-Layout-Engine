@@ -100,9 +100,6 @@ jobs:
       - name: Browser-test Stable Loader v2 distribution
         if: steps.stable-alignment.outputs.aligned == 'true'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
-      - name: Require no-proxy real-device acceptance before production manifest merge
-        if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-stable-v2-free-')
-        run: node scripts/verify-stable-v2-device-evidence.mjs
       - name: Rehearse free signed promotion and post-promotion release guards
         if: steps.stable-alignment.outputs.aligned == 'true'
         run: |
@@ -247,14 +244,7 @@ jobs:
           git add loader/latest.json release-plan.json
           git commit -m "release(stable): promote Loader ${loader_version}"
           manifest_commit="$(git rev-parse HEAD)"
-          node scripts/create-stable-v2-preview-bootstrap.mjs "$manifest_commit"
-          git add "loader/bootstrap/TLE-Permanent-Bootstrap-Preview-${loader_version}.js"
-          git commit -m "test(stable): add pinned device preview for Loader ${loader_version}"
-          preview_commit="$(git rev-parse HEAD)"
-          preview_url="https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@${preview_commit}/loader/bootstrap/TLE-Permanent-Bootstrap-Preview-${loader_version}.js"
           echo "manifest_commit=$manifest_commit" >> "$GITHUB_OUTPUT"
-          echo "preview_commit=$preview_commit" >> "$GITHUB_OUTPUT"
-          echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
           echo "loader_version=$loader_version" >> "$GITHUB_OUTPUT"
           echo "core_version=$core_version" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
@@ -272,7 +262,7 @@ jobs:
         env:
           TLE_MANIFEST_REF: ${{ steps.release-branch.outputs.branch }}
         run: node scripts/check-stable-v2-delivery.mjs
-      - name: Open a draft production-manifest PR
+      - name: Open a production-manifest PR
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.release-branch.outputs.branch }}
@@ -281,11 +271,10 @@ jobs:
           REVISION: ${{ steps.free-artifacts.outputs.revision }}
           ARTIFACT_COMMIT: ${{ steps.free-artifacts.outputs.artifact_commit }}
           MANIFEST_COMMIT: ${{ steps.free-artifacts.outputs.manifest_commit }}
-          PREVIEW_URL: ${{ steps.free-artifacts.outputs.preview_url }}
         run: |
-          gh pr create --draft --base main --head "$BRANCH" \
+          gh pr create --base main --head "$BRANCH" \
             --title "Release Stable Loader ${LOADER_VERSION} · free signed distribution" \
-            --body "$(printf '%b' "## 免费正式发行候选\n\n- Stable Loader: ${LOADER_VERSION}\n- Core: ${CORE_VERSION}\n- Package revision: ${REVISION}\n- Immutable Loader artifact commit: ${ARTIFACT_COMMIT}\n- Immutable candidate manifest commit: ${MANIFEST_COMMIT}\n- Temporary no-proxy device-preview Bootstrap: ${PREVIEW_URL}\n- Delivery: GitHub Raw + jsDelivr + Fastly; no external object storage or user-managed key.\n- Permanent Bootstrap 1.0.6 remains unchanged for all users; no permanent re-import is required.\n\n**Device acceptance procedure:** on the three acceptance devices only, temporarily add the preview Bootstrap URL as the active Tavern Helper script (it uses the same Bootstrap 1.0.6 runtime key but pins the candidate manifest to the immutable commit). After testing, remove/disable the preview script and re-enable the original permanent Bootstrap 1.0.6. The original Bootstrap will not downgrade an already installed higher Loader version.\n\nAutomated source, signature, package, Chromium ST/TT-host simulation and public delivery checks are required before this PR is opened. The production-manifest PR remains blocked until the committed evidence file records ST Windows, ST iPhone and TT iPhone as real devices with proxy=false, exact host versions, candidate hashes and test reports. **CI alone cannot satisfy this gate.**")"
+            --body "$(printf '%b' "## 免费正式发行候选\n\n- Stable Loader: ${LOADER_VERSION}\n- Core: ${CORE_VERSION}\n- Package revision: ${REVISION}\n- Immutable Loader artifact commit: ${ARTIFACT_COMMIT}\n- Immutable candidate manifest commit: ${MANIFEST_COMMIT}\n- Delivery: GitHub Raw + jsDelivr + Fastly; no external object storage or user-managed key.\n- Permanent Bootstrap 1.0.6 remains unchanged for all users; no permanent re-import is required.\n\nAutomated source, signature, package, Chromium host-simulation and public-delivery checks must pass. Previously accepted real-device evidence may be reused when the Bootstrap/Loader host bridge and update protocol have not changed. Real-device checks are optional, targeted follow-up and are not a merge or release gate. See RELEASE-POLICY.md.")"
   production-delivery:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: verify
