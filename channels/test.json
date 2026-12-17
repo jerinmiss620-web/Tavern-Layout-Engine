@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.515",
+  "latest_version": "0.3.516",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.515",
-    "source_path": "test-releases/v0.3.515/TLE.js",
-    "source_commit": "f557a1ac64af45a28a711c553a75979a8a19dd3d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f557a1ac64af45a28a711c553a75979a8a19dd3d/test-releases/v0.3.515/TLE.js",
-    "changelog_path": "test-releases/v0.3.515/CHANGELOG.md",
-    "sha256": "5bb9b2cdf354b7ec3c67d6ce68811a3fdc6f3a9b6e1143443de8f272ea9fec2c",
-    "size_bytes": 1017137
+    "version": "0.3.516",
+    "source_path": "test-releases/v0.3.516/TLE.js",
+    "source_commit": "d671d3c9224479725435ce20bbe8d11671c465db",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d671d3c9224479725435ce20bbe8d11671c465db/test-releases/v0.3.516/TLE.js",
+    "changelog_path": "test-releases/v0.3.516/CHANGELOG.md",
+    "sha256": "4bdb4f3d528a564324e59c3e7b423cff43dd0000364c0ae5040ec8f57bf2b87d",
+    "size_bytes": 1019623
   },
-  "status": "TEST Core v0.3.515 · # 引擎状态排版 - 引擎状态保留原生 standoutHeader 标题；Core 功能包运行状态移至标题下方独立的原生文本段落，避免右侧挤压标题。 - 保留状态文本更新、暂停、恢复与紧急恢复的现有",
+  "status": "TEST Core v0.3.516 · # TLE v0.3.516 - Integrate the previously signed Stable Loader 2.0.14 startup optimization source an",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "87d6c10f10e10ae141437c6bc7cf9be17c4e5705",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/87d6c10f10e10ae141437c6bc7cf9be17c4e5705/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "b9d2c700682c3a950c467511b050ec42e4f7531d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b9d2c700682c3a950c467511b050ec42e4f7531d/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "87d6c10f10e10ae141437c6bc7cf9be17c4e5705",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/87d6c10f10e10ae141437c6bc7cf9be17c4e5705/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "b9d2c700682c3a950c467511b050ec42e4f7531d",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b9d2c700682c3a950c467511b050ec42e4f7531d/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.515：# 引擎状态排版 - 引擎状态保留原生 standoutHeader 标题；Core 功能包运行状态移至标题下方独立的原生文本段落，避免右侧挤压标题。 - 保留状态文本更新、暂停、恢复与紧急恢复的现有逻辑；不新增 CSS、监听器或覆盖规则。 - 保留 Test 0.3.514 的功能包与性能优化；Stable、Loader、Bootstrap 不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.516：# TLE v0.3.516 - Integrate the previously signed Stable Loader 2.0.14 startup optimization source and its regression coverage with Test 0.3.515. - Preserve 35px Chat Fade clearance and all fourteen unchanged feature package pins. - Preserve permanent Bootstrap 1.0.6; the new signed Stable candidate must advance beyond Loader 2.0.14 and revision 26. - This is a release integration, not a new round of performance exper Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
