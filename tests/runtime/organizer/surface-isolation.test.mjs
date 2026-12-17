@@ -91,7 +91,7 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     const holder = win.document.getElementById('top-settings-holder');
     const topBar = win.document.getElementById('top-bar');
     const station = win.document.querySelector('.tle-sidebar-info');
-    const infoJump = station?.querySelector('.tle-info-arrow');
+    const infoJump = station?.querySelector('[data-info-id="test-status"] .tle-info-title-action');
     assert.ok(holder.querySelector('[data-nav-id="organizer"]'));
     assert.ok(station);
     assert.ok(infoJump);

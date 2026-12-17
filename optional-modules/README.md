@@ -26,3 +26,7 @@
 - 本地字体保存在各设备自身环境，PC、Android 与 TT 不自动同步。
 
 作者：小松鼠 & ChatGPT（小松7）。
+
+## Test 通道（Core 0.3.512）
+
+Test 固定清单 [test-manifest.json](test-manifest.json) 提供 [Freesia 覆盖侠 v1.88.25](freesia-override/freesia-override-v1.88.25.json)；正式清单与既有版本不变。已安装的旧版不自动覆盖，保持原管理 UUID，可在酒馆助手中手动升级。v1.88.25 将实时预览、实时使用、写入主题 CSS 的八组操作栏统一为单行三列。

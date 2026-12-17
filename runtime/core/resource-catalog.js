@@ -4,6 +4,10 @@ const QUICK_GROUP_KEY = 'tle.quickGroups.v2';
 const QUICK_GROUP_LEGACY_KEY = 'tle.quickGroups.v1';
 const REASONING_CACHE_KEY = 'tle.sidebarInfo.reasoningFormat.v1';
 const PRESET_BINDINGS_KEY = 'tle.presetReasoningBindings.v1';
+// Reusable prompt-entry schemes are independent from per-preset reasoning-format bindings.
+const PROMPT_ENTRY_SCHEMES_KEY = 'tle.presetPromptEntrySchemes.v1';
+const LAST_PROMPT_SCHEME_KEY = 'tle.presetPromptEntryLastApplied.v1';
+const COMPANION_KEY = 'tle.companion.v1';
 const PRESET_SELECT_ID = 'settings_preset_openai';
 const CATALOG_MODULES = Object.freeze([
   Object.freeze({ id: 'preset', title: '当前预设', jump: true }),
@@ -94,6 +98,63 @@ export function createResourceCatalogService(options = {}) {
   let presetEventCleanup = null;
   let presetReasoningCoordinator = null;
   let presetBindingQueue = Promise.resolve();
+  let promptEntrySchemeApplier = null;
+  let promptPresetRenamed = null;
+  // Tiny display-only ledger, independent of the saved snapshots. Loaded once
+  // per Core lifetime; ordinary settings changes never read or write this key.
+  let lastPromptSchemes = null;
+  function readLastPromptSchemes() {
+    if (lastPromptSchemes) return lastPromptSchemes;
+    lastPromptSchemes = new Map();
+    try {
+      const raw = JSON.parse(hostWindow.localStorage.getItem(LAST_PROMPT_SCHEME_KEY) || '{}');
+      for (const [name, item] of Object.entries(raw || {})) {
+        if (name && typeof item?.name === 'string' && item.name && (item.id === null || typeof item.id === 'string')) {
+          lastPromptSchemes.set(name, { id: item.id, name: item.name });
+        }
+      }
+    } catch {}
+    return lastPromptSchemes;
+  }
+  function notifyPromptSchemeDisplay() {
+    const station = hostDocument?.querySelector('[data-tle-owner="information-station"]');
+    if (station) station.dispatchEvent(new hostWindow.Event('tle-preset-scheme-change'));
+  }
+  function persistLastPromptSchemes(next) {
+    try { hostWindow.localStorage.setItem(LAST_PROMPT_SCHEME_KEY, JSON.stringify(Object.fromEntries(next))); }
+    catch (error) {
+      // The native application already succeeded. Keep the in-memory label
+      // rather than reporting a false application failure or rolling it back.
+      try { options.onError?.(error, { type: 'preset-scheme-last-applied' }); } catch {}
+    }
+    lastPromptSchemes = next;
+    notifyPromptSchemeDisplay();
+  }
+  function getLastPromptEntryScheme(presetName) {
+    const item = readLastPromptSchemes().get(String(presetName || '').trim());
+    return item ? { ...item } : null;
+  }
+  function recordPromptEntryApplication(presetName, scheme) {
+    const name = String(presetName || '').trim();
+    if (!name) return;
+    const item = { id: scheme?.id || null, name: scheme?.name || '自定义方案' };
+    const previous = readLastPromptSchemes().get(name);
+    if (previous?.id === item.id && previous.name === item.name) return;
+    const next = new Map(readLastPromptSchemes());
+    next.set(name, item);
+    persistLastPromptSchemes(next);
+  }
+  function updateLastPromptScheme(id, name = null) {
+    const next = new Map(readLastPromptSchemes());
+    let changed = false;
+    for (const [presetName, item] of next) {
+      if (item.id !== id) continue;
+      if (name) next.set(presetName, { id, name });
+      else next.delete(presetName);
+      changed = true;
+    }
+    if (changed) persistLastPromptSchemes(next);
+  }
   let reasoningChangeSelect = null;
   let reasoningChangeHandler = null;
   let programmaticReasoningChangeDepth = 0;
@@ -145,6 +206,441 @@ export function createResourceCatalogService(options = {}) {
     catch { return normalizeBindings(null); }
   }
 
+  function normalizePromptEntrySchemeStore(raw) {
+    const schemes = [];
+    const ids = new Set();
+    for (const item of Array.isArray(raw?.schemes) ? raw.schemes : []) {
+      const id = String(item?.id || '').trim();
+      const name = String(item?.name || '').trim();
+      const presetIdentity = normalizePresetIdentityKey(item?.presetIdentity);
+      const presetName = String(item?.presetName || '').trim();
+      if (!id || ids.has(id) || !name || !presetIdentity || !presetName
+        || !item?.states || typeof item.states !== 'object' || Array.isArray(item.states)) continue;
+      const states = Object.create(null);
+      for (const [entryId, enabled] of Object.entries(item.states)) {
+        if (entryId && typeof enabled === 'boolean') states[entryId] = enabled;
+      }
+      if (!Object.keys(states).length) continue;
+      ids.add(id);
+      schemes.push({ id, name, presetIdentity, presetName, states });
+    }
+    const byId = new Map(schemes.map(item => [item.id, item]));
+    const bindings = Object.create(null);
+    if (raw?.bindings && typeof raw.bindings === 'object' && !Array.isArray(raw.bindings)) {
+      for (const [rawKey, rawId] of Object.entries(raw.bindings)) {
+        const key = normalizePresetIdentityKey(rawKey);
+        const scheme = byId.get(String(rawId || ''));
+        if (key && scheme?.presetIdentity === key) bindings[key] = scheme.id;
+      }
+    }
+    return { schemaVersion: 1, schemes, bindings };
+  }
+
+  function normalizePresetIdentityKey(value) {
+    try {
+      const pair = JSON.parse(String(value || ''));
+      if (!Array.isArray(pair) || pair.length !== 2 || pair[0] !== PRESET_SELECT_ID
+        || typeof pair[1] !== 'string' || !pair[1].trim()) return null;
+      return JSON.stringify([PRESET_SELECT_ID, pair[1].trim()]);
+    } catch { return null; }
+  }
+
+  function readPromptEntrySchemeStore() {
+    try {
+      return normalizePromptEntrySchemeStore(
+        JSON.parse(hostWindow.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY) || 'null')
+      );
+    } catch { return normalizePromptEntrySchemeStore(null); }
+  }
+
+  function persistPromptEntrySchemeStore(next) {
+    const normalized = normalizePromptEntrySchemeStore(next);
+    const before = readPromptEntrySchemeStore();
+    if (JSON.stringify(before) === JSON.stringify(normalized)) return false;
+    try {
+      hostWindow.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalized));
+      return true;
+    } catch (error) {
+      throw fail('预设条目方案保存失败：' + (error?.message || error));
+    }
+  }
+
+  function promptEntrySchemeCopy(item) {
+    return item ? {
+      id: item.id,
+      name: item.name,
+      presetIdentity: item.presetIdentity,
+      presetName: item.presetName,
+      states: { ...item.states },
+    } : null;
+  }
+
+  function getPromptEntrySchemes(preset = null) {
+    const key = preset == null ? null
+      : resourceIdentity(typeof preset === 'string'
+        ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset }
+        : preset, PRESET_SELECT_ID);
+    return readPromptEntrySchemeStore().schemes
+      .filter(item => !key || item.presetIdentity === key)
+      .map(promptEntrySchemeCopy);
+  }
+
+  function getPromptEntryScheme(id) {
+    const item = readPromptEntrySchemeStore().schemes.find(entry => entry.id === String(id || ''));
+    return promptEntrySchemeCopy(item);
+  }
+
+  function getPresetPromptEntryScheme(preset) {
+    const key = resourceIdentity(typeof preset === 'string'
+      ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset }
+      : preset, PRESET_SELECT_ID);
+    if (!key) return null;
+    const data = readPromptEntrySchemeStore();
+    const id = data.bindings[key];
+    return promptEntrySchemeCopy(data.schemes.find(item => item.id === id && item.presetIdentity === key));
+  }
+
+  function findUniquePreset(preset, presets) {
+    const key = resourceIdentity(preset, PRESET_SELECT_ID);
+    if (!key) throw fail('预设身份无效，无法保存条目方案。');
+    const matches = (Array.isArray(presets) ? presets : [])
+      .filter(item => resourceIdentity(item, PRESET_SELECT_ID) === key && !item.disabled);
+    if (matches.length !== 1) throw fail('当前预设不存在、重名或不可用。');
+    return matches[0];
+  }
+
+  let promptEntrySchemeSequence = 0;
+
+  function savePromptEntryScheme({ preset, name, states, id = null } = {}, signal = null) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const selectedPreset = findUniquePreset(preset, presets);
+      const presetIdentity = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+      const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || '').trim();
+      const normalizedName = String(name || '').trim();
+      if (!normalizedName) throw fail('条目方案名称不能为空。');
+      if (!states || typeof states !== 'object' || Array.isArray(states)) throw fail('条目方案状态无效。');
+      const cleanStates = Object.create(null);
+      for (const [entryId, enabled] of Object.entries(states)) {
+        if (entryId && typeof enabled === 'boolean') cleanStates[entryId] = enabled;
+      }
+      if (!Object.keys(cleanStates).length) throw fail('当前预设没有可保存的可切换条目。');
+      const data = readPromptEntrySchemeStore();
+      const existing = id ? data.schemes.find(item => item.id === String(id)) : null;
+      if (id && !existing) throw fail('要更新的条目方案已不存在，请刷新后重试。');
+      if (existing && existing.presetIdentity !== presetIdentity) {
+        throw fail('不能将一个预设的条目方案改绑到另一个预设。');
+      }
+      const duplicate = data.schemes.find(item => item.presetIdentity === presetIdentity
+        && item.id !== existing?.id && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+      if (duplicate) throw fail('该预设已经存在同名条目方案。');
+      const schemeId = existing?.id || hostWindow.crypto?.randomUUID?.()
+        || ('prompt-' + Date.now().toString(36) + '-' + (++promptEntrySchemeSequence).toString(36));
+      const scheme = { id: schemeId, name: normalizedName, presetIdentity, presetName, states: cleanStates };
+      data.schemes = existing
+        ? data.schemes.map(item => item.id === schemeId ? scheme : item)
+        : [...data.schemes, scheme];
+      persistPromptEntrySchemeStore(data);
+      if (existing && existing.name !== scheme.name) updateLastPromptScheme(scheme.id, scheme.name);
+      return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+    });
+  }
+
+  function renamePromptEntryScheme(id, name, signal = null) {
+    return enqueuePresetBindingWrite(() => {
+      assertSignal(signal);
+      const data = readPromptEntrySchemeStore();
+      const scheme = data.schemes.find(item => item.id === String(id || ''));
+      if (!scheme) throw fail('要重命名的条目方案已不存在。');
+      const nextName = String(name || '').trim();
+      if (!nextName) throw fail('条目方案名称不能为空。');
+      if (data.schemes.some(item => item.id !== scheme.id
+        && item.presetIdentity === scheme.presetIdentity
+        && item.name.toLocaleLowerCase() === nextName.toLocaleLowerCase())) {
+        throw fail('该预设已经存在同名条目方案。');
+      }
+      if (scheme.name === nextName) return { changed: false, scheme: promptEntrySchemeCopy(scheme) };
+      scheme.name = nextName;
+      persistPromptEntrySchemeStore(data);
+      updateLastPromptScheme(scheme.id, nextName);
+      return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+    });
+  }
+
+  function deletePromptEntryScheme(id, signal = null) {
+    return enqueuePresetBindingWrite(() => {
+      assertSignal(signal);
+      const data = readPromptEntrySchemeStore();
+      const schemeId = String(id || '');
+      const before = data.schemes.length;
+      data.schemes = data.schemes.filter(item => item.id !== schemeId);
+      for (const [key, value] of Object.entries(data.bindings)) {
+        if (value === schemeId) delete data.bindings[key];
+      }
+      if (data.schemes.length === before) return { changed: false };
+      persistPromptEntrySchemeStore(data);
+      updateLastPromptScheme(schemeId);
+      return { changed: true };
+    });
+  }
+
+  function setPresetPromptEntryScheme(preset, schemeId, signal = null) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const selectedPreset = findUniquePreset(preset, presets);
+      const key = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+      const data = readPromptEntrySchemeStore();
+      if (schemeId == null || schemeId === '') {
+        const changed = Object.hasOwn(data.bindings, key);
+        if (changed) {
+          delete data.bindings[key];
+          persistPromptEntrySchemeStore(data);
+        }
+        return { changed, scheme: null };
+      }
+      const scheme = data.schemes.find(item => item.id === String(schemeId));
+      if (!scheme) throw fail('所选条目方案已不存在，请刷新后重试。');
+      if (scheme.presetIdentity !== key) throw fail('条目方案属于另一个预设，不能跨预设绑定。');
+      const changed = data.bindings[key] !== scheme.id;
+      if (changed) {
+        data.bindings[key] = scheme.id;
+        persistPromptEntrySchemeStore(data);
+      }
+      return { changed, scheme: promptEntrySchemeCopy(scheme) };
+    });
+  }
+
+  function savePresetConfiguration({ preset, reasoning, name, states, id = null } = {}, signal = null) {
+    return enqueuePresetBindingWrite(async () => {
+      assertSignal(signal);
+      const presets = await quickCatalog('preset', { mount: true, signal });
+      const selectedPreset = findUniquePreset(preset, presets);
+      const presetKey = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+      if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey) {
+        throw fail('当前预设已变化，请刷新后重新保存配置。');
+      }
+
+      if (!reasoning || reasoning.selectId !== 'reasoning_select') {
+        throw fail('无法确认当前实际应用的推理格式，请先选择有效格式。');
+      }
+      const formats = await quickCatalog('reasoning', { mount: true, signal });
+      assertSignal(signal);
+      const reasoningKey = resourceIdentity(reasoning, 'reasoning_select');
+      const selectedFormat = formats.find(item =>
+        resourceIdentity(item, 'reasoning_select') === reasoningKey && item.disabled !== true);
+      if (!selectedFormat) throw fail('当前推理格式不存在或不可用，请刷新后重试。');
+      const reasoningSelect = quickSelect('reasoning_select');
+      if (!reasoningSelect || String(reasoningSelect.value) !== String(selectedFormat.value)) {
+        throw fail('保存期间当前推理格式发生变化，请重新读取后保存。');
+      }
+      const activeReasoningName = currentReasoningName();
+      if ((activeReasoningName && activeReasoningName !== selectedFormat.label
+          && activeReasoningName !== selectedFormat.value) || selectedFormat.selected !== true) {
+        throw fail('当前推理格式尚未确认应用完成，请稍后重试。');
+      }
+
+      const normalizedName = String(name || '').trim();
+      if (!normalizedName) throw fail('配置方案名称不能为空。');
+      if (!states || typeof states !== 'object' || Array.isArray(states)) {
+        throw fail('条目方案状态无效。');
+      }
+      const cleanStates = Object.create(null);
+      for (const [entryId, enabled] of Object.entries(states)) {
+        if (entryId && typeof enabled === 'boolean') cleanStates[entryId] = enabled;
+      }
+      if (!Object.keys(cleanStates).length) throw fail('当前预设没有可保存的可切换条目。');
+
+      const beforeSchemes = readPromptEntrySchemeStore();
+      const existing = id ? beforeSchemes.schemes.find(item => item.id === String(id)) : null;
+      if (id && !existing) throw fail('要更新的条目方案已不存在，请刷新后重试。');
+      if (existing && existing.presetIdentity !== presetKey) {
+        throw fail('不能将一个预设的条目方案改绑到另一个预设。');
+      }
+      const duplicate = beforeSchemes.schemes.find(item => item.presetIdentity === presetKey
+        && item.id !== existing?.id
+        && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+      if (duplicate) throw fail('该预设已经存在同名配置方案。');
+
+      const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || '').trim();
+      const schemeId = existing?.id || hostWindow.crypto?.randomUUID?.()
+        || ('prompt-' + Date.now().toString(36) + '-' + (++promptEntrySchemeSequence).toString(36));
+      const scheme = {
+        id: schemeId,
+        name: normalizedName,
+        presetIdentity: presetKey,
+        presetName,
+        states: cleanStates,
+      };
+      const nextSchemes = {
+        ...beforeSchemes,
+        schemes: existing
+          ? beforeSchemes.schemes.map(item => item.id === schemeId ? scheme : item)
+          : [...beforeSchemes.schemes, scheme],
+      };
+      const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
+      // Saving a scheme must not silently make it the preset default.
+      // Applying a scheme and setting the preset default are separate actions.
+      if (!normalizedSchemes.schemes.some(item => item.id === schemeId)) {
+        throw fail('配置方案校验失败，未写入任何数据。');
+      }
+
+      const beforeBindings = readPresetBindings();
+      const nextBindings = setBinding(beforeBindings, selectedPreset, selectedFormat, presets, formats);
+      const bindingsChanged = JSON.stringify(beforeBindings) !== JSON.stringify(nextBindings);
+      const schemesChanged = JSON.stringify(beforeSchemes) !== JSON.stringify(normalizedSchemes);
+
+      if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey
+        || String(quickSelect('reasoning_select')?.value || '') !== String(selectedFormat.value)) {
+        throw fail('保存期间当前预设或推理格式发生变化，请重新保存。');
+      }
+
+      let previousRaw;
+      try {
+        previousRaw = {
+          [PRESET_BINDINGS_KEY]: hostWindow.localStorage.getItem(PRESET_BINDINGS_KEY),
+          [PROMPT_ENTRY_SCHEMES_KEY]: hostWindow.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY),
+        };
+      } catch (error) {
+        throw fail('无法读取原有预设配置，未写入任何数据：' + (error?.message || String(error)));
+      }
+      const written = [];
+      try {
+        if (bindingsChanged) {
+          hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(nextBindings));
+          written.push(PRESET_BINDINGS_KEY);
+        }
+        if (schemesChanged) {
+          hostWindow.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalizedSchemes));
+          written.push(PROMPT_ENTRY_SCHEMES_KEY);
+        }
+      } catch (error) {
+        const rollbackErrors = [];
+        for (const key of written.reverse()) {
+          try {
+            const previous = previousRaw[key];
+            if (previous === null) hostWindow.localStorage.removeItem(key);
+            else hostWindow.localStorage.setItem(key, previous);
+          } catch (rollbackError) {
+            rollbackErrors.push(rollbackError?.message || String(rollbackError));
+          }
+        }
+        const rollbackNote = rollbackErrors.length
+          ? '；回滚也未能完全完成：' + rollbackErrors.join('；')
+          : '；已恢复原有配置。';
+        throw fail('预设配置保存失败：' + (error?.message || String(error)) + rollbackNote);
+      }
+
+      if (existing && existing.name !== scheme.name) updateLastPromptScheme(scheme.id, scheme.name);
+      return Object.freeze({
+        changed: bindingsChanged || schemesChanged,
+        bindingChanged: bindingsChanged,
+        schemeChanged: schemesChanged,
+        binding: { selectId: 'reasoning_select', value: selectedFormat.value },
+        scheme: promptEntrySchemeCopy(scheme),
+      });
+    });
+  }
+
+  function migratePresetRecords(oldName, newName, presets) {
+    const before = { selectId: PRESET_SELECT_ID, identity: oldName };
+    const after = { selectId: PRESET_SELECT_ID, identity: newName };
+    const from = resourceIdentity(before, PRESET_SELECT_ID);
+    const to = resourceIdentity(after, PRESET_SELECT_ID);
+    // The native rename event is authoritative; a name string or an option
+    // index is not a stable ID for an independently imported preset.
+    if (presets.some(item => resourceIdentity(item, PRESET_SELECT_ID) === from)
+      || presets.filter(item => resourceIdentity(item, PRESET_SELECT_ID) === to && !item.disabled).length !== 1
+      || presets.filter(item => resourceIdentity(item, PRESET_SELECT_ID) === to).length !== 1) {
+      throw fail('预设重命名身份存在冲突，全部原记录已保留。');
+    }
+    const reasoning = readPresetBindings();
+    const schemes = readPromptEntrySchemeStore();
+    const ledger = new Map(readLastPromptSchemes());
+    const hasOldSchemes = schemes.schemes.some(item => item.presetIdentity === from);
+    if ((hasOldSchemes && schemes.schemes.some(item => item.presetIdentity === to))
+      || (Object.hasOwn(schemes.bindings, from) && Object.hasOwn(schemes.bindings, to))
+      || (ledger.has(oldName) && ledger.has(newName))) {
+      throw fail('目标名称已有独立预设方案记录，未自动合并，全部原记录已保留。');
+    }
+    const nextReasoning = renamePresetBinding(reasoning, before, after, presets);
+    const nextSchemes = normalizePromptEntrySchemeStore(schemes);
+    for (const scheme of nextSchemes.schemes) {
+      if (scheme.presetIdentity !== from) continue;
+      scheme.presetIdentity = to;
+      scheme.presetName = newName;
+    }
+    if (Object.hasOwn(nextSchemes.bindings, from)) {
+      nextSchemes.bindings[to] = nextSchemes.bindings[from];
+      delete nextSchemes.bindings[from];
+    }
+    if (ledger.has(oldName)) {
+      ledger.set(newName, ledger.get(oldName));
+      ledger.delete(oldName);
+    }
+    const writes = new Map();
+    if (JSON.stringify(reasoning) !== JSON.stringify(nextReasoning)) writes.set(PRESET_BINDINGS_KEY, JSON.stringify(nextReasoning));
+    if (JSON.stringify(schemes) !== JSON.stringify(nextSchemes)) writes.set(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(nextSchemes));
+    if (JSON.stringify(Object.fromEntries(readLastPromptSchemes())) !== JSON.stringify(Object.fromEntries(ledger))) {
+      writes.set(LAST_PROMPT_SCHEME_KEY, JSON.stringify(Object.fromEntries(ledger)));
+    }
+    // Preserve the role store verbatim apart from references. This also works
+    // while the Session Companion module is disabled.
+    const roleRaw = hostWindow.localStorage.getItem(COMPANION_KEY);
+    if (roleRaw != null) {
+      const roles = JSON.parse(roleRaw);
+      if (roles?.schema !== 1 || !Array.isArray(roles.plans)) throw fail('角色配套存储格式未知，已停止迁移。');
+      let changed = false;
+      for (const plan of roles.plans) {
+        const saved = plan?.fields?.preset;
+        if (saved && (saved.identity ?? saved.label ?? saved.value) === oldName) {
+          plan.fields.preset = { ...saved, identity: newName, label: newName };
+          changed = true;
+        }
+        for (const roleState of Object.values(plan?.fields?.promptEntries?.byRole || {})) {
+          if (roleState?.presetName === oldName) { roleState.presetName = newName; changed = true; }
+        }
+      }
+      if (roles.promptBaselines && Object.hasOwn(roles.promptBaselines, oldName)) {
+        if (Object.hasOwn(roles.promptBaselines, newName)) throw fail('目标名称已有角色原始条目记录，未覆盖。');
+        Object.defineProperty(roles.promptBaselines, newName, { value: roles.promptBaselines[oldName], enumerable: true, configurable: true, writable: true });
+        delete roles.promptBaselines[oldName];
+        changed = true;
+      }
+      for (const active of Object.values(roles.promptActive || {})) {
+        if (active?.presetName === oldName) { active.presetName = newName; changed = true; }
+      }
+      if (changed) writes.set(COMPANION_KEY, JSON.stringify(roles));
+    }
+    // Synchronous multi-key transaction: validate everything before writing,
+    // then roll back committed keys if any write fails.
+    const previous = new Map([...writes.keys()].map(key => [key, hostWindow.localStorage.getItem(key)]));
+    const written = [];
+    try {
+      for (const [key, value] of writes) {
+        hostWindow.localStorage.setItem(key, value);
+        written.push(key);
+      }
+    } catch (error) {
+      const rollbackErrors = [];
+      for (const key of written.reverse()) {
+        try {
+          const raw = previous.get(key);
+          if (raw === null) hostWindow.localStorage.removeItem(key);
+          else hostWindow.localStorage.setItem(key, raw);
+        } catch (rollbackError) { rollbackErrors.push(String(rollbackError)); }
+      }
+      throw fail('预设重命名记录迁移失败：' + String(error) + (rollbackErrors.length
+        ? '；回滚未完全成功：' + rollbackErrors.join('；') : '；已恢复原记录。'));
+    }
+    lastPromptSchemes = ledger;
+    notifyPromptSchemeDisplay();
+    try { promptPresetRenamed?.({ apiId: 'openai', oldName, newName }); } catch (error) {
+      try { options.onError?.(error, { type: 'preset-rename-runtime' }); } catch {}
+    }
+  }
+
   function ensurePresetReasoningCoordinator() {
     if (presetReasoningCoordinator) return presetReasoningCoordinator;
     presetReasoningCoordinator = createTransitionCoordinator({
@@ -176,7 +672,7 @@ export function createResourceCatalogService(options = {}) {
   }
 
   function releasePresetEventListener() {
-    if (presetBindingsEnabled > 0 || presetReasoningCoordinator?.hasRoleTransition()) return false;
+    if (presetBindingsEnabled > 0 || promptPresetRenamed || presetReasoningCoordinator?.hasRoleTransition()) return false;
     if (!presetEventCleanup) return false;
     const cleanup = presetEventCleanup;
     presetEventCleanup = null;
@@ -192,13 +688,6 @@ export function createResourceCatalogService(options = {}) {
     });
     presetBindingQueue = task.catch(() => {});
     return task;
-  }
-
-  function persistPresetBindings(next) {
-    const before = readPresetBindings();
-    if (JSON.stringify(before) === JSON.stringify(next)) return false;
-    hostWindow.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(next));
-    return true;
   }
 
   function ensurePresetEventListener() {
@@ -255,28 +744,16 @@ export function createResourceCatalogService(options = {}) {
         return enqueuePresetBindingWrite(async () => {
           const presets = await quickCatalog('preset', { mount: false });
           if (!presets.length) throw fail('无法确认重命名后的预设身份唯一性，保留原绑定。');
-          const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-          const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-          const next = renamePresetBinding(readPresetBindings(), before, after, presets);
-          persistPresetBindings(next);
+          migratePresetRecords(oldName, newName, presets);
         }).catch(error => {
           try { options.onError?.(error, { type: 'preset-reasoning-rename' }); } catch {}
+          try { hostWindow.toastr?.warning?.(error?.message || String(error), '预设方案'); } catch {}
         });
       });
-      subscribeEvent('PRESET_DELETED', eventData => {
-        if (eventData?.apiId && eventData.apiId !== 'openai') return;
-        const name = String(eventData?.name || '').trim();
-        if (!name) return;
-        return enqueuePresetBindingWrite(() => {
-          const next = readPresetBindings();
-          const key = JSON.stringify([PRESET_SELECT_ID, name]);
-          if (!Object.hasOwn(next.bindings, key)) return false;
-          delete next.bindings[key];
-          return persistPresetBindings(next);
-        }).catch(error => {
-          try { options.onError?.(error, { type: 'preset-reasoning-delete' }); } catch {}
-        });
-      });
+      // Deleting the native preset does not delete the user's TLE records.
+      // An exact-name reimport makes them available again; entry IDs are
+      // checked only on explicit application, never fuzzy-matched in background.
+      // No PRESET_DELETED subscription is necessary.
     } catch (error) {
       for (const cleanup of cleanups.splice(0)) { try { cleanup(); } catch {} }
       throw error;
@@ -314,10 +791,24 @@ export function createResourceCatalogService(options = {}) {
     } catch { return null; }
   }
 
+  function applyCurrentPresetBinding(preset, signal = null) {
+    assertSignal(signal);
+    const activePreset = currentPresetDescriptor();
+    const requestedKey = resourceIdentity(preset, PRESET_SELECT_ID);
+    if (!requestedKey || resourceIdentity(activePreset, PRESET_SELECT_ID) !== requestedKey) {
+      return Promise.resolve({ status: 'not-current' });
+    }
+    if (!readPresetBinding(activePreset)) return Promise.resolve({ status: 'unbound' });
+    return ensurePresetReasoningCoordinator().presetLoaded(activePreset);
+  }
+
   function quickSelect(id) {
     if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ''))) return null;
     const select = hostDocument.getElementById(id);
     if (!select || select.tagName !== 'SELECT') return null;
+    // ST and TT expose enabled global books through this native multiple select.
+    // The single-select world_editor_select is never a global selection source.
+    if (id === 'world_info' && !select.multiple) return null;
     if (/model/i.test(id) && !hostDocument.querySelector('#rm_api_block')?.contains(select)) return null;
     return select;
   }
@@ -462,8 +953,15 @@ export function createResourceCatalogService(options = {}) {
       multiple: false,
     }));
   }
+  function readGlobalWorldInfoNames() {
+    const select = quickSelect('world_info');
+    if (!select) return null;
+    return [...new Set([...select.selectedOptions]
+      .filter(option => option.value && !option.hidden)
+      .map(option => option.textContent.trim()).filter(Boolean))];
+  }
   function quickWorldInfoSelectItems() {
-    return quickSelectItems('world_info').map(item => ({
+    return quickSelectItems('world_info').filter(item => item.value && item.label !== '（未选择）').map(item => ({
       ...item,
       legacyKey: item.key,
       key: JSON.stringify(['world_info', item.label]),
@@ -1272,6 +1770,7 @@ export function createResourceCatalogService(options = {}) {
       const view = Object.freeze({
         list(id, options = {}) { assertActive(); return quickCatalog(String(id || ''), { ...options, signal }); },
         listForManagement(id) { assertActive(); return quickManagerCatalog(String(id || ''), { signal }); },
+        readGlobalWorldInfoNames() { assertActive(); return readGlobalWorldInfoNames(); },
         readThemeManagerSource() {
           assertActive();
           if (ownerId !== 'organizer') throw fail('只有 Organizer 模块可以读取 Theme Manager Lite 分组来源。');
@@ -1326,6 +1825,99 @@ export function createResourceCatalogService(options = {}) {
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以读取预设绑定。');
           return readPresetBinding(preset);
         },
+        applyCurrentPresetBinding(preset) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以立即应用当前预设的推理格式绑定。');
+          return applyCurrentPresetBinding(preset, signal);
+        },
+        getLastPromptEntryScheme(presetName) {
+          assertActive();
+          if (!['preset.companion', 'session.companion'].includes(ownerId)) throw fail('无权读取条目应用记录。');
+          return getLastPromptEntryScheme(presetName);
+        },
+        recordPromptEntryApplication(presetName, scheme) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('无权记录条目应用结果。');
+          return recordPromptEntryApplication(presetName, scheme);
+        },
+        getPromptEntrySchemes(preset = null) {
+          assertActive();
+          if (!['preset.companion', 'session.companion'].includes(ownerId)) {
+            throw fail('只有预设配套模块和配套侠可以读取预设条目方案。');
+          }
+          return getPromptEntrySchemes(preset);
+        },
+        getPromptEntryScheme(id) {
+          assertActive();
+          if (!['preset.companion', 'session.companion'].includes(ownerId)) {
+            throw fail('只有预设配套模块和配套侠可以读取预设条目方案。');
+          }
+          return getPromptEntryScheme(id);
+        },
+        getPresetPromptEntryScheme(preset) {
+          assertActive();
+          if (!['preset.companion', 'session.companion'].includes(ownerId)) {
+            throw fail('只有预设配套模块和配套侠可以读取预设条目方案。');
+          }
+          return getPresetPromptEntryScheme(preset);
+        },
+        savePromptEntryScheme(input) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以保存公共预设条目方案。');
+          return savePromptEntryScheme(input, signal);
+        },
+        savePresetConfiguration(input) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以同时保存预设推理格式与条目方案。');
+          return savePresetConfiguration(input, signal);
+        },
+        renamePromptEntryScheme(id, name) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以重命名公共预设条目方案。');
+          return renamePromptEntryScheme(id, name, signal);
+        },
+        deletePromptEntryScheme(id) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以删除公共预设条目方案。');
+          return deletePromptEntryScheme(id, signal);
+        },
+        setPresetPromptEntryScheme(preset, schemeId) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以修改预设默认条目方案。');
+          return setPresetPromptEntryScheme(preset, schemeId, signal);
+        },
+        registerPromptEntrySchemeApplier(handler, onPresetRenamed = null) {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('只有配套侠可以注册预设条目方案应用器。');
+          if (typeof handler !== 'function') throw fail('预设条目方案应用器必须是函数。');
+          promptEntrySchemeApplier = handler;
+          promptPresetRenamed = typeof onPresetRenamed === 'function' ? onPresetRenamed : null;
+          if (promptPresetRenamed) ensurePresetEventListener();
+          let active = true;
+          const cleanup = () => {
+            if (!active) return false;
+            active = false;
+            if (promptEntrySchemeApplier === handler) {
+              promptEntrySchemeApplier = null;
+              promptPresetRenamed = null;
+              releasePresetEventListener();
+            }
+            return true;
+          };
+          signal.addEventListener('abort', cleanup, { once: true });
+          return () => {
+            signal.removeEventListener('abort', cleanup);
+            return cleanup();
+          };
+        },
+        applyPromptEntryScheme(id, expectedName = null) {
+          assertActive();
+          if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以请求立即应用预设条目方案。');
+          if (typeof promptEntrySchemeApplier !== 'function') {
+            throw fail('配套侠尚未就绪，暂时无法安全应用条目方案。');
+          }
+          return promptEntrySchemeApplier(String(id || ''), expectedName);
+        },
         setPresetBinding(preset, reasoning) {
           assertActive();
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以修改预设绑定。');
@@ -1334,8 +1926,29 @@ export function createResourceCatalogService(options = {}) {
         activatePresetBindings() {
           assertActive();
           if (ownerId !== 'preset.companion') throw fail('只有预设配套模块可以启用预设绑定监听。');
+          const shouldApplyInitialBinding = presetBindingsEnabled === 0;
           ensurePresetEventListener();
           presetBindingsEnabled++;
+          if (shouldApplyInitialBinding) {
+            try {
+              const preset = currentPresetDescriptor();
+              if (preset && readPresetBinding(preset)) {
+                const coordinator = ensurePresetReasoningCoordinator();
+                void applyCurrentPresetBinding(preset, signal)
+                  .then(result => {
+                    if (result.status !== 'deferred' && !coordinator.hasRoleTransition()) {
+                      releaseReasoningChangeListener();
+                    }
+                    return result;
+                  })
+                  .catch(error => {
+                    try { options.onError?.(error, { type: 'preset-reasoning-initial-activation' }); } catch {}
+                  });
+              }
+            } catch (error) {
+              try { options.onError?.(error, { type: 'preset-reasoning-initial-activation' }); } catch {}
+            }
+          }
           let active = true;
           const cleanup = () => {
             if (!active) return false;

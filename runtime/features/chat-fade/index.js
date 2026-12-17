@@ -71,9 +71,8 @@ export function createChatFadeModule(context) {
     if (engine.getStatus().enabled) {
       if (!lifecycleCleanup) {
         lifecycleCleanup = chatContext.subscribeLifecycle(event => {
-          if (['chat-changed', 'chat-loaded', 'chat-root-changed'].includes(event?.type)) {
-            engine.refresh();
-          }
+          if (event?.type === 'chat-root-changed') engine.refresh();
+          else if (['chat-changed', 'chat-loaded'].includes(event?.type)) engine.refreshForChatLifecycle();
         });
       }
       if (!resizeBound) {
@@ -154,7 +153,7 @@ export function createChatFadeModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.1',
+      version: '1.0.3',
       setEnabled,
       setBottomPaddingEnabled,
       refresh: engine.refresh,

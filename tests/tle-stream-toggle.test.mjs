@@ -38,8 +38,8 @@ assert.ok(host.includes('view.setNativeStreamingEnabled = value => writeNativeSt
 
 // Information Station owns one independent status row. The button writes through the same
 // scoped Host Service bridge and updates the active/inactive appearance without a checkbox.
-assert.ok(information.includes("station.append(streamingModeRow, rows)"));
-assert.ok(information.includes("streamingModeTitle.textContent = '当前传输模式'"));
+assert.ok(information.includes("station.append(heading, streamingModeRow, rows)"));
+assert.ok(information.includes("streamingModeTitle.textContent = '流式传输'"));
 assert.doesNotMatch(information, /当前传输模式：/);
 assert.ok(information.includes("streamingModeButton.className = 'tle-info-stream-state'"));
 assert.ok(information.includes("function syncNativeStreamingModeView(state = readNativeStreamingState())"));

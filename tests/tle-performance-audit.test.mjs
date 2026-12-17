@@ -17,7 +17,7 @@ if (usesRuntimeV3()) {
   assert.equal(informationStation.includes('host.getNavigationContext()'), false,
     'Information Station must not build the full navigation snapshot for its seven display values.');
   assert.ok(informationStation.includes('const providerReadCache = new Map()'));
-  assert.ok(informationStation.includes('function invalidateProviderValues()'));
+  assert.ok(informationStation.includes('function invalidateProviderValues(ids = null)'));
   assert.ok(informationStation.includes('const active = candidates.length === 1 ? candidates[0] : candidates.find'),
     'A unique model selector must bypass geometry ranking.');
 
@@ -27,8 +27,14 @@ if (usesRuntimeV3()) {
   assert.ok(infoObserverStart >= 0 && infoObserverEnd > infoObserverStart,
     'Information Station native-panel observer must exist.');
   const infoObserver = informationStation.slice(infoObserverStart, infoObserverEnd);
-  assert.ok(infoObserver.includes("target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo"));
-  assert.ok(infoObserver.includes("target.closest?.('#chat, #chat-container, #chat-messages, .mes')"));
+  assert.ok(informationStation.includes("const nativeInfoControls = '#settings_preset_openai"));
+  assert.ok(infoObserver.includes('target.closest?.(nativeInfoControls)'),
+    'Only native information control descendants should invalidate provider reads.');
+  assert.ok(infoObserver.includes('node.matches?.(nativeInfoControls)') && infoObserver.includes('node.matches?.(nativeInfoChangeRoots)'),
+    'Native control/panel additions and removals must still trigger refresh.');
+  assert.ok(infoObserver.includes('record.addedNodes, ...record.removedNodes'));
+  assert.ok(infoObserver.includes("target.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list, .pfg-toolbar')"),
+    'Information Station must ignore both streamed chat and internal prompt/grouping redraws.');
   assert.ok(infoObserver.includes('const observedRoots = new Set(['));
   assert.ok(infoObserver.includes('observer?.observe(root, { childList: true, subtree: true })'));
   assert.equal(infoObserver.includes('characterData: true'), false,
@@ -74,7 +80,9 @@ if (usesRuntimeV3()) {
   assert.ok(shortcutMutationStart >= 0 && shortcutMutationEnd > shortcutMutationStart,
     'Session Shortcuts mutation handler must exist.');
   const shortcutMutation = sessionShortcuts.slice(shortcutMutationStart, shortcutMutationEnd);
-  assert.ok(shortcutMutation.includes('for(const record of records)for(const node of record.addedNodes)'));
+  assert.ok(shortcutMutation.includes('for(const record of records)') && shortcutMutation.includes('for(const node of record.addedNodes)'));
+  assert.ok(shortcutMutation.includes("record.target?.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list')"),
+    'Shortcuts should skip mutations inside chat floors and prompt rows before traversing added nodes.');
   assert.ok(shortcutMutation.includes("node.id==='top-settings-holder'||node.querySelector?.('#top-settings-holder')"));
   assert.equal(shortcutMutation.includes('[...record.addedNodes]'), false,
     'Session Shortcuts must not allocate temporary arrays from MutationRecord NodeLists.');

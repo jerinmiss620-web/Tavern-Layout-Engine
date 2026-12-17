@@ -18,7 +18,7 @@ test('Scroll Bottom runtime engine and remote bundle are generated from the auth
   assert.equal(remoteBundle, expectedBundle, 'remote module bundle must match the authoritative source and wrapper');
 });
 
-test('Scroll Bottom uses the same borderless surface colors and shadow as the floating navigation buttons', () => {
+test('Scroll Bottom matches the original subtle 2px shadow of floating navigation buttons', () => {
   const source = read('../../../development/chat-scroll-bottom/chat-scroll-bottom.js');
   const nav = read('../../../runtime/features/navigation/index.js').replaceAll('\\\\n', '\\n');
   // The return-to-chat shortcut is owned by Core Chat Tools now, not Navigation.

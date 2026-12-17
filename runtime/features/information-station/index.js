@@ -22,14 +22,21 @@ const STYLE = `
         padding: 2px 0 0;
         box-sizing: border-box;
       }
+      #top-settings-holder > .tle-sidebar-info .tle-info-heading {
+        padding: 2px;
+        font-size: .80em;
+        line-height: 1.25;
+        opacity: .58;
+      }
       #top-settings-holder > .tle-sidebar-info .tle-info-item {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 22px;
+        grid-template-columns: max-content minmax(0, 1fr);
         align-items: center;
         gap: 6px;
         width: 100%;
         min-width: 0;
         padding: 5px 2px;
+        box-sizing: border-box;
         margin: 0;
         border: 0;
         border-radius: 0;
@@ -39,13 +46,9 @@ const STYLE = `
         font: inherit;
         box-shadow: none;
       }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy {
-        display: flex;
-        flex-direction: row;
-        align-items: baseline;
-        justify-content: flex-start;
-        gap: 6px;
-        width: 100%;
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action {
+        display: block;
         min-width: 0;
         margin: 0;
         padding: 1px 0;
@@ -55,37 +58,36 @@ const STYLE = `
         background: transparent !important;
         box-shadow: none !important;
         font: inherit;
-        text-align: left;
         cursor: default;
       }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:enabled { cursor: pointer; }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:hover,
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:focus-visible {
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action { text-align: left; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action { text-align: right; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:enabled,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:enabled { cursor: pointer; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:enabled:hover,
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:enabled:focus-visible,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:enabled:hover,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:enabled:focus-visible {
         color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 2px;
         background: transparent !important;
         box-shadow: none !important;
       }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:disabled {
-        opacity: 1;
-      }
-      #top-settings-holder > .tle-sidebar-info .tle-info-copy { min-width: 0; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-title-action:disabled,
+      #top-settings-holder > .tle-sidebar-info .tle-info-value-action:disabled { opacity: 1; }
       #top-settings-holder > .tle-sidebar-info .tle-info-title {
         display: block;
-        flex: 0 1 auto;
-        min-width: 0;
-        max-width: 44%;
         margin: 0;
-        overflow: hidden;
         font-size: .80em;
         line-height: 1.25;
         letter-spacing: .015em;
         opacity: .58;
         white-space: nowrap;
-        text-overflow: ellipsis;
       }
       #top-settings-holder > .tle-sidebar-info .tle-info-value {
         display: block;
-        flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         font-size: .95em;
@@ -94,32 +96,7 @@ const STYLE = `
         text-overflow: ellipsis;
       }
 
-      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {
-        display: grid;
-        place-items: center;
-        width: 22px;
-        min-width: 22px;
-        height: 26px;
-        margin: 0;
-        padding: 0;
-        border: 0 !important;
-        border-radius: 5px !important;
-        color: inherit;
-        background: transparent !important;
-        box-shadow: none !important;
-        font-size: .8em;
-        line-height: 1;
-        opacity: .52;
-        cursor: pointer;
-        transition: color .16s ease, opacity .16s ease, transform .16s ease;
-      }
-      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:hover,
-      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:focus-visible {
-        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
-        background: transparent !important;
-        opacity: 1;
-      }
-      #top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump="false"] .tle-info-arrow { display: none; }
+
       #top-settings-holder > .tle-sidebar-info .tle-info-empty {
         margin: 2px 6px;
         font-size: .8em;
@@ -127,35 +104,26 @@ const STYLE = `
       }
 
 
-#top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode {
-  grid-template-columns: auto auto;
-  justify-content: start;
-}
-#top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode .tle-info-title {
-  max-width: none;
-}
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
   display: inline-flex;
-  flex: 0 0 auto;
+  justify-self: end;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 4px;
   min-width: 0;
   margin: 0;
-  padding: 2px 9px;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 28%, transparent);
-  border-radius: 999px;
+  padding: 1px 0;
+  border: 0 !important;
+  border-radius: 0 !important;
   color: var(--SmartThemeBodyColor, inherit);
-  background: transparent;
-  box-shadow: none;
+  background: transparent !important;
+  box-shadow: none !important;
   font: inherit;
+  font-size: 0.8em;
   line-height: 1.2;
   opacity: .62;
   cursor: pointer;
-  transition: background-color .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease;
-}
-#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
-  font-size: 0.8em;
+  transition: color .16s ease, opacity .16s ease;
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:hover,
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:focus-visible {
@@ -163,8 +131,6 @@ const STYLE = `
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state.is-streaming {
   color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
-  border-color: var(--SmartThemeQuoteColor, currentColor);
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 14%, transparent);
   opacity: 1;
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:disabled {
@@ -198,12 +164,15 @@ export function createInformationStationModule(context) {
   station.setAttribute('aria-label', '侧栏信息站');
   station.hidden = true;
   station.dataset.tleOwner = 'information-station';
+  const heading = doc.createElement('div');
+  heading.className = 'tle-info-heading';
+  heading.textContent = '当前状态';
   const streamingModeRow = doc.createElement('div');
   streamingModeRow.className = 'tle-info-item tle-info-streaming-mode';
   streamingModeRow.dataset.infoId = 'streaming-mode';
   const streamingModeTitle = doc.createElement('span');
   streamingModeTitle.className = 'tle-info-title';
-  streamingModeTitle.textContent = '当前传输模式';
+  streamingModeTitle.textContent = '流式传输';
   const streamingModeButton = doc.createElement('button');
   streamingModeButton.type = 'button';
   streamingModeButton.className = 'tle-info-stream-state';
@@ -214,7 +183,7 @@ export function createInformationStationModule(context) {
   streamingModeRow.append(streamingModeTitle, streamingModeButton);
   const rows = doc.createElement('div');
   rows.className = 'tle-info-list';
-  station.append(streamingModeRow, rows);
+  station.append(heading, streamingModeRow, rows);
   const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry');
   if (engineHubEntry) holder.insertBefore(station, engineHubEntry);
   else holder.appendChild(station);
@@ -222,19 +191,22 @@ export function createInformationStationModule(context) {
   const unregisterSurface = surfaces.register('information-station', station);
   const unregisterProviders = [];
   const PROVIDERS = Object.freeze([
-    { id: 'preset', key: 'preset', label: '当前预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
-    { id: 'api', key: 'api', label: '当前模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
-    { id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
+    { id: 'preset', key: 'preset', label: '预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
+    { id: 'preset-scheme', key: 'presetScheme', label: '预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: false, jump: true },
+    { id: 'reasoning', key: 'reasoning', label: '推理格式', order: 20, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
+    { id: 'api', key: 'api', label: '模型', order: 30, panelId: 'api', catalogId: 'api', quick: true, jump: true },
     { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
-    { id: 'theme', key: 'theme', label: '当前 UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
-    { id: 'character', key: 'character', label: '当前角色', order: 60, panelId: 'character', catalogId: 'character', quick: true, jump: true },
-    { id: 'character-world-book', key: 'characterWorldBook', label: '当前角色世界书', order: 70, panelId: 'characterWorldBook', catalogId: null, quick: false, jump: true },
+    { id: 'theme', key: 'theme', label: 'UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
+    { id: 'character', key: 'character', label: '角色', order: 60, panelId: 'character', catalogId: 'character', quick: true, jump: true },
+    { id: 'character-world-book', key: 'characterWorldBook', label: '角色世界书', order: 70, panelId: 'characterWorldBook', catalogId: null, quick: false, jump: true },
   ]);
   const providerById = new Map(PROVIDERS.map(item => [item.id, item]));
   function normalizeSettings(raw) {
     const result = Object.create(null);
     for (const provider of PROVIDERS) {
-      const saved = raw && typeof raw === 'object' ? raw[provider.key] : null;
+      const saved = raw && typeof raw === 'object'
+        ? (raw[provider.key] ?? (provider.id === 'preset-scheme' ? raw.preset : null))
+        : null;
       result[provider.key] = saved && typeof saved === 'object'
         ? {
           visible: saved.visible !== false,
@@ -334,8 +306,11 @@ export function createInformationStationModule(context) {
 
       // Only ambiguous selectors need visibility ranking. Keep the previous
       // behavior for hosts that expose multiple native controls for one field.
-      const ranked = [...nodes].map((node, index) => {
+      let firstValue = '';
+      for (const node of nodes) {
         const value = readValue(node);
+        if (!value) continue;
+        if (!firstValue) firstValue = value;
         let visible = false;
         try {
           const rect = node.getBoundingClientRect();
@@ -343,10 +318,11 @@ export function createInformationStationModule(context) {
           visible = Boolean(node.getClientRects().length && rect.width > 0 && rect.height > 0
             && style?.display !== 'none' && style?.visibility !== 'hidden');
         } catch {}
-        return { value, visible, index };
-      }).filter(item => item.value);
-      ranked.sort((a, b) => Number(b.visible) - Number(a.visible) || a.index - b.index);
-      if (ranked[0]?.value) return ranked[0].value;
+        // The first visible nonempty match wins; hidden fallbacks keep DOM order.
+        // Stop reading layout as soon as that winner is known.
+        if (visible) return value;
+      }
+      if (firstValue) return firstValue;
     }
     return '';
   }
@@ -356,10 +332,16 @@ export function createInformationStationModule(context) {
   let tavernContextSnapshot = null;
   let tavernContextRead = false;
   let renderFrame = 0;
-  function invalidateProviderValues() {
-    providerReadCache.clear();
-    tavernContextSnapshot = null;
-    tavernContextRead = false;
+  function invalidateProviderValues(ids = null) {
+    if (ids === null) providerReadCache.clear();
+    else for (const id of ids) providerReadCache.delete(id);
+    // Native preset / API selection does not change the current character,
+    // world book or theme snapshot. Context-backed invalidations still reset
+    // the shared minimal context so their next read sees current host state.
+    if (ids === null || ids.some(id => ['reasoning', 'theme', 'character', 'character-world-book', 'persona'].includes(id))) {
+      tavernContextSnapshot = null;
+      tavernContextRead = false;
+    }
   }
   function getTavernContext() {
     if (tavernContextRead) return tavernContextSnapshot;
@@ -373,6 +355,20 @@ export function createInformationStationModule(context) {
       '#settings_preset_openai', '#settings_preset_textgenerationwebui',
       '#settings_preset', '[data-preset-name]',
     ]) || '未读取';
+  }
+  const schemeButton = () => doc.querySelector('[data-tle-preset-scheme-entry]');
+  let schemeReadState = null;
+  function readScheme() {
+    const bridge = schemeButton()?.tlePresetSchemes;
+    if (!bridge?.label) {
+      schemeReadState = null;
+      return '预设配套未就绪';
+    }
+    const name = readPreset();
+    if (schemeReadState?.bridge === bridge && schemeReadState.name === name) return schemeReadState.label;
+    const label = bridge.label(name) || '尚未应用';
+    schemeReadState = { bridge, name, label };
+    return label;
   }
   function readApi() {
     const apiPanel = doc.querySelector('#rm_api_block');
@@ -413,7 +409,11 @@ export function createInformationStationModule(context) {
   function readReasoning() {
     const current = selectedLabel(['#reasoning_select', '#reasoning_format_select', '#reasoning_format']);
     if (current) {
-      try { host.setLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1', current); } catch {}
+      try {
+        if (host.getLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1') !== current) {
+          host.setLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1', current);
+        }
+      } catch {}
       return current;
     }
     const context = getTavernContext();
@@ -424,7 +424,9 @@ export function createInformationStationModule(context) {
     } catch { return '未读取'; }
   }
   function readWorldInfo() {
-    return selectedLabel(['#WorldInfo #world_info', '#world_info', '#world_editor_select']) || '未选择全局世界书';
+    const names = resourceCatalog.readGlobalWorldInfoNames();
+    if (names === null) return '未读取全局世界书';
+    return names.length ? names.join('、') : '未启用';
   }
   function readTheme() {
     const context = getTavernContext();
@@ -453,6 +455,12 @@ export function createInformationStationModule(context) {
   function registerProvider(id, label, order, panelId, read) {
     const routeId = 'information.' + id;
     const unregisterRoute = uiRouter.register(routeId, () => {
+      if (id === 'preset-scheme') {
+        const entry = schemeButton();
+        if (!entry) return false;
+        entry.click();
+        return true;
+      }
       if (panelId === 'characterWorldBook') return nativeNavigation.openCharacterWorldBook();
       return nativeNavigation.openPanel(panelId);
     });
@@ -474,13 +482,19 @@ export function createInformationStationModule(context) {
       throw error;
     }
   }
-  registerProvider('preset', '当前预设', 10, 'preset', readPreset);
-  registerProvider('api', '当前模型', 20, 'api', readApi);
-  registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning);
-  registerProvider('world-info', '全局世界书', 40, 'worldInfo', readWorldInfo);
-  registerProvider('theme', '当前 UI 主题', 50, 'theme', readTheme);
-  registerProvider('character', '当前角色', 60, 'character', readCharacter);
-  registerProvider('character-world-book', '当前角色世界书', 70, 'characterWorldBook', readCharacterWorldBook);
+  const readers = {
+    preset: readPreset,
+    'preset-scheme': readScheme,
+    reasoning: readReasoning,
+    api: readApi,
+    'world-info': readWorldInfo,
+    theme: readTheme,
+    character: readCharacter,
+    'character-world-book': readCharacterWorldBook,
+  };
+  for (const provider of PROVIDERS) {
+    registerProvider(provider.id, provider.label, provider.order, provider.panelId, readers[provider.id]);
+  }
 
   function activateInfo(id) {
     const state = surfaces.getState();
@@ -551,13 +565,18 @@ export function createInformationStationModule(context) {
     async function loadEntries() {
       const mount = mountCatalogOnLoad;
       mountCatalogOnLoad = false;
+      if (id === 'preset-scheme') {
+        const bridge = schemeButton()?.tlePresetSchemes;
+        if (!bridge) throw new Error('请先启用或更新预设配套。');
+        return (await bridge.read(readPreset())).entries;
+      }
       return resourceCatalog.list(provider.catalogId, { mount });
     }
     const refreshButton = quickUI.button('刷新', () => { void load(); });
     refreshButton.classList.remove('menu_button_icon');
     footer.appendChild(refreshButton);
     if (getRenderSettings(id).jump) {
-      const jumpButton = quickUI.button('跳转原面板', () => {
+      const jumpButton = quickUI.button(id === 'preset-scheme' ? '管理方案' : '跳转原面板', () => {
         closeQuickPicker();
         activateInfo(id);
       });
@@ -566,23 +585,22 @@ export function createInformationStationModule(context) {
     }
     current.body.append(searchWrap, list, status, footer);
 
-    const groupState = resourceCatalog.groupsFor(resourceCatalog.readGroups(), provider.catalogId);
+    const groupState = id === 'preset-scheme' ? [] : resourceCatalog.groupsFor(resourceCatalog.readGroups(), provider.catalogId);
     const collapsed = new Set(groupState.filter(group => group.collapsed).map(group => group.id));
 
     function renderChoicesImpl() {
       if (!quickUI.isCurrentPanel(current)) return;
       const query = search.value.trim().toLocaleLowerCase();
-      const groupData = resourceCatalog.readGroups();
-      const groups = resourceCatalog.groupsFor(groupData, provider.catalogId);
+      const groupData = id === 'preset-scheme' ? null : resourceCatalog.readGroups();
+      const groups = groupData ? resourceCatalog.groupsFor(groupData, provider.catalogId) : [];
       const grouped = new Map(groups.map(group => [group.id, []]));
       grouped.set('ungrouped', []);
       const groupById = new Map(groups.map(group => [group.id, group]));
       for (const item of entries) {
-        const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
+        const groupId = groupData && resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
         const group = groupById.get(groupId) ? groupId : 'ungrouped';
-        const haystack = [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
-          .filter(Boolean).join(' ').toLocaleLowerCase();
-        if (!query || haystack.includes(query)) grouped.get(group).push(item);
+        if (!query || [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
+          .filter(Boolean).join(' ').toLocaleLowerCase().includes(query)) grouped.get(group).push(item);
       }
 
       const fragment = doc.createDocumentFragment();
@@ -597,16 +615,16 @@ export function createInformationStationModule(context) {
         details.open = Boolean(query) || !collapsed.has(group.id);
         const summary = doc.createElement('summary');
         summary.className = 'inline-drawer-header';
-        const groupLabel = group.id === 'ungrouped'
+        const groupLabel = id === 'preset-scheme' ? '条目方案' : group.id === 'ungrouped'
           ? '未分组'
           : resourceCatalog.groupLabel(group);
         summary.textContent = groupLabel + '（' + matches.length + '）';
         details.appendChild(summary);
         details.addEventListener('toggle', () => {
-          if (search.value.trim()) return;
+          if (current.abort.signal.aborted || !details.isConnected || search.value.trim()) return;
           if (details.open) collapsed.delete(group.id);
           else collapsed.add(group.id);
-        }, { signal: current.abort.signal });
+        });
 
         for (const item of matches) {
           const button = quickUI.button('', () => { void choose(item); }, 'tle-quick-option');
@@ -691,7 +709,11 @@ export function createInformationStationModule(context) {
           statusAfterRender = '选项已变化，请重新选择。';
           return;
         }
-        await resourceCatalog.apply(provider.catalogId, candidate);
+        if (id === 'preset-scheme') {
+          if (!quickUI.isCurrentPanel(current) || item.presetName !== candidate.presetName) return;
+          await schemeButton().tlePresetSchemes.choose(item.presetName, key);
+        } else await resourceCatalog.apply(provider.catalogId, candidate);
+        if (!quickUI.isCurrentPanel(current)) return;
         if (provider.catalogId === 'api' || provider.catalogId === 'worldInfo') {
           entries = await loadEntries();
         } else {
@@ -700,9 +722,13 @@ export function createInformationStationModule(context) {
       } catch (error) {
         statusAfterRender = error?.message || '操作失败。';
       } finally {
+        if (id === 'preset-scheme' || id === 'preset') { invalidateProviderValues(); scheduleRender(); }
+        if (id === 'world-info') { providerReadCache.delete(id); scheduleRender(); }
         busy = false;
-        renderChoices();
-        if (statusAfterRender && quickUI.isCurrentPanel(current)) status.textContent = statusAfterRender;
+        if (!context.signal.aborted && !current.abort.signal.aborted && quickUI.isCurrentPanel(current)) {
+          renderChoices();
+          if (statusAfterRender) status.textContent = statusAfterRender;
+        }
       }
     }
 
@@ -711,20 +737,23 @@ export function createInformationStationModule(context) {
       busy = true;
       status.textContent = '正在读取…';
       for (const button of footer.querySelectorAll('button')) button.disabled = true;
-      renderChoices();
+      // Disable the existing controls in place. A successful load builds the
+      // list once, after busy is cleared, instead of generating it three times.
+      for (const button of list.querySelectorAll('button[data-quick-key]')) button.disabled = true;
+      let loadError = '';
       try {
         entries = await loadEntries();
-        status.textContent = entries.length ? entries.length + ' 项' : '没有可用选项。';
-        renderChoices();
         return true;
       } catch (error) {
-        status.textContent = error?.message || '读取失败。';
-        list.replaceChildren();
+        loadError = error?.message || '读取失败。';
         return false;
       } finally {
         busy = false;
-        for (const button of footer.querySelectorAll('button')) button.disabled = false;
-        renderChoices();
+        if (!context.signal.aborted && !current.abort.signal.aborted && quickUI.isCurrentPanel(current)) {
+          for (const button of footer.querySelectorAll('button')) button.disabled = false;
+          renderChoices();
+          if (loadError) status.textContent = loadError;
+        }
       }
     };
 
@@ -807,6 +836,12 @@ export function createInformationStationModule(context) {
   }
 
   function render() {
+    // Synchronous layout/settings renders consume the same pending snapshot.
+    // Do not run the already queued render again on the next animation frame.
+    if (renderFrame && typeof host.hostWindow.cancelAnimationFrame === 'function') {
+      host.hostWindow.cancelAnimationFrame(renderFrame);
+      renderFrame = 0;
+    }
     syncStreamingShortcutVisibility(streamingModeRow);
     const ownerId = surfaces.getState().ownerId;
     const visible = uiNavigation.getMode() === 'info'
@@ -846,46 +881,45 @@ export function createInformationStationModule(context) {
         row = doc.createElement('div');
         row.className = 'tle-info-item';
         row.dataset.infoId = item.id;
-        const copy = doc.createElement('button');
-        copy.type = 'button';
-        copy.className = 'tle-info-copy';
-        copy.addEventListener('click', () => {
-          const setting = getRenderSettings(item.id);
-          if (setting.quick && providerById.has(item.id)) openQuickPicker(item.id, copy);
-          else if (setting.jump) activateInfo(item.id);
-        });
-        const title = doc.createElement('span');
-        title.className = 'tle-info-title';
-        const value = doc.createElement('span');
-        value.className = 'tle-info-value';
-        copy.append(title, value);
-        row.appendChild(copy);
-        const jump = doc.createElement('button');
-        jump.type = 'button';
-        jump.className = 'tle-info-arrow fa-solid fa-chevron-right';
-        jump.setAttribute('aria-label', '跳转到' + item.label);
-        jump.addEventListener('click', () => {
-          if (item.routeId && getRenderSettings(item.id).jump) {
+        const titleAction = doc.createElement('button');
+        titleAction.type = 'button';
+        titleAction.className = 'tle-info-title-action';
+        titleAction.addEventListener('click', () => {
+          if (getRenderSettings(item.id).jump) {
             closeQuickPicker(false);
             activateInfo(item.id);
           }
         });
-        row.appendChild(jump);
+        const title = doc.createElement('span');
+        title.className = 'tle-info-title';
+        titleAction.appendChild(title);
+        row.appendChild(titleAction);
+        const valueAction = doc.createElement('button');
+        valueAction.type = 'button';
+        valueAction.className = 'tle-info-value-action';
+        valueAction.addEventListener('click', () => {
+          if (getRenderSettings(item.id).quick && providerById.has(item.id)) {
+            openQuickPicker(item.id, valueAction);
+          }
+        });
+        const value = doc.createElement('span');
+        value.className = 'tle-info-value';
+        valueAction.appendChild(value);
+        row.appendChild(valueAction);
       }
       if (row !== nextRow) rows.insertBefore(row, nextRow);
       nextRow = row.nextElementSibling;
 
       const setting = getRenderSettings(item.id);
-      const main = row.querySelector('.tle-info-copy');
-      const jump = row.querySelector('.tle-info-arrow');
-      const disabled = !setting.quick && !setting.jump;
-      if (main.disabled !== disabled) main.disabled = disabled;
-      const hasPopup = setting.quick ? 'dialog' : 'false';
-      if (main.getAttribute('aria-haspopup') !== hasPopup) main.setAttribute('aria-haspopup', hasPopup);
+      const titleAction = row.querySelector('.tle-info-title-action');
+      const valueAction = row.querySelector('.tle-info-value-action');
+      const titleDisabled = !item.routeId || !setting.jump;
+      if (titleAction.disabled !== titleDisabled) titleAction.disabled = titleDisabled;
+      const valueDisabled = !setting.quick || !providerById.has(item.id);
+      if (valueAction.disabled !== valueDisabled) valueAction.disabled = valueDisabled;
+      if (valueAction.getAttribute('aria-haspopup') !== 'dialog') valueAction.setAttribute('aria-haspopup', 'dialog');
       const expanded = String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id);
-      if (main.getAttribute('aria-expanded') !== expanded) main.setAttribute('aria-expanded', expanded);
-      const jumpHidden = !item.routeId || !setting.jump;
-      if (jump && jump.hidden !== jumpHidden) jump.hidden = jumpHidden;
+      if (valueAction.getAttribute('aria-expanded') !== expanded) valueAction.setAttribute('aria-expanded', expanded);
       const quick = String(setting.quick);
       const jumpSetting = String(setting.jump);
       if (row.dataset.quick !== quick) row.dataset.quick = quick;
@@ -917,18 +951,42 @@ export function createInformationStationModule(context) {
   }
 
   const unsubscribeInfo = uiInfo.subscribe(event => {
-    if (event?.type === 'invalidate') invalidateProviderValues();
+    if (event?.type === 'invalidate') {
+      const id = event.id;
+      // The preset label and its bound scheme are coupled; keep their cache
+      // invalidation together while preserving unrelated provider snapshots.
+      invalidateProviderValues(id === 'preset' ? ['preset', 'preset-scheme', 'reasoning'] : id ? [id] : null);
+    }
     scheduleRender();
   });
-  const unsubscribeNavigation = uiNavigation.subscribe(render);
+  station.addEventListener('tle-preset-scheme-change', () => {
+    schemeReadState = null;
+    providerReadCache.delete('preset-scheme');
+    scheduleRender();
+  }, { signal: context.signal });
+  const unsubscribeNavigation = uiNavigation.subscribe(event => {
+    if (event?.type !== 'mode') return;
+    providerReadCache.delete('preset-scheme');
+    render();
+  });
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
   const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
   const nativeInfoChangeRoots = '#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement';
   const onChange = event => {
     const target = event?.target?.nodeType === 1 ? event.target : event?.target?.parentElement;
     if (target) {
-      if (station.contains(target) || target.closest?.('.tle-sidebar-info')) return;
+      if (station.contains(target) || target.closest?.('.tle-sidebar-info, #completion_prompt_manager_list, .pfg-toolbar')) return;
       if (!target.closest?.(nativeInfoChangeRoots)) return;
+      if (target.closest?.('#settings_preset_openai, #settings_preset_textgenerationwebui, #settings_preset, [data-preset-name]')) {
+        invalidateProviderValues(['preset', 'preset-scheme', 'reasoning']);
+        scheduleRender();
+        return;
+      }
+      if (target.closest?.('#reasoning_select, #reasoning_format_select, #reasoning_format')) {
+        invalidateProviderValues(['reasoning']);
+        scheduleRender();
+        return;
+      }
     }
     invalidateProviderValues();
     scheduleRender();
@@ -937,16 +995,21 @@ export function createInformationStationModule(context) {
   doc.addEventListener('input', onChange, { signal: context.signal });
   let unsubscribeHostEvents = () => false;
   try { unsubscribeHostEvents = host.subscribeNavigationEvents(onChange); } catch {}
+  const nativeInfoControls = '#settings_preset_openai, #settings_preset_textgenerationwebui, #settings_preset, [data-preset-name], [data-tle-preset-scheme-entry], #reasoning_select, #reasoning_format_select, #reasoning_format, #world_info, #themes, #your_name, #stream_toggle, #rm_api_block select, #rm_api_block label';
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
     const relevant = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (!target || station.contains(target) || target.closest?.('.tle-sidebar-info')
-        || target.closest?.('#chat, #chat-container, #chat-messages, .mes')) return false;
-      if (target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')) return true;
-      return [...(record.addedNodes || [])].some(node => {
+        || target.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list, .pfg-toolbar')) return false;
+      // Native list redraws can emit hundreds of irrelevant child mutations.
+      // Only controls (including their options/labels) and replaced native panel
+      // roots affect the information snapshot; native input/change and host
+      // navigation events continue to invalidate it independently.
+      if (target.closest?.(nativeInfoControls)) return true;
+      return [...record.addedNodes, ...record.removedNodes].some(node => {
         if (node.nodeType !== 1) return false;
-        return node.matches?.('.drawer, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')
-          || Boolean(node.querySelector?.('#rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement'));
+        return node.matches?.(nativeInfoControls) || node.matches?.(nativeInfoChangeRoots)
+          || Boolean(node.querySelector?.(nativeInfoControls + ', ' + nativeInfoChangeRoots));
       });
     });
     if (relevant) {

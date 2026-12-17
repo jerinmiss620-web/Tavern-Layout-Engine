@@ -108,6 +108,16 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     },
     subscribe() { return () => {}; },
   };
+  const chatForClearance = win.document.createElement('div');
+  chatForClearance.id = 'chat';
+  chatForClearance.innerHTML = '<div class="mes"></div>';
+  win.document.body.append(chatForClearance);
+  const nativeComputedStyle = win.getComputedStyle.bind(win);
+  let clearanceReads = 0;
+  win.getComputedStyle = (node, ...args) => {
+    if (node === chatForClearance) clearanceReads++;
+    return nativeComputedStyle(node, ...args);
+  };
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document,
     hostAdapter,
@@ -146,6 +156,28 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const results = await core.startAll();
   assert.equal(results.every(result => result.status === 'fulfilled'), true);
   const body = win.document.body;
+  const nextPaint = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+  await nextPaint();
+  clearanceReads = 0;
+  for (let i = 0; i < 5; i++) {
+    const next = win.document.createElement('div');
+    next.className = 'mes';
+    chatForClearance.replaceChildren(next);
+    await nextPaint();
+  }
+  assert.equal(clearanceReads, 0, 'virtualized resident replacement does not repeat floor-zero measurement');
+  chatForClearance.replaceChildren();
+  await nextPaint();
+  assert.ok(clearanceReads > 0, 'empty chat invalidates clearance');
+  const beforeResident = clearanceReads;
+  chatForClearance.innerHTML = '<div class="mes"></div>';
+  await nextPaint();
+  assert.ok(clearanceReads > beforeResident, 'first resident invalidates clearance');
+  const beforeResize = clearanceReads;
+  win.dispatchEvent(new win.Event('resize'));
+  await nextPaint();
+  assert.ok(clearanceReads > beforeResize, 'resize still invalidates clearance');
+  win.getComputedStyle = nativeComputedStyle;
   const holder = win.document.getElementById('top-settings-holder');
   const personaDrawer = win.document.getElementById('persona-drawer');
   const personaDrawerPanel = win.document.getElementById('PersonaManagement');
@@ -261,20 +293,17 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(navigationStyle.includes('--tle-nav-item-gap: 8px;'), 'icon-only mode retains its original gap');
   assert.ok(navigationStyle.includes(`body[data-tle-nav]:not([data-tle-nav="icons"]) {
   --tle-row-align: flex-start;
-  --tle-nav-item-gap: 14px;
-  --tle-nav-item-inset: 8px;
+  --tle-nav-item-gap: 8px;
+  --tle-nav-item-inset: 2px;
 }`));
   assert.ok(navigationStyle.includes('gap: var(--tle-nav-item-gap) !important;'));
   assert.ok(navigationStyle.includes(`body[data-tle-nav]:not([data-tle-nav="icons"]) #top-settings-holder#top-settings-holder > .drawer {
   padding-inline-start: var(--tle-nav-item-inset) !important;
 }`));
-  assert.ok(navigationStyle.includes(`--tle-rail-width: min(80dvw, calc(100vw - 44px));
-    --tle-nav-item-gap: 12px;
-    --tle-nav-item-inset: 6px;`));
-  assert.ok(navigationStyle.includes(`body[data-tle-nav][data-tle-compact]:not([data-tle-nav="icons"]) {
-    --tle-nav-item-gap: 10px;
-    --tle-nav-item-inset: 4px;
-  }`));
+  assert.ok(navigationStyle.includes('padding: calc(var(--tle-rail-top) + 2px) 12px var(--tle-rail-bottom) !important;'));
+  assert.deepEqual([...navigationStyle.matchAll(/--tle-nav-item-gap: ([^;]+);/g)].map(match => match[1]), ['8px', '8px']);
+  assert.deepEqual([...navigationStyle.matchAll(/--tle-nav-item-inset: ([^;]+);/g)].map(match => match[1]), ['2px'],
+    'all non-icon viewports inherit the requested gap and inset without legacy media overrides');
   assert.equal(navigationStyle.includes('#tle-chat-shortcut {'), false, 'Core exclusively owns the return shortcut CSS');
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);

@@ -77,7 +77,7 @@ test('resource catalog shares one preset coordinator across manual switches and 
   const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
   const roleView = host.service.createModuleView({ id: 'session.companion', signal: roleController.signal });
   const deactivate = presetView.activatePresetBindings();
-  assert.deepEqual(host.subscriptions, ['PRESET_RENAMED', 'PRESET_DELETED']);
+  assert.deepEqual(host.subscriptions, ['PRESET_RENAMED']);
 
   const presets = await presetView.list('preset', { mount: true });
   const formats = await presetView.list('reasoning', { mount: true });
@@ -173,6 +173,135 @@ test('resource catalog shares one preset coordinator across manual switches and 
   host.dom.window.close();
 });
 
+test('activating preset bindings applies the current preset reasoning format once', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatX = formats.find(item => item.value === 'format-x');
+  await view.setPresetBinding(presetA, formatX);
+
+  let reasoningChanges = 0;
+  host.reasoningSelect.addEventListener('change', () => { reasoningChanges++; });
+  const deactivate = view.activatePresetBindings();
+  const deactivateAgain = view.activatePresetBindings();
+  for (let attempt = 0; attempt < 12 && host.reasoningSelect.value !== 'format-x'; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+
+  assert.equal(host.reasoningSelect.value, 'format-x',
+    'The current preset binding must apply during module activation without requiring a preset round-trip.');
+  assert.equal(host.context.powerUserSettings.reasoning.name, 'Format X');
+  assert.equal(reasoningChanges, 1,
+    'Initial activation should dispatch only one reasoning change when the bound format differs.');
+  deactivateAgain();
+  deactivate();
+  controller.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('assigning a reasoning binding to the active preset applies it immediately without switching presets', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const deactivate = view.activatePresetBindings();
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const presetB = presets.find(item => item.identity === 'Preset B');
+  const formatX = formats.find(item => item.value === 'format-x');
+
+  await view.setPresetBinding(presetA, formatX);
+  let reasoningChanges = 0;
+  host.reasoningSelect.addEventListener('change', () => { reasoningChanges++; });
+  const result = await view.applyCurrentPresetBinding(presetA);
+
+  assert.equal(result.status, 'applied');
+  assert.equal(host.reasoningSelect.value, 'format-x',
+    'The active preset must switch to the newly assigned reasoning format immediately.');
+  assert.equal(reasoningChanges, 1);
+  assert.deepEqual(await view.applyCurrentPresetBinding(presetB), { status: 'not-current' },
+    'Assigning a format to a non-active preset must not switch the global reasoning format.');
+
+  deactivate();
+  controller.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('saving a preset configuration atomically binds the active reasoning format without changing the default entry scheme', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatY = formats.find(item => item.value === 'format-y');
+
+  const result = await view.savePresetConfiguration({
+    preset: presetA,
+    reasoning: formatY,
+    name: '日常配置',
+    states: { entryA: true, entryB: false },
+  });
+
+  assert.equal(result.changed, true);
+  assert.equal(result.bindingChanged, true);
+  assert.equal(result.schemeChanged, true);
+  assert.deepEqual(result.binding, { selectId: 'reasoning_select', value: 'format-y' });
+  assert.deepEqual(result.scheme.states, { entryA: true, entryB: false });
+  assert.deepEqual(view.getPresetBinding(presetA), {
+    selectId: 'reasoning_select', value: 'format-y',
+  });
+  assert.equal(view.getPresetPromptEntryScheme(presetA), null,
+    'Saving a configuration must not silently change the preset default entry scheme.');
+  await view.setPresetPromptEntryScheme(presetA, result.scheme.id);
+  assert.equal(view.getPresetPromptEntryScheme(presetA).id, result.scheme.id);
+  assert.equal(view.getPresetPromptEntryScheme(presetA).name, '日常配置');
+
+  controller.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('failed composite preset configuration write rolls back the other storage key', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const formatY = formats.find(item => item.value === 'format-y');
+  const storagePrototype = host.window.Storage.prototype;
+  const originalSetItem = storagePrototype.setItem;
+  storagePrototype.setItem = function (key, value) {
+    if (key === 'tle.presetPromptEntrySchemes.v1') throw new Error('simulated storage failure');
+    return originalSetItem.call(this, key, value);
+  };
+
+  try {
+    await assert.rejects(view.savePresetConfiguration({
+      preset: presetA,
+      reasoning: formatY,
+      name: '不会留下半成品',
+      states: { entryA: true, entryB: false },
+    }), /预设配置保存失败：simulated storage failure；已恢复原有配置/);
+    assert.equal(host.window.localStorage.getItem('tle.presetReasoningBindings.v1'), null,
+      'A reasoning binding written before the failed scheme write must be rolled back.');
+    assert.equal(host.window.localStorage.getItem('tle.presetPromptEntrySchemes.v1'), null);
+    assert.equal(view.getPresetBinding(presetA), null);
+    assert.equal(view.getPresetPromptEntryScheme(presetA), null);
+  } finally {
+    storagePrototype.setItem = originalSetItem;
+    controller.abort();
+    host.service.destroy();
+    host.dom.window.close();
+  }
+});
+
 test('manual reasoning selection aborts an open role arbitration before it can overwrite the user', async () => {
   const host = makeHost();
   const presetController = new host.window.AbortController();
@@ -257,7 +386,7 @@ test('duplicate preset names keep bindings inert and block ambiguous rename migr
   host.dom.window.close();
 });
 
-test('preset rename and delete events migrate or remove only the matching binding', async () => {
+test('preset rename migrates and native deletion preserves the matching binding', async () => {
   const host = makeHost();
   const controller = new host.window.AbortController();
   const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
@@ -276,9 +405,145 @@ test('preset rename and delete events migrate or remove only the matching bindin
   assert.deepEqual(view.getPresetBinding(renamed), { selectId: 'reasoning_select', value: 'format-x' });
 
   await host.emit('PRESET_DELETED', { apiId: 'openai', name: 'Preset A Renamed' });
-  assert.equal(view.getPresetBinding(renamed), null);
+  assert.deepEqual(view.getPresetBinding(renamed), { selectId: 'reasoning_select', value: 'format-x' });
   deactivate();
   controller.abort();
   host.service.destroy();
   host.dom.window.close();
+});
+
+
+test('preset entry schemes are shared, preset-scoped, and migrate bindings on rename', async () => {
+  const host = makeHost();
+  const presetController = new host.window.AbortController();
+  const sessionController = new host.window.AbortController();
+  const presetView = host.service.createModuleView({ id: 'preset.companion', signal: presetController.signal });
+  const sessionView = host.service.createModuleView({ id: 'session.companion', signal: sessionController.signal });
+  const deactivate = presetView.activatePresetBindings();
+  const presets = await presetView.list('preset', { mount: true });
+  const presetA = presets.find(item => item.identity === 'Preset A');
+  const presetB = presets.find(item => item.identity === 'Preset B');
+  assert.ok(presetA && presetB);
+
+  const saved = await presetView.savePromptEntryScheme({
+    preset: presetA,
+    name: '日常聊天',
+    states: { entryA: true, entryB: false, lockedEntry: true },
+  });
+  assert.equal(saved.changed, true);
+  assert.equal(saved.scheme.presetName, 'Preset A');
+  assert.deepEqual(saved.scheme.states, { entryA: true, entryB: false, lockedEntry: true });
+  assert.deepEqual(sessionView.getPromptEntrySchemes(presetA), [saved.scheme],
+    'Session Companion must read the same scheme library without duplicating scheme data.');
+  assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id).name, '日常聊天');
+
+  await assert.rejects(
+    presetView.setPresetPromptEntryScheme(presetB, saved.scheme.id),
+    /另一个预设/,
+    'A scheme must never be bound to a different preset.'
+  );
+  await presetView.setPresetPromptEntryScheme(presetA, saved.scheme.id);
+  assert.equal(presetView.getPresetPromptEntryScheme(presetA).id, saved.scheme.id);
+  let appliedId = '';
+  const unregisterApplier = sessionView.registerPromptEntrySchemeApplier(async id => {
+    appliedId = id;
+    return { applied: true };
+  });
+  assert.deepEqual(await presetView.applyPromptEntryScheme(saved.scheme.id), { applied: true });
+  assert.equal(appliedId, saved.scheme.id,
+    'Preset Companion must delegate immediate application to Session Companion.');
+  unregisterApplier();
+
+  sessionView.recordPromptEntryApplication('Preset A', saved.scheme);
+  assert.deepEqual(presetView.getLastPromptEntryScheme('Preset A'), { id: saved.scheme.id, name: saved.scheme.name });
+  const roleStore = {
+    schema: 1, plans: [{ id: 'plan-a', name: '角色方案', roles: ['role.png'], fields: {
+      preset: { selectId: PRESET, identity: 'Preset A', label: 'Preset A', value: '0' },
+      promptEntries: { byRole: { 'role.png': { mode: 'shared', presetName: 'Preset A', schemeId: saved.scheme.id } } },
+    } }],
+    promptBaselines: { 'Preset A': { entryA: false } },
+    promptActive: { 'role.png': { presetName: 'Preset A', planId: 'plan-a' } },
+  };
+  host.window.localStorage.setItem('tle.companion.v1', JSON.stringify(roleStore));
+  const renamedOption = host.document.querySelector('#settings_preset_openai option[value="0"]');
+  renamedOption.textContent = 'Preset A Renamed';
+  host.setPresetName('Preset A Renamed');
+  await host.emit('PRESET_RENAMED', {
+    apiId: 'openai', oldName: 'Preset A', newName: 'Preset A Renamed',
+  });
+  const renamedPreset = (await presetView.list('preset', { mount: true }))
+    .find(item => item.identity === 'Preset A Renamed');
+  const migrated = presetView.getPresetPromptEntryScheme(renamedPreset);
+  assert.equal(migrated.id, saved.scheme.id);
+  assert.equal(migrated.presetName, 'Preset A Renamed');
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A'), null);
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A Renamed').id, saved.scheme.id);
+  const migratedRole = JSON.parse(host.window.localStorage.getItem('tle.companion.v1'));
+  assert.equal(migratedRole.plans[0].fields.preset.identity, 'Preset A Renamed');
+  assert.equal(migratedRole.plans[0].fields.promptEntries.byRole['role.png'].presetName, 'Preset A Renamed');
+  assert.equal(migratedRole.plans[0].fields.promptEntries.byRole['role.png'].schemeId, saved.scheme.id);
+  assert.deepEqual(migratedRole.promptBaselines, { 'Preset A Renamed': { entryA: false } });
+  assert.equal(migratedRole.promptActive['role.png'].presetName, 'Preset A Renamed');
+  // Delete and import the same name: no loss or auto application.
+  renamedOption.remove();
+  await host.emit('PRESET_DELETED', { apiId: 'openai', name: 'Preset A Renamed' });
+  assert.equal(presetView.getPromptEntrySchemes('Preset A Renamed').length, 1);
+  host.presetSelect.append(renamedOption);
+  assert.equal(presetView.getPresetPromptEntryScheme(renamedPreset).id, saved.scheme.id);
+
+  await presetView.renamePromptEntryScheme(saved.scheme.id, '沉浸式角色扮演');
+  assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id).name, '沉浸式角色扮演');
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A Renamed').name, '沉浸式角色扮演');
+  await presetView.deletePromptEntryScheme(saved.scheme.id);
+  assert.equal(sessionView.getPromptEntryScheme(saved.scheme.id), null);
+  assert.equal(presetView.getLastPromptEntryScheme('Preset A Renamed'), null);
+  assert.equal(presetView.getPresetPromptEntryScheme(renamedPreset), null,
+    'Deleting a scheme must also clear any preset default binding that referenced it.');
+
+  deactivate();
+  presetController.abort();
+  sessionController.abort();
+  host.service.destroy();
+  host.dom.window.close();
+});
+
+test('rename conflicts and storage failures do not partially migrate preset and role records', async () => {
+  const host = makeHost();
+  const controller = new host.window.AbortController();
+  const view = host.service.createModuleView({ id: 'preset.companion', signal: controller.signal });
+  const role = host.service.createModuleView({ id: 'session.companion', signal: controller.signal });
+  view.activatePresetBindings();
+  const presets = await view.list('preset', { mount: true });
+  const formats = await view.list('reasoning', { mount: true });
+  const a = presets.find(item => item.identity === 'Preset A');
+  const b = presets.find(item => item.identity === 'Preset B');
+  const saved = await view.savePromptEntryScheme({ preset: a, name: 'A scheme', states: { e: true } });
+  await view.setPresetPromptEntryScheme(a, saved.scheme.id);
+  await view.setPresetBinding(a, formats[0]);
+  await view.savePromptEntryScheme({ preset: b, name: 'B scheme', states: { e: false } });
+  role.recordPromptEntryApplication('Preset A', saved.scheme);
+  const storage = host.window.localStorage;
+  storage.setItem('tle.companion.v1', JSON.stringify({ schema: 1, plans: [], promptBaselines: { 'Preset A': { e: false } } }));
+  const keys = ['tle.presetPromptEntrySchemes.v1','tle.presetReasoningBindings.v1','tle.presetPromptEntryLastApplied.v1','tle.companion.v1'];
+  const snapshot = keys.map(key => storage.getItem(key));
+  // Target name has independent archived records; even a unique native name cannot merge them.
+  host.presetSelect.options[1].remove();
+  host.presetSelect.options[0].textContent = 'Preset B';
+  host.setPresetName('Preset B');
+  await host.emit('PRESET_RENAMED', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset B' });
+  assert.deepEqual(keys.map(key => storage.getItem(key)), snapshot);
+  // Fail the last write; all earlier successful writes must be rolled back.
+  host.presetSelect.options[0].textContent = 'Preset A 2026-12-16';
+  host.setPresetName('Preset A 2026-12-16');
+  const original = host.window.Storage.prototype.setItem;
+  host.window.Storage.prototype.setItem = function(key, value) {
+    if (key === 'tle.companion.v1') throw new Error('simulated failed role-store rename');
+    return original.call(this,key,value);
+  };
+  try { await host.emit('PRESET_RENAMED', { apiId: 'openai', oldName: 'Preset A', newName: 'Preset A 2026-12-16' }); }
+  finally { host.window.Storage.prototype.setItem = original; }
+  assert.deepEqual(keys.map(key => storage.getItem(key)), snapshot);
+  assert.equal(view.getLastPromptEntryScheme('Preset A').id, saved.scheme.id);
+  assert.equal(view.getLastPromptEntryScheme('Preset A 2026-12-16'), null);
+  controller.abort(); host.service.destroy(); host.dom.window.close();
 });

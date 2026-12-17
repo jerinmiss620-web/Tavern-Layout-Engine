@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import {
   COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, chooseRuntimePackageManifest,
+  assertRuntimePackageVersionsDoNotRegress,
   chooseTestManifest, compareVersions, syncTestFeedCompat,
   validateRuntimePackageManifest, validateTestManifest,
 } from './sync-test-feed-compat.mjs';
@@ -297,6 +298,8 @@ async function stageCandidate(version, notesPath, baseline) {
 
   run(process.execPath, ['scripts/build-core.mjs', '--version', version]);
   const source = read('development/core/TLE-v3.js');
+  // Keep both development aliases byte-identical before candidate regression.
+  writeFileSync(join(ROOT, 'development/organizer/TLE.js'), source);
   assert.ok(source.includes(version) && source.includes('__TAVERN_LAYOUT_ENGINE_V02__'),
     'Core API v3 builder did not produce the requested Bootstrap-compatible artifact.');
   assert.doesNotMatch(source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/,
@@ -322,7 +325,7 @@ async function stageCandidate(version, notesPath, baseline) {
 }
 
 function commitCandidateArtifacts(version) {
-  git('add', 'development/core/TLE-v3.js', 'test-releases/v' + version, 'runtime/packages');
+  git('add', 'development/core/TLE-v3.js', 'development/organizer/TLE.js', 'test-releases/v' + version, 'runtime/packages');
   git('commit', '-m', 'release(test): stage Core v' + version + ' artifacts');
   const commit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
@@ -655,6 +658,13 @@ async function publish(version, notesPath) {
   const local = json('channels/test.json');
   const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
   const baseline = chooseTestManifest(local, compatibility);
+  const publishedRuntime = validateRuntimePackageManifest(
+    JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':' + RUNTIME_PACKAGE_FEED_PATH)),
+    'Published Test Runtime package feed',
+  );
+  // Check the source catalog before creating immutable artifacts. The final
+  // compatibility sync checks the latest live manifest again before pushing.
+  assertRuntimePackageVersionsDoNotRegress(publishedRuntime, json('runtime/packages.json'));
   const { source, notes, runtimeArtifacts } = await stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',

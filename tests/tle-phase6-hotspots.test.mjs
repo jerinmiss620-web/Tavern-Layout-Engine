@@ -39,15 +39,18 @@ if (usesRuntimeV3()) {
   assert.ok(informationStation.includes('function syncNativeStreamingModeView('));
   assert.ok(informationStation.includes('function toggleNativeStreamingMode('));
   assert.ok(informationStation.includes('host.setNativeStreamingEnabled(!state.enabled)'));
-  assert.ok(informationStation.includes('station.append(streamingModeRow, rows)'));
+  assert.ok(informationStation.includes('station.append(heading, streamingModeRow, rows)'));
   assert.ok(informationStation.includes("streamingModeButton.addEventListener('click'"));
   assert.doesNotMatch(informationStation, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle/);
   assert.ok(informationStation.includes('uiInfo.subscribe(event =>'));
-  assert.ok(informationStation.includes("if (event?.type === 'invalidate') invalidateProviderValues()"));
+  assert.ok(informationStation.includes("if (event?.type === 'invalidate') {"));
+  assert.ok(informationStation.includes("invalidateProviderValues(id === 'preset' ? ['preset', 'preset-scheme', 'reasoning'] : id ? [id] : null)"),
+    'Provider invalidation preserves unrelated cached values and still supports global invalidation.');
   assert.ok(informationStation.includes('scheduleRender()'),
     'Information Station coalesces registry invalidations into a scheduled render');
   assert.ok(informationStation.includes('observer?.disconnect()'));
-  assert.ok(informationStation.includes("if (main.getAttribute('aria-haspopup') !== hasPopup)"));
+  assert.ok(informationStation.includes("if (valueAction.getAttribute('aria-haspopup') !== 'dialog')"),
+    'the right-side status action owns the quick-picker dialog semantics');
   assert.ok(informationStation.includes("if (value.textContent !== valueText) value.textContent = valueText"));
 
   // Native streaming remains a narrowly scoped Host capability, not raw Tavern

@@ -34,6 +34,7 @@ function makeHarness(options = {}) {
   if (previous) hostWindow[KEY] = previous;
   let coreState = null;
   let destroyed = false;
+  let packageStartupSignal = null;
   const statuses = new Map();
   const startup = startTLECore({
     hostWindow, hostDocument: hostWindow.document,
@@ -44,7 +45,19 @@ function makeHarness(options = {}) {
       return options.resolveHostAdapter ? options.resolveHostAdapter(...args) : { kind: 'mock' };
     },
     resolvePackageFeed: () => ({ channel: 'test', manifestUrl: 'https://example.invalid/feed.json' }),
-    createPackageUpdater: options => { assert.equal(typeof options.startupTrace?.measure, 'function'); return { destroy() { order.push('updater.destroy'); } }; },
+    createPackageUpdater: options => {
+      assert.equal(typeof options.startupTrace?.measure, 'function');
+      packageStartupSignal = options.startupSignal;
+      return {
+        startDeferredOptionalPackages(core) {
+          assert.equal(core.state, coreState, 'scheduler must receive the active Core instance');
+          assert.equal(coreState?.ready, true, 'optional package scheduling must happen after Core Ready');
+          order.push('optional.starts.schedule');
+          return true;
+        },
+        destroy() { order.push('updater.destroy'); },
+      };
+    },
     createCore: coreOptions => {
       order.push('core.create');
       assert.equal(typeof coreOptions.startupTrace?.snapshot, 'function');
@@ -91,7 +104,11 @@ function makeHarness(options = {}) {
     },
     onError: error => order.push('error:' + error.message),
   });
-  return { ...startup, hostWindow, previous, previousState, order, get coreDestroyed() { return destroyed; } };
+  return {
+    ...startup, hostWindow, previous, previousState, order,
+    get packageStartupSignal() { return packageStartupSignal; },
+    get coreDestroyed() { return destroyed; },
+  };
 }
 
 test('v3 startup publishes a non-healthy placeholder, then stops v2 before loading packages', async () => {
@@ -113,6 +130,7 @@ test('v3 startup publishes a non-healthy placeholder, then stops v2 before loadi
   assert.ok(harness.order.indexOf('previous.destroy') < harness.order.indexOf('core.create'));
   assert.ok(harness.order.indexOf('core.create') < harness.order.indexOf('packages.restore'));
   assert.ok(harness.order.indexOf('packages.update') < harness.order.indexOf('core.activate'));
+  assert.ok(harness.order.indexOf('core.activate') < harness.order.indexOf('optional.starts.schedule'));
   assert.equal(core.state.destroyed, false);
   assert.equal(core.state.ready, true);
 });
@@ -243,6 +261,16 @@ test('a previous Core that refuses to stop prevents a second runtime from starti
   assert.match(error.message, /old runtime could not stop/);
   assert.equal(harness.order.includes('core.create'), false);
   assert.equal(harness.hostWindow[KEY], harness.previous);
+});
+
+test('package updater receives the Core startup abort signal and it aborts before teardown', async () => {
+  const harness = makeHarness({ previous: false, restoredPackages: true });
+  const core = await harness.startup;
+  await harness.ready;
+  assert.ok(harness.packageStartupSignal);
+  assert.equal(harness.packageStartupSignal.aborted, false);
+  await core.destroy();
+  assert.equal(harness.packageStartupSignal.aborted, true);
 });
 
 test('cold start installs v3 without requiring an existing Core', async () => {

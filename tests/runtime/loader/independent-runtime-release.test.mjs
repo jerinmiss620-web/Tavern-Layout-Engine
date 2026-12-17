@@ -103,7 +103,7 @@ test('independent package baseline accepts a Stable catalog while Test Core is n
   // After promotion the real feeds agree. Keep this scenario strictly newer
   // by advancing only a cloned Test baseline, including its artifact paths.
   const { remoteCore: localCore, remoteFeed: current } = newerBaseline(
-    read('channels/test.json'), read('channels/test-runtime-packages.json'), 2);
+    read('channels/test.json'), read('channels/test-runtime-packages.json'));
   const working = structuredClone(stableCatalog);
   // Model the Stable catalog explicitly, independent of the checkout's active Test catalog.
   working.version = stableCore.latest_version;
@@ -149,10 +149,13 @@ test('independent package baseline accepts a Stable catalog while Test Core is n
 });
 
 test('single-package build returns only the requested independent artifact', async () => {
-  const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId });
+  // A real source build must use the checked-out catalog, not the synthetic
+  // pinned baseline used by transaction fixtures above.
+  const sourceCatalog = read('runtime/packages.json');
+  const artifact = await buildIndependentRuntimeArtifact({ catalog: sourceCatalog, packageId });
   assert.equal(artifact.id, packageId);
-  assert.equal(artifact.version, catalog.packages.find(item => item.id === packageId).version);
-  await assert.rejects(buildIndependentRuntimeArtifact({ catalog, packageId: 'core' }), /Unknown independent Runtime package/);
+  assert.equal(artifact.version, sourceCatalog.packages.find(item => item.id === packageId).version);
+  await assert.rejects(buildIndependentRuntimeArtifact({ catalog: sourceCatalog, packageId: 'core' }), /Unknown independent Runtime package/);
 });
 test('candidate advances only target package and feed revision; no Core version or other pins change', () => {
   const args = fixture();

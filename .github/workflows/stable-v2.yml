@@ -72,8 +72,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Detect whether the working Core matches the pinned Stable Core
+      - name: Detect Stable alignment or the isolated startup candidate
         id: stable-alignment
+        env:
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, appendFileSync } from 'node:fs';
@@ -82,8 +85,28 @@ jobs:
           const working = runtime.packages.find(item => item.id === 'core')?.version || '';
           const pinned = stable.release?.version || stable.latest_version || '';
           const aligned = Boolean(working && pinned && working === pinned);
-          console.log('Stable Loader v2 distribution suite: ' + (aligned ? 'Stable-aligned' : 'skip Test-only Core ' + working + ' (Stable is ' + pinned + ')'));
-          appendFileSync(process.env.GITHUB_OUTPUT, 'aligned=' + String(aligned) + '\n');
+          const version = value => /^\d+\.\d+\.\d+$/.test(value) ? value.split('.').map(Number) : null;
+          const compare = (left, right) => {
+            const a = version(left), b = version(right);
+            if (!a || !b) return 0;
+            for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
+            return 0;
+          };
+          // This exception is deliberately restricted to PR #255's branch.
+          // It builds an unsigned candidate into work/candidate-v2 only; it
+          // cannot enter the free-signing rehearsal or production promotion.
+          const isolatedCandidate =
+            process.env.GITHUB_EVENT_NAME === 'pull_request' &&
+            process.env.GITHUB_HEAD_REF === 'perf/stable-bundle-startup-20261215' &&
+            Boolean(working && pinned) && compare(working, pinned) > 0;
+          const runSuite = aligned || isolatedCandidate;
+          console.log('Stable Loader v2 distribution suite: ' +
+            (aligned ? 'Stable-aligned' : isolatedCandidate
+              ? 'isolated unsigned candidate ' + working + ' over pinned Stable ' + pinned
+              : 'skip Test-only Core ' + working + ' (Stable is ' + pinned + ')'));
+          appendFileSync(process.env.GITHUB_OUTPUT,
+            'aligned=' + String(aligned) + '\n' +
+            'run_suite=' + String(runSuite) + '\n');
           NODE
       - name: Regenerate Core API v3 development bundles before release regression
         run: |
@@ -92,13 +115,13 @@ jobs:
       - run: npm test
       - run: node --test tests/runtime/*/*.test.mjs
       - name: Test Stable Loader v2 distribution
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         run: npm run test:stable-v2
       - name: Build Stable Loader v2 distribution
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         run: npm run build:stable-v2
       - name: Browser-test Stable Loader v2 distribution
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs
       - name: Rehearse free signed promotion and post-promotion release guards
         if: steps.stable-alignment.outputs.aligned == 'true'
@@ -161,10 +184,145 @@ jobs:
         if: steps.stable-alignment.outputs.aligned == 'true' && github.event_name == 'pull_request' && github.head_ref == 'stable-loader-v2-candidate'
         run: CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --committed
       - uses: actions/upload-artifact@v4
-        if: steps.stable-alignment.outputs.aligned == 'true'
+        if: steps.stable-alignment.outputs.run_suite == 'true'
         with:
           name: stable-v2-candidate
           path: work/candidate-v2
+  candidate-device-preview:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.head_ref == 'perf/stable-bundle-startup-20261215' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Create isolated device-preview branch
+        id: preview-branch
+        run: |
+          branch="preview-stable-v2-device-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Stage candidate Core, package feed and unsigned bundle
+        run: |
+          node scripts/stage-stable-core-v3.mjs stage
+          git add releases release-plan.json development/core/TLE-v3.js development/organizer/TLE.js
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): stage isolated device-preview Core"
+          fi
+          core_artifact_commit="$(git rev-parse HEAD)"
+          node scripts/stage-stable-core-v3.mjs pin "$core_artifact_commit"
+          git add channels/stable.json
+          if ! git diff --cached --quiet; then
+            git commit -m "test(stable): pin isolated device-preview Core"
+          fi
+          node scripts/promote-stable-v2-free.mjs stage-feed
+          git add runtime/packages/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "test(stable): stage isolated device-preview package feed"
+          fi
+          # The feed is intentionally ahead of signing history at this point.
+          # Validate the complete staged pointer set; do not bypass the guard.
+          npm run build:stable-v2 -- --staged-free-rehearsal
+          node scripts/promote-stable-v2-free.mjs stage-bundle
+          git add distribution/stable
+          if ! git diff --cached --quiet; then
+            git commit -m "test(stable): pin isolated device-preview bundle"
+          fi
+      - name: Build signed preview Loader and immutable Bootstrap pin
+        id: signed-preview
+        run: |
+          node scripts/build-stable-v2.mjs --free
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
+          node scripts/promote-stable-v2-free.mjs stage-release
+          git add distribution/stable loader/runtime loader/stable-v2/free-history.json
+          loader_version="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).loader.version)")"
+          core_version="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).header.version)")"
+          revision="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).header.revision)")"
+          bundle_sha="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).header.sha256)")"
+          loader_sha="$(node -e "console.log(JSON.parse(require('fs').readFileSync('work/free-v2/checksums.json','utf8')).loader.sha256)")"
+          git commit -m "test(stable): stage signed device-preview Loader ${loader_version}"
+          artifact_commit="$(git rev-parse HEAD)"
+          node scripts/promote-stable-v2-free.mjs write-manifest "$artifact_commit"
+          git add loader/latest.json release-plan.json
+          git commit -m "test(stable): pin signed device-preview manifest"
+          manifest_commit="$(git rev-parse HEAD)"
+          node scripts/create-stable-v2-preview-bootstrap.mjs "$manifest_commit"
+          git add "loader/bootstrap/TLE-Permanent-Bootstrap-Preview-${loader_version}.js"
+          git commit -m "test(stable): add immutable device-preview Bootstrap"
+          preview_commit="$(git rev-parse HEAD)"
+          preview_url="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${preview_commit}/loader/bootstrap/TLE-Permanent-Bootstrap-Preview-${loader_version}.js"
+          echo "loader_version=$loader_version" >> "$GITHUB_OUTPUT"
+          echo "core_version=$core_version" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "bundle_sha=$bundle_sha" >> "$GITHUB_OUTPUT"
+          echo "loader_sha=$loader_sha" >> "$GITHUB_OUTPUT"
+          echo "artifact_commit=$artifact_commit" >> "$GITHUB_OUTPUT"
+          echo "manifest_commit=$manifest_commit" >> "$GITHUB_OUTPUT"
+          echo "preview_commit=$preview_commit" >> "$GITHUB_OUTPUT"
+          echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+      - name: Verify signed bytes, browser startup and rollback chain
+        run: |
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
+          node tests/tle-update-chain.test.mjs
+          node scripts/release.mjs verify
+      - name: Push isolated preview branch
+        env:
+          BRANCH: ${{ steps.preview-branch.outputs.branch }}
+        run: git push --set-upstream origin "$BRANCH"
+      - name: Verify public no-proxy delivery from the immutable preview branch
+        env:
+          TLE_MANIFEST_REF: ${{ steps.preview-branch.outputs.branch }}
+        run: node scripts/check-stable-v2-delivery.mjs
+      - name: Publish device-preview details
+        env:
+          BRANCH: ${{ steps.preview-branch.outputs.branch }}
+          LOADER_VERSION: ${{ steps.signed-preview.outputs.loader_version }}
+          CORE_VERSION: ${{ steps.signed-preview.outputs.core_version }}
+          REVISION: ${{ steps.signed-preview.outputs.revision }}
+          BUNDLE_SHA: ${{ steps.signed-preview.outputs.bundle_sha }}
+          LOADER_SHA: ${{ steps.signed-preview.outputs.loader_sha }}
+          ARTIFACT_COMMIT: ${{ steps.signed-preview.outputs.artifact_commit }}
+          MANIFEST_COMMIT: ${{ steps.signed-preview.outputs.manifest_commit }}
+          PREVIEW_COMMIT: ${{ steps.signed-preview.outputs.preview_commit }}
+          PREVIEW_URL: ${{ steps.signed-preview.outputs.preview_url }}
+        run: |
+          {
+            echo "## Stable Loader signed device preview"
+            echo
+            echo "- Loader: ${LOADER_VERSION}"
+            echo "- Core: ${CORE_VERSION}"
+            echo "- Package revision: ${REVISION}"
+            echo "- Bundle SHA-256: ${BUNDLE_SHA}"
+            echo "- Loader SHA-256: ${LOADER_SHA}"
+            echo "- Preview branch: ${BRANCH}"
+            echo "- Artifact commit: ${ARTIFACT_COMMIT}"
+            echo "- Manifest commit: ${MANIFEST_COMMIT}"
+            echo "- Preview commit: ${PREVIEW_COMMIT}"
+            echo "- **Temporary preview Bootstrap:** ${PREVIEW_URL}"
+            echo
+            echo "This is an isolated signed candidate only. The main Stable manifest, permanent Bootstrap 1.0.6 and published production pointers are unchanged."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stable-v2-signed-device-preview
+          path: |
+            work/free-v2
+            loader/bootstrap/TLE-Permanent-Bootstrap-Preview-${{ steps.signed-preview.outputs.loader_version }}.js
+
   free-release:
     if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.action == 'free') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-stable-v2-free]')))
     needs: verify
@@ -213,16 +371,11 @@ jobs:
             git commit -m "chore(release): pin Core API v3 Stable manifest"
           fi
           node scripts/promote-stable-v2-free.mjs stage-feed
-          # A package-only Stable promotion is staged here, after the pre-release
-          # verification gate and before building/signing the new full bundle.
-          node scripts/promote-stable-package.mjs
-          git add runtime/packages/latest.json release-evidence
+          git add runtime/packages/latest.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore(runtime): stage Stable package feed for signed release"
+            git commit -m "chore(runtime): stage Core package feed for signed release"
           fi
-          # The staged package feed can be one revision ahead of signing history.
-          # Rehearse the exact same-Core promotion before creating the signed bundle.
-          node scripts/build-stable-v2.mjs --staged-free-rehearsal
+          npm run build:stable-v2 -- --staged-free-rehearsal
           node scripts/promote-stable-v2-free.mjs stage-bundle
           git add distribution/stable
           if ! git diff --cached --quiet; then

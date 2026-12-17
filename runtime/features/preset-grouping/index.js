@@ -335,7 +335,11 @@ export function startPresetGrouping(host, signal) {
   if (signal?.aborted) throw new Error('预设分组已停用。');
   if (host[KEY] || doc.querySelector(`[${OWN}]`)) throw new Error('请先在酒馆助手中停用原「提示词自动分组折叠」脚本，再启用 TLE 预设分组。');
   let listLife = null;
-  let dead=false, timer=null, list=null, toolbar=null, observer=null, retryCount=0;
+  let dead=false, timer=null, countTimer=null, list=null, toolbar=null, observer=null, retryCount=0;
+  let forceRescan=false;
+  // At most two validated structural snapshots (current and previous preset).
+  // No live DOM references, listeners or persistence; discard on teardown.
+  const analysisCache=new Map();
   const MAX_REFRESH_RETRIES=8;
   let rows=[], nodes=[], groups=[], headings=new Map(), sortState=null, currentKey='', query='', mode=true;
   let preferences={ version:1, presets:{} }, lastError='', context=null;
@@ -355,7 +359,9 @@ export function startPresetGrouping(host, signal) {
     .pfg-toolbar input{box-sizing:border-box;min-width:0;width:100%;margin:0}
     .pfg-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:0}
     .pfg-toolbar button{box-sizing:border-box;min-width:0;width:100%;margin:0;padding:4px;font:inherit;white-space:nowrap;text-align:center}
-    .pfg-status{min-width:0;opacity:.8;overflow-wrap:anywhere}
+    .pfg-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;opacity:.8;overflow-wrap:anywhere;flex-wrap:wrap}
+    .pfg-status-detail{min-width:0;overflow-wrap:anywhere;flex:1 1 auto}
+    .pfg-total-count{white-space:nowrap;flex:0 0 auto}
     #completion_prompt_manager_list>.pfg-heading{display:block!important;padding:0!important;list-style:none;grid-column:1/-1}
     #completion_prompt_manager_list>.pfg-heading.pfg-hidden{display:none!important}
     #top-settings-holder #left-nav-panel #completion_prompt_manager_list .pfg-toggle{height:auto!important;padding-block:0.1em!important;margin:5px auto!important;min-height:32px;overflow:visible!important}
@@ -401,7 +407,7 @@ export function startPresetGrouping(host, signal) {
     const lists=new Set([list,target].filter(Boolean));
     const nativeNodes=new Set(nodes);
     for(const root of lists)for(const node of root.querySelectorAll('li[data-pm-identifier]'))nativeNodes.add(node);
-    for(const node of nativeNodes){node.classList.remove('pfg-hidden','pfg-member');node.style.removeProperty('--pfg-nesting');}
+    for(const node of nativeNodes){if(node.classList.contains('pfg-hidden')||node.classList.contains('pfg-member'))node.classList.remove('pfg-hidden','pfg-member');if(node.style.getPropertyValue('--pfg-nesting'))node.style.removeProperty('--pfg-nesting');}
     const ownedHeadings=new Set(headings.values());
     for(const root of lists)for(const node of root.querySelectorAll('li.pfg-heading['+OWN+']'))ownedHeadings.add(node);
     for(const node of ownedHeadings)node.remove();
@@ -413,16 +419,58 @@ export function startPresetGrouping(host, signal) {
     observer?.disconnect();
     try { return fn(); } finally { if(!dead)observer?.observe(doc.body,{childList:true,subtree:true}); }
   }
-  function setStatus(text) { const out=toolbar?.querySelector('.pfg-status');if(out)out.textContent=text; }
+  function setStatus(text) { const out=toolbar?.querySelector('.pfg-status-detail');if(out&&out.textContent!==text)out.textContent=text; }
+  function clearCounts() {
+    const total=toolbar?.querySelector('.pfg-total-count');
+    if(total){total.textContent='';total.removeAttribute('title');}
+    for(const heading of headings.values()) {
+      const count=heading.querySelector('.pfg-count');
+      if(!count)continue;
+      const label=count.firstElementChild||count;
+      label.textContent='';count.removeAttribute('title');
+    }
+  }
+  function updateCounts() {
+    const prefix=new Array(rows.length+1);prefix[0]=0;
+    for(let i=0;i<rows.length;i++)prefix[i+1]=prefix[i]+(rows[i].enabled?1:0);
+    const total=rows.length, enabled=prefix[total]||0;
+    const overall=toolbar?.querySelector('.pfg-total-count');
+    if(overall) {
+      const text=total?`启用 ${enabled}/${total}`:'', title=total?`当前预设：${enabled} 条已启用 / 共 ${total} 条`:'';
+      if(overall.textContent!==text)overall.textContent=text;
+      if(overall.title!==title)overall.title=title;
+    }
+    for(const g of groups) {
+      const count=headings.get(g.key)?.querySelector('.pfg-count');
+      if(!count)continue;
+      const groupEnabled=prefix[g.end+1]-prefix[g.start];
+      const label=count.firstElementChild||count;
+      const text=`${groupEnabled}/${g.end-g.start+1}`, title=`${groupEnabled} 条已启用 / 共 ${g.end-g.start+1} 条`;
+      if(label.textContent!==text)label.textContent=text;
+      if(count.title!==title)count.title=title;
+    }
+  }
   function applyVisibility() {
     if(!list)return;
     const state=prefs(), q=query.trim().toLocaleLowerCase(), byKey=new Map(groups.map(g=>[g.key,g]));
     const ancestorsClosed=g=> {let p=byKey.get(g.parentKey);while(p){if(!state.open[p.key])return true;p=byKey.get(p.parentKey);}return false;};
-    const matching=rows.map((r,i)=>!q || r.name.toLocaleLowerCase().includes(q) || groups.some(g=>g.start<=i&&g.end>=i&&g.title.toLocaleLowerCase().includes(q)));
-    nodes.forEach((node,i)=>node.classList.toggle('pfg-hidden', mode && (!matching[i] || (!q && groups.some(g=>g.start<=i&&g.end>=i&&!state.open[g.key])))));
+    // Mark covered ranges once rather than searching every group for every row.
+    const coverage=new Int32Array(rows.length+1);
+    for(const g of groups)if(q ? g.title.toLocaleLowerCase().includes(q) : !state.open[g.key]) {
+      coverage[g.start]++;coverage[g.end+1]--;
+    }
+    const matchingPrefix=new Uint32Array(rows.length+1);
+    let covered=0;
+    nodes.forEach((node,i)=>{
+      covered+=coverage[i];
+      const matching=!q || covered>0 || rows[i].name.toLocaleLowerCase().includes(q);
+      matchingPrefix[i+1]=matchingPrefix[i]+Number(matching);
+      const hidden=mode&&(!matching||(!q&&covered>0));
+      if(node.classList.contains('pfg-hidden')!==hidden)node.classList.toggle('pfg-hidden',hidden);
+    });
     for(const g of groups) {
       const heading=headings.get(g.key);if(!heading)continue;
-      heading.classList.toggle('pfg-hidden',!!q ? !matching.slice(g.start,g.end+1).some(Boolean) : ancestorsClosed(g));
+      heading.classList.toggle('pfg-hidden',!!q ? matchingPrefix[g.end+1]===matchingPrefix[g.start] : ancestorsClosed(g));
       const open=!!q || !!state.open[g.key], button=heading.querySelector('.pfg-toggle');
       button.setAttribute('aria-expanded',String(open));
       const icon=button.querySelector('.inline-drawer-icon');
@@ -430,15 +478,28 @@ export function startPresetGrouping(host, signal) {
       icon.classList.toggle('fa-circle-chevron-down',!open);icon.classList.toggle('down',!open);
     }
     setStatus(lastError || (mode?`识别 ${groups.filter(g=>!g.parentKey).length} 个分区、${groups.filter(g=>g.parentKey).length} 个子组 · ${rows.length} 条${q?' · 搜索临时展开':''} · 排序请切换原始列表`:'原始列表 · 已恢复拖拽'));
+    updateCounts();
   }
-  function mountHeadings() {
+  function mountHeadings(reuse=false) {
     if(!mode)return;
     lockSort();list.classList.add('pfg-grouped');
+    // The recognizer produces bounded nested groups; record nesting once.
+    const depthByRow=new Int8Array(nodes.length);
+    depthByRow.fill(-1);
+    for(const g of groups)for(let i=g.start;i<=g.end;i++)
+      depthByRow[i]=Math.max(depthByRow[i],Math.min(g.depth,5));
     nodes.forEach((node,i)=>{
-      const containers=groups.filter(g=>g.start<=i&&i<=g.end);
-      if(containers.length){node.classList.add('pfg-member');node.style.setProperty('--pfg-nesting',`${Math.min(Math.max(...containers.map(g=>g.depth)),5)*12}px`);}
+      const member=depthByRow[i]>=0, nesting=member?`${depthByRow[i]*12}px`:'';
+      if(node.classList.contains('pfg-member')!==member)node.classList.toggle('pfg-member',member);
+      if(node.style.getPropertyValue('--pfg-nesting')!==nesting) {
+        if(member)node.style.setProperty('--pfg-nesting',nesting);else node.style.removeProperty('--pfg-nesting');
+      }
     });
     for(const g of groups) {
+      // A validated native redraw of the same preset can reattach the existing
+      // header and its handlers instead of allocating another identical tree.
+      const retained=reuse&&headings.get(g.key);
+      if(retained){list.insertBefore(retained,nodes[g.start]);continue;}
       const heading=own(el('li',undefined,'pfg-heading'));
       const drawer=el('div',undefined,'inline-drawer pfg-drawer');
       if(g.depth)drawer.style.marginInlineStart=`${Math.min(g.depth,5)*12}px`;
@@ -479,9 +540,11 @@ export function startPresetGrouping(host, signal) {
     function bulk(open) { if(!mode)return;for(const g of groups)prefs().open[g.key]=open;save();pauseObserve(applyVisibility); }
     const expand=el('button','全部展开','menu_button pfg-bulk'),collapse=el('button','全部折叠','menu_button pfg-bulk');expand.type=collapse.type='button';
     listen(expand,'click',()=>bulk(true));listen(collapse,'click',()=>bulk(false));
-    const scan=el('button','重新识别','menu_button');scan.type='button';listen(scan,'click',()=>schedule(0));
+    const scan=el('button','重新识别','menu_button');scan.type='button';listen(scan,'click',()=>{forceRescan=true;schedule(0);});
     const actions=el('div',undefined,'pfg-actions');actions.append(expand,collapse,toggle,scan);
-    toolbar.append(search,actions,el('span','','pfg-status'));
+    const status=el('div',undefined,'pfg-status');
+    status.append(el('span','','pfg-status-detail'),el('b','','pfg-total-count'));
+    toolbar.append(search,actions,status);
     list.before(toolbar);
   }
   function updateToolbar() {
@@ -506,20 +569,32 @@ export function startPresetGrouping(host, signal) {
   }
   function bindList(target) {
     if(target===list)return;
+    host.clearTimeout(countTimer);countTimer=null;
     toolbar?.remove();toolbar=null;listLife?.abort();listLife=new host.AbortController();list=target;
     // Even during asynchronous sortable re-initialization, block drag initiation.
     for(const event of ['mousedown','touchstart','pointerdown'])listen(list,event,e=>{if(mode){lockSort();e.stopPropagation();}},{capture:true,passive:true,signal:listLife.signal});
+    listen(list,'change',event=>{
+      const target=event.target;
+      if(target?.matches?.('input[type="checkbox"]')&&target.closest?.('li[data-pm-identifier]'))scheduleCountRefresh(30);
+    },{signal:listLife.signal});
   }
-  function currentListIsIntact(target) {
-    if(target!==list || !nodes.length || headings.size!==groups.length)return false;
-    const current=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
+  function currentListIsIntact(target,native) {
+    if(target!==list || !nodes.length || headings.size!==(mode?groups.length:0))return false;
+    const current=native||Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
     if(current.length!==nodes.length || current.some((node,index)=>node!==nodes[index]))return false;
     return [...headings.values()].every(node=>node.isConnected && node.parentElement===target);
+  }
+  function sameStructure(data, previous=rows) {
+    return data.length===previous.length && data.every((row,i)=>{
+      const old=previous[i];
+      return row.id===old.id && row.name===old.name && row.content===old.content && row.marker===old.marker;
+    });
   }
   function refresh() {
     timer=null;if(dead)return;
     const target=doc.getElementById('completion_prompt_manager_list');
     if(!target) {
+      host.clearTimeout(countTimer);countTimer=null;
       pauseObserve(()=>{
         clearDecoration();listLife?.abort();toolbar?.remove();toolbar=null;list=null;
         nodes=[];rows=[];groups=[];
@@ -543,7 +618,7 @@ export function startPresetGrouping(host, signal) {
           nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
           rows=[];groups=[];
         }
-        buildToolbar();updateToolbar();
+        buildToolbar();updateToolbar();clearCounts();
         setStatus('预设列表正在更新，自动重新识别中……');
       });
       if(retryCount<MAX_REFRESH_RETRIES) {
@@ -556,21 +631,53 @@ export function startPresetGrouping(host, signal) {
     }
 
     retryCount=0;
+    const rescan=forceRescan;
+    const structureUnchanged=!rescan && snapshot.key===currentKey && sameStructure(snapshot.data);
+    forceRescan=false;
+    // Native state-only changes must not re-run the content recognizer or
+    // destroy working headings, even when SETTINGS/PRESET events are repeated.
+    if(structureUnchanged && currentListIsIntact(target,snapshot.native) && toolbar?.isConnected && !lastError) {
+      rows=snapshot.data;
+      updateCounts();
+      return;
+    }
     pauseObserve(()=>{
-      clearDecoration(target);
-      bindList(target);
+      const repair=mode && structureUnchanged && target===list && toolbar?.isConnected && !lastError
+        && headings.size===(mode?groups.length:0);
+      if(repair) {
+        // Remove only decorations on obsolete native rows and cloned headings.
+        // Keep active headings and their listeners; never cache detached DOM
+        // from an inactive preset.
+        const live=new Set(snapshot.native), owned=new Set(headings.values());
+        for(const node of nodes)if(!live.has(node)){
+          node.classList.remove('pfg-hidden','pfg-member');
+          node.style.removeProperty('--pfg-nesting');
+        }
+        for(const node of target.querySelectorAll('li.pfg-heading['+OWN+']'))if(!owned.has(node))node.remove();
+      } else {
+        clearDecoration(target);
+        bindList(target);
+      }
       if(snapshot.key!==currentKey){currentKey=snapshot.key;query='';}
       nodes=snapshot.native;rows=snapshot.data;mode=prefs().mode!==false;
-      groups=core.analyze(rows).groups;lastError='';
+      if(!structureUnchanged) {
+        const cached=analysisCache.get(snapshot.key);
+        groups=!rescan && cached && sameStructure(rows,cached.data)
+          ? cached.groups : core.analyze(rows).groups;
+        analysisCache.delete(snapshot.key);
+        analysisCache.set(snapshot.key,{data:rows,groups});
+        if(analysisCache.size>2)analysisCache.delete(analysisCache.keys().next().value);
+      }
+      lastError='';
       try {
         buildToolbar();toolbar.querySelector('input').value=query;
-        mountHeadings();updateToolbar();applyVisibility();
+        mountHeadings(repair);updateToolbar();applyVisibility();
       } catch(error) {
         // Rendering is also transactional: never leave hidden prompts without headings.
         clearDecoration(target);
         nodes=Array.from(target.children).filter(node=>node.matches('li[data-pm-identifier]'));
         rows=[];groups=[];lastError=error?.message||String(error);
-        buildToolbar();updateToolbar();
+        buildToolbar();updateToolbar();clearCounts();
         setStatus('分组界面重建失败，已恢复原生条目显示；正在重试。');
         if(retryCount<MAX_REFRESH_RETRIES) {
           retryCount++;
@@ -582,29 +689,65 @@ export function startPresetGrouping(host, signal) {
   function schedule(delay=100,resetRetries=true){
     if(dead)return;
     if(resetRetries)retryCount=0;
+    host.clearTimeout(countTimer);countTimer=null;
     host.clearTimeout(timer);timer=host.setTimeout(refresh,delay);
+  }
+  function refreshCounts() {
+    countTimer=null;
+    if(dead||!list||timer!==null)return;
+    let snapshot;
+    try { snapshot=readRows(list); }
+    catch { clearCounts();return; }
+    if(snapshot.key!==currentKey || !sameStructure(snapshot.data) || !currentListIsIntact(list,snapshot.native)) {
+      clearCounts();
+      schedule(80);
+      return;
+    }
+    rows=snapshot.data;
+    updateCounts();
+  }
+  function scheduleCountRefresh(delay=50) {
+    if(dead||timer!==null)return;
+    host.clearTimeout(countTimer);
+    countTimer=host.setTimeout(refreshCounts,delay);
   }
   observer=new host.MutationObserver(records=>{
     const relevant=records.some(r=>{
-      if(r.target.nodeType===1 && r.target.closest?.(`[${OWN}]`))return false;
-      if(r.target===list || list?.contains(r.target))return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType!==1||!n.hasAttribute(OWN));
+      if(r.target.nodeType===1 && r.target.closest?.(`[${OWN}], #chat, #chat-container, #chat-messages, .mes`))return false;
+      if(r.target===list || list?.contains(r.target)) {
+        const added=[...r.addedNodes], removed=[...r.removedNodes];
+        const removedHeading=removed.some(node=>
+          node.nodeType===1 && node.matches?.('li.pfg-heading['+OWN+']'));
+        // TLE mutations run inside pauseObserve() while this observer is disconnected.
+        // A host removing only an owned heading is therefore an external redraw, not
+        // an internal TLE mutation: native members may still carry pfg-hidden.
+        return removedHeading || [...added,...removed].some(node=>
+          node.nodeType!==1 || !node.hasAttribute(OWN));
+      }
       return [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.hasAttribute(OWN)&&(n.id==='completion_prompt_manager_list'||n.querySelector?.('#completion_prompt_manager_list')));
     });
     if(relevant)schedule();
   });
   observer.observe(doc.body,{childList:true,subtree:true});
   const c=getContext();
+  const presetEvents=new Set();
   for(const key of ['OAI_PRESET_CHANGED_AFTER','PRESET_CHANGED']) {
-    const event=c?.eventTypes?.[key];if(event&&c.eventSource?.on){const handler=()=>schedule();c.eventSource.on(event,handler);unsub.push(()=>c.eventSource.removeListener(event,handler));}
+    const event=c?.eventTypes?.[key];if(event&&c.eventSource?.on&&!presetEvents.has(event)){presetEvents.add(event);const handler=()=>schedule();c.eventSource.on(event,handler);unsub.push(()=>c.eventSource.removeListener(event,handler));}
+  }
+  const settingsUpdated=c?.eventTypes?.SETTINGS_UPDATED;
+  if(settingsUpdated&&c.eventSource?.on) {
+    const handler=()=>scheduleCountRefresh(60);
+    c.eventSource.on(settingsUpdated,handler);
+    unsub.push(()=>c.eventSource.removeListener(settingsUpdated,handler));
   }
   function destroy() {
-    if(dead)return;dead=true;host.clearTimeout(timer);observer?.disconnect();
+    if(dead)return;dead=true;host.clearTimeout(timer);host.clearTimeout(countTimer);observer?.disconnect();
     clearDecoration();toolbar?.remove();style.remove();listLife?.abort();for(const stop of unsub){try{stop();}catch{}}
     signal?.removeEventListener('abort',destroy);
     if(host[KEY]?.destroy===destroy)delete host[KEY];
-    rows=[];nodes=[];groups=[];headings.clear();
+    rows=[];nodes=[];groups=[];headings.clear();analysisCache.clear();
   }
-  host[KEY]={destroy,refresh:()=>schedule(0),inspect:()=>({version:'0.5.2',mode,presetKey:currentKey,rowCount:rows.length,groups:groups.map(g=>({...g})),error:lastError})};
+  host[KEY]={destroy,refresh:()=>{forceRescan=true;schedule(0);},inspect:()=>({version:'0.5.2',mode,presetKey:currentKey,rowCount:rows.length,groups:groups.map(g=>({...g})),error:lastError})};
   signal?.addEventListener('abort',destroy,{once:true});
   schedule(0);
   return destroy;

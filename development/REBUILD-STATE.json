@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "issue-182-fullscreen-exit",
-  "task": "Issue #182 external fullscreen exit recovery",
+  "task_id": "issue-246-preset-entry-schemes-20261215",
+  "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/issue-182-corner-paint-20261214",
-  "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-  "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-  "phase": "test-candidate",
-  "status": "in-progress",
+  "branch": "rebuild/stable-loader-2.0.14-integration-20261217",
+  "base_commit": "1ce1eb8a5ee614f3fdc1c4b030f2b1b7df24a089",
+  "phase": "host-acceptance",
+  "status": "test-candidate-published-awaiting-host-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -343,10 +342,16 @@
   },
   "completed": [
     "Test 0.3.483 restored controls with a visible delay on TT iPhone.",
-    "Fixed shell child visibility changes, retained both corner layout boxes and added a pre-paint regression."
+    "Fixed shell child visibility changes, retained both corner layout boxes and added a pre-paint regression.",
+    "Issue #246 Test Core 0.3.490 published and remotely verified.",
+    "Preset Companion 1.0.11 includes current-preset-first scheme ordering, per-group separators, a theme-aware 当前 capsule, and one-click apply plus default binding.",
+    "Full npm test and release regression run 49461944625 passed.",
+    "Test release run 49461944768 passed: 14 Runtime packages, Test Loader 0.3.14, compatibility feed, immutable Core SHA-256 and byte length verified."
   ],
   "pending": [
-    "Verify Test 0.3.484, integrate the fourteen packages and stage signed Stable."
+    "ST Windows: verify current-preset-first ordering, apply/default binding, group separators, and save/overwrite/rename/delete.",
+    "ST iPhone: verify toolbar wrapping, 当前 capsule, list density, and popup scrolling.",
+    "TT iPhone: verify current-preset-first ordering, apply/default binding, capsule styling, and popup scrolling."
   ],
   "guardrails": [
     "Stable Core unchanged",
@@ -354,7 +359,7 @@
     "Permanent Bootstrap 1.0.6 unchanged",
     "No polling or additional MutationObserver"
   ],
-  "next_step": "Verify the new Test bytes before preparing the Stable distribution.",
+  "next_step": "Install Test Core 0.3.490 through Test Loader 0.3.14 and complete ST Windows, ST iPhone and TT iPhone acceptance. Do not promote Stable until all three pass.",
   "latest_verified_commit": "a8ade0975744b54dbc84618dcbac9f4887c777c4",
   "current_rebuild_candidates": {
     "test_core": "0.3.457 · published and remotely verified",
@@ -684,7 +689,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "71b9f290f3286a85a971abf686fd1378a23eabe5",
+  "latest_checkpoint_commit": "65dee2f30b5bceb462158e561afecea5296ad55c",
   "latest_verified_run": 48874448699,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -891,21 +896,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-14T11:35:02.272Z",
+  "updated_at": "2026-12-17T08:44:26.413Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-14T11:35:02.272Z",
+    "updated_at": "2026-12-17T08:44:26.413Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.484",
-    "task": "Test Core v0.3.484 release",
-    "branch": "rebuild/issue-182-corner-paint-20261214",
-    "base_commit": "c99b174bcc7aab950e7f66eb0d6076d6ede13ee1",
-    "recorded_at_commit": "37be8c05536919dd1a2f48889ba2c62cc65ec9c1",
+    "task_id": "test-release-v0.3.516",
+    "task": "Test Core v0.3.516 release",
+    "branch": "rebuild/stable-loader-2.0.14-integration-20261217",
+    "base_commit": "1ce1eb8a5ee614f3fdc1c4b030f2b1b7df24a089",
+    "recorded_at_commit": "4f2afd92a7171763a700867261fd5ba3eacf1034",
     "phase": "remote-verified",
     "status": "complete",
     "pr": null,
-    "ci": "GitHub Actions run 49276688081",
+    "ci": "GitHub Actions run 50012815366",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
@@ -1084,9 +1089,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "627f12f32ee722e1b8dc959f67657078b6856ca9",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/236",
-  "ci": null,
+  "recorded_at_commit": "65dee2f30b5bceb462158e561afecea5296ad55c",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/246",
+  "ci": "PASS: Test Core 0.3.487 release workflow 49445594226; full npm test; local Test channel verification; compatibility feed push; remote SHA-256/byte-length verification; Test Loader 0.3.14 remote verification. Test release history includes 0.3.487.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1509,22 +1514,22 @@
     ]
   },
   "latest_validation_commit": "ca475581c8957609251a2115f0876033ebaa1a83",
-  "latest_incremental_run": 48793185655,
-  "nextStep": "Await real-host Test Core 0.3.457 / Test Loader 0.3.12 warm TT startup report; verify Core Ready is no longer gated by the remote Manifest request. Do not promote Stable before host acceptance.",
+  "latest_incremental_run": 49472454045,
+  "nextStep": "User installs Test Core 0.3.487 through Test Loader 0.3.14 and completes ST Windows, ST iPhone and TT iPhone acceptance before any Stable promotion.",
   "active_feature_pr": {
-    "number": null,
-    "branch": "rebuild/organizer-test-integration-20261211",
-    "base_branch": "rebuild/tle-runtime-20261206",
-    "source_commit": "0e2a87905e5fbaa651737fbf4c7519cc03cacd10",
+    "number": 246,
+    "branch": "rebuild/issue-246-preset-entry-schemes-20261215",
+    "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "source_commit": "6789c48cde3b74e53125e7bd2abf06b272f0734f",
     "issues": [
-      127,
-      144,
-      146
+      246
     ],
-    "status": "integrated-test-candidate-awaiting-pr-and-ci",
-    "candidate_core": "0.3.446",
-    "organizer_package": "1.0.32",
-    "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
+    "status": "Test Core 0.3.490 remotely verified · Preset Companion 1.0.15 unified manager independently published to Test and affected-runtime PASS · awaiting ST Windows / ST iPhone / TT iPhone acceptance",
+    "candidate_core": "0.3.490",
+    "companion_packages": "Preset Companion 1.0.15 / Session Companion 1.0.8",
+    "test_loader": "0.3.14",
+    "stable_baseline": "0.3.485",
+    "scope": "Unified preset manager: remove separate 推理格式 / 条目方案 tabs. Current preset is first and shows its name, reasoning-format selector + 新建, entry-scheme save action and saved schemes with original actions. A single native hr separates it from 其他预设. Every other preset shows its reasoning binding and entry schemes; empty entry-scheme sets display 无. Subsequent preset groups use plain theme-inheriting solid borders. Preserve per-preset binding semantics, role-bound preset behavior, legacy role snapshots, current default capsule, orphan-scheme management and one-time explicit scheme application. Header remains left title/right refresh+close with padding-block:2px; no native footer close button."
   },
   "latest_source_commit": "e2f41548e98f785fb832296d747027dcde2a25eb",
   "latest_test_release_0_3_416": {
@@ -1543,9 +1548,9 @@
   },
   "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
   "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
-  "source_core_candidate": "0.3.452",
+  "source_core_candidate": "0.3.487",
   "next_test_candidate": "0.3.452",
-  "planned_test_core_candidate": "0.3.423",
+  "planned_test_core_candidate": "0.3.487",
   "latest_test_release_0_3_417": {
     "workflow_run": 48166676894,
     "push_release_regression_run": 48166676916,
@@ -2078,33 +2083,33 @@
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
   },
-  "latest_test_release_workflow_run": 49272865409,
-  "test_core_version": "0.3.483",
+  "latest_test_release_workflow_run": 49461944768,
+  "test_core_version": "0.3.490",
   "test_loader_version": "0.3.14",
-  "runtime_package_feed_version": "0.3.483",
+  "runtime_package_feed_version": "0.3.490",
   "organizer_package_version": "1.0.71",
-  "test_core_artifact_sha256": "0e37531a75607f55c66485ef579215f49cf7f53385d8d59fd4cf9e4f7b7be20b",
-  "test_artifact_sha256": "0e37531a75607f55c66485ef579215f49cf7f53385d8d59fd4cf9e4f7b7be20b",
-  "test_core_artifact_size_bytes": 979888,
-  "test_artifact_size_bytes": 979888,
+  "test_core_artifact_sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
+  "test_artifact_sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
+  "test_core_artifact_size_bytes": 998223,
+  "test_artifact_size_bytes": 998223,
   "test_loader_artifact_sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
   "test_loader_artifact_size_bytes": 54161,
-  "working_core_bundle_version": "0.3.452 · bundle regeneration pending",
+  "working_core_bundle_version": "0.3.487 · generated Core API v3 bundles synced",
   "candidate_core_artifact_bytes": 806938,
-  "candidate_core_build_status": "VERSION BUMP COMMITTED · generated bundle sync and CI pending",
-  "latest_incremental_status": "PASS",
+  "candidate_core_build_status": "Test Core 0.3.490 published and remotely verified; Preset Companion 1.0.11 affected-runtime PASS; real-host acceptance pending.",
+  "latest_incremental_status": "PASS · affected-runtime build and tests for Preset Companion 1.0.15",
   "stable_promotion": false,
   "latest_validation_run": 48793185655,
   "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-  "latest_feature_pr": 152,
-  "latest_feature_branch": "rebuild/organizer-test-integration-20261211",
-  "latest_feature_source_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
+  "latest_feature_pr": 246,
+  "latest_feature_branch": "rebuild/issue-246-preset-entry-schemes-20261215",
+  "latest_feature_source_commit": "b9fadcee37580aad7d950e0fc8a1c496570e2c98",
   "organizer_test_branch": "rebuild/organizer-test-integration-20261211",
   "latest_ui_fix_commit": "6ab53fbb67b6e5d6084264a879e28e9c26782c48",
   "real_host_acceptance_pending": true,
-  "latest_validation_status": "PASS",
-  "latest_release_regression_status": "PASS",
-  "latest_test_release_status": "remote-verified · Test Core 0.3.482 / Test Loader 0.3.14 / 14 Runtime packages",
+  "latest_validation_status": "PASS · Test Core 0.3.490 remote verification; Preset Companion 1.0.15 independent Test release and affected-runtime checks; no Stable promotion.",
+  "latest_release_regression_status": "PASS · full release regression run 49461944625",
+  "latest_test_release_status": "remote-verified · Test Core 0.3.490 / Test Loader 0.3.14 / 14 Runtime packages",
   "user_confirmed_on_0_3_451": [
     "Organizer background preview images are now visible in the background section."
   ],
@@ -2155,7 +2160,7 @@
   },
   "latest_candidate_core_version": "0.3.482",
   "latest_startup_performance_issue": 158,
-  "test_core_source_commit": "87d27d7ec971554f6987346365d6027fb643498c",
+  "test_core_source_commit": "e14ff3db134a70a369e2b2417c13cc1f6a292259",
   "latest_test_release_0_3_455": {
     "status": "published-and-remotely-verified",
     "workflow_run": 48722259779,
@@ -3170,5 +3175,61 @@
     "stable_core": "0.3.475 unchanged",
     "bootstrap": "1.0.6 unchanged",
     "stable_promotion": false
+  },
+  "base_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+  "test_release": {
+    "core": "0.3.490",
+    "source_commit": "e14ff3db134a70a369e2b2417c13cc1f6a292259",
+    "sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
+    "size_bytes": 998223,
+    "loader": "0.3.14",
+    "stable_baseline": "0.3.485",
+    "stable_loader": "2.0.8",
+    "bootstrap": "1.0.6",
+    "runtime_package_count": 14,
+    "preset_companion": "1.0.15",
+    "session_companion": "1.0.8",
+    "preset_grouping": "1.0.3",
+    "release_run": 49461944768,
+    "affected_runtime_run": 49463001706,
+    "bundle_sync_run": 49461761461,
+    "release_regression_run": 49461944625,
+    "preset_companion_affected_runtime_run": 49472454045,
+    "independent_package_release_run": 49472650919,
+    "package_feed_revision": 5,
+    "preset_companion_source_commit": "e085f1e9d4d2918358c3194e156388d28d3b855d",
+    "preset_companion_sha256": "24820a85a9680435d43ec6e9ea6f0a2865ce92c4fab1ebddf96f051f4123c4ad",
+    "preset_companion_size_bytes": 51061
+  },
+  "latest_test_release_0_3_490": {
+    "workflow_run": 49461944768,
+    "release_regression_run": 49461944625,
+    "bundle_sync_run": 49461761461,
+    "status": "Test Core 0.3.490 remotely verified; Preset Companion 1.0.15 independently published and remotely verified; affected-runtime PASS; host acceptance pending",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "core": {
+      "version": "0.3.490",
+      "source_commit": "e14ff3db134a70a369e2b2417c13cc1f6a292259",
+      "sha256": "9fb8c7a5a588c618975d643f34ace7cdb472970f6bb0309843b358794eccd435",
+      "size_bytes": 998223
+    },
+    "loader": {
+      "version": "0.3.14",
+      "status": "remote-verified"
+    },
+    "runtime_package_count": 14,
+    "preset_companion": "1.0.15",
+    "stable_core": "0.3.485",
+    "stable_loader": "2.0.8",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "preset_companion_affected_runtime_run": 49463001706,
+    "real_host_acceptance": "pending on ST Windows, ST iPhone and TT iPhone",
+    "affected_runtime_run": 49472454045,
+    "independent_package_release_run": 49472650919,
+    "package_feed_revision": 5,
+    "preset_companion_source_commit": "e085f1e9d4d2918358c3194e156388d28d3b855d",
+    "preset_companion_sha256": "24820a85a9680435d43ec6e9ea6f0a2865ce92c4fab1ebddf96f051f4123c4ad",
+    "preset_companion_size_bytes": 51061
   }
 }
