@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: tle-merged-branch-cleanup
@@ -88,8 +89,27 @@ jobs:
               }
             }
             const remaining = await github.paginate(github.rest.repos.listBranches, {owner, repo, per_page:100});
+            // Close only the obsolete PRs whose exact head was archived and removed.
+            // Closing is not merging, and does not alter or close linked issues.
+            const approvedPRs = new Set([266,255,246,245,240,232,230,227,223,199,194,184,180,174,170,168,167,164,162,161,150,149,145,140,123,122,115,107]);
+            const snapshot = new Map(plan);
+            const remainingNames = new Set(remaining.map(b=>b.name));
+            const archivedTags = remoteTags();
+            const prs = await github.paginate(github.rest.pulls.list,{owner,repo,state:'open',per_page:100});
+            const closedPRs = [];
+            for(const pr of prs) {
+              if (!approvedPRs.has(pr.number) || pr.head.repo?.full_name !== owner + '/' + repo ||
+                  remainingNames.has(pr.head.ref) || snapshot.get(pr.head.ref) !== pr.head.sha ||
+                  archivedTags.get('refs/tags/' + prefix + pr.head.ref) !== pr.head.sha) continue;
+              try {
+                await github.rest.pulls.update({owner,repo,pull_number:pr.number,state:'closed'});
+                closedPRs.push(pr.number);
+                core.info('Closed archived obsolete PR: #' + pr.number);
+              } catch(e) { errors.push({name:'PR #' + pr.number,error:String(e.message)}); }
+            }
+            core.info('Closed obsolete PRs: ' + JSON.stringify(closedPRs));
             core.summary.addHeading('TLE archived branch cleanup')
               .addRaw('Archived and deleted: ' + deleted.length + '\nRemaining: ' + remaining.length)
-              .addCodeBlock(JSON.stringify({deleted, kept, errors, remaining:remaining.map(b=>b.name)}, null, 2),'json').write();
+              .addCodeBlock(JSON.stringify({deleted, kept, errors, closedPRs, remaining:remaining.map(b=>b.name)}, null, 2),'json').write();
             core.info('Final remaining branches: ' + JSON.stringify(remaining.map(b=>b.name)));
             if (errors.length) core.setFailed('Some branch deletions were rejected; their backups remain intact.');
