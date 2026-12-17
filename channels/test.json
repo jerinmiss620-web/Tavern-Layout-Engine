@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.510",
+  "latest_version": "0.3.511",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.510",
-    "source_path": "test-releases/v0.3.510/TLE.js",
-    "source_commit": "b4bc7de602d8480678d7cd8bb9b1fa5f6c0f7ca6",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b4bc7de602d8480678d7cd8bb9b1fa5f6c0f7ca6/test-releases/v0.3.510/TLE.js",
-    "changelog_path": "test-releases/v0.3.510/CHANGELOG.md",
-    "sha256": "d721bbce794abab57bf72c7116b2ab4a151a953c4884fa44224ce93f5c0966a9",
-    "size_bytes": 1016305
+    "version": "0.3.511",
+    "source_path": "test-releases/v0.3.511/TLE.js",
+    "source_commit": "2a6575d98bbd1ff5b22138ff3d5e8f88e34957e6",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2a6575d98bbd1ff5b22138ff3d5e8f88e34957e6/test-releases/v0.3.511/TLE.js",
+    "changelog_path": "test-releases/v0.3.511/CHANGELOG.md",
+    "sha256": "a5e1c4be2c19fa6901dcb8652898ce15e6046c2aba5ab5cc352e7887016bb828",
+    "size_bytes": 1016403
   },
-  "status": "TEST Core v0.3.510 · # 引擎面板 · 原生标题样式 - 普通小分区标题仅使用酒馆原生 standoutHeader 类，采用 div，不使用 h4。 - 移除分区横线及 12px 纵向 padding，不新增标题 CSS",
+  "status": "TEST Core v0.3.511 · # TLE 性能优化 · 第一轮 - 信息站快切列表在读取完成后只构建一次；不再因预设普通条目列表的内部变动失效全部状态缓存；保留原生资源校验与独立快切。 - 预设分组仅在定义、顺序、名称或预设改变时",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "b0425dc86c698555cb68aff096cacf3908eec843",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b0425dc86c698555cb68aff096cacf3908eec843/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "932800484cfbba8ab254b8f088c9f1c895fa8f67",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/932800484cfbba8ab254b8f088c9f1c895fa8f67/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "b0425dc86c698555cb68aff096cacf3908eec843",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b0425dc86c698555cb68aff096cacf3908eec843/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "932800484cfbba8ab254b8f088c9f1c895fa8f67",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/932800484cfbba8ab254b8f088c9f1c895fa8f67/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.510：# 引擎面板 · 原生标题样式 - 普通小分区标题仅使用酒馆原生 standoutHeader 类，采用 div，不使用 h4。 - 移除分区横线及 12px 纵向 padding，不新增标题 CSS。 - 原有折叠标题、交互及信息站功能保持不变。 - Stable、Loader、Bootstrap 不变。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.511：# TLE 性能优化 · 第一轮 - 信息站快切列表在读取完成后只构建一次；不再因预设普通条目列表的内部变动失效全部状态缓存；保留原生资源校验与独立快切。 - 预设分组仅在定义、顺序、名称或预设改变时重新识别；状态更新保留现有标题并更新计数，原生节点重建时复用已验证的分组结果。 - 配套侠应用时原地禁用按钮，不重建列表；未改变的非自定义条目方案不重复渲染原生列表；全局世界书不重复写入相同选项，只有真实启用清单一致时才跳过原生变更通知。 - Quick UI 短生命周期按钮不再被模块级 AbortSignal 持有；模块停用后旧回调仍不可执行。 - 不增加常驻监听、轮询或观察器。保留现有功能交互，不修改 Stable、Loader 或 Bootstrap。尚无优化后的实机性能数据。 Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.485"
 }
