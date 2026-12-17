@@ -43,7 +43,9 @@ if (usesRuntimeV3()) {
   assert.ok(informationStation.includes("streamingModeButton.addEventListener('click'"));
   assert.doesNotMatch(informationStation, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle/);
   assert.ok(informationStation.includes('uiInfo.subscribe(event =>'));
-  assert.ok(informationStation.includes("if (event?.type === 'invalidate') invalidateProviderValues()"));
+  assert.ok(informationStation.includes("if (event?.type === 'invalidate') {"));
+  assert.ok(informationStation.includes("invalidateProviderValues(id === 'preset' ? ['preset', 'preset-scheme', 'reasoning'] : id ? [id] : null)"),
+    'Provider invalidation preserves unrelated cached values and still supports global invalidation.');
   assert.ok(informationStation.includes('scheduleRender()'),
     'Information Station coalesces registry invalidations into a scheduled render');
   assert.ok(informationStation.includes('observer?.disconnect()'));
