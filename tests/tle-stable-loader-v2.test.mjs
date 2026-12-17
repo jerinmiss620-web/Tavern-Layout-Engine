@@ -96,7 +96,7 @@ async function boot(tt = false, options = {}) {
   const blobs = new Map();
   let id = 0;
   const later = frame.setTimeout.bind(frame);
-  frame.setTimeout = (fn, ms, ...args) => later(fn, [250,500,900,1000].includes(ms) ? 0 : ms, ...args);
+  frame.setTimeout = (fn, ms, ...args) => later(fn, [250,500,1000].includes(ms) ? 0 : ms, ...args);
   for (const win of [host, frame]) {
     Object.defineProperty(win, 'crypto', { value: {} });
     Object.assign(win, { TextEncoder, TextDecoder, Blob, Response, DecompressionStream });
@@ -120,18 +120,33 @@ async function boot(tt = false, options = {}) {
       if (offline || u.startsWith('https://raw.githubusercontent.com')) throw Error('unreachable');
       if (u.endsWith('/loader/latest.json')) return Response.json(loaderManifest);
       if (u.endsWith('/' + path)) return new Response(loader);
-      if (u.endsWith('/tle/latest.json')) return Response.json(mismatch && u.startsWith(origins[0]) ? mismatch : remote.proof);
+      if (u.endsWith('/tle/latest.json')) {
+        if (options.coreFeedDelayMs) await new Promise(resolve => setTimeout(resolve, options.coreFeedDelayMs));
+        return Response.json(mismatch && u.startsWith(origins[0]) ? mismatch : remote.proof);
+      }
       if (u.endsWith('/' + remote.header.sha256 + '.json')) return new Response(corrupt || u.startsWith(origins[0]) ? 'stale' : remote.source);
       return new Response('', { status: 503 });
     };
   }
   frame.eval(bootstrap);
   const until = Date.now() + 16000;
-  while ((!host[L] || host[L].version !== '2.0.0' || host[L].getInfo().busy || host[B].getInfo().busy) && Date.now() < until)
+  while ((!host[L] || host[L].version !== '2.0.0') && Date.now() < until)
     await new Promise(r => setTimeout(r, 10));
+  const readyStartedAt = Date.now();
   await host[L]?.ready;
+  const loaderReadyElapsedMs = Date.now() - readyStartedAt;
+  const restoreGate = host[L]?.getInfo().restoreGate || host.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.restoreGate;
+  assert.equal(restoreGate?.mode, 'bootstrap-managed-short-grace');
+  assert.equal(restoreGate?.maxWaitMs, 100);
+  assert.ok(restoreGate?.waitedMs <= 250);
+  assert.equal(host[L]?.getInfo().restoreGate?.mode, 'bootstrap-managed-short-grace');
+  assert.equal(host[L]?.getInfo().restoreGate?.maxWaitMs, 100);
   const report = () => JSON.stringify([host[B]?.getInfo(), host[L]?.getInfo(), host[L]?.diagnostics.delivery, errors]);
   assert.equal(host[L]?.version, '2.0.0', report());
+  const refreshFinished = () => host[L]?.diagnostics.startupStages?.some(stage =>
+    stage.name === 'loader.refresh-automatic' && Number.isFinite(stage.durationMs));
+  while ((host[L]?.getInfo().busy || host[B]?.getInfo().busy || !refreshFinished()) && Date.now() < until)
+    await new Promise(r => setTimeout(r, 10));
   async function close() {
     storage = new Map(Object.entries(host.localStorage));
     await host[C]?.destroy();
@@ -154,7 +169,7 @@ async function boot(tt = false, options = {}) {
     assert.equal(blobs.size, 0);
     assert.equal(host.document.querySelectorAll('[data-tle-offline-import]').length, 1);
   }
-  return { host, frame, requests, healthy, close, report, previousCore };
+  return { host, frame, requests, healthy, close, report, previousCore, loaderReadyElapsedMs };
 }
 
 function revision(n, mutate = () => {}) {
@@ -173,6 +188,26 @@ ctx.healthy();
 assert.equal((await slot('lkg')).sha256, header.sha256);
 assert.equal(ctx.requests.filter(u => u.endsWith(header.sha256 + '.json')).length, 2);
 await ctx.close();
+reset();
+ctx = await boot(false, { coreFeedDelayMs: 1200 });
+assert.ok(ctx.loaderReadyElapsedMs >= 1100,
+  'First Core installation must remain on the startup critical path: ' + ctx.loaderReadyElapsedMs + 'ms');
+ctx.healthy();
+await ctx.close();
+console.log('PASS first Core installation still waits for required remote Core recovery');
+reset();
+await slot('lkg', { ...old, source: read(old.source_path) });
+ctx = await boot(false, { coreFeedDelayMs: 1200 });
+assert.ok(ctx.loaderReadyElapsedMs < 1000,
+  'Loader ready must not wait for the delayed Core update check: ' + ctx.loaderReadyElapsedMs + 'ms');
+assert.ok(ctx.requests.some(url => url.endsWith('/tle/latest.json')),
+  'The background Core update check must still run');
+const refreshStage = ctx.host[L].diagnostics.startupStages.find(stage => stage.name === 'loader.refresh-automatic');
+assert.ok(refreshStage?.durationMs >= 1100,
+  'The delayed update check must remain measurable in the background: ' + JSON.stringify(refreshStage));
+ctx.healthy();
+await ctx.close();
+console.log('PASS Loader ready does not await delayed automatic Core update checks; background refresh remains measured');
 offline = true;
 ctx = await boot();
 ctx.healthy();

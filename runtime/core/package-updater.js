@@ -196,7 +196,7 @@ function createPackageCache(factory) {
   async function getModule(channel, id, version) {
     return request(STORE_MODULES, 'readonly', 'get', makeKey(channel, id, version));
   }
-  async function getModules(channel, items, measureRead) {
+  async function readBatch(storeName, items, keyFor, measureRead) {
     const requests = Array.isArray(items) ? items : [];
     if (!requests.length) return [];
     const db = await open();
@@ -204,8 +204,8 @@ function createPackageCache(factory) {
       let transaction = null;
       let objectStore = null;
       try {
-        transaction = db.transaction(STORE_MODULES, 'readonly');
-        objectStore = transaction.objectStore(STORE_MODULES);
+        transaction = db.transaction(storeName, 'readonly');
+        objectStore = transaction.objectStore(storeName);
       } catch (error) {
         try { transaction?.abort(); } catch {}
         reject(error);
@@ -221,7 +221,7 @@ function createPackageCache(factory) {
         reads = requests.map(item => {
           const read = () => new Promise((resolveRead, rejectRead) => {
             let request;
-            try { request = objectStore.get(makeKey(channel, item.id, item.version)); }
+            try { request = objectStore.get(keyFor(item)); }
             catch (error) { rejectRead(error); return; }
             request.onsuccess = () => resolveRead(request.result || null);
             request.onerror = () => rejectRead(request.error || new Error('Package cache request failed.'));
@@ -237,6 +237,12 @@ function createPackageCache(factory) {
       readsDone.catch(() => {});
       Promise.all([readsDone, transactionDone]).then(([records]) => resolve(records), reject);
     });
+  }
+  async function getModules(channel, items, measureRead) {
+    return readBatch(STORE_MODULES, items, item => makeKey(channel, item.id, item.version), measureRead);
+  }
+  async function getStates(items) {
+    return readBatch(STORE_STATES, items, item => makeKey(item.channel, item.id, 'state'));
   }
   async function putModule(record) {
     const saved = await put(STORE_MODULES, record);
@@ -268,7 +274,7 @@ function createPackageCache(factory) {
     dbPromise = null;
     return true;
   }
-  return Object.freeze({ open, getModule, getModules, putModule, getState, putState, listStates, putManifest, close });
+  return Object.freeze({ open, getModule, getModules, putModule, getState, getStates, putState, listStates, putManifest, close });
 }
 
 export function createPackageUpdater(options = {}) {

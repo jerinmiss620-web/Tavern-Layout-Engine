@@ -1,3 +1,5 @@
+import { createLoaderStartupTiming } from './startup-timing.js';
+import { resolveAutoRestoreGate } from './restore-policy.js';
 import { createDistribution, compareRelease } from './distribution.js';
 import { inspectCoreHealth, resolveHostContext } from './identity.js';
 (() => {
@@ -103,6 +105,16 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     startedAt: new Date().toISOString(),
     hostContext: { source: HOST_CONTEXT_SOURCE, defaultViewMatches: HOST_DOC.defaultView === HOST_WIN },
     coreEntryHandshake: null,
+    injectionIdentity: null,
+    loaderIdentity: (() => {
+      try {
+        const value = HOST_WIN.__TLE_REMOTE_BOOTSTRAP_V1__?.getInfo?.()?.verifiedLoader;
+        if (value?.version === LOADER_VERSION && /^[a-f0-9]{64}$/.test(value.sha256 || '')) {
+          return { sha256: value.sha256, sourceCommit: /^[a-f0-9]{40}$/.test(value.sourceCommit || '') ? value.sourceCommit : null };
+        }
+      } catch {}
+      return null;
+    })(),
     headless: true,
     uiMounted: false,
     scriptInjectionAvailable: false,
@@ -118,6 +130,9 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     lastStatus: null,
     destroyed: false,
   };
+  const startupTiming = createLoaderStartupTiming(diagnosticState,
+    () => SCRIPT_WIN.performance?.now?.() ?? Date.now());
+  const measureStartup = startupTiming.measure;
   try { HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__ = diagnosticState; } catch {}
 
   const distribution = createDistribution({
@@ -862,7 +877,11 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
 
   // API v3 publishes a frozen pending instance before packages finish starting.
   // Only promote an active instance to LKG. Legacy synchronous v2 still works.
-  async function loadScriptRecord(record) {
+  async function loadScriptRecord(record, source = 'update') {
+    diagnosticState.injectionIdentity = Object.freeze({
+      version: record.version, revision: record.revision ?? null, sha256: record.sha256,
+      format: record.proof ? 'signed-bundle' : 'legacy', source,
+    });
     const before = getActiveInstance();
     if (record.proof) await injectBundle(record);
     else await injectScriptRecord(record);
@@ -913,7 +932,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
   }
 
   async function injectBundle(record) {
-    const { core, feed, sources } = await distribution.unpack(record);
+    const { core, feed, sources } = await measureStartup('loader.bundle.unpack-verify', () => distribution.unpack(record));
     if (closed) throw new Error('Loader 已关闭');
     const key = '__tleStage_' + Date.now() + '_' + Math.random().toString(36).slice(2);
     // Use document.defaultView rather than the injected script's bare window:
@@ -941,7 +960,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     const url = HOST_WIN.URL.createObjectURL(new HOST_WIN.Blob([source], { type: 'text/javascript;charset=utf-8' }));
     HOST_WIN[key] = stage;
     try {
-      diagnosticState.lastLoadMethod = await appendClassicScript(url, null, 'verified-local-bundle', HOST_DOC);
+      diagnosticState.lastLoadMethod = await measureStartup('loader.bundle.inject', () => appendClassicScript(url, null, 'verified-local-bundle', HOST_DOC));
       diagnosticState.coreEntryHandshake = {
         started: stage.started,
         completed: stage.completed,
@@ -1127,7 +1146,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       if (closed || (options.firstInstall && getActiveInstance()) || (options.automatic && !isAutoUpdateEnabled())) return false;
       setStatus('回滚备份' + (lkg ? '已验证' : '无需更换') + '，正在通过经典 script 引入 TLE v' + record.version + '……');
       try {
-        await loadScriptRecord(staged);
+        await loadScriptRecord(staged, options.rollback ? 'rollback' : 'update');
         const health = inspectHealth(getActiveInstance(), record.version);
         if (!health.healthy) throw healthError(health, 'script 已加载，但 Core 健康检查未通过');
         await promote(staged, lkg, observed);
@@ -1156,7 +1175,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
           for (const fallback of fallbacks) {
             try {
               setStatus('新版本启动失败，正在从 IndexedDB 缓存恢复 TLE v' + fallback.version + '……', 'warning');
-              await loadScriptRecord(fallback);
+              await loadScriptRecord(fallback, 'rollback');
               if (!isHealthy(getActiveInstance(), fallback.version)) throw new Error('缓存版本健康检查未通过');
               // An aborted promotion already preserved the old durable slots.
               // Never overwrite a concurrent successful update from another tab.
@@ -1206,12 +1225,47 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
     return new Promise(resolve => SCRIPT_WIN.setTimeout(resolve, ms));
   }
 
+  async function waitForExistingCoreOrGrace(maxWaitMs) {
+    const now = () => SCRIPT_WIN.performance?.now?.() ?? Date.now();
+    const started = now();
+    const deadline = started + Math.max(0, maxWaitMs);
+    const isRunning = instance => Boolean(instance && instance.state?.destroyed === false);
+    let active = getActiveInstance();
+    const pollMs = maxWaitMs <= 120 ? 16 : 50;
+    while (!closed && !isRunning(active)) {
+      const remaining = deadline - now();
+      if (remaining <= 0) break;
+      await delay(Math.min(pollMs, remaining));
+      active = getActiveInstance();
+    }
+    return {
+      waitedMs: Math.max(0, now() - started),
+      existingCoreObserved: isRunning(active),
+    };
+  }
+
   async function autoRestore() {
     if (!isAutoRestoreEnabled() && !HOST_WIN.__TLE_REMOTE_BOOTSTRAP_V1__) {
       setStatus('自动恢复未获授权。新版本只会在用户确认后加载。', 'info');
       return false;
     }
-    await delay(AUTO_RESTORE_DELAY);
+    let bootstrapInfo = null;
+    try { bootstrapInfo = HOST_WIN.__TLE_REMOTE_BOOTSTRAP_V1__?.getInfo?.() || null; } catch {}
+    const restoreGate = resolveAutoRestoreGate({
+      bootstrapInfo,
+      loaderVersion: LOADER_VERSION,
+      legacyDelayMs: AUTO_RESTORE_DELAY,
+      bootstrapGraceMs: 100,
+    });
+    const gateResult = await measureStartup('loader.restore.authorization-delay', () =>
+      waitForExistingCoreOrGrace(restoreGate.maxWaitMs));
+    diagnosticState.restoreGate = {
+      mode: restoreGate.mode,
+      bootstrapVersion: restoreGate.bootstrapVersion,
+      maxWaitMs: restoreGate.maxWaitMs,
+      waitedMs: gateResult.waitedMs,
+      existingCoreObserved: gateResult.existingCoreObserved,
+    };
     if (closed) return false;
     const active = getActiveInstance();
     if (active && active.state?.destroyed === false) {
@@ -1220,9 +1274,11 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       setStatus('检测到已有 TLE v' + (active.version || '未知') + ' 正在运行。为避免重复实例，自动恢复已跳过。', 'warning');
       return false;
     }
-    let record = await readLastKnownGood();
+    let record = await measureStartup('loader.restore.lkg-read-verify', readLastKnownGood);
+    let restoreSource = 'lkg';
     if (!record) {
-      record = await readPreviousKnownGood();
+      restoreSource = 'previous';
+      record = await measureStartup('loader.restore.previous-read-verify', readPreviousKnownGood);
       if (record) setStatus('主缓存不可用，尝试上一份已验证版本 v' + record.version + '……', 'warning');
     }
     if (!record) {
@@ -1230,7 +1286,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       return false;
     }
     try {
-      await loadScriptRecord(record);
+      await loadScriptRecord(record, restoreSource);
       if (!isHealthy(getActiveInstance(), record.version)) throw new Error('缓存源码已执行，但 TLE 健康检查未通过');
       if (!isAutoRestoreEnabled()) {
         try { setAutoRestoreEnabled(true); } catch (error) { distribution.log('preferences', 'autoRestore', error); }
@@ -1246,7 +1302,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       if (fallback && fallback.sha256 !== record.sha256) {
         try {
           setStatus('主缓存启动失败，正在尝试上一版本 v' + fallback.version + '……', 'warning');
-          await loadScriptRecord(fallback);
+          await loadScriptRecord(fallback, 'previous');
           if (!isHealthy(getActiveInstance(), fallback.version)) throw new Error('上一版本健康检查未通过');
           try { await saveLastKnownGood(fallback); } catch (cacheError) { console.warn('[TLE Remote Loader STABLE] 已恢复上一版本，但无法更新 LKG 缓存。', cacheError); }
           setStatus('已从上一版本恢复：TLE v' + fallback.version + '。主缓存错误：' + (error?.message || error), 'warning');
@@ -1342,24 +1398,46 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
 
   async function startup() {
     const previousQuiet = quietAutomaticCheck;
-    quietAutomaticCheck = true;
+    let backgroundRefresh = null;
     try {
-      setBusy(true);
+      quietAutomaticCheck = true;
       try {
-        testClassicScriptCapability();
-        if (scriptInjectionAvailable) await autoRestore();
-      } catch (error) {
-        scriptInjectionAvailable = false;
-        diagnosticState.scriptInjectionAvailable = false;
-        setStatus('经典 script 引入环境检查失败：' + (error?.message || error) + '。当前不会替换 TLE。', 'error');
-        console.error('[TLE Remote Loader STABLE] 启动环境检查或自动恢复失败。', error);
+        setBusy(true);
+        try {
+          measureStartup('loader.host.script-capability', testClassicScriptCapability);
+          if (scriptInjectionAvailable) await measureStartup('loader.restore.total', autoRestore);
+        } catch (error) {
+          scriptInjectionAvailable = false;
+          diagnosticState.scriptInjectionAvailable = false;
+          setStatus('经典 script 引入环境检查失败：' + (error?.message || error) + '。当前不会替换 TLE。', 'error');
+          console.error('[TLE Remote Loader STABLE] 启动环境检查或自动恢复失败。', error);
+        } finally {
+          setBusy(false);
+          refreshButtons();
+        }
       } finally {
-        setBusy(false);
-        refreshButtons();
+        quietAutomaticCheck = previousQuiet;
       }
-      if (!closed) await refreshAutomatic();
+
+      // A healthy, ready Core is already usable. Its remote update check is
+      // maintenance work and must not hold the Loader ready promise open.
+      // If no ready Core exists yet, keep the check on the critical path:
+      // it may be required to install the first Core or restore the rescue Core.
+      const active = getActiveInstance();
+      const coreReady = Boolean(active && isHealthy(active, active.version));
+      if (!closed) {
+        if (coreReady) backgroundRefresh = measureStartup('loader.refresh-automatic', refreshAutomatic);
+        else await measureStartup('loader.refresh-automatic', refreshAutomatic);
+      }
     } finally {
-      quietAutomaticCheck = previousQuiet;
+      // measure() retains its completion callback after stop(), so a
+      // background stage remains measurable without blocking Core readiness.
+      startupTiming.stop();
+    }
+    if (backgroundRefresh) {
+      void backgroundRefresh.catch(error => {
+        if (!closed) setStatus('后台自动更新检查失败：' + (error?.message || error), 'warning');
+      });
     }
   }
 
@@ -1421,6 +1499,7 @@ import { inspectCoreHealth, resolveHostContext } from './identity.js';
       availableRevision: candidate?.revision ?? null,
       checkedAt: diagnosticState.remoteCheckedAt,
       busy,
+      restoreGate: diagnosticState.restoreGate ? { ...diagnosticState.restoreGate } : null,
       lastStatus: diagnosticState.lastStatus,
     };
   }
