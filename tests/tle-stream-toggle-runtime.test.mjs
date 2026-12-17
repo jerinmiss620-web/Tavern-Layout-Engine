@@ -33,8 +33,16 @@ assert.ok(source.includes("doc.addEventListener('input', onChange, { signal: con
 // Visual contract: inactive uses BodyColor and the existing muted opacity; active uses QuoteColor.
 assert.match(style, /button\.tle-info-stream-state\s*\{[\s\S]*?color:\s*var\(--SmartThemeBodyColor/);
 assert.match(style, /button\.tle-info-stream-state\s*\{[\s\S]*?opacity:\s*\.62/);
-assert.match(style, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/);
-assert.match(style, /\.tle-info-streaming-mode\s*\{[^}]*grid-template-columns:\s*auto auto;[^}]*justify-content:\s*start;/);
+const activeRule = style.match(/button\.tle-info-stream-state\.is-streaming\s*\{([^}]*)\}/)?.[1] || '';
+const stateRule = style.match(/button\.tle-info-stream-state\s*\{([^}]*)\}/)?.[1] || '';
+assert.match(activeRule, /color:\s*var\(--SmartThemeQuoteColor/);
+assert.doesNotMatch(activeRule, /background:|border-color:/);
+assert.match(stateRule, /justify-self:\s*end;/);
+assert.match(stateRule, /border:\s*0 !important;/);
+assert.match(stateRule, /background:\s*transparent !important;/);
+assert.match(style, /\.tle-info-item\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\);/);
+assert.doesNotMatch(style, /\.tle-info-streaming-mode\s*\{/,
+  'Streaming must share the natural two-column layout without a separate left-aligned grid.');
 
 // Old checkbox-only implementation and its preset-row grid contract must not return.
 assert.doesNotMatch(source, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle|tle-v3-info-stream-toggle/);
