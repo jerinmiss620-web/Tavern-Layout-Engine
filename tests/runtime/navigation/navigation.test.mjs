@@ -293,20 +293,17 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(navigationStyle.includes('--tle-nav-item-gap: 8px;'), 'icon-only mode retains its original gap');
   assert.ok(navigationStyle.includes(`body[data-tle-nav]:not([data-tle-nav="icons"]) {
   --tle-row-align: flex-start;
-  --tle-nav-item-gap: 14px;
-  --tle-nav-item-inset: 8px;
+  --tle-nav-item-gap: 8px;
+  --tle-nav-item-inset: 2px;
 }`));
   assert.ok(navigationStyle.includes('gap: var(--tle-nav-item-gap) !important;'));
   assert.ok(navigationStyle.includes(`body[data-tle-nav]:not([data-tle-nav="icons"]) #top-settings-holder#top-settings-holder > .drawer {
   padding-inline-start: var(--tle-nav-item-inset) !important;
 }`));
-  assert.ok(navigationStyle.includes(`--tle-rail-width: min(80dvw, calc(100vw - 44px));
-    --tle-nav-item-gap: 12px;
-    --tle-nav-item-inset: 6px;`));
-  assert.ok(navigationStyle.includes(`body[data-tle-nav][data-tle-compact]:not([data-tle-nav="icons"]) {
-    --tle-nav-item-gap: 10px;
-    --tle-nav-item-inset: 4px;
-  }`));
+  assert.ok(navigationStyle.includes('padding: calc(var(--tle-rail-top) + 2px) 12px var(--tle-rail-bottom) !important;'));
+  assert.deepEqual([...navigationStyle.matchAll(/--tle-nav-item-gap: ([^;]+);/g)].map(match => match[1]), ['8px', '8px']);
+  assert.deepEqual([...navigationStyle.matchAll(/--tle-nav-item-inset: ([^;]+);/g)].map(match => match[1]), ['2px'],
+    'all non-icon viewports inherit the requested gap and inset without legacy media overrides');
   assert.equal(navigationStyle.includes('#tle-chat-shortcut {'), false, 'Core exclusively owns the return shortcut CSS');
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);
