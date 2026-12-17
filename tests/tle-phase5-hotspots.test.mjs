@@ -321,6 +321,7 @@ if (usesRuntimeV3()) {
   let panel = null;
   let applied = null;
   const listCalls = [];
+  let pickerRenders = 0;
   const quickUI = {
     getCurrentPanelModule() { return activePanel?.module || null; },
     closePanel() {
@@ -375,7 +376,12 @@ if (usesRuntimeV3()) {
       async apply(_id, choice) { applied = choice.key; },
     },
     context: {
+      signal: new window.AbortController().signal,
       performance: { wrapCallback: (_label, callback) => callback },
+      performanceSampler: { measure(label, callback) {
+        if (label === 'information.quick.render') pickerRenders++;
+        return callback();
+      } },
       reportError(error) { throw error; },
     },
     activateInfo() {},
@@ -387,6 +393,7 @@ if (usesRuntimeV3()) {
   );
   assert.equal(picker.open('character', null), true);
   await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(pickerRenders, 1, 'a successful catalog load renders the picker only once');
   const list = panel.body.querySelector('.scrollableInner');
   assert.deepEqual([...list.querySelectorAll('button[data-quick-key]')].map(item => item.dataset.quickKey), ['a', 'b', 'c']);
   assert.equal(list.querySelector('[data-quick-key="a"]').getAttribute('aria-pressed'), 'true');
