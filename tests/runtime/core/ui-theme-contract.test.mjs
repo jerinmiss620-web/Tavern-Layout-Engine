@@ -94,12 +94,20 @@ test('TLE preserves proprietary control styling and delegates only native contro
   }
   assert.match(info, /\.tle-info-value-action:enabled:focus-visible\s*\{[^}]*color:\s*var\(--SmartThemeQuoteColor[^}]*background:\s*transparent !important;[^}]*box-shadow:\s*none !important;/);
   assert.doesNotMatch(info, /tle-info-copy|tle-info-arrow/);
-  assert.match(info, /\.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;[\s\S]*?justify-content:\s*start;/,
-    'Information Station keeps streaming mode in its compact, left-aligned two-column first row.');
-  assert.match(info, /button\.tle-info-stream-state\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?color:\s*var\(--SmartThemeBodyColor/,
-    'the inactive streaming state uses the muted body color and a rounded control.');
-  assert.match(info, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/,
-    'the active streaming state uses the quote color and a translucent theme background.');
+  assert.ok(info.includes("streamingModeRow.className = 'tle-info-item tle-info-streaming-mode'"),
+    'streaming mode inherits the same two-ended row layout as other information items.');
+  assert.match(info, /\.tle-info-item\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\);/);
+  const streamControl = info.match(/button\.tle-info-stream-state\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(streamControl, /justify-self:\s*end;/, 'the streaming control is right-aligned.');
+  assert.match(streamControl, /border:\s*0 !important;/);
+  assert.match(streamControl, /border-radius:\s*0 !important;/);
+  assert.match(streamControl, /background:\s*transparent !important;/);
+  assert.match(streamControl, /box-shadow:\s*none !important;/);
+  assert.match(streamControl, /color:\s*var\(--SmartThemeBodyColor/);
+  const activeStream = info.match(/button\.tle-info-stream-state\.is-streaming\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(activeStream, /color:\s*var\(--SmartThemeQuoteColor/);
+  assert.doesNotMatch(activeStream, /(?:background|border|box-shadow)\s*:/,
+    'the active streaming state uses quote color without reintroducing pill decoration.');
   assert.doesNotMatch(info, /tle-v3-info-stream-toggle|data-tle-stream-toggle/,
     'Information Station no longer uses the streaming checkbox.');
   assert.doesNotMatch(info, /(?:titleAction|valueAction)\.className\s*=\s*['"]menu_button/);
