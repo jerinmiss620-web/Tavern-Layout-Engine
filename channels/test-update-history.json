@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.513",
+      "title": "TLE",
+      "version": "0.3.513",
+      "published_at": "2026-12-17T06:18:21.755Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.512",
       "title": "TLE",
       "version": "0.3.512",
@@ -133,13 +140,6 @@
       "title": "TLE",
       "version": "0.3.495",
       "published_at": "2026-12-15T21:24:45.570Z",
-      "items": []
-    },
-    {
-      "id": "regex.grouping@1.0.2",
-      "title": "正则分组",
-      "version": "1.0.2",
-      "published_at": "2026-12-15T13:06:02.628Z",
       "items": []
     }
   ]
