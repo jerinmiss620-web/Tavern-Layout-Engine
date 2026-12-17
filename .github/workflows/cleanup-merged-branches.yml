@@ -1,0 +1,85 @@
+name: One-time merged branch cleanup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cleanup-merged-branches.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: tle-merged-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Delete only merged, unprotected, unused branches
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { execFileSync } = require('node:child_process');
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const branches = await github.paginate(github.rest.repos.listBranches, {
+              owner, repo, per_page: 100
+            });
+            const openPRs = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'open', per_page: 100
+            });
+            const inUse = new Set(openPRs
+              .filter(pr => pr.head.repo?.full_name === `${owner}/${repo}`)
+              .map(pr => pr.head.ref));
+            const preserve = name =>
+              name === 'main' ||
+              name.startsWith('archive/') ||
+              name === 'integration/phase-3.6.3-scroll-bottom-20261130' ||
+              name === 'stable-loader-v2-candidate';
+            execFileSync('git', [
+              'fetch', '--no-tags', 'origin',
+              '+refs/heads/*:refs/remotes/origin/*', '--prune'
+            ], { stdio: 'inherit' });
+            const deleted = [];
+            const kept = [];
+            for (const branch of branches) {
+              const name = branch.name;
+              if (preserve(name) || branch.protected || inUse.has(name)) {
+                kept.push({ name, reason: preserve(name) ? 'preserved branch' :
+                  branch.protected ? 'protected' : 'open PR head' });
+                continue;
+              }
+              let merged = false;
+              try {
+                execFileSync('git', [
+                  'merge-base', '--is-ancestor',
+                  `refs/remotes/origin/${name}`, 'refs/remotes/origin/main'
+                ], { stdio: 'ignore' });
+                merged = true;
+              } catch {}
+              if (!merged) {
+                kept.push({ name, reason: 'contains commits not merged into main' });
+                continue;
+              }
+              await github.rest.git.deleteRef({
+                owner, repo, ref: `heads/${name}`
+              });
+              deleted.push(name);
+              core.info(`Deleted merged branch: ${name}`);
+            }
+            core.summary
+              .addHeading('TLE merged branch cleanup')
+              .addRaw(`Deleted: ${deleted.length}\nKept: ${kept.length}\nOpen PRs protected: ${inUse.size}`)
+              .addCodeBlock(JSON.stringify({ deleted, kept }, null, 2), 'json')
+              .write();
+            core.setOutput('deleted', String(deleted.length));
+            core.setOutput('kept', String(kept.length));
