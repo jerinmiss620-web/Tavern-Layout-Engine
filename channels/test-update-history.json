@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.511",
+      "title": "TLE",
+      "version": "0.3.511",
+      "published_at": "2026-12-17T02:06:24.452Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.510",
       "title": "TLE",
       "version": "0.3.510",
@@ -133,13 +140,6 @@
       "title": "回底侠",
       "version": "1.0.4",
       "published_at": "2026-12-15T12:37:42.885Z",
-      "items": []
-    },
-    {
-      "id": "session.companion@1.0.10",
-      "title": "配套侠",
-      "version": "1.0.10",
-      "published_at": "2026-12-15T11:42:51.475Z",
       "items": []
     }
   ]
