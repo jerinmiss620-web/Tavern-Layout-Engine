@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.522",
+  "latest_version": "0.3.523",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.522",
-    "source_path": "test-releases/v0.3.522/TLE.js",
-    "source_commit": "29e7b3e7dabf7db9719e11f4ba3dd2b8030cfa79",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/29e7b3e7dabf7db9719e11f4ba3dd2b8030cfa79/test-releases/v0.3.522/TLE.js",
-    "changelog_path": "test-releases/v0.3.522/CHANGELOG.md",
-    "sha256": "8cb5b97d9f3175479c6157ada6038010bd5813eab660e945d2555b9d4e4a11c5",
-    "size_bytes": 1034417
+    "version": "0.3.523",
+    "source_path": "test-releases/v0.3.523/TLE.js",
+    "source_commit": "90384f96e7479a4970b79599be1262490d331072",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/90384f96e7479a4970b79599be1262490d331072/test-releases/v0.3.523/TLE.js",
+    "changelog_path": "test-releases/v0.3.523/CHANGELOG.md",
+    "sha256": "a172306b5f8063d9af302b7d3e4f4242e3077a754f59d644eb64ed4f18704c7c",
+    "size_bytes": 1035941
   },
-  "status": "TEST Core v0.3.522 · # TLE Test Core v0.3.522 ## 用户可见更新 - 引擎面板顶部分区标签复用「整理侠」同款按钮风格（`menu_button menu_button_icon`），完整继承当前 ",
+  "status": "TEST Core v0.3.523 · # TLE Test Core v0.3.523 ## 用户可见更新 - 引擎面板（Engine Hub）顶部分区升级为 **6 个标签页（2 行 × 3 列固定等宽网格）**：`导航信息`、`页面布",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "209a5651ba2ca74ef3aaa7fe12b79cb11bb7458c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/209a5651ba2ca74ef3aaa7fe12b79cb11bb7458c/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "f19ea229e9b8f4a9954a28d0e7c2eeec8209d843",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f19ea229e9b8f4a9954a28d0e7c2eeec8209d843/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "209a5651ba2ca74ef3aaa7fe12b79cb11bb7458c",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/209a5651ba2ca74ef3aaa7fe12b79cb11bb7458c/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "f19ea229e9b8f4a9954a28d0e7c2eeec8209d843",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f19ea229e9b8f4a9954a28d0e7c2eeec8209d843/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.522：# TLE Test Core v0.3.522 ## 用户可见更新 - 引擎面板顶部分区标签复用「整理侠」同款按钮风格（`menu_button menu_button_icon`），完整继承当前 UI 主题的按钮样式，并在选中页签时高亮主题引用文字颜色（`--SmartThemeQuoteColor`）。 - 精简冗余折叠：将「聊天界面功能」「折叠侠设置」「版本与更新」以及「扩展脚本」中的「内置扩展模块 / 可选功能包」改为 `.standoutHeader` 常驻标题直接展开；保留「侧栏信息站设置」「兼容性修复」「模块内部版本」「引擎体检仪」4 个长列表或排错区为折叠状态。 ## 技术说明 - 仅更新 Core（`runtime/core/engine-panel.js`），全部 14 个独立 Runtime API v3 功能包与可选包保持既有版本和 SHA-256 校验不变。 - Stable Core 0.3.516 Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.523：# TLE Test Core v0.3.523 ## 用户可见更新 - 引擎面板（Engine Hub）顶部分区升级为 **6 个标签页（2 行 × 3 列固定等宽网格）**：`导航信息`、`页面布局`、`聊天增强`、`预设扩展`、`兼容修复`、`更新排查`，在手机窄屏与 PC 端均对齐成两排显示。 - 细化功能归属并去除冗余外层折叠： - **页面布局**：聚合「首页功能（记录预览）」「折叠侠设置」「列表分组（正则分组 / 预设分组）」「布局模块（双栏状态）」，全部采用 `.standoutHeader` 直接展开。 - **导航信息**：专注「导航交互」「导航栏样式」「侧栏信息站设置（保留折叠）」。 - **预设扩展**：将「预设方案与配套」（含 `预设推理配套` 开关及「打开预设方案管理」快捷按钮）与「可选功能包」并列展示并直接展开。 - **兼容修复**：独立为一页并用 `.standoutHeader` 直接展开，保 Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.516"
 }
