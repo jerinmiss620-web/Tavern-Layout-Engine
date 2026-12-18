@@ -29,6 +29,10 @@ Quiet, impersonation and dry-run generation starts do not activate the generatio
 
 The module observes replacement of `#chat` and `#form_sheld`, rebinds the scroll listener, and moves the existing composer control to a replacement form without replacing its node or click handler. Resize, lifecycle and mutation observers are active only while the feature is enabled.
 
+## Scroll hot path
+
+Scroll-only geometry sampling is limited to one leading sample per 80 ms and one trailing sample. Native lifecycle and generation updates remain immediate. No idle timer or permanent observer was added; queued work is cancelled on replacement or stop.
+
 ## Cleanup
 
 Disabling or stopping the module removes the button and owned stylesheet, cancels a queued animation frame, removes the scroll listener, unsubscribes native events and disconnects chat-root/composer observers. The legacy preference write is best-effort so storage quota/security failures do not prevent the user from toggling the feature.
@@ -36,3 +40,7 @@ Disabling or stopping the module removes the button and owned stylesheet, cancel
 ## Verification boundary
 
 The isolated `chat-scroll-bottom` Runtime scope covers the Core package lifecycle, preserved behavior, source parity, package registration, and real ST / TT Mobile Host Adapter event contracts in the test environment. These tests do not claim live acceptance inside an installed ST or TT application.
+
+## Post-render scroll sampling (1.0.4)
+
+Only scroll-driven geometry reads are moved from the animation callback into a subsequent one-shot task. This gives native virtualization a rendering opportunity before reading layout, but is not a guaranteed paint fence. Native lifecycle updates supersede pending scroll work and keep next-frame behavior. No added idle polling, DOM sentinels, CSS, or observers. Measured improvement requires real-browser verification.

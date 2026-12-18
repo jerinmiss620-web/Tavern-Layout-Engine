@@ -331,6 +331,9 @@
     "tle.compatibility.navTextColor",
     "tle.optionalFolds.v2",
     "tle.companion.v1",
+    "tle.presetPromptEntryLastApplied.v1",
+    "tle.presetPromptEntrySchemes.v1",
+    "tle.presetReasoningBindings.v1",
     "tle.sessionShortcuts.config.v2",
     "tle.chatTools.doubleClickTarget.v1",
     "tle.sessionFloor.autoQuickHide.v1",
@@ -3635,6 +3638,9 @@
   var QUICK_GROUP_LEGACY_KEY = "tle.quickGroups.v1";
   var REASONING_CACHE_KEY = "tle.sidebarInfo.reasoningFormat.v1";
   var PRESET_BINDINGS_KEY = "tle.presetReasoningBindings.v1";
+  var PROMPT_ENTRY_SCHEMES_KEY = "tle.presetPromptEntrySchemes.v1";
+  var LAST_PROMPT_SCHEME_KEY = "tle.presetPromptEntryLastApplied.v1";
+  var COMPANION_KEY = "tle.companion.v1";
   var PRESET_SELECT_ID = "settings_preset_openai";
   var CATALOG_MODULES = Object.freeze([
     Object.freeze({ id: "preset", title: "\u5F53\u524D\u9884\u8BBE", jump: true }),
@@ -3718,6 +3724,64 @@
     let presetEventCleanup = null;
     let presetReasoningCoordinator = null;
     let presetBindingQueue = Promise.resolve();
+    let promptEntrySchemeApplier = null;
+    let promptPresetRenamed = null;
+    let lastPromptSchemes = null;
+    function readLastPromptSchemes() {
+      if (lastPromptSchemes) return lastPromptSchemes;
+      lastPromptSchemes = /* @__PURE__ */ new Map();
+      try {
+        const raw = JSON.parse(hostWindow2.localStorage.getItem(LAST_PROMPT_SCHEME_KEY) || "{}");
+        for (const [name, item] of Object.entries(raw || {})) {
+          if (name && typeof item?.name === "string" && item.name && (item.id === null || typeof item.id === "string")) {
+            lastPromptSchemes.set(name, { id: item.id, name: item.name });
+          }
+        }
+      } catch {
+      }
+      return lastPromptSchemes;
+    }
+    function notifyPromptSchemeDisplay() {
+      const station = hostDocument2?.querySelector('[data-tle-owner="information-station"]');
+      if (station) station.dispatchEvent(new hostWindow2.Event("tle-preset-scheme-change"));
+    }
+    function persistLastPromptSchemes(next) {
+      try {
+        hostWindow2.localStorage.setItem(LAST_PROMPT_SCHEME_KEY, JSON.stringify(Object.fromEntries(next)));
+      } catch (error) {
+        try {
+          options.onError?.(error, { type: "preset-scheme-last-applied" });
+        } catch {
+        }
+      }
+      lastPromptSchemes = next;
+      notifyPromptSchemeDisplay();
+    }
+    function getLastPromptEntryScheme(presetName) {
+      const item = readLastPromptSchemes().get(String(presetName || "").trim());
+      return item ? { ...item } : null;
+    }
+    function recordPromptEntryApplication(presetName, scheme) {
+      const name = String(presetName || "").trim();
+      if (!name) return;
+      const item = { id: scheme?.id || null, name: scheme?.name || "\u81EA\u5B9A\u4E49\u65B9\u6848" };
+      const previous = readLastPromptSchemes().get(name);
+      if (previous?.id === item.id && previous.name === item.name) return;
+      const next = new Map(readLastPromptSchemes());
+      next.set(name, item);
+      persistLastPromptSchemes(next);
+    }
+    function updateLastPromptScheme(id, name = null) {
+      const next = new Map(readLastPromptSchemes());
+      let changed = false;
+      for (const [presetName, item] of next) {
+        if (item.id !== id) continue;
+        if (name) next.set(presetName, { id, name });
+        else next.delete(presetName);
+        changed = true;
+      }
+      if (changed) persistLastPromptSchemes(next);
+    }
     let reasoningChangeSelect = null;
     let reasoningChangeHandler = null;
     let programmaticReasoningChangeDepth = 0;
@@ -3770,6 +3834,395 @@
         return normalizeBindings(null);
       }
     }
+    function normalizePromptEntrySchemeStore(raw) {
+      const schemes = [];
+      const ids = /* @__PURE__ */ new Set();
+      for (const item of Array.isArray(raw?.schemes) ? raw.schemes : []) {
+        const id = String(item?.id || "").trim();
+        const name = String(item?.name || "").trim();
+        const presetIdentity = normalizePresetIdentityKey(item?.presetIdentity);
+        const presetName = String(item?.presetName || "").trim();
+        if (!id || ids.has(id) || !name || !presetIdentity || !presetName || !item?.states || typeof item.states !== "object" || Array.isArray(item.states)) continue;
+        const states = /* @__PURE__ */ Object.create(null);
+        for (const [entryId, enabled] of Object.entries(item.states)) {
+          if (entryId && typeof enabled === "boolean") states[entryId] = enabled;
+        }
+        if (!Object.keys(states).length) continue;
+        ids.add(id);
+        schemes.push({ id, name, presetIdentity, presetName, states });
+      }
+      const byId = new Map(schemes.map((item) => [item.id, item]));
+      const bindings = /* @__PURE__ */ Object.create(null);
+      if (raw?.bindings && typeof raw.bindings === "object" && !Array.isArray(raw.bindings)) {
+        for (const [rawKey, rawId] of Object.entries(raw.bindings)) {
+          const key = normalizePresetIdentityKey(rawKey);
+          const scheme = byId.get(String(rawId || ""));
+          if (key && scheme?.presetIdentity === key) bindings[key] = scheme.id;
+        }
+      }
+      return { schemaVersion: 1, schemes, bindings };
+    }
+    function normalizePresetIdentityKey(value) {
+      try {
+        const pair = JSON.parse(String(value || ""));
+        if (!Array.isArray(pair) || pair.length !== 2 || pair[0] !== PRESET_SELECT_ID || typeof pair[1] !== "string" || !pair[1].trim()) return null;
+        return JSON.stringify([PRESET_SELECT_ID, pair[1].trim()]);
+      } catch {
+        return null;
+      }
+    }
+    function readPromptEntrySchemeStore() {
+      try {
+        return normalizePromptEntrySchemeStore(
+          JSON.parse(hostWindow2.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY) || "null")
+        );
+      } catch {
+        return normalizePromptEntrySchemeStore(null);
+      }
+    }
+    function persistPromptEntrySchemeStore(next) {
+      const normalized = normalizePromptEntrySchemeStore(next);
+      const before = readPromptEntrySchemeStore();
+      if (JSON.stringify(before) === JSON.stringify(normalized)) return false;
+      try {
+        hostWindow2.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalized));
+        return true;
+      } catch (error) {
+        throw fail4("\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u4FDD\u5B58\u5931\u8D25\uFF1A" + (error?.message || error));
+      }
+    }
+    function promptEntrySchemeCopy(item) {
+      return item ? {
+        id: item.id,
+        name: item.name,
+        presetIdentity: item.presetIdentity,
+        presetName: item.presetName,
+        states: { ...item.states }
+      } : null;
+    }
+    function getPromptEntrySchemes(preset = null) {
+      const key = preset == null ? null : resourceIdentity(typeof preset === "string" ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset } : preset, PRESET_SELECT_ID);
+      return readPromptEntrySchemeStore().schemes.filter((item) => !key || item.presetIdentity === key).map(promptEntrySchemeCopy);
+    }
+    function getPromptEntryScheme(id) {
+      const item = readPromptEntrySchemeStore().schemes.find((entry) => entry.id === String(id || ""));
+      return promptEntrySchemeCopy(item);
+    }
+    function getPresetPromptEntryScheme(preset) {
+      const key = resourceIdentity(typeof preset === "string" ? { selectId: PRESET_SELECT_ID, identity: preset, label: preset, value: preset } : preset, PRESET_SELECT_ID);
+      if (!key) return null;
+      const data = readPromptEntrySchemeStore();
+      const id = data.bindings[key];
+      return promptEntrySchemeCopy(data.schemes.find((item) => item.id === id && item.presetIdentity === key));
+    }
+    function findUniquePreset(preset, presets) {
+      const key = resourceIdentity(preset, PRESET_SELECT_ID);
+      if (!key) throw fail4("\u9884\u8BBE\u8EAB\u4EFD\u65E0\u6548\uFF0C\u65E0\u6CD5\u4FDD\u5B58\u6761\u76EE\u65B9\u6848\u3002");
+      const matches = (Array.isArray(presets) ? presets : []).filter((item) => resourceIdentity(item, PRESET_SELECT_ID) === key && !item.disabled);
+      if (matches.length !== 1) throw fail4("\u5F53\u524D\u9884\u8BBE\u4E0D\u5B58\u5728\u3001\u91CD\u540D\u6216\u4E0D\u53EF\u7528\u3002");
+      return matches[0];
+    }
+    let promptEntrySchemeSequence = 0;
+    function savePromptEntryScheme({ preset, name, states, id = null } = {}, signal = null) {
+      return enqueuePresetBindingWrite(async () => {
+        assertSignal4(signal);
+        const presets = await quickCatalog("preset", { mount: true, signal });
+        const selectedPreset = findUniquePreset(preset, presets);
+        const presetIdentity = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+        const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || "").trim();
+        const normalizedName = String(name || "").trim();
+        if (!normalizedName) throw fail4("\u6761\u76EE\u65B9\u6848\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A\u3002");
+        if (!states || typeof states !== "object" || Array.isArray(states)) throw fail4("\u6761\u76EE\u65B9\u6848\u72B6\u6001\u65E0\u6548\u3002");
+        const cleanStates = /* @__PURE__ */ Object.create(null);
+        for (const [entryId, enabled] of Object.entries(states)) {
+          if (entryId && typeof enabled === "boolean") cleanStates[entryId] = enabled;
+        }
+        if (!Object.keys(cleanStates).length) throw fail4("\u5F53\u524D\u9884\u8BBE\u6CA1\u6709\u53EF\u4FDD\u5B58\u7684\u53EF\u5207\u6362\u6761\u76EE\u3002");
+        const data = readPromptEntrySchemeStore();
+        const existing = id ? data.schemes.find((item) => item.id === String(id)) : null;
+        if (id && !existing) throw fail4("\u8981\u66F4\u65B0\u7684\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        if (existing && existing.presetIdentity !== presetIdentity) {
+          throw fail4("\u4E0D\u80FD\u5C06\u4E00\u4E2A\u9884\u8BBE\u7684\u6761\u76EE\u65B9\u6848\u6539\u7ED1\u5230\u53E6\u4E00\u4E2A\u9884\u8BBE\u3002");
+        }
+        const duplicate = data.schemes.find((item) => item.presetIdentity === presetIdentity && item.id !== existing?.id && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+        if (duplicate) throw fail4("\u8BE5\u9884\u8BBE\u5DF2\u7ECF\u5B58\u5728\u540C\u540D\u6761\u76EE\u65B9\u6848\u3002");
+        const schemeId = existing?.id || hostWindow2.crypto?.randomUUID?.() || "prompt-" + Date.now().toString(36) + "-" + (++promptEntrySchemeSequence).toString(36);
+        const scheme = { id: schemeId, name: normalizedName, presetIdentity, presetName, states: cleanStates };
+        data.schemes = existing ? data.schemes.map((item) => item.id === schemeId ? scheme : item) : [...data.schemes, scheme];
+        persistPromptEntrySchemeStore(data);
+        if (existing && existing.name !== scheme.name) updateLastPromptScheme(scheme.id, scheme.name);
+        return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+      });
+    }
+    function renamePromptEntryScheme(id, name, signal = null) {
+      return enqueuePresetBindingWrite(() => {
+        assertSignal4(signal);
+        const data = readPromptEntrySchemeStore();
+        const scheme = data.schemes.find((item) => item.id === String(id || ""));
+        if (!scheme) throw fail4("\u8981\u91CD\u547D\u540D\u7684\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\u3002");
+        const nextName = String(name || "").trim();
+        if (!nextName) throw fail4("\u6761\u76EE\u65B9\u6848\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A\u3002");
+        if (data.schemes.some((item) => item.id !== scheme.id && item.presetIdentity === scheme.presetIdentity && item.name.toLocaleLowerCase() === nextName.toLocaleLowerCase())) {
+          throw fail4("\u8BE5\u9884\u8BBE\u5DF2\u7ECF\u5B58\u5728\u540C\u540D\u6761\u76EE\u65B9\u6848\u3002");
+        }
+        if (scheme.name === nextName) return { changed: false, scheme: promptEntrySchemeCopy(scheme) };
+        scheme.name = nextName;
+        persistPromptEntrySchemeStore(data);
+        updateLastPromptScheme(scheme.id, nextName);
+        return { changed: true, scheme: promptEntrySchemeCopy(scheme) };
+      });
+    }
+    function deletePromptEntryScheme(id, signal = null) {
+      return enqueuePresetBindingWrite(() => {
+        assertSignal4(signal);
+        const data = readPromptEntrySchemeStore();
+        const schemeId = String(id || "");
+        const before = data.schemes.length;
+        data.schemes = data.schemes.filter((item) => item.id !== schemeId);
+        for (const [key, value] of Object.entries(data.bindings)) {
+          if (value === schemeId) delete data.bindings[key];
+        }
+        if (data.schemes.length === before) return { changed: false };
+        persistPromptEntrySchemeStore(data);
+        updateLastPromptScheme(schemeId);
+        return { changed: true };
+      });
+    }
+    function setPresetPromptEntryScheme(preset, schemeId, signal = null) {
+      return enqueuePresetBindingWrite(async () => {
+        assertSignal4(signal);
+        const presets = await quickCatalog("preset", { mount: true, signal });
+        const selectedPreset = findUniquePreset(preset, presets);
+        const key = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+        const data = readPromptEntrySchemeStore();
+        if (schemeId == null || schemeId === "") {
+          const changed2 = Object.hasOwn(data.bindings, key);
+          if (changed2) {
+            delete data.bindings[key];
+            persistPromptEntrySchemeStore(data);
+          }
+          return { changed: changed2, scheme: null };
+        }
+        const scheme = data.schemes.find((item) => item.id === String(schemeId));
+        if (!scheme) throw fail4("\u6240\u9009\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        if (scheme.presetIdentity !== key) throw fail4("\u6761\u76EE\u65B9\u6848\u5C5E\u4E8E\u53E6\u4E00\u4E2A\u9884\u8BBE\uFF0C\u4E0D\u80FD\u8DE8\u9884\u8BBE\u7ED1\u5B9A\u3002");
+        const changed = data.bindings[key] !== scheme.id;
+        if (changed) {
+          data.bindings[key] = scheme.id;
+          persistPromptEntrySchemeStore(data);
+        }
+        return { changed, scheme: promptEntrySchemeCopy(scheme) };
+      });
+    }
+    function savePresetConfiguration({ preset, reasoning, name, states, id = null } = {}, signal = null) {
+      return enqueuePresetBindingWrite(async () => {
+        assertSignal4(signal);
+        const presets = await quickCatalog("preset", { mount: true, signal });
+        const selectedPreset = findUniquePreset(preset, presets);
+        const presetKey = resourceIdentity(selectedPreset, PRESET_SELECT_ID);
+        if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey) {
+          throw fail4("\u5F53\u524D\u9884\u8BBE\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u65B0\u4FDD\u5B58\u914D\u7F6E\u3002");
+        }
+        if (!reasoning || reasoning.selectId !== "reasoning_select") {
+          throw fail4("\u65E0\u6CD5\u786E\u8BA4\u5F53\u524D\u5B9E\u9645\u5E94\u7528\u7684\u63A8\u7406\u683C\u5F0F\uFF0C\u8BF7\u5148\u9009\u62E9\u6709\u6548\u683C\u5F0F\u3002");
+        }
+        const formats = await quickCatalog("reasoning", { mount: true, signal });
+        assertSignal4(signal);
+        const reasoningKey = resourceIdentity(reasoning, "reasoning_select");
+        const selectedFormat = formats.find((item) => resourceIdentity(item, "reasoning_select") === reasoningKey && item.disabled !== true);
+        if (!selectedFormat) throw fail4("\u5F53\u524D\u63A8\u7406\u683C\u5F0F\u4E0D\u5B58\u5728\u6216\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        const reasoningSelect = quickSelect("reasoning_select");
+        if (!reasoningSelect || String(reasoningSelect.value) !== String(selectedFormat.value)) {
+          throw fail4("\u4FDD\u5B58\u671F\u95F4\u5F53\u524D\u63A8\u7406\u683C\u5F0F\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u540E\u4FDD\u5B58\u3002");
+        }
+        const activeReasoningName = currentReasoningName();
+        if (activeReasoningName && activeReasoningName !== selectedFormat.label && activeReasoningName !== selectedFormat.value || selectedFormat.selected !== true) {
+          throw fail4("\u5F53\u524D\u63A8\u7406\u683C\u5F0F\u5C1A\u672A\u786E\u8BA4\u5E94\u7528\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
+        }
+        const normalizedName = String(name || "").trim();
+        if (!normalizedName) throw fail4("\u914D\u7F6E\u65B9\u6848\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A\u3002");
+        if (!states || typeof states !== "object" || Array.isArray(states)) {
+          throw fail4("\u6761\u76EE\u65B9\u6848\u72B6\u6001\u65E0\u6548\u3002");
+        }
+        const cleanStates = /* @__PURE__ */ Object.create(null);
+        for (const [entryId, enabled] of Object.entries(states)) {
+          if (entryId && typeof enabled === "boolean") cleanStates[entryId] = enabled;
+        }
+        if (!Object.keys(cleanStates).length) throw fail4("\u5F53\u524D\u9884\u8BBE\u6CA1\u6709\u53EF\u4FDD\u5B58\u7684\u53EF\u5207\u6362\u6761\u76EE\u3002");
+        const beforeSchemes = readPromptEntrySchemeStore();
+        const existing = id ? beforeSchemes.schemes.find((item) => item.id === String(id)) : null;
+        if (id && !existing) throw fail4("\u8981\u66F4\u65B0\u7684\u6761\u76EE\u65B9\u6848\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+        if (existing && existing.presetIdentity !== presetKey) {
+          throw fail4("\u4E0D\u80FD\u5C06\u4E00\u4E2A\u9884\u8BBE\u7684\u6761\u76EE\u65B9\u6848\u6539\u7ED1\u5230\u53E6\u4E00\u4E2A\u9884\u8BBE\u3002");
+        }
+        const duplicate = beforeSchemes.schemes.find((item) => item.presetIdentity === presetKey && item.id !== existing?.id && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase());
+        if (duplicate) throw fail4("\u8BE5\u9884\u8BBE\u5DF2\u7ECF\u5B58\u5728\u540C\u540D\u914D\u7F6E\u65B9\u6848\u3002");
+        const presetName = String(selectedPreset.identity || selectedPreset.label || selectedPreset.value || "").trim();
+        const schemeId = existing?.id || hostWindow2.crypto?.randomUUID?.() || "prompt-" + Date.now().toString(36) + "-" + (++promptEntrySchemeSequence).toString(36);
+        const scheme = {
+          id: schemeId,
+          name: normalizedName,
+          presetIdentity: presetKey,
+          presetName,
+          states: cleanStates
+        };
+        const nextSchemes = {
+          ...beforeSchemes,
+          schemes: existing ? beforeSchemes.schemes.map((item) => item.id === schemeId ? scheme : item) : [...beforeSchemes.schemes, scheme]
+        };
+        const normalizedSchemes = normalizePromptEntrySchemeStore(nextSchemes);
+        if (!normalizedSchemes.schemes.some((item) => item.id === schemeId)) {
+          throw fail4("\u914D\u7F6E\u65B9\u6848\u6821\u9A8C\u5931\u8D25\uFF0C\u672A\u5199\u5165\u4EFB\u4F55\u6570\u636E\u3002");
+        }
+        const beforeBindings = readPresetBindings();
+        const nextBindings = setBinding(beforeBindings, selectedPreset, selectedFormat, presets, formats);
+        const bindingsChanged = JSON.stringify(beforeBindings) !== JSON.stringify(nextBindings);
+        const schemesChanged = JSON.stringify(beforeSchemes) !== JSON.stringify(normalizedSchemes);
+        if (resourceIdentity(currentPresetDescriptor(), PRESET_SELECT_ID) !== presetKey || String(quickSelect("reasoning_select")?.value || "") !== String(selectedFormat.value)) {
+          throw fail4("\u4FDD\u5B58\u671F\u95F4\u5F53\u524D\u9884\u8BBE\u6216\u63A8\u7406\u683C\u5F0F\u53D1\u751F\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u4FDD\u5B58\u3002");
+        }
+        let previousRaw;
+        try {
+          previousRaw = {
+            [PRESET_BINDINGS_KEY]: hostWindow2.localStorage.getItem(PRESET_BINDINGS_KEY),
+            [PROMPT_ENTRY_SCHEMES_KEY]: hostWindow2.localStorage.getItem(PROMPT_ENTRY_SCHEMES_KEY)
+          };
+        } catch (error) {
+          throw fail4("\u65E0\u6CD5\u8BFB\u53D6\u539F\u6709\u9884\u8BBE\u914D\u7F6E\uFF0C\u672A\u5199\u5165\u4EFB\u4F55\u6570\u636E\uFF1A" + (error?.message || String(error)));
+        }
+        const written = [];
+        try {
+          if (bindingsChanged) {
+            hostWindow2.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(nextBindings));
+            written.push(PRESET_BINDINGS_KEY);
+          }
+          if (schemesChanged) {
+            hostWindow2.localStorage.setItem(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(normalizedSchemes));
+            written.push(PROMPT_ENTRY_SCHEMES_KEY);
+          }
+        } catch (error) {
+          const rollbackErrors = [];
+          for (const key of written.reverse()) {
+            try {
+              const previous = previousRaw[key];
+              if (previous === null) hostWindow2.localStorage.removeItem(key);
+              else hostWindow2.localStorage.setItem(key, previous);
+            } catch (rollbackError) {
+              rollbackErrors.push(rollbackError?.message || String(rollbackError));
+            }
+          }
+          const rollbackNote = rollbackErrors.length ? "\uFF1B\u56DE\u6EDA\u4E5F\u672A\u80FD\u5B8C\u5168\u5B8C\u6210\uFF1A" + rollbackErrors.join("\uFF1B") : "\uFF1B\u5DF2\u6062\u590D\u539F\u6709\u914D\u7F6E\u3002";
+          throw fail4("\u9884\u8BBE\u914D\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF1A" + (error?.message || String(error)) + rollbackNote);
+        }
+        if (existing && existing.name !== scheme.name) updateLastPromptScheme(scheme.id, scheme.name);
+        return Object.freeze({
+          changed: bindingsChanged || schemesChanged,
+          bindingChanged: bindingsChanged,
+          schemeChanged: schemesChanged,
+          binding: { selectId: "reasoning_select", value: selectedFormat.value },
+          scheme: promptEntrySchemeCopy(scheme)
+        });
+      });
+    }
+    function migratePresetRecords(oldName, newName, presets) {
+      const before = { selectId: PRESET_SELECT_ID, identity: oldName };
+      const after = { selectId: PRESET_SELECT_ID, identity: newName };
+      const from = resourceIdentity(before, PRESET_SELECT_ID);
+      const to = resourceIdentity(after, PRESET_SELECT_ID);
+      if (presets.some((item) => resourceIdentity(item, PRESET_SELECT_ID) === from) || presets.filter((item) => resourceIdentity(item, PRESET_SELECT_ID) === to && !item.disabled).length !== 1 || presets.filter((item) => resourceIdentity(item, PRESET_SELECT_ID) === to).length !== 1) {
+        throw fail4("\u9884\u8BBE\u91CD\u547D\u540D\u8EAB\u4EFD\u5B58\u5728\u51B2\u7A81\uFF0C\u5168\u90E8\u539F\u8BB0\u5F55\u5DF2\u4FDD\u7559\u3002");
+      }
+      const reasoning = readPresetBindings();
+      const schemes = readPromptEntrySchemeStore();
+      const ledger = new Map(readLastPromptSchemes());
+      const hasOldSchemes = schemes.schemes.some((item) => item.presetIdentity === from);
+      if (hasOldSchemes && schemes.schemes.some((item) => item.presetIdentity === to) || Object.hasOwn(schemes.bindings, from) && Object.hasOwn(schemes.bindings, to) || ledger.has(oldName) && ledger.has(newName)) {
+        throw fail4("\u76EE\u6807\u540D\u79F0\u5DF2\u6709\u72EC\u7ACB\u9884\u8BBE\u65B9\u6848\u8BB0\u5F55\uFF0C\u672A\u81EA\u52A8\u5408\u5E76\uFF0C\u5168\u90E8\u539F\u8BB0\u5F55\u5DF2\u4FDD\u7559\u3002");
+      }
+      const nextReasoning = renamePresetBinding(reasoning, before, after, presets);
+      const nextSchemes = normalizePromptEntrySchemeStore(schemes);
+      for (const scheme of nextSchemes.schemes) {
+        if (scheme.presetIdentity !== from) continue;
+        scheme.presetIdentity = to;
+        scheme.presetName = newName;
+      }
+      if (Object.hasOwn(nextSchemes.bindings, from)) {
+        nextSchemes.bindings[to] = nextSchemes.bindings[from];
+        delete nextSchemes.bindings[from];
+      }
+      if (ledger.has(oldName)) {
+        ledger.set(newName, ledger.get(oldName));
+        ledger.delete(oldName);
+      }
+      const writes = /* @__PURE__ */ new Map();
+      if (JSON.stringify(reasoning) !== JSON.stringify(nextReasoning)) writes.set(PRESET_BINDINGS_KEY, JSON.stringify(nextReasoning));
+      if (JSON.stringify(schemes) !== JSON.stringify(nextSchemes)) writes.set(PROMPT_ENTRY_SCHEMES_KEY, JSON.stringify(nextSchemes));
+      if (JSON.stringify(Object.fromEntries(readLastPromptSchemes())) !== JSON.stringify(Object.fromEntries(ledger))) {
+        writes.set(LAST_PROMPT_SCHEME_KEY, JSON.stringify(Object.fromEntries(ledger)));
+      }
+      const roleRaw = hostWindow2.localStorage.getItem(COMPANION_KEY);
+      if (roleRaw != null) {
+        const roles = JSON.parse(roleRaw);
+        if (roles?.schema !== 1 || !Array.isArray(roles.plans)) throw fail4("\u89D2\u8272\u914D\u5957\u5B58\u50A8\u683C\u5F0F\u672A\u77E5\uFF0C\u5DF2\u505C\u6B62\u8FC1\u79FB\u3002");
+        let changed = false;
+        for (const plan of roles.plans) {
+          const saved = plan?.fields?.preset;
+          if (saved && (saved.identity ?? saved.label ?? saved.value) === oldName) {
+            plan.fields.preset = { ...saved, identity: newName, label: newName };
+            changed = true;
+          }
+          for (const roleState of Object.values(plan?.fields?.promptEntries?.byRole || {})) {
+            if (roleState?.presetName === oldName) {
+              roleState.presetName = newName;
+              changed = true;
+            }
+          }
+        }
+        if (roles.promptBaselines && Object.hasOwn(roles.promptBaselines, oldName)) {
+          if (Object.hasOwn(roles.promptBaselines, newName)) throw fail4("\u76EE\u6807\u540D\u79F0\u5DF2\u6709\u89D2\u8272\u539F\u59CB\u6761\u76EE\u8BB0\u5F55\uFF0C\u672A\u8986\u76D6\u3002");
+          Object.defineProperty(roles.promptBaselines, newName, { value: roles.promptBaselines[oldName], enumerable: true, configurable: true, writable: true });
+          delete roles.promptBaselines[oldName];
+          changed = true;
+        }
+        for (const active of Object.values(roles.promptActive || {})) {
+          if (active?.presetName === oldName) {
+            active.presetName = newName;
+            changed = true;
+          }
+        }
+        if (changed) writes.set(COMPANION_KEY, JSON.stringify(roles));
+      }
+      const previous = new Map([...writes.keys()].map((key) => [key, hostWindow2.localStorage.getItem(key)]));
+      const written = [];
+      try {
+        for (const [key, value] of writes) {
+          hostWindow2.localStorage.setItem(key, value);
+          written.push(key);
+        }
+      } catch (error) {
+        const rollbackErrors = [];
+        for (const key of written.reverse()) {
+          try {
+            const raw = previous.get(key);
+            if (raw === null) hostWindow2.localStorage.removeItem(key);
+            else hostWindow2.localStorage.setItem(key, raw);
+          } catch (rollbackError) {
+            rollbackErrors.push(String(rollbackError));
+          }
+        }
+        throw fail4("\u9884\u8BBE\u91CD\u547D\u540D\u8BB0\u5F55\u8FC1\u79FB\u5931\u8D25\uFF1A" + String(error) + (rollbackErrors.length ? "\uFF1B\u56DE\u6EDA\u672A\u5B8C\u5168\u6210\u529F\uFF1A" + rollbackErrors.join("\uFF1B") : "\uFF1B\u5DF2\u6062\u590D\u539F\u8BB0\u5F55\u3002"));
+      }
+      lastPromptSchemes = ledger;
+      notifyPromptSchemeDisplay();
+      try {
+        promptPresetRenamed?.({ apiId: "openai", oldName, newName });
+      } catch (error) {
+        try {
+          options.onError?.(error, { type: "preset-rename-runtime" });
+        } catch {
+        }
+      }
+    }
     function ensurePresetReasoningCoordinator() {
       if (presetReasoningCoordinator) return presetReasoningCoordinator;
       presetReasoningCoordinator = createTransitionCoordinator({
@@ -3801,7 +4254,7 @@
       return presetReasoningCoordinator;
     }
     function releasePresetEventListener() {
-      if (presetBindingsEnabled > 0 || presetReasoningCoordinator?.hasRoleTransition()) return false;
+      if (presetBindingsEnabled > 0 || promptPresetRenamed || presetReasoningCoordinator?.hasRoleTransition()) return false;
       if (!presetEventCleanup) return false;
       const cleanup = presetEventCleanup;
       presetEventCleanup = null;
@@ -3820,12 +4273,6 @@
       presetBindingQueue = task.catch(() => {
       });
       return task;
-    }
-    function persistPresetBindings(next) {
-      const before = readPresetBindings();
-      if (JSON.stringify(before) === JSON.stringify(next)) return false;
-      hostWindow2.localStorage.setItem(PRESET_BINDINGS_KEY, JSON.stringify(next));
-      return true;
     }
     function ensurePresetEventListener() {
       if (presetEventCleanup) return;
@@ -3882,30 +4329,14 @@
           return enqueuePresetBindingWrite(async () => {
             const presets = await quickCatalog("preset", { mount: false });
             if (!presets.length) throw fail4("\u65E0\u6CD5\u786E\u8BA4\u91CD\u547D\u540D\u540E\u7684\u9884\u8BBE\u8EAB\u4EFD\u552F\u4E00\u6027\uFF0C\u4FDD\u7559\u539F\u7ED1\u5B9A\u3002");
-            const before = { selectId: PRESET_SELECT_ID, identity: oldName, label: oldName, value: oldName };
-            const after = { selectId: PRESET_SELECT_ID, identity: newName, label: newName, value: newName };
-            const next = renamePresetBinding(readPresetBindings(), before, after, presets);
-            persistPresetBindings(next);
+            migratePresetRecords(oldName, newName, presets);
           }).catch((error) => {
             try {
               options.onError?.(error, { type: "preset-reasoning-rename" });
             } catch {
             }
-          });
-        });
-        subscribeEvent("PRESET_DELETED", (eventData) => {
-          if (eventData?.apiId && eventData.apiId !== "openai") return;
-          const name = String(eventData?.name || "").trim();
-          if (!name) return;
-          return enqueuePresetBindingWrite(() => {
-            const next = readPresetBindings();
-            const key = JSON.stringify([PRESET_SELECT_ID, name]);
-            if (!Object.hasOwn(next.bindings, key)) return false;
-            delete next.bindings[key];
-            return persistPresetBindings(next);
-          }).catch((error) => {
             try {
-              options.onError?.(error, { type: "preset-reasoning-delete" });
+              hostWindow2.toastr?.warning?.(error?.message || String(error), "\u9884\u8BBE\u65B9\u6848");
             } catch {
             }
           });
@@ -3956,10 +4387,21 @@
         return null;
       }
     }
+    function applyCurrentPresetBinding(preset, signal = null) {
+      assertSignal4(signal);
+      const activePreset = currentPresetDescriptor();
+      const requestedKey = resourceIdentity(preset, PRESET_SELECT_ID);
+      if (!requestedKey || resourceIdentity(activePreset, PRESET_SELECT_ID) !== requestedKey) {
+        return Promise.resolve({ status: "not-current" });
+      }
+      if (!readPresetBinding(activePreset)) return Promise.resolve({ status: "unbound" });
+      return ensurePresetReasoningCoordinator().presetLoaded(activePreset);
+    }
     function quickSelect(id) {
       if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ""))) return null;
       const select = hostDocument2.getElementById(id);
       if (!select || select.tagName !== "SELECT") return null;
+      if (id === "world_info" && !select.multiple) return null;
       if (/model/i.test(id) && !hostDocument2.querySelector("#rm_api_block")?.contains(select)) return null;
       return select;
     }
@@ -4111,8 +4553,13 @@
         multiple: false
       }));
     }
+    function readGlobalWorldInfoNames() {
+      const select = quickSelect("world_info");
+      if (!select) return null;
+      return [...new Set([...select.selectedOptions].filter((option) => option.value && !option.hidden).map((option) => option.textContent.trim()).filter(Boolean))];
+    }
     function quickWorldInfoSelectItems() {
-      return quickSelectItems("world_info").map((item) => ({
+      return quickSelectItems("world_info").filter((item) => item.value && item.label !== "\uFF08\u672A\u9009\u62E9\uFF09").map((item) => ({
         ...item,
         legacyKey: item.key,
         key: JSON.stringify(["world_info", item.label]),
@@ -4962,6 +5409,10 @@
             assertActive();
             return quickManagerCatalog(String(id2 || ""), { signal });
           },
+          readGlobalWorldInfoNames() {
+            assertActive();
+            return readGlobalWorldInfoNames();
+          },
           readThemeManagerSource() {
             assertActive();
             if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6 Theme Manager Lite \u5206\u7EC4\u6765\u6E90\u3002");
@@ -5065,6 +5516,99 @@
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u7ED1\u5B9A\u3002");
             return readPresetBinding(preset);
           },
+          applyCurrentPresetBinding(preset) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u7ACB\u5373\u5E94\u7528\u5F53\u524D\u9884\u8BBE\u7684\u63A8\u7406\u683C\u5F0F\u7ED1\u5B9A\u3002");
+            return applyCurrentPresetBinding(preset, signal);
+          },
+          getLastPromptEntryScheme(presetName) {
+            assertActive();
+            if (!["preset.companion", "session.companion"].includes(ownerId)) throw fail4("\u65E0\u6743\u8BFB\u53D6\u6761\u76EE\u5E94\u7528\u8BB0\u5F55\u3002");
+            return getLastPromptEntryScheme(presetName);
+          },
+          recordPromptEntryApplication(presetName, scheme) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u65E0\u6743\u8BB0\u5F55\u6761\u76EE\u5E94\u7528\u7ED3\u679C\u3002");
+            return recordPromptEntryApplication(presetName, scheme);
+          },
+          getPromptEntrySchemes(preset = null) {
+            assertActive();
+            if (!["preset.companion", "session.companion"].includes(ownerId)) {
+              throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u548C\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return getPromptEntrySchemes(preset);
+          },
+          getPromptEntryScheme(id2) {
+            assertActive();
+            if (!["preset.companion", "session.companion"].includes(ownerId)) {
+              throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u548C\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return getPromptEntryScheme(id2);
+          },
+          getPresetPromptEntryScheme(preset) {
+            assertActive();
+            if (!["preset.companion", "session.companion"].includes(ownerId)) {
+              throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u548C\u914D\u5957\u4FA0\u53EF\u4EE5\u8BFB\u53D6\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return getPresetPromptEntryScheme(preset);
+          },
+          savePromptEntryScheme(input) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FDD\u5B58\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            return savePromptEntryScheme(input, signal);
+          },
+          savePresetConfiguration(input) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u540C\u65F6\u4FDD\u5B58\u9884\u8BBE\u63A8\u7406\u683C\u5F0F\u4E0E\u6761\u76EE\u65B9\u6848\u3002");
+            return savePresetConfiguration(input, signal);
+          },
+          renamePromptEntryScheme(id2, name) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u91CD\u547D\u540D\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            return renamePromptEntryScheme(id2, name, signal);
+          },
+          deletePromptEntryScheme(id2) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u5220\u9664\u516C\u5171\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            return deletePromptEntryScheme(id2, signal);
+          },
+          setPresetPromptEntryScheme(preset, schemeId) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FEE\u6539\u9884\u8BBE\u9ED8\u8BA4\u6761\u76EE\u65B9\u6848\u3002");
+            return setPresetPromptEntryScheme(preset, schemeId, signal);
+          },
+          registerPromptEntrySchemeApplier(handler, onPresetRenamed = null) {
+            assertActive();
+            if (ownerId !== "session.companion") throw fail4("\u53EA\u6709\u914D\u5957\u4FA0\u53EF\u4EE5\u6CE8\u518C\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u5E94\u7528\u5668\u3002");
+            if (typeof handler !== "function") throw fail4("\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u5E94\u7528\u5668\u5FC5\u987B\u662F\u51FD\u6570\u3002");
+            promptEntrySchemeApplier = handler;
+            promptPresetRenamed = typeof onPresetRenamed === "function" ? onPresetRenamed : null;
+            if (promptPresetRenamed) ensurePresetEventListener();
+            let active = true;
+            const cleanup = () => {
+              if (!active) return false;
+              active = false;
+              if (promptEntrySchemeApplier === handler) {
+                promptEntrySchemeApplier = null;
+                promptPresetRenamed = null;
+                releasePresetEventListener();
+              }
+              return true;
+            };
+            signal.addEventListener("abort", cleanup, { once: true });
+            return () => {
+              signal.removeEventListener("abort", cleanup);
+              return cleanup();
+            };
+          },
+          applyPromptEntryScheme(id2, expectedName = null) {
+            assertActive();
+            if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u8BF7\u6C42\u7ACB\u5373\u5E94\u7528\u9884\u8BBE\u6761\u76EE\u65B9\u6848\u3002");
+            if (typeof promptEntrySchemeApplier !== "function") {
+              throw fail4("\u914D\u5957\u4FA0\u5C1A\u672A\u5C31\u7EEA\uFF0C\u6682\u65F6\u65E0\u6CD5\u5B89\u5168\u5E94\u7528\u6761\u76EE\u65B9\u6848\u3002");
+            }
+            return promptEntrySchemeApplier(String(id2 || ""), expectedName);
+          },
           setPresetBinding(preset, reasoning) {
             assertActive();
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u4FEE\u6539\u9884\u8BBE\u7ED1\u5B9A\u3002");
@@ -5073,8 +5617,33 @@
           activatePresetBindings() {
             assertActive();
             if (ownerId !== "preset.companion") throw fail4("\u53EA\u6709\u9884\u8BBE\u914D\u5957\u6A21\u5757\u53EF\u4EE5\u542F\u7528\u9884\u8BBE\u7ED1\u5B9A\u76D1\u542C\u3002");
+            const shouldApplyInitialBinding = presetBindingsEnabled === 0;
             ensurePresetEventListener();
             presetBindingsEnabled++;
+            if (shouldApplyInitialBinding) {
+              try {
+                const preset = currentPresetDescriptor();
+                if (preset && readPresetBinding(preset)) {
+                  const coordinator = ensurePresetReasoningCoordinator();
+                  void applyCurrentPresetBinding(preset, signal).then((result) => {
+                    if (result.status !== "deferred" && !coordinator.hasRoleTransition()) {
+                      releaseReasoningChangeListener();
+                    }
+                    return result;
+                  }).catch((error) => {
+                    try {
+                      options.onError?.(error, { type: "preset-reasoning-initial-activation" });
+                    } catch {
+                    }
+                  });
+                }
+              } catch (error) {
+                try {
+                  options.onError?.(error, { type: "preset-reasoning-initial-activation" });
+                } catch {
+                }
+              }
+            }
             let active = true;
             const cleanup = () => {
               if (!active) return false;
@@ -5224,7 +5793,7 @@
         padding: 16px;
         box-sizing: border-box;
         /* The scrim dims the page without blurring the popup or its contents. */
-        background: rgb(0 0 0 / 48%);
+        background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5);
       }
       .tle-quick-surface {
         display: flex;
@@ -5605,7 +6174,9 @@
         const button = createNode("button", className, label);
         if (button.classList.contains("menu_button")) button.classList.add("menu_button_icon");
         button.type = "button";
-        button.addEventListener("click", action, { signal });
+        button.addEventListener("click", function(event) {
+          if (!destroyed && !viewDestroyed && !signal.aborted) action.call(this, event);
+        });
         return button;
       }
       const view = Object.freeze({
@@ -7257,7 +7828,7 @@
     const style = el("style");
     style.textContent = '#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:min(680px,calc(100vw - 32px));height:min(700px,80dvh);min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] form,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-actions{display:flex;gap:5px;align-items:center;min-width:0;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] input{flex:1 1 auto;min-width:0;width:100%}#tle-quick-picker[data-tle-quick-panel="chat-search"] article{padding:8px 0;border-bottom:1px solid var(--SmartThemeBorderColor);min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] article header{display:flex;align-items:center;justify-content:space-between;gap:5px}#tle-quick-picker[data-tle-quick-panel="chat-search"] article strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tle-quick-picker[data-tle-quick-panel="chat-search"] article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;user-select:text}#tle-quick-picker[data-tle-quick-panel="chat-search"] mark{color:var(--SmartThemeBodyColor);background:color-mix(in srgb,var(--SmartThemeQuoteColor) 30%,transparent);font-weight:700}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-page{justify-content:center} @media(max-width:700px){#tle-quick-picker[data-tle-quick-panel="chat-search"] > .tle-quick-picker-surface{width:calc(100vw - 16px);max-width:100%;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);translate:none}}';
     style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] input{margin-inline:2px}';
-    style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tabs{display:flex;flex:0 0 auto;gap:6px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tab[aria-selected="true"]{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit))}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel[hidden]{display:none!important}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-results,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-results{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar{display:flex;flex:0 0 auto;align-items:center;gap:5px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar select{flex:1 1 auto;min-width:0}';
+    style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tabs{display:flex;flex:0 0 auto;gap:6px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-tab[aria-selected="true"]{color:var(--SmartThemeQuoteColor,inherit)}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-height:0;overflow:hidden}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-panel[hidden]{display:none!important}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-search-results,#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-results{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar{display:flex;flex:0 0 auto;align-items:center;gap:5px;min-width:0}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-chat-preview-toolbar select{flex:1 1 auto;min-width:0}';
     style.textContent += '#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-heading{justify-content:flex-start;gap:8px}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-title{white-space:nowrap;flex:0 0 auto}#tle-quick-picker[data-tle-quick-panel="chat-search"] .tle-quick-close{margin-inline-start:auto}';
     popup.body.append(style);
     const form = el("form"), input = el("input", "text_pole tle-search-field");
@@ -7878,6 +8449,9 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+#${PANEL_ID2} .tle-chat-tools-tab[aria-pressed="true"] {
+  color: var(--SmartThemeQuoteColor, inherit);
 }
 #${PANEL_ID2} .tle-chat-tools-page {
   display: flex;
@@ -10009,6 +10583,7 @@ body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer
 }
 body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-overlay) { z-index: 10020 !important; }
 
+      #tle-control-panel > section { margin-block: 5px 10px; }
       #tle-control-panel .tle-header {
         display: flex;
         flex-direction: column;
@@ -10060,10 +10635,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       #tle-control-panel .tle-version-meta [hidden] { display: none !important; }
       #tle-nav-entry .tle-engine-update-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #63ae84; pointer-events: none; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }
       #tle-nav-entry .tle-engine-update-dot[hidden] { display: none !important; }
-      #tle-control-panel .tle-section {
-        padding: 12px 0;
-        border-top: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.3));
-      }
       #tle-control-panel .tle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       #tle-control-panel label.tle-row { justify-content: flex-start; }
       #tle-control-panel small:not(#version_display) { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
@@ -10134,10 +10705,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         user-select: none;
       }
       #tle-control-panel .tle-info-option-disabled > i { font-size: .86em; line-height: 1; }
-      #tle-control-panel .tle-info-subheading {
-        display: block;
-        margin-top: 14px;
-      }
       #tle-control-panel .tle-info-width-setting {
         display: grid;
         grid-template-columns: minmax(0,1fr) auto;
@@ -10264,7 +10831,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         gap: 8px;
         margin-top: 12px;
       }
-      #tle-control-panel .tle-fold-options > strong { margin-top: 5px; }
       #tle-control-panel .tle-fold-options .tle-row { justify-content: flex-start; gap: 10px; }
 
       /* Mobile debugger geometry only; dialog and native controls inherit the UI theme. */
@@ -10365,6 +10931,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     [data-tle-quick-panel] .menu_button,
     ${tleSurfaceSelector} .menu_button,
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
+    /* Only native dialogs opened or augmented by TLE own this scrim. */
+    dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
+    dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
     style.textContent += "\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n";
     const panel = makeNode(hostDocument2, "section", "drawer-content");
@@ -10454,7 +11023,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     updateDrawer.content.appendChild(updateGrid);
     updateSection.appendChild(updateDrawer.drawer);
     const homeSection = makeNode(hostDocument2, "section", "tle-section");
-    homeSection.appendChild(makeNode(hostDocument2, "strong", "", "\u9996\u9875\u529F\u80FD"));
+    homeSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u9996\u9875\u529F\u80FD"));
     const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-row");
     const recordPreviewInput = hostDocument2.createElement("input");
     recordPreviewInput.type = "checkbox";
@@ -10471,7 +11040,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     homeSection.append(recordPreviewSetting, recordPreviewHint);
     const navigationInteractionSection = makeNode(hostDocument2, "section", "tle-section");
-    navigationInteractionSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5BFC\u822A\u4EA4\u4E92"));
+    navigationInteractionSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5BFC\u822A\u4EA4\u4E92"));
     function makeNavigationSetting(key, labelText) {
       const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
@@ -10504,7 +11073,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       edgeSwipeHint
     );
     const navigationSection = makeNode(hostDocument2, "section", "tle-section");
-    navigationSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5BFC\u822A\u680F\u6837\u5F0F"));
+    navigationSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5BFC\u822A\u680F\u6837\u5F0F"));
     const navigationField = makeNode(hostDocument2, "div", "tle-select-heading");
     const navigationLabel = makeNode(hostDocument2, "label", "tle-muted", "\u663E\u793A\u6A21\u5F0F");
     const navigationMode = hostDocument2.createElement("select");
@@ -10560,18 +11129,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     navWidthField.append(navWidthLabel, navWidthOutput, navWidthInput, navWidthHint);
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
-    informationSection.appendChild(makeNode(hostDocument2, "strong", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
+    informationSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
     const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
-      ["preset", "\u5F53\u524D\u9884\u8BBE", true],
-      ["api", "\u5F53\u524D\u6A21\u578B", true],
-      ["reasoning", "\u5F53\u524D\u63A8\u7406\u683C\u5F0F", true],
+      ["preset", "\u9884\u8BBE", true],
+      ["preset-scheme", "\u9884\u8BBE\u65B9\u6848", false],
+      ["reasoning", "\u63A8\u7406\u683C\u5F0F", true],
+      ["api", "\u6A21\u578B", true],
       ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
-      ["theme", "\u5F53\u524D UI \u4E3B\u9898", true],
-      ["character", "\u5F53\u524D\u89D2\u8272", true],
-      ["character-world-book", "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66", false]
+      ["theme", "UI \u4E3B\u9898", true],
+      ["character", "\u89D2\u8272", true],
+      ["character-world-book", "\u89D2\u8272\u4E16\u754C\u4E66", false]
     ];
+    const informationQuickIds = new Set(informationProviders.filter(([, , supportsQuick]) => supportsQuick).map(([id]) => id));
     for (const [id, labelText, supportsQuick] of informationProviders) {
       const row = makeNode(hostDocument2, "div", "tle-info-setting");
       row.dataset.tleInfoSetting = id;
@@ -10585,7 +11156,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         input.dataset.tleInfoOption = key;
         if (key === "quick" && !supportsQuick) {
           input.disabled = true;
-          input.title = "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
+          input.title = id === "preset-scheme" ? "\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u65E0\u9700\u989D\u5916\u5FEB\u5207" : "\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
         }
         label.append(input, makeNode(hostDocument2, "small", "", caption));
         row.appendChild(label);
@@ -10603,12 +11174,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     streamingShortcutInput.dataset.tleInfoStreamOption = "enabled";
     streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument2, "small", "", "\u542F\u7528"));
     streamingShortcutRow.appendChild(streamingShortcutLabel);
-    informationSettings.appendChild(streamingShortcutRow);
+    informationSettings.prepend(streamingShortcutRow);
     const informationHint = makeNode(
       hostDocument2,
       "p",
       "tle-muted",
-      "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u590D\u9009\u6846\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002"
+      "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u5165\u53E3\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002"
     );
     informationHint.dataset.tleInfoHint = "";
     const informationQuickHint = makeNode(
@@ -10627,7 +11198,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     informationSection.appendChild(companionActions);
     const chatShortcutSection = makeNode(hostDocument2, "section", "tle-section");
-    chatShortcutSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE"));
+    chatShortcutSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5FEB\u6377\u804A\u5929\u6309\u94AE"));
     const chatShortcutField = makeNode(hostDocument2, "div", "tle-select-heading");
     const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u70B9\u51FB\u540E\u7684\u76EE\u6807");
     const chatShortcutDestination = hostDocument2.createElement("select");
@@ -10728,12 +11299,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "\u9ED8\u8BA4\u5173\u95ED\u3002\u81EA\u52A8\u8BC6\u522B #bg1 \u58C1\u7EB8\u4E0E html/body \u4E3B\u9898 CSS \u80CC\u666F\uFF1A\u4E3B\u9898\u660E\u786E\u8BBE\u7F6E CSS \u80CC\u666F\u56FE\uFF08\u5305\u62EC\u6E10\u53D8\uFF09\u65F6\u4F18\u5148\u900F\u51FA\u4E3B\u9898\u80CC\u666F\uFF1B\u666E\u901A\u5E95\u8272\u4E0B\u4ECD\u4F18\u5148\u955C\u50CF\u53EF\u89C1\u58C1\u7EB8\u3002\u4E3B\u9898\u5207\u6362\u540E\u81EA\u52A8\u91CD\u65B0\u8BC6\u522B\uFF0C\u4FDD\u7559\u6D88\u606F\u6BDB\u73BB\u7483\u4E0E\u4E0A\u4E0B\u900F\u660E\u6E10\u9690\uFF0C\u4E0D\u8986\u76D6\u4E3B\u9898\u88C5\u9970\u3002"
     );
     chatSection.append(fadeSetting.label, fadeHint);
-    const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u589E\u52A0\u6700\u65B0\u6D88\u606F\u514D\u906E\u6321\u7559\u767D\uFF0870px\uFF09", "10px 0 0 24px");
+    const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u589E\u52A0\u6700\u65B0\u6D88\u606F\u514D\u906E\u6321\u7559\u767D\uFF0835px\uFF09", "10px 0 0 24px");
     const fadePaddingHint = makeNode(
       hostDocument2,
       "p",
       "tle-muted",
-      "\u9ED8\u8BA4\u52FE\u9009\u3002\u4EC5\u5728\u6E10\u9690\u4FA0\u5F00\u542F\u65F6\uFF0C\u4E3A #chat \u589E\u52A0 padding-block-end: 70px\uFF1B\u53D6\u6D88\u52FE\u9009\u5373\u53EF\u5173\u95ED\u8FD9\u6BB5\u989D\u5916\u7559\u767D\u3002"
+      "\u9ED8\u8BA4\u52FE\u9009\u3002\u4EC5\u5728\u6E10\u9690\u4FA0\u5F00\u542F\u65F6\uFF0C\u4E3A #chat \u589E\u52A0 padding-block-end: 35px\uFF1B\u53D6\u6D88\u52FE\u9009\u5373\u53EF\u5173\u95ED\u8FD9\u6BB5\u989D\u5916\u7559\u767D\u3002"
     );
     fadePaddingHint.style.marginLeft = "24px";
     chatSection.append(fadePaddingSetting.label, fadePaddingHint);
@@ -10771,7 +11342,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     ];
     for (const [groupTitle, entries] of foldOptionGroups) {
       const group = makeNode(hostDocument2, "div", "");
-      group.appendChild(makeNode(hostDocument2, "strong", "", groupTitle));
+      group.appendChild(makeNode(hostDocument2, "div", "standoutHeader", groupTitle));
       const settings = makeNode(hostDocument2, "div", "tle-rows");
       for (const [key, labelText] of entries) {
         const label = makeNode(hostDocument2, "label", "tle-row");
@@ -10787,7 +11358,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     foldSection.appendChild(foldGroups);
     const layoutSection = makeNode(hostDocument2, "section", "tle-section");
-    layoutSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5E03\u5C40\u6A21\u5757"));
+    layoutSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5E03\u5C40\u6A21\u5757"));
     const presetLayoutRow = makeNode(hostDocument2, "div", "tle-row");
     presetLayoutRow.append(makeNode(hostDocument2, "span", "", "\u9884\u8BBE\u53CC\u680F\u5DE5\u4F5C\u533A"));
     const presetLayoutStatus = makeNode(hostDocument2, "span", "tle-muted", "\u7B49\u5F85\u9884\u8BBE\u9762\u677F");
@@ -10838,7 +11409,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       override: {
         name: "\u{1F524} Freesia \u8986\u76D6\u4FA0",
         summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4E0E Gutter\uFF0F\u5934\u50CF\u5B9A\u4F4D",
-        version: "v1.88.7",
+        version: "v1.88.25",
         author: "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09",
         entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
         intro: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF1A\u53EF\u4EE5\u8FB9\u770B\u804A\u5929\u8FB9\u8C03\u6574\u5E03\u5C40\u548C\u5B57\u4F53\u3002\u4E0D\u60F3\u4FEE\u6539\u4E3B\u9898 CSS\uFF0C\u4E5F\u80FD\u4EC5\u5F00\u542F\u5B9E\u65F6\u4F7F\u7528\u3002",
@@ -10892,7 +11463,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     optionalSection.append(presetReasoningSetting.label, presetReasoningHint);
     const groupingSettings = /* @__PURE__ */ new Map([
       ["regex-grouping-enabled", { id: "regex.grouping", name: "\u6B63\u5219\u5206\u7EC4", help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002" }],
-      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u63D0\u793A\u8BCD\u81EA\u52A8\u5206\u7EC4\u6298\u53E0\u811A\u672C\u3002" }]
+      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002" }]
     ]);
     for (const [key, item] of groupingSettings) {
       item.setting = makeSetting(key, item.name, "10px 0 0");
@@ -11175,10 +11746,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     compatibilityTextInputs.set("navTextColor", navTextColorHex);
     compatibilitySection.appendChild(compatibilityDrawer.drawer);
     const engineStateSection = makeNode(hostDocument2, "section", "tle-section");
-    const engineStateRow = makeNode(hostDocument2, "div", "tle-row");
-    const coreSafetyStatus = makeNode(hostDocument2, "span", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
+    const engineStateHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u5F15\u64CE\u72B6\u6001");
+    const coreSafetyStatus = makeNode(hostDocument2, "p", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
     coreSafetyStatus.dataset.tleStatus = "";
-    engineStateRow.append(makeNode(hostDocument2, "strong", "", "\u5F15\u64CE\u72B6\u6001"), coreSafetyStatus);
     const coreSafetyHint = makeNode(
       hostDocument2,
       "p",
@@ -11198,7 +11768,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       coreSafetyActions.appendChild(button);
       coreSafetyButtons.set(action, button);
     }
-    engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
+    engineStateSection.append(engineStateHeading, coreSafetyStatus, coreSafetyHint, coreSafetyActions);
     const diagnosticsSection = makeNode(hostDocument2, "section", "tle-section");
     const diagnosticsHeading = makeNode(hostDocument2, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
     const diagnosticsDrawer = makeInlineDrawer(hostDocument2, "", diagnosticsHeading, false);
@@ -11274,7 +11844,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     diagnosticOutput.dataset.tleDiagnosticsOutput = "";
     diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
     diagnosticReportOutputDrawer.content.appendChild(diagnosticOutput);
-    const hostEnvironmentHeading = makeNode(hostDocument2, "strong", "", "\u5BBF\u4E3B\u73AF\u5883");
+    const hostEnvironmentHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u5BBF\u4E3B\u73AF\u5883");
     const iframeHostRow = makeNode(hostDocument2, "div", "tle-row");
     iframeHostRow.append(makeNode(hostDocument2, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
     const iframeHostStatus = makeNode(hostDocument2, "span", "", hostWindow2 ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
@@ -11729,12 +12299,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         controls.quick.checked = setting?.quick === true;
         controls.jump.checked = setting?.jump === true;
         controls.visible.disabled = !available2;
-        controls.quick.disabled = !available2 || id === "character-world-book";
+        controls.quick.disabled = !available2 || !informationQuickIds.has(id);
         controls.jump.disabled = !available2;
       }
       streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
       streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== "function";
-      informationHint.textContent = informationApi ? "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u590D\u9009\u6846\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
+      informationHint.textContent = informationApi ? "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u5165\u53E3\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
       const galleryHomeApi = options.getModuleAPI?.("gallery.home");
       recordPreviewInput.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
       recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== "function";
@@ -12719,13 +13289,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   // runtime/core/optional-script-manager.js
   var OWNER = "jerinmiss620-web";
   var REPOSITORY = "Tavern-Layout-Engine";
-  var MANIFEST_COMMIT = "bcbb981fd097b67117b4206ae9dc9ad4a436b729";
+  var MANIFEST_COMMIT = "bbad97091eaaa140f3fa19338396da4af644448d";
   var MANIFEST_SOURCES = Object.freeze([
-    { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" },
-    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
-    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
-    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
-    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" }
+    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" }
   ]);
   var PACKAGE_DEFINITIONS = Object.freeze({
     "theme-wallpaper": Object.freeze({
@@ -12756,13 +13326,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       key: "freesia-override",
       id: "66c0243c-e963-48a3-a960-ed641bbb332e",
       displayName: "Freesia \u8986\u76D6\u4FA0",
-      scriptName: "Freesia \u8986\u76D6\u4FA0 v1.88.7",
-      version: "1.88.7",
+      scriptName: "Freesia \u8986\u76D6\u4FA0 v1.88.25",
+      version: "1.88.25",
       folder: "freesia-override",
-      filename: "freesia-override-v1.88.7.json",
-      sourceCommit: "9d48d95b115a45489093c564b77ae6b8b2bd0121",
-      sizeBytes: 234373,
-      sha256: "42602b507ce4b7d789820576d310f1f817cec6605a48ae1a93fe69312c116554",
+      filename: "freesia-override-v1.88.25.json",
+      sourceCommit: "c9cda58f0654528ef90162c32d82cd11dd7901de",
+      sizeBytes: 340714,
+      sha256: "c719ef42a7697c59c20e137acb3bda3c5e9cce6f9c7f8b6232b41add35a06000",
       minBytes: 1e4,
       maxBytes: 4e5,
       summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D",
@@ -12930,8 +13500,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const parsed = new URL(url);
       if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
       const rawMain = "/" + OWNER + "/" + REPOSITORY + "/refs/heads/main/optional-modules/manifest.json";
-      const rawPinned = "/" + OWNER + "/" + REPOSITORY + "/" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
-      const cdnPinned = "/gh/" + OWNER + "/" + REPOSITORY + "@" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
+      const rawPinned = "/" + OWNER + "/" + REPOSITORY + "/" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json";
+      const cdnPinned = "/gh/" + OWNER + "/" + REPOSITORY + "@" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json";
       if (parsed.hostname === "raw.githubusercontent.com") {
         return parsed.pathname === rawMain || parsed.pathname === rawPinned;
       }
@@ -12964,7 +13534,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const names = [];
     walkScripts(trees, (item) => {
       if (item.id === definition.id) ids.push(item);
-      else if (item.name === definition.scriptName) names.push(item);
+      else if (item.name === definition.scriptName || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
     });
     return { ids, names };
   }
@@ -12986,6 +13556,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return result;
   }
   function describeState(mode, definition, script) {
+    if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-override") {
+      const installed = String(script?.name || "").match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
+      if (installed && installed !== definition.version) {
+        return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
+      }
+    }
     if (mode === "enabled") {
       return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u7531\u9152\u9986\u52A9\u624B\u72EC\u7ACB\u7BA1\u7406" : "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
     }
@@ -16003,7 +16579,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             "display:none;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;",
             "border:1px solid var(--SmartThemeBorderColor,rgba(127,127,127,.4));border-radius:50%;",
             "color:var(--SmartThemeBodyColor,#fff);background:var(--SmartThemeBlurTintColor,#282027);",
-            "box-shadow:0 3px 14px rgba(0,0,0,.22);font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}",
+            "font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}",
             "#" + FLOAT_BUTTON_ID + ":popover-open{display:grid}",
             "#" + FLOAT_BUTTON_ID + '[data-tle-positioning="fixed-document-root-fallback"]{display:grid}',
             "#" + FLOAT_BUTTON_ID + ":focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}",
@@ -18615,7 +19191,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     async function getModule(channel, id, version2) {
       return request(STORE_MODULES, "readonly", "get", makeKey(channel, id, version2));
     }
-    async function getModules(channel, items, measureRead) {
+    async function readBatch(storeName, items, keyFor, measureRead) {
       const requests = Array.isArray(items) ? items : [];
       if (!requests.length) return [];
       const db = await open();
@@ -18623,8 +19199,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         let transaction = null;
         let objectStore = null;
         try {
-          transaction = db.transaction(STORE_MODULES, "readonly");
-          objectStore = transaction.objectStore(STORE_MODULES);
+          transaction = db.transaction(storeName, "readonly");
+          objectStore = transaction.objectStore(storeName);
         } catch (error) {
           try {
             transaction?.abort();
@@ -18644,7 +19220,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             const read = () => new Promise((resolveRead, rejectRead) => {
               let request2;
               try {
-                request2 = objectStore.get(makeKey(channel, item.id, item.version));
+                request2 = objectStore.get(keyFor(item));
               } catch (error) {
                 rejectRead(error);
                 return;
@@ -18667,6 +19243,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         });
         Promise.all([readsDone, transactionDone]).then(([records]) => resolve(records), reject);
       });
+    }
+    async function getModules(channel, items, measureRead) {
+      return readBatch(STORE_MODULES, items, (item) => makeKey(channel, item.id, item.version), measureRead);
+    }
+    async function getStates(items) {
+      return readBatch(STORE_STATES, items, (item) => makeKey(item.channel, item.id, "state"));
     }
     async function putModule(record) {
       const saved = await put(STORE_MODULES, record);
@@ -18701,7 +19283,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       dbPromise = null;
       return true;
     }
-    return Object.freeze({ open, getModule, getModules, putModule, getState, putState, listStates, putManifest, close });
+    return Object.freeze({ open, getModule, getModules, putModule, getState, getStates, putState, listStates, putManifest, close });
   }
   function createPackageUpdater(options = {}) {
     const hostWindow2 = options.hostWindow || null;
@@ -19684,7 +20266,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           version: VERSION_PATTERN5.test(String(api?.version || "")) ? String(api.version) : null,
           channel: key.includes("_TEST_") ? "test" : "stable",
           startedAt,
-          ready: api?.ready || null
+          ready: api?.ready || null,
+          diagnostics,
+          injectionIdentity: diagnostics?.injectionIdentity ? { ...diagnostics.injectionIdentity } : null,
+          loaderIdentity: diagnostics?.loaderIdentity ? { ...diagnostics.loaderIdentity } : null
         };
       }
     }
@@ -19792,13 +20377,29 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         if (stage.status === "failed") current.failedInits += 1;
         byPackage.set(stage.packageId, current);
       }
-      const chronological = stages.map((item) => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
-      const slowestStages = stages.map((item) => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
+      const loaderStages = (Array.isArray(loader?.diagnostics?.startupStages) ? loader.diagnostics.startupStages.slice(0, 32) : []).filter((item) => typeof item?.name === "string" && /^loader\.[a-z0-9.-]{1,80}$/.test(item.name) && Number.isFinite(item.startOffsetMs) && Number.isFinite(item.durationMs) && ["success", "failed"].includes(item.status)).map((item) => ({
+        name: item.name,
+        startOffsetMs: round(item.startOffsetMs),
+        durationMs: round(item.durationMs),
+        status: item.status
+      }));
+      const combined = [...loaderStages, ...stages].slice(0, 256);
+      const chronological = combined.map((item) => ({ ...item })).sort((a, b) => a.startOffsetMs - b.startOffsetMs);
+      const slowestStages = combined.map((item) => ({ ...item })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 24);
       const slowestPackages = [...byPackage.values()].map((item) => ({ ...item, initMs: round(item.initMs) })).sort((a, b) => b.initMs - a.initMs);
       return {
         schemaVersion: 1,
         coreVersion: VERSION_PATTERN5.test(String(coreVersion || "")) ? String(coreVersion) : null,
         loader: loader ? { channel: loader.channel, version: loader.version } : null,
+        buildIdentity: loader ? {
+          bundleSha256: /^[a-f0-9]{64}$/.test(loader.injectionIdentity?.sha256 || "") ? loader.injectionIdentity.sha256 : null,
+          revision: Number.isSafeInteger(loader.injectionIdentity?.revision) ? loader.injectionIdentity.revision : null,
+          bundleVersion: VERSION_PATTERN5.test(loader.injectionIdentity?.version || "") ? loader.injectionIdentity.version : null,
+          source: ["lkg", "previous", "update", "rollback"].includes(loader.injectionIdentity?.source) ? loader.injectionIdentity.source : null,
+          format: ["signed-bundle", "legacy"].includes(loader.injectionIdentity?.format) ? loader.injectionIdentity.format : null,
+          loaderSha256: /^[a-f0-9]{64}$/.test(loader.loaderIdentity?.sha256 || "") ? loader.loaderIdentity.sha256 : null,
+          loaderSourceCommit: /^[a-f0-9]{40}$/.test(loader.loaderIdentity?.sourceCommit || "") ? loader.loaderIdentity.sourceCommit : null
+        } : null,
         startSource: loader ? "loader.diagnostics.startedAt" : "core.entry.fallback",
         loaderToCoreEntryMs: round(coreEntryAt - startedAtPerformance),
         coreToReadyMs: coreReadyAt === null ? null : round(coreReadyAt - coreEntryAt),
@@ -19926,6 +20527,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           ...packageFeed,
           coreVersion: version2,
           startupTrace,
+          startupSignal: controller.signal,
           onVerifiedModuleSource: (url, id, moduleVersion) => {
             performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
           }
@@ -20026,6 +20628,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         startupTrace.finishCoreReady();
         settled = true;
         resolveReady(true);
+        try {
+          packageUpdater?.startDeferredOptionalPackages?.(core);
+        } catch (error) {
+          try {
+            options.onWarning?.("[TLE Core v3] \u53EF\u9009\u529F\u80FD\u5305\u5EF6\u8FDF\u542F\u52A8\u8C03\u5EA6\u5931\u8D25\uFF1A" + String(error?.message || error).slice(0, 240));
+          } catch {
+          }
+        }
         if (!updateWasRequiredForStartup) {
           try {
             const backgroundUpdate = startupTrace.measure(
@@ -20089,7 +20699,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.485";
+  var version = "0.3.516";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

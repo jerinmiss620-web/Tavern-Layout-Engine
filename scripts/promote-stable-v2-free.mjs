@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import nacl from 'tweetnacl';
 import { createDistribution } from '../loader/stable-v2/distribution.js';
+import { selectStablePackageFeed, verifyPackageSourceBytes } from './stable-v2-package-parity.mjs';
+import { validateManifest } from '../runtime/core/package-updater.js';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const read = path => readFileSync(path, 'utf8');
@@ -102,7 +104,9 @@ function stageRuntimeFeed() {
   const runtimeManifest = json('runtime/packages.json');
   const coreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
   assert.match(coreVersion || '', /^\d+\.\d+\.\d+$/, 'Runtime manifest 缺少 Core 版本');
-  const feed = json('runtime/packages/latest.json');
+  const currentFeed = json('runtime/packages/latest.json');
+  const feed = selectStablePackageFeed(runtimeManifest, currentFeed, json('channels/test-runtime-packages.json'));
+  verifyPackageSourceBytes(feed);
   const history = json('loader/stable-v2/free-history.json');
   assert.ok(compareVersion(coreVersion, feed.version) >= 0, '不能把 Runtime package feed 降级');
   const coreVsHistory = compareVersion(coreVersion, history.version);
@@ -111,7 +115,8 @@ function stageRuntimeFeed() {
     ? history.revision
     : history.revision + 1;
   const nextRevision = Math.max(feed.revision, minimumRevision);
-  const changed = feed.version !== coreVersion || feed.revision !== nextRevision;
+  const changed = feed.version !== coreVersion || feed.revision !== nextRevision ||
+    JSON.stringify(feed.packages) !== JSON.stringify(currentFeed.packages);
   if (changed) {
     feed.version = coreVersion;
     feed.revision = nextRevision;
@@ -143,6 +148,11 @@ async function stageRelease() {
   const currentManifest = json('loader/latest.json');
   const previousHistory = json('loader/stable-v2/free-history.json');
   await validateFreeArtifacts({ checksums, proof, source, loader, history, currentManifest, previousHistory });
+  const stagedFeed = validateManifest(json('runtime/packages/latest.json'));
+  const selectedFeed = selectStablePackageFeed(json('runtime/packages.json'), stagedFeed, json('channels/test-runtime-packages.json'));
+  assert.deepEqual(stagedFeed.packages, selectedFeed.packages, 'Staged Stable feed does not contain the accepted package set');
+  assert.deepEqual(JSON.parse(source).feed.packages, selectedFeed.packages, 'Signed bundle does not contain the accepted package set');
+  verifyPackageSourceBytes(selectedFeed);
 
   const offlineName = 'TLE-offline-' + header.version + '-r' + header.revision + '.json';
   const offline = json('work/free-v2/' + offlineName);

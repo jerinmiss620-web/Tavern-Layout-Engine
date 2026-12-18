@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { validateFreeArtifacts, createLoaderManifest } from '../scripts/promote-stable-v2-free.mjs';
+import { selectStablePackageFeed, verifyPackageSourceBytes } from '../scripts/stable-v2-package-parity.mjs';
 import { validateSigningHistoryAgainstFeed, createStagedRevisionFeed, validateStagedFreeRehearsal } from '../scripts/build-stable-v2.mjs';
-import { createStablePackagePromotion } from '../scripts/promote-stable-package.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const keyPair = generateKeyPairSync('ed25519');
@@ -281,103 +281,54 @@ test('unsigned free-release staging rejects any mismatch among staged Core, Stab
   }));
 });
 
-
-test('Stable package promotion advances one package using the previous Core signed history', () => {
-  const oldRecord = {
-    id: 'preset.grouping', name: '预设分组', version: '1.0.0', api_version: 3,
-    settings_schema_version: 1, enabled_by_default: false, permissions: ['service:quick-ui'],
-    global_name: 'TLEPackages.presetGrouping',
-    source_path: 'runtime/packages/preset.grouping/v1.0.0/preset.grouping.js',
-    source_commit: 'a'.repeat(40),
-    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-      'a'.repeat(40) + '/runtime/packages/preset.grouping/v1.0.0/preset.grouping.js',
-    sha256: 'b'.repeat(64), size_bytes: 100, order: 62,
-  };
-  const otherRecord = { ...oldRecord, id: 'navigation', name: '导航侠', version: '1.0.1', order: 10 };
-  const currentFeed = {
-    schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
-    version: '0.3.485', channel: 'stable', revision: 19,
-    packages: [otherRecord, oldRecord],
-  };
-  const catalog = {
-    schema_version: 1,
-    packages: [
-      { id: 'core', version: '0.3.485' },
-      {
-        id: 'preset.grouping', name: '预设分组', version: '1.0.3', api_version: 3,
-        settings_schema_version: 1, enabled_by_default: false,
-        permissions: ['service:quick-ui'], globalName: 'TLEPackages.presetGrouping', order: 62,
-      },
-    ],
-  };
-  const source = 'globalThis.__stablePresetGrouping103 = true;';
-  const artifact = {
-    id: 'preset.grouping', version: '1.0.3',
-    path: 'runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
-    source, sha256: hash(source), size_bytes: Buffer.byteLength(source),
-  };
-  const promoted = createStablePackagePromotion({
-    currentFeed, catalog,
-    stableManifest: { latest_version: '0.3.485', release: { version: '0.3.485' } },
-    history: { version: '0.3.484', revision: 18 },
-    pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.3' },
-    artifact, sourceCommit: 'c'.repeat(40),
-  });
-  assert.equal(promoted.revision, 20);
-  assert.equal(promoted.version, '0.3.485');
-  assert.equal(promoted.packages.find(item => item.id === 'preset.grouping').version, '1.0.3');
-  assert.equal(promoted.packages.find(item => item.id === 'preset.grouping').source_commit, 'c'.repeat(40));
-  assert.deepEqual(promoted.packages.find(item => item.id === 'navigation'), otherRecord);
-  assert.equal(currentFeed.revision, 19, 'promotion must not mutate the published baseline object');
-  assert.equal(currentFeed.packages.find(item => item.id === 'preset.grouping').version, '1.0.0');
+const paritySource = 'globalThis.TLEPackages = {};';
+const parityOld = {
+  id: 'sample', name: 'Sample', version: '1.0.0', api_version: 3,
+  settings_schema_version: 1, enabled_by_default: false, permissions: [],
+  global_name: 'TLEPackages.sample', order: 10,
+  source_commit: 'a'.repeat(40), source_path: 'runtime/packages/sample/v1.0.0/sample.js',
+  sha256: hash(paritySource), size_bytes: Buffer.byteLength(paritySource),
+};
+parityOld.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + parityOld.source_commit + '/' + parityOld.source_path;
+const parityNew = { ...parityOld, version: '1.0.1', source_commit: 'b'.repeat(40),
+  source_path: 'runtime/packages/sample/v1.0.1/sample.js' };
+parityNew.source_url = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + parityNew.source_commit + '/' + parityNew.source_path;
+const parityCatalog = { packages: [{ id: 'core', version: '0.3.494' },
+  { ...parityNew, globalName: parityNew.global_name }] };
+const parityStable = { schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
+  channel: 'stable', version: '0.3.485', revision: 20, packages: [parityOld] };
+const parityTest = { ...parityStable, channel: 'test', version: '0.3.494', revision: 3, packages: [parityNew] };
+test('matching Test Core promotes exact package records, not old Stable versions', () => {
+  const feed = selectStablePackageFeed(parityCatalog, parityStable, parityTest);
+  assert.equal(feed.channel, 'stable');
+  assert.equal(feed.revision, 20);
+  assert.deepEqual(feed.packages, [parityNew]);
+  assert.equal(verifyPackageSourceBytes(feed, () => Buffer.from(paritySource)), true);
 });
-
-test('Stable package promotion refuses a mismatched Core or non-advancing package', () => {
-  const currentFeed = {
-    schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
-    version: '0.3.484', channel: 'stable', revision: 17,
-    packages: [{
-      id: 'preset.grouping', name: '预设分组', version: '1.0.3', api_version: 3,
-      settings_schema_version: 1, enabled_by_default: false, permissions: ['service:quick-ui'],
-      global_name: 'TLEPackages.presetGrouping',
-      source_path: 'runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
-      source_commit: 'a'.repeat(40),
-      source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-        'a'.repeat(40) + '/runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
-      sha256: 'b'.repeat(64), size_bytes: 100, order: 62,
-    }],
-  };
-  const catalog = {
-    schema_version: 1,
-    packages: [
-      { id: 'core', version: '0.3.484' },
-      {
-        id: 'preset.grouping', name: '预设分组', version: '1.0.3', api_version: 3,
-        settings_schema_version: 1, enabled_by_default: false,
-        permissions: ['service:quick-ui'], globalName: 'TLEPackages.presetGrouping', order: 62,
-      },
-    ],
-  };
-  const source = 'same version must not be republished';
-  const artifact = {
-    id: 'preset.grouping', version: '1.0.3',
-    path: 'runtime/packages/preset.grouping/v1.0.3/preset.grouping.js',
-    source, sha256: hash(source), size_bytes: Buffer.byteLength(source),
-  };
-  const input = {
-    currentFeed, catalog,
-    stableManifest: { latest_version: '0.3.484', release: { version: '0.3.484' } },
-    history: { version: '0.3.484', revision: 17 },
-    pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.3' },
-    artifact, sourceCommit: 'c'.repeat(40),
-  };
-  assert.throws(() => createStablePackagePromotion({
-    ...input, stableManifest: { latest_version: '0.3.483', release: { version: '0.3.483' } },
-  }));
-  assert.throws(() => createStablePackagePromotion({
-    ...input, pending: { schema_version: 1, package_id: 'preset.grouping', version: '1.0.2' },
-  }));
-  assert.throws(() => createStablePackagePromotion({
-    ...input, history: { version: '0.3.485', revision: 17 },
-  }), /Signed history must not be newer than the Stable Core/);
+test('missing or stale Test packages cannot silently fall back to old Stable packages', () => {
+  assert.throws(() => selectStablePackageFeed(parityCatalog, parityStable, { ...parityTest, packages: [] }), /package IDs/);
+  assert.throws(() => selectStablePackageFeed(parityCatalog, parityStable, { ...parityTest, packages: [parityOld] }), /catalog mismatch/);
+  assert.throws(() => selectStablePackageFeed(parityCatalog, parityStable, { ...parityTest, version: '0.3.493' }), /catalog mismatch/);
+});
+test('same-version package mutation and downgrade are rejected even with an aligned catalog', () => {
+  const oldCatalog = { packages: [parityCatalog.packages[0], { ...parityOld, globalName: parityOld.global_name }] };
+  assert.throws(() => selectStablePackageFeed(oldCatalog, parityStable, { ...parityTest, packages: [{ ...parityOld, sha256: '0'.repeat(64) }] }), /Immutable package version/);
+  assert.throws(() => selectStablePackageFeed(oldCatalog, { ...parityStable, packages: [parityNew] }, { ...parityTest, packages: [parityOld] }), /downgrade/);
+});
+test('package byte and metadata mismatches fail before signing', () => {
+  assert.throws(() => selectStablePackageFeed(parityCatalog, parityStable, { ...parityTest, packages: [{ ...parityNew, enabled_by_default: true }] }), /enabled_by_default/);
+  const feed = selectStablePackageFeed(parityCatalog, parityStable, parityTest);
+  assert.throws(() => verifyPackageSourceBytes(feed, () => Buffer.from(paritySource + ' ')), /byte length mismatch/);
+  assert.throws(() => verifyPackageSourceBytes(feed, () => Buffer.from('x'.repeat(paritySource.length))), /SHA-256 mismatch/);
+});
+test('actual release package set agrees with source catalog and immutable local bytes', () => {
+  const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
+  const catalog = read('runtime/packages.json');
+  const stable = read('runtime/packages/latest.json');
+  const testFeed = read('channels/test-runtime-packages.json');
+  const selected = selectStablePackageFeed(catalog, stable, testFeed);
+  assert.equal(verifyPackageSourceBytes(selected), true);
+  if (testFeed.version === catalog.packages.find(item => item.id === 'core').version) {
+    assert.deepEqual(selected.packages.map(p => [p.id,p.version,p.sha256]), testFeed.packages.map(p => [p.id,p.version,p.sha256]));
+  }
 });

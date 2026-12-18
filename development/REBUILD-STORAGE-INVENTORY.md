@@ -60,7 +60,8 @@
 
 | Key | Current owner / schema | Migration requirement |
 |---|---|---|
-| `tle.companion.v1` | Session Companion / 配套侠, schema 1 | Preserve plans, role assignments, defaults, schedules, manual holds, schedule tokens, prompt baselines and active prompt overlays |
+| `tle.presetPromptEntrySchemes.v1` | Preset Companion / Core Resource Catalog, schema 1 | Preserve reusable preset-scoped entry schemes and per-preset default bindings; store only entry identifiers and enabled booleans; preset rename migrates bindings and deletion clears only the default binding |
+| `tle.companion.v1` | Session Companion / 配套侠, schema 1 | Preserve plans, role assignments, defaults, schedules, manual holds, schedule tokens, custom role prompt-entry snapshots, prompt baselines and active prompt overlays; legacy role snapshots without a mode remain custom schemes |
 | `tle.sessionShortcuts.config.v2` | Session Shortcuts / 自定义快捷入口 | Preserve independent PC/mobile modes, targets and settings |
 | `tle.chatTools.doubleClickTarget.v1` | Legacy Session Shortcuts setting | Read only as a fallback when v2 config is absent; do not discard before successful v2 write/read-back |
 | `tle.sessionFloor.autoQuickHide.v1` | Session Floor / 楼层侠 auto-hide toggle | Preserve boolean string |

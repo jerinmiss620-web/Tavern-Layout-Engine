@@ -249,6 +249,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   };
   const informationSettings = {
     preset: { visible: true, quick: true, jump: true },
+    'preset-scheme': { visible: true, quick: false, jump: true },
     api: { visible: true, quick: true, jump: true },
     reasoning: { visible: true, quick: true, jump: true },
     'world-info': { visible: true, quick: true, jump: true },
@@ -261,7 +262,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'information-station': {
       getSettings() { return structuredClone(informationSettings); },
       setProviderSetting(id, key, value) {
-        if (!informationSettings[id] || (key === 'quick' && id === 'character-world-book')) return false;
+        if (!informationSettings[id] || (key === 'quick' && ['preset-scheme', 'character-world-book'].includes(id))) return false;
         informationSettings[id][key] = value;
         return true;
       },
@@ -377,18 +378,28 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
-  assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0,
-    'Engine Hub module headings must retain the Stable 0.3.369 strong/b text sizing instead of browser-default h3 sizing');
-  const stableSectionTitles = [
-    '首页功能', '导航交互', '导航栏样式', '快捷聊天按钮',
-    '聊天界面功能', '侧栏信息站设置', '可选功能包', '折叠侠设置',
-    '布局模块', '引擎体检仪', '兼容性修复',
+  assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0);
+  assert.match(engineStyle, /#tle-control-panel > section \{ margin-block: 5px 10px; \}/);
+  const ordinarySectionTitles = [
+    '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
+    '信息站项目设置', '用户设置', '对话补全预设', '布局模块', '宿主环境',
   ];
-  const sectionTitleNodes = [...engine.element.querySelectorAll('.tle-section strong, .tle-section b')];
-  for (const title of stableSectionTitles) {
-    assert.ok(sectionTitleNodes.some(node => node.textContent.trim() === title),
-      'Engine Hub section title must retain the Stable 0.3.369 label: ' + title);
+  const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section .standoutHeader')];
+  assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
+  for (const heading of ordinaryHeadings) {
+    assert.equal(heading.closest('.inline-drawer-header'), null, 'Ordinary headings are not drawers');
+    assert.equal(heading.tagName, 'DIV', 'Ordinary headings use a plain element with the native standoutHeader class');
+    assert.equal(heading.className, 'standoutHeader', 'Ordinary headings reuse Tavern native standoutHeader styling');
+    assert.equal(heading.hasAttribute('style'), false);
+    assert.equal(heading.hasAttribute('role'), false);
   }
+  assert.doesNotMatch(engineStyle, /#tle-control-panel \.tle-section\s*\{[^}]*border-(?:top|bottom)/,
+    'Engine Hub section dividers are removed');
+  assert.doesNotMatch(engineStyle, /#tle-control-panel \.tle-section\s*\{[^}]*padding:\s*12px\s+0/,
+    'Engine Hub no longer imposes the legacy 12px vertical section padding');
+  assert.doesNotMatch(engineStyle, /(?:tle-info-subheading|tle-fold-options > strong)/);
+  assert.doesNotMatch(engineStyle, /[^{}]*\bh4\b[^{}]*\{/,
+    'Native h4 headings inherit host styling without additional CSS');
   const restoredHelpText = [
     '默认开启。开启后首页显示「记录预览」',
     '关闭时 PC 保持常驻侧边栏',
@@ -595,6 +606,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     const content = drawer?.querySelector(':scope > .inline-drawer-content');
     const icon = heading?.querySelector('.inline-drawer-icon');
     assert.ok(drawer && heading && content, 'Stable disclosure exists: ' + label);
+    assert.ok(heading.classList.contains('inline-drawer-header'));
+    assert.equal(heading.classList.contains('standoutHeader'), false, 'Existing drawer headers remain unchanged');
+    assert.equal(heading.querySelector('h4'), null);
+    assert.ok(heading.textContent.includes(label));
     assert.equal(content.style.display, expanded ? 'block' : 'none',
       'Stable initial disclosure state is restored: ' + label);
     assert.equal(heading.getAttribute('aria-expanded'), String(expanded),
@@ -656,11 +671,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       'Compatibility explanation matches its setting: ' + key);
   }
   const coreStatus = engine.element.querySelector('[data-tle-status]');
-  assert.ok(coreStatus?.closest('.tle-row')?.textContent.includes('引擎状态'),
-    'the Engine Status row retains the Stable status marker and placement');
-  assert.match(coreStatus.parentElement.nextElementSibling.textContent, /紧急恢复只卸载当前页面 Core/);
+  assert.equal(coreStatus?.tagName, 'P', 'Engine Status uses its own normal text paragraph');
+  assert.equal(coreStatus?.previousElementSibling?.className, 'standoutHeader');
+  assert.equal(coreStatus?.previousElementSibling?.textContent, '引擎状态',
+    'native heading stands on its own, with the status immediately below it');
+  assert.equal(coreStatus?.closest('.tle-row'), null, 'status is no longer squeezed into the heading row');
+  assert.match(coreStatus.nextElementSibling.textContent, /紧急恢复只卸载当前页面 Core/);
   const coreSafetyButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
-  assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('strong')?.textContent.includes('引擎状态'),
+  assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('.standoutHeader')?.textContent.includes('引擎状态'),
     'Core pause and restore controls remain in the Stable Engine Status section');
   assert.ok(engine.element.querySelector('footer.tle-author-credit'),
     'the Stable author-credit footer remains at the bottom of the control panel');
@@ -669,9 +687,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engineStyle.includes('[data-tle-quick-panel] .menu_button'), 'Quick UI panel markers receive the shared no-wrap contract');
   assert.equal(engineStyle.includes('${ID.'), false,
     'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
-  for (const id of ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book']) {
+  const expectedInformationRows = [['preset', '预设'], ['preset-scheme', '预设方案'], ['reasoning', '推理格式'], ['api', '模型'], ['world-info', '全局世界书'], ['theme', 'UI 主题'], ['character', '角色'], ['character-world-book', '角色世界书']];
+  for (const [id, label] of expectedInformationRows) {
     const row = engine.element.querySelector('[data-tle-info-setting="' + id + '"]');
     assert.ok(row, 'information setting row restored: ' + id);
+    assert.equal(row.firstElementChild.textContent, label);
     for (const key of ['visible', 'quick', 'jump']) {
       assert.ok(row.querySelector('[data-tle-info-option="' + key + '"]'), 'information setting: ' + id + '/' + key);
     }
@@ -679,6 +699,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
   const streamingSettingRow = engine.element.querySelector('[data-tle-info-streaming-setting]');
   assert.ok(streamingSettingRow, 'Information Station has a separate streaming visibility setting');
+  assert.deepEqual([...streamingSettingRow.parentElement.children].map(row => row.dataset.tleInfoSetting || 'streaming-mode'), ['streaming-mode', ...expectedInformationRows.map(([id]) => id)]);
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset-scheme"][data-tle-info-option="quick"]').disabled, true);
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset-scheme"][data-tle-info-option="jump"]').disabled, false);
   assert.equal(streamingSettingRow.querySelectorAll('input').length, 1,
     'the streaming detail contains only one enable switch');
   assert.equal(streamingSettingRow.querySelector('small')?.textContent, '启用');
@@ -712,6 +735,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.deepEqual(presetReasoningCalls, [['preset.companion', false], ['preset.companion', true], ['preset.companion', true]]);
   const regexGroupingToggle = engine.element.querySelector('[data-tle-setting="regex-grouping-enabled"]');
   const presetGroupingToggle = engine.element.querySelector('[data-tle-setting="preset-grouping-enabled"]');
+  assert.ok(Array.from(engine.element.querySelectorAll('.tle-muted')).some(node => node.textContent.includes('预设绑定脚本内置的同类功能') && node.textContent.includes('分组条目无法展开')), 'Engine Hub explains the conflict with preset-bound scripts that also group or hide native prompt rows');
   assert.equal(regexGroupingToggle.checked, false);
   assert.equal(presetGroupingToggle.checked, false);
   regexGroupingToggle.checked = true;
@@ -849,6 +873,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the original optional-package card exposes its More details action');
   assert.ok(wallpaperCard.querySelector('.tle-optional-card-header .tle-optional-heading-copy'));
   assert.ok(wallpaperCard.querySelector('.tle-optional-meta .tle-optional-version'));
+  assert.match(overrideCard.querySelector('.tle-optional-version').textContent, /v1\.88\.25/);
   wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
   const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');
   assert.ok(optionalDetailsPanel, 'More opens the original Quick UI popup surface');
@@ -999,7 +1024,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
   assert.match(informationHint.textContent, /信息站由上方导航栏展示模式控制/);
-  assert.match(informationHint.textContent, /当前角色世界书仅支持跳转/);
+  assert.match(informationHint.textContent, /预设方案直通方案管理，角色世界书仅支持跳转/);
   assert.match(informationHint.textContent, /流式传输.*不改变酒馆原生流式状态/);
   const streamingShortcutRow = engine.element.querySelector('[data-tle-info-streaming-setting]');
   assert.ok(streamingShortcutRow);
@@ -1033,6 +1058,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   presetVisible.checked = false;
   presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(informationSettings.preset.visible, false);
+  const schemeVisible = engine.element.querySelector('[data-tle-info-id="preset-scheme"][data-tle-info-option="visible"]');
+  assert.equal(schemeVisible.checked, true, 'scheme visibility is independent of preset visibility');
+  schemeVisible.checked = false;
+  schemeVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings['preset-scheme'].visible, false);
+  schemeVisible.checked = true;
+  schemeVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings['preset-scheme'].visible, true);
   const presetQuick = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="quick"]');
   assert.equal(presetQuick.disabled, false, 'quick-switch preference remains independently configurable while the provider is hidden');
   presetQuick.checked = false;

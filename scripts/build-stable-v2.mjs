@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 import { buildCoreV3 } from './build-core.mjs';
 import { compareRelease, validateOrigins } from '../loader/stable-v2/distribution.js';
 import { validateManifest } from '../runtime/core/package-updater.js';
+import { selectStablePackageFeed } from './stable-v2-package-parity.mjs';
 
 const read = path => readFileSync(path, 'utf8');
 const json = path => JSON.parse(read(path));
@@ -115,7 +116,8 @@ export async function buildStable({ key, origins, revision, initialOrigins, free
     assert.ok(!production, 'A newer unpromoted Core candidate cannot be production-signed before device acceptance');
   }
   const publishedFeed = validateManifest(json('runtime/packages/latest.json'));
-  let feed = publishedFeed;
+  let feed = selectStablePackageFeed(json('runtime/packages.json'), publishedFeed, json('channels/test-runtime-packages.json'));
+  if (production) assert.deepEqual(feed.packages, publishedFeed.packages, 'Production package feed must be staged before signing');
   if (feed.version !== base.version) {
     assert.ok(compareCoreVersion(base.version, feed.version) > 0,
       'Runtime package feed cannot be newer than the Core being built');

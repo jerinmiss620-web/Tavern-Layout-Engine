@@ -143,3 +143,192 @@ test('group headers reserve 32px and allow theme artwork to extend locally', asy
   assert.equal(host.getComputedStyle(toggle).overflow,'visible');
   stop();dom.window.close();
 });
+
+
+test('automatically restores grouping when TT removes only TLE-owned group headings', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const host = dom.window, doc = host.document, list = doc.querySelector('ul');
+  const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings,
+    getPresetManager: () => ({ getSelectedPresetName: () => 'Test' }),
+    accountStorage: { getItem: () => null, setItem: () => {} },
+    eventTypes: {}, eventSource: { on() {}, removeListener() {} },
+  }) };
+  const wait = ms => new Promise(resolve => host.setTimeout(resolve, ms));
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  await wait(130);
+
+  const originalHeading = list.querySelector('.pfg-heading[data-pfg-owned]');
+  const members = [...list.querySelectorAll('li[data-pm-identifier]')];
+  assert.ok(originalHeading, 'the initial grouping creates its synthetic heading');
+  assert.ok(members.every(node => node.classList.contains('pfg-hidden')),
+    'collapsed group members are hidden beneath the heading');
+
+  // TT redraw path: the host removes only TLE-generated headings while keeping
+  // the native prompt nodes and their copied pfg-hidden classes in place.
+  originalHeading.remove();
+  await wait(180);
+
+  assert.equal(list.querySelectorAll('.pfg-heading[data-pfg-owned]').length, 1,
+    'the observer detects removal of an owned heading and remounts it automatically');
+  assert.equal(list.querySelector('.pfg-heading'), originalHeading,
+    'host removal of a valid heading reuses the existing header and listeners');
+  assert.ok(members.every(node => node.isConnected && node.classList.contains('pfg-hidden')),
+    'native grouped members remain attached and correctly folded after automatic recovery');
+  assert.ok(members.every(node => node.classList.contains('pfg-member')),
+    'native members retain their grouping membership');
+
+  const clonedHeading = originalHeading.cloneNode(true);
+  const clonedMembers = members.map(node => node.cloneNode(true));
+  list.replaceChildren(clonedHeading, ...clonedMembers);
+  await wait(180);
+  assert.equal(list.querySelectorAll('.pfg-heading').length, 1);
+  assert.equal(list.querySelector('.pfg-heading'), originalHeading);
+  assert.equal(clonedHeading.isConnected, false, 'a host-copied synthetic heading is not retained');
+  assert.ok(clonedMembers.every(node => node.classList.contains('pfg-hidden')));
+  originalHeading.querySelector('.pfg-toggle').click();
+  assert.ok(clonedMembers.every(node => !node.classList.contains('pfg-hidden')),
+    'the reused handler still controls the current native rows');
+
+  stop();
+  assert.equal(list.querySelectorAll('.pfg-hidden, .pfg-member, .pfg-heading').length, 0);
+  dom.window.close();
+});
+
+
+test('shows the whole-preset enabled count and refreshes counters on native state changes', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const host = dom.window, doc = host.document, list = doc.querySelector('ul');
+  const inputs = [...list.children].map((node, index) => {
+    const input = doc.createElement('input');
+    input.type = 'checkbox';
+    input.checked = data[index].enabled;
+    node.appendChild(input);
+    return input;
+  });
+  const order = data.map(row => ({ identifier: row.id, enabled: row.enabled }));
+  const settings = {
+    prompts: data.map(row => ({ identifier: row.id, ...row })),
+    prompt_order: [{ character_id: 7, order }],
+  };
+  const handlers = new Map();
+  const eventSource = {
+    on(type, handler) {
+      if (!handlers.has(type)) handlers.set(type, new Set());
+      handlers.get(type).add(handler);
+    },
+    removeListener(type, handler) { handlers.get(type)?.delete(handler); },
+    emit(type, ...args) { for (const handler of [...(handlers.get(type) || [])]) handler(...args); },
+  };
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings,
+    getPresetManager: () => ({ getSelectedPresetName: () => 'Test' }),
+    accountStorage: { getItem: () => null, setItem: () => {} },
+    eventTypes: { SETTINGS_UPDATED: 'settings-updated', PRESET_CHANGED: 'preset-changed' },
+    eventSource,
+  }) };
+  const wait = ms => new Promise(resolve => host.setTimeout(resolve, ms));
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  await wait(140);
+
+  const total = doc.querySelector('.pfg-total-count');
+  assert.equal(total?.textContent, '启用 1/3');
+  assert.equal(list.querySelector('.pfg-count')?.textContent, '1/3');
+
+  // A native checkbox change updates the global and local counts without a full regroup.
+  order[0].enabled = true;
+  inputs[0].checked = true;
+  inputs[0].dispatchEvent(new host.Event('change', { bubbles: true }));
+  await wait(80);
+  assert.equal(total.textContent, '启用 2/3');
+  assert.equal(list.querySelector('.pfg-count')?.textContent, '2/3');
+
+  // Programmatic changes (e.g. a companion scheme application) are covered by SETTINGS_UPDATED.
+  order[1].enabled = false;
+  eventSource.emit('settings-updated');
+  await wait(80);
+  assert.equal(total.textContent, '启用 1/3');
+  assert.equal(list.querySelector('.pfg-count')?.textContent, '1/3');
+
+  // Repeated preset events and native descendant mutations with unchanged
+  // prompt structure keep the actual heading button, focus and listeners.
+  const heading = list.querySelector('.pfg-heading');
+  eventSource.emit('preset-changed');
+  inputs[0].parentElement.append(doc.createElement('span'));
+  await wait(160);
+  assert.equal(list.querySelector('.pfg-heading'), heading);
+  assert.equal(total.textContent, '启用 1/3');
+
+  // One structural refresh subsumes the concurrent count refresh.
+  let reads = 0;
+  const original = host.SillyTavern.getContext;
+  host.SillyTavern.getContext = () => { reads++; return original(); };
+  eventSource.emit('preset-changed');
+  eventSource.emit('settings-updated');
+  inputs[0].dispatchEvent(new host.Event('change',{bubbles:true}));
+  await wait(160);
+  assert.equal(reads, 1, 'pending structural refresh already updates all counts');
+  assert.equal(total.textContent, '启用 1/3');
+  host.SillyTavern.getContext = original;
+
+  // Changing the prompt definition must still rebuild the heading structure.
+  settings.prompts[0].name = '┏新版┓';
+  settings.prompts[2].name = '┗新版┛';
+  eventSource.emit('preset-changed');
+  await wait(160);
+  assert.notEqual(list.querySelector('.pfg-heading'), heading);
+  assert.equal(list.querySelector('.pfg-title')?.textContent, '新版');
+
+  // The whole-preset count remains visible in native-list mode.
+  doc.querySelector('.pfg-mode').click();
+  assert.equal(total.textContent, '启用 1/3');
+
+  stop();
+  assert.equal(handlers.get('settings-updated')?.size || 0, 0,
+    'the settings listener is removed when preset grouping stops');
+  assert.equal(doc.querySelectorAll('[data-pfg-owned]').length, 0);
+  dom.window.close();
+});
+
+test('A/B switching reuses two exact structural analyses, refreshes live counts and invalidates changed definitions', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"></ul></body></html>');
+  const host=dom.window, doc=host.document, list=doc.querySelector('ul');
+  let preset='A', settings;
+  const events=new Set();
+  host.SillyTavern={getContext:()=>({
+    chatCompletionSettings:settings, getPresetManager:()=>({getSelectedPresetName:()=>preset}),
+    accountStorage:{getItem:()=>null,setItem:()=>{}},
+    eventTypes:{PRESET_CHANGED:'preset'},eventSource:{on:(_,h)=>events.add(h),removeListener:(_,h)=>events.delete(h)}
+  })};
+  function select(name, title=name, enabled=true) {
+    preset=name;
+    const defs=data.map((row,i)=>({...row,identifier:row.id,name:i===0?'┏'+title+'┓':i===2?'┗'+title+'┛':row.name}));
+    settings={prompts:defs,prompt_order:[{character_id:7,order:defs.map((row,i)=>({identifier:row.id,enabled:i===1&&enabled}))}]};
+    list.replaceChildren(...defs.map(row=>{const li=doc.createElement('li');li.dataset.pmIdentifier=row.id;return li;}));
+    for (const emit of events)emit();
+  }
+  const original=promptFoldCore.analyze;
+  let analyses=0;
+  promptFoldCore.analyze=(rows)=>{analyses++;return original(rows);};
+  let stop;
+  const wait=()=>new Promise(resolve=>host.setTimeout(resolve,180));
+  try {
+    select('A');stop=startPresetGrouping(host,new host.AbortController().signal);await wait();
+    select('B');await wait();
+    select('A','A',false);await wait();
+    assert.equal(analyses,2);
+    assert.equal(doc.querySelector('.pfg-title').textContent,'A');
+    assert.equal(doc.querySelector('.pfg-count').textContent,'0/3');
+    select('B');await wait();
+    assert.equal(analyses,2);
+    select('A','New A');await wait();
+    assert.equal(analyses,3);
+    assert.equal(doc.querySelector('.pfg-title').textContent,'New A');
+    host.__promptFoldPrototype.refresh();await wait();
+    assert.equal(analyses,4,'manual rescan must bypass reuse');
+    select('C');await wait();select('B');await wait();
+    assert.equal(analyses,6,'cache retains only two presets');
+    assert.equal(doc.querySelector('.pfg-title').textContent,'B');
+  } finally {stop?.();promptFoldCore.analyze=original;dom.window.close();}
+});

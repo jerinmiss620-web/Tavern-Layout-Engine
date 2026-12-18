@@ -24,7 +24,10 @@ test('Information Station restores its built-in providers, visibility and native
       <select id="chat_completion_source"><option value="openai" selected>OpenAI</option></select>
       <label>Model <select id="model_openai"><option value="gpt-4.1" selected>GPT-4.1</option></select></label>
     </div>
-    <select id="world_info"><option value="global" selected>Global Book</option></select>
+    <div id="WorldInfo">
+      <select id="world_info" multiple><option value="">Placeholder</option><option value="0" selected>Global Book</option><option value="1" selected>Second Global</option><option value="2">Alice World</option></select>
+      <select id="world_editor_select"><option value="2" selected>Alice World</option></select>
+    </div>
     <input id="stream_toggle" type="checkbox" checked>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
@@ -124,6 +127,7 @@ test('Information Station restores its built-in providers, visibility and native
   });
   let navigation;
   let surfaces;
+  let infoRegistry;
   core.register({
     id: 'navigation', version: '1.0.25', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
@@ -140,7 +144,7 @@ test('Information Station restores its built-in providers, visibility and native
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
       'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write',
     ],
-    init: createInformationStationModule,
+    init(context) { infoRegistry = context.services.get('ui-info'); return createInformationStationModule(context); },
   });
 
   try {
@@ -150,20 +154,26 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station);
     const streamingModeRow = station.querySelector('[data-info-id="streaming-mode"]');
     assert.ok(streamingModeRow, 'the independent streaming-mode row is created before provider rows');
-    assert.equal(station.firstElementChild, streamingModeRow);
+    assert.equal(station.firstElementChild.className, 'tle-info-heading');
+    assert.equal(station.firstElementChild.textContent, '当前状态');
+    assert.equal(station.firstElementChild.nextElementSibling, streamingModeRow);
     assert.equal(streamingModeRow.nextElementSibling, station.querySelector('.tle-info-list'));
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
-    const streamModeRowRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{([^}]*)\}/)?.[1] || '';
+    assert.match(stationStyle, /\.tle-info-item\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
+    const titleRule = stationStyle.match(/\.tle-info-title\s*\{([^}]*)\}/)?.[1] || '';
+    const valueRule = stationStyle.match(/\.tle-info-value\s*\{([^}]*)\}/)?.[1] || '';
+    assert.doesNotMatch(titleRule, /max-width|text-overflow|\bflex\s*:/);
+    assert.doesNotMatch(valueRule, /\bflex\s*:/);
+    assert.match(valueRule, /min-width:\s*0;[\s\S]*text-overflow:\s*ellipsis;/);
     const streamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{([^}]*)\}/)?.[1] || '';
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{\s*font-size:\s*0\.8em;\s*\}/,
-      'the streaming state button uses the requested compact 0.8em font size');
     const activeStreamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\.is-streaming\s*\{([^}]*)\}/)?.[1] || '';
-    assert.match(streamModeRowRule, /grid-template-columns:\s*auto auto/);
-    assert.match(streamModeRowRule, /justify-content:\s*start/);
-    assert.match(streamStateRule, /border-radius:\s*999px;[\s\S]*color:\s*var\(--SmartThemeBodyColor/);
+    assert.match(streamStateRule, /font-size:\s*0\.8em;/);
+    assert.match(streamStateRule, /justify-self:\s*end;/);
+    assert.match(streamStateRule, /border:\s*0 !important;/);
+    assert.match(streamStateRule, /background:\s*transparent !important;/);
     assert.match(activeStreamStateRule, /color:\s*var\(--SmartThemeQuoteColor/);
-    assert.match(activeStreamStateRule, /background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/);
+    assert.doesNotMatch(activeStreamStateRule, /border-color|background:/);
     assert.doesNotMatch(stationStyle, /tle-info-stream-dot/);
     assert.doesNotMatch(stationStyle, /tle-v3-info-stream-toggle/,
       'the Information Station no longer renders a streaming checkbox.');
@@ -178,16 +188,18 @@ test('Information Station restores its built-in providers, visibility and native
     ]) assert.ok(navigationStyle.includes(selector), 'Stable navigation compatibility selector missing: ' + selector);
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?max-height:\s*none;[\s\S]*?margin:\s*2px 0 0;[\s\S]*?padding:\s*2px 0 0;/,
       'the original station container geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) 22px;[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
-      'the original information row geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-title\s*\{[\s\S]*?max-width:\s*44%;[\s\S]*?font-size:\s*\.80em;/,
-      'the original information label width and typography are preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*max-content minmax\(0, 1fr\);[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
+      'information rows retain spacing while allocating a natural title width');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-title\s*\{[\s\S]*?font-size:\s*\.80em;/,
+      'information title typography is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value\s*\{[\s\S]*?font-size:\s*\.95em;/,
       'the original information value typography is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-arrow\s*\{[\s\S]*?height:\s*26px;/,
-      'the original jump control geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;/,
-      'the independent streaming-mode row has its own two-column layout.');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value-action\s*\{[\s\S]*?text-align:\s*right;/,
+      'the status value is right-aligned in its independent click target');
+    assert.match(stationStyle, /\.tle-info-title-action:enabled:hover[\s\S]*?text-decoration:\s*underline;/,
+      'independent click targets have a subtle hover affordance');
+    assert.doesNotMatch(stationStyle, /\.tle-info-streaming-mode\s*\{/,
+      'the independent streaming row inherits the same two-column layout as all status rows.');
 
     assert.ok(station.classList.contains('tle-sidebar-info'));
     const holder = win.document.getElementById('top-settings-holder');
@@ -211,12 +223,12 @@ test('Information Station restores its built-in providers, visibility and native
       'provider rows are rendered when Information Station becomes visible');
     const titles = [...station.querySelector('.tle-info-list').querySelectorAll('.tle-info-title')].map(node => node.textContent);
     assert.deepEqual(titles, [
-      '当前模型',
-      '当前推理格式',
+      '推理格式',
+      '模型',
       '全局世界书',
-      '当前 UI 主题',
-      '当前角色',
-      '当前角色世界书',
+      'UI 主题',
+      '角色',
+      '角色世界书',
     ], 'legacy per-provider visibility is restored and User Persona remains outside the station');
     const informationApi = core.getModuleAPI('information-station');
     assert.ok(informationApi);
@@ -234,6 +246,20 @@ test('Information Station restores its built-in providers, visibility and native
       'an explicit Information Station refresh invalidates and rebuilds the minimal context once');
     assert.equal(modelRectReads, 0,
       'repeated snapshots of a unique native model selector remain geometry-free');
+    // A targeted information invalidation must not re-read unrelated context.
+    const readsBeforeTargeted = informationContextReads;
+    infoRegistry.invalidate('api');
+    informationApi.refresh(); // explicit full refresh consumes the pending frame
+    const readsAfterExplicit = informationContextReads;
+    assert.equal(readsAfterExplicit, readsBeforeTargeted + 1);
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(informationContextReads, readsAfterExplicit,
+      'the pending frame must not repeat a synchronous explicit refresh');
+    infoRegistry.invalidate('api');
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(informationContextReads, readsAfterExplicit,
+      'API-only invalidation must not rebuild the unrelated character context');
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'GPT-4.1');
     const apiPanel = win.document.getElementById('rm_api_block');
     const duplicateModel = win.document.createElement('select');
     duplicateModel.id = 'model_alternate';
@@ -259,12 +285,52 @@ test('Information Station restores its built-in providers, visibility and native
       'visibility ranking continues to prefer the visible native model control');
     duplicateModel.remove();
     informationApi.refresh();
+    // Native global selection is independent of the editor and role binding.
+    const globalRow = station.querySelector('[data-info-id="world-info"]');
+    const currentGlobals = () => globalRow.querySelector('.tle-info-value').textContent;
+    const globalSelect = win.document.getElementById('world_info');
+    assert.equal(currentGlobals(), 'Global Book、Second Global');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-value').textContent, 'Alice World');
+    const globalEditor = win.document.getElementById('world_editor_select');
+    for (const option of globalSelect.options) option.selected = false;
+    globalSelect.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(currentGlobals(), '未启用', 'an open role-book editor cannot become a global book');
+    globalEditor.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(currentGlobals(), '未启用');
+    globalSelect.remove();
+    informationApi.refresh();
+    assert.equal(currentGlobals(), '未读取全局世界书', 'a missing native control is not an empty selection or editor fallback');
+    globalEditor.before(globalSelect);
+    globalSelect.options[1].selected = true;
+    globalSelect.options[2].selected = true;
+    informationApi.refresh();
+    assert.equal(currentGlobals(), 'Global Book、Second Global');
+    globalRow.querySelector('.tle-info-value-action').click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    const globalPicker = win.document.querySelector('[data-tle-quick-panel="information.quick.world-info"]');
+    assert.ok(globalPicker);
+    const globalChoice = name => [...globalPicker.querySelectorAll('[data-quick-key]')]
+      .find(button => button.dataset.quickKey === JSON.stringify(['world_info', name]));
+    assert.equal(globalChoice('Global Book').getAttribute('aria-pressed'), 'true');
+    assert.equal(globalChoice('Second Global').getAttribute('aria-pressed'), 'true');
+    assert.equal(globalChoice('Alice World').getAttribute('aria-pressed'), 'false');
+    assert.equal(globalChoice('Placeholder'), undefined);
+    globalChoice('Global Book').click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    globalPicker.querySelector('.tle-quick-close').click();
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    assert.equal(currentGlobals(), 'Second Global', 'quick-switch preserves the other global selections');
+    assert.equal(globalEditor.value, '2');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-value').textContent, 'Alice World');
     assert.equal(informationApi.getSettings().preset.visible, false);
     assert.equal(streamingModeRow.hidden, false,
       'the streaming mode remains the first Information Station row even when Current Preset is hidden');
     const streamingModeButton = streamingModeRow.querySelector('.tle-info-stream-state');
     assert.ok(streamingModeButton);
-    assert.equal(streamingModeRow.querySelector('.tle-info-title').textContent, '当前传输模式');
+    assert.equal(streamingModeRow.querySelector('.tle-info-title').textContent, '流式传输');
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '流式');
     assert.equal(streamingModeButton.getAttribute('aria-label'), '当前传输模式 流式，点击切换为非流式');
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot'), null);
@@ -288,13 +354,13 @@ test('Information Station restores its built-in providers, visibility and native
       'Character World Book never supports quick switching');
     assert.equal(informationApi.setProviderSetting('character-world-book', 'quick', true), false,
       'the unsupported quick-switch option cannot be enabled through the API');
-    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-arrow').hidden, false);
-    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-arrow').hidden, true);
-    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-copy').getAttribute('aria-haspopup'), 'dialog');
-    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-copy').disabled, false);
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-title-action').disabled, false);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-title-action').disabled, true);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-value-action').getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-title-action').disabled, false);
 
     assert.equal(informationApi.setProviderSetting('character', 'quick', true), true);
-    station.querySelector('[data-info-id="character"] .tle-info-copy').click();
+    station.querySelector('[data-info-id="character"] .tle-info-value-action').click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const characterPicker = win.document.querySelector('[data-tle-quick-panel="information.quick.character"]');
     assert.ok(characterPicker, 'the Character quick switch opens its own picker');
@@ -395,7 +461,25 @@ test('Information Station restores its built-in providers, visibility and native
       'ambiguous native selectors retain visibility ranking when multiple controls exist');
     assert.equal(presetRow.querySelector('.tle-info-value').textContent, 'Dreamy Sweets',
       'visibility ranking continues to prefer the visible native preset control');
+    // Drain the native-control insertion, then verify that unrelated native
+    // panel redraws do not re-read geometry, while option updates still do.
+    await new Promise(resolve => win.setTimeout(resolve, 45));
+    presetRectReads = 0;
+    const unrelated = win.document.createElement('span');
+    unrelated.textContent = 'unrelated native settings redraw';
+    win.document.getElementById('rm_api_block').append(unrelated);
+    await new Promise(resolve => win.setTimeout(resolve, 45));
+    assert.equal(presetRectReads, 0, 'unrelated settings mutations must not invalidate native model/preset reads');
+    const option = modelSelect.selectedOptions[0];
+    const originalLabel = option.textContent;
+    option.textContent = 'Native renamed model';
+    await new Promise(resolve => win.setTimeout(resolve, 45));
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'Native renamed model',
+      'native option replacement still refreshes the displayed provider');
+    option.textContent = originalLabel;
+    unrelated.remove();
     hiddenPresetDuplicate.remove();
+    await new Promise(resolve => win.setTimeout(resolve, 45));
     assert.equal(presetRow.querySelector('[data-tle-stream-toggle]'), null,
       'the native streaming control is no longer attached to Current Preset');
 
@@ -407,7 +491,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(noOpMutations.length, 0, 'an unchanged Information Station refresh must not write DOM');
     noOpObserver.disconnect();
 
-    const presetMain = station.querySelector('[data-info-id="preset"] .tle-info-copy');
+    const presetMain = station.querySelector('[data-info-id="preset"] .tle-info-value-action');
     presetMain.click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const picker = win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]');
@@ -427,7 +511,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(presetChanges, 1);
     assert.equal(win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]'), null);
 
-    station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
+    station.querySelector('[data-info-id="preset"] .tle-info-title-action').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'jump arrow opens the native preset drawer independently of quick switching');
     drawerPanel.classList.remove('openDrawer');
@@ -445,7 +529,7 @@ test('Information Station restores its built-in providers, visibility and native
         assert.equal(station.hidden, false, 'a render during Organizer ownership must not hide the preserved Information Station');
         assert.equal(station.hidden, false);
         assert.equal(station.hasAttribute('inert'), false);
-        station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
+        station.querySelector('[data-info-id="preset"] .tle-info-title-action').click();
         assert.equal(drawerPanel.classList.contains('openDrawer'), true,
           'Information Station jumps remain actionable while Organizer owns the drawer');
         drawerPanel.classList.remove('openDrawer');
@@ -484,7 +568,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.hidden, false, 'a render during Engine Hub ownership must not hide the preserved Information Station');
     assert.equal(station.hidden, false);
     assert.equal(station.hasAttribute('inert'), false);
-    station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
+    station.querySelector('[data-info-id="preset"] .tle-info-title-action').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'Information Station jumps remain actionable while the real Engine Hub owns the drawer');
     drawerPanel.classList.remove('openDrawer');
@@ -500,7 +584,7 @@ test('Information Station restores its built-in providers, visibility and native
     informationApi.refresh();
     assert.equal(station.hidden, false, 'Information Station remains visible after repeated open and close');
     assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
-    assert.equal(station.querySelector('[data-info-id="preset"] .tle-info-arrow').hidden, true);
+    assert.equal(station.querySelector('[data-info-id="preset"] .tle-info-title-action').disabled, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"]'), null);
     assert.equal(streamingModeRow.hidden, false,
@@ -530,18 +614,21 @@ test('Information Station restores its built-in providers, visibility and native
     streamOption.dispatchEvent(new win.Event('change', { bubbles: true }));
     assert.equal(streamingModeRow.hidden, false);
     assert.equal(win.getComputedStyle(streamingModeRow).display, 'grid');
-    assert.equal(station.firstElementChild, streamingModeRow);
+    assert.equal(station.firstElementChild.nextElementSibling, streamingModeRow);
     assert.equal(nativeStreamChanges, nativeChangesBefore);
     assert.equal(streamSaves, nativeSavesBefore);
     assert.equal(tavernContext.chatCompletionSettings.stream_openai, true);
 
-    const canonicalIds = ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book'];
+    const canonicalIds = ['preset', 'preset-scheme', 'reasoning', 'api', 'world-info', 'theme', 'character', 'character-world-book'];
     const list = station.querySelector('.tle-info-list');
     const readOrder = () => [...list.children].map(row => row.dataset.infoId);
     const retainedTheme = list.querySelector('[data-info-id="theme"]');
     informationApi.setProviderSetting('preset', 'visible', true);
+    assert.equal(informationApi.getSettings()['preset-scheme'].visible, false, 'legacy shared visibility is migrated but preferences are independent');
+    assert.equal(informationApi.setProviderSetting('preset-scheme', 'quick', true), false, 'scheme has no redundant picker');
+    informationApi.setProviderSetting('preset-scheme', 'visible', true);
     assert.deepEqual(readOrder(), canonicalIds, 'restoring the first provider restores its canonical slot');
-    for (const id of ['reasoning', 'api', 'character', 'world-info']) {
+    for (const id of ['preset-scheme', 'reasoning', 'api', 'character', 'world-info']) {
       informationApi.setProviderSetting(id, 'visible', false);
       assert.deepEqual(readOrder(), canonicalIds.filter(value => value !== id));
       informationApi.setProviderSetting(id, 'visible', true);
@@ -553,6 +640,10 @@ test('Information Station restores its built-in providers, visibility and native
     informationApi.setStreamingShortcutEnabled(false);
     assert.equal(station.hidden, true);
     assert.deepEqual(readOrder(), []);
+    assert.equal(station.hidden, true, 'the heading alone never keeps the station visible');
+    informationApi.setStreamingShortcutEnabled(true);
+    assert.equal(station.hidden, false, 'streaming alone retains the heading');
+    informationApi.setStreamingShortcutEnabled(false);
     for (const id of [...canonicalIds].reverse()) informationApi.setProviderSetting(id, 'visible', true);
     assert.deepEqual(readOrder(), canonicalIds, 'reverse enable order does not change canonical ordering');
     informationApi.setStreamingShortcutEnabled(true);

@@ -54,3 +54,15 @@ test('startup trace bounds stage count and emits only allowlisted package metada
   assert.ok(!serialized.includes('must-not-appear'));
   assert.ok(!serialized.includes('chatText'));
 });
+
+test('Stable Loader startup subphases are bounded and can complete after Core entry', () => {
+  const diagnostics = { startedAt: new Date().toISOString(), startupStages: [] };
+  const trace = createStartupPerformanceTrace({performance:{now:()=>100},
+    __TLE_REMOTE_LOADER_STABLE_V1__:{version:'2.0.9',diagnostics}}, '0.3.494');
+  diagnostics.startupStages.push({name:'loader.bundle.inject',startOffsetMs:1,durationMs:20,status:'success',payload:'never-export'},
+    {name:'private-data',startOffsetMs:0,durationMs:1,status:'success'});
+  const report = trace.snapshot();
+  assert.ok(report.stages.some(x=>x.name==='loader.bundle.inject'&&x.durationMs===20));
+  assert.ok(!JSON.stringify(report).includes('never-export'));
+  assert.ok(!report.stages.some(x=>x.name==='private-data'));
+});

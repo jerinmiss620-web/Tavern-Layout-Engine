@@ -9,7 +9,7 @@ import { definition as sessionShortcuts } from '../../../runtime/features/sessio
 
 assert.equal(sessionShortcuts.id, 'session.shortcuts');
 assert.equal(sessionShortcuts.apiVersion, 3);
-assert.equal(sessionShortcuts.version, '1.0.8');
+assert.equal(sessionShortcuts.version, '1.0.10');
 assert.equal(sessionShortcuts.dependencies, undefined);
 
 function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0, scriptTrees = null } = {}) {
@@ -772,6 +772,26 @@ f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}}
   assert.equal(f.document.querySelector('#helper-content').style.display,'none');
   f.document.querySelector('#tle-control-panel').dispatchEvent(new f.window.Event('click',{bubbles:true}));await wait(5);
   assert.equal(f.document.querySelector('#regex-content').style.display,'none','TLE navigation closes extension folds.');
+  await f.api.destroy();f.window.close();
+}
+
+// Ordinary TLE controls and chat lifecycle events cannot re-scan a closed native Extensions drawer.
+{
+  const f=createFixture({helperExpanded:true,regexExpanded:true});
+  await f.start();
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['regex']}});
+  await wait(5);
+  const root=f.document.querySelector('#extensions_settings');
+  const oldQuery=root.querySelectorAll.bind(root);
+  let scans=0;
+  root.querySelectorAll=selector=>{if(selector==='.inline-drawer')scans++;return oldQuery(selector);};
+  f.document.querySelector('#tle-control-panel').dispatchEvent(new f.window.Event('click',{bubbles:true}));
+  f.window.dispatchEvent(new f.window.Event('chat_changed'));
+  await wait(5);
+  assert.equal(scans,0,'closed native Extensions must not scan folds for unrelated TLE activity');
+  await f.api.open('native:drawer:extensions-settings-button');
+  assert.equal(f.document.querySelector('#helper-content').style.display,'none');
+  assert.equal(f.document.querySelector('#regex-content').style.display,'none');
   await f.api.destroy();f.window.close();
 }
 

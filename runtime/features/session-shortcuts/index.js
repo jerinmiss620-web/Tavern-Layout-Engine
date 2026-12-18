@@ -14,7 +14,7 @@ export function createSessionShortcutsModule(context) {
     throw new Error('Session Shortcuts is missing a required Core API v3 service.');
   }
   const performanceSampler = WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
-  const VERSION='1.0.8', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='1.0.10', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
@@ -370,8 +370,12 @@ export function createSessionShortcutsModule(context) {
       if(target&&!currentTarget)return false;
       return current.every(entry=>isExpandedFold(entry)===Boolean(currentTarget&&currentTarget.drawer===entry.drawer));
     };
-    if(changed)await waitFor(()=>matches()?true:null,3000,target?'目标扩展折叠区域未能完成展开。':'其他扩展折叠区域未能全部闭合。',navigationSignal);
-    if(!matches())throw new Error('扩展折叠状态未能同步。');
+    // The initial pass already confirmed every current fold when nothing
+    // changed. Only native clicks require a second, settled-state validation.
+    if(changed){
+      await waitFor(()=>matches()?true:null,3000,target?'目标扩展折叠区域未能完成展开。':'其他扩展折叠区域未能全部闭合。',navigationSignal);
+      if(!matches())throw new Error('扩展折叠状态未能同步。');
+    }
     return Object.freeze({foldCount:entries.length,expanded:target?.drawer?.id||null});
   }
   function scheduleExtensionFoldState(entry=null){
@@ -401,9 +405,12 @@ export function createSessionShortcutsModule(context) {
   function onTleNavigationClick(event){
     if(!foldManagerActive||activeNavigationTarget)return;
     if(event.target?.closest?.('.tle-session-shortcuts-rail'))return;
-    if(event.target?.closest?.('#tle-control-panel, #tle-chat-tools-panel')){scheduleExtensionFoldState(null);return;}
+    const inPanel=event.target?.closest?.('#tle-control-panel, #tle-chat-tools-panel');
     const trigger=event.target?.closest?.('#tle-chat-tools-toggle');
-    if(trigger&&(Number(event.detail)||0)<2)scheduleExtensionFoldState(null);
+    if(!inPanel&&!(trigger&&(Number(event.detail)||0)<2))return;
+    // Opening the native Extensions drawer already closes its top-level folds.
+    // Unrelated TLE controls must not repeatedly scan a closed drawer.
+    if(foldPanelOpen||isExtensionsPanelOpen())scheduleExtensionFoldState(null);
   }
   function onExtensionsPanelMutation(){
     if(!foldManagerActive)return;
@@ -772,7 +779,7 @@ export function createSessionShortcutsModule(context) {
   }
   function handleOutsidePointerDown(event){if(!rail||rail.dataset.persistent==='true')return;if(event.target?.closest?.('.tle-session-shortcuts-rail'))return;closeRail();}
   function onEscape(event){if(event.key==='Escape'&&rail&&rail.dataset.persistent!=='true')closeRail();}
-  function onChatChanged(){if(rail?.dataset.persistent!=='true')closeRail();clearClick();clearSuppression();cancelNavigation();if(foldManagerActive)scheduleExtensionFoldState(null);helperMenuInstance?.refresh();}
+  function onChatChanged(){if(rail?.dataset.persistent!=='true')closeRail();clearClick();clearSuppression();cancelNavigation();if(foldManagerActive&&(foldPanelOpen||isExtensionsPanelOpen()))scheduleExtensionFoldState(null);helperMenuInstance?.refresh();}
   function onResize(){const mobile=isMobile();if(mobile!==lastMobile){lastMobile=mobile;clearClick();closeRail();syncPresentation();try{DOC.dispatchEvent(new WIN.Event(CONFIG_EVENT));}catch{}}}
   function watchNativeTargets(){
     nativeTargetObserver?.disconnect();nativeTargetObserver=null;
@@ -814,10 +821,13 @@ export function createSessionShortcutsModule(context) {
     }
   }
   function onBodyMutations(records){
-    let relevant=false;for(const record of records)for(const node of record.addedNodes){
-      if(node?.nodeType!==1)continue;
-      if(node.id==='top-settings-holder'||node.querySelector?.('#top-settings-holder'))watchNativeTargets();
-      if(node.id==='tle-control-panel'||node.id==='tle-chat-tools-toggle'||node.id==='top-settings-holder'||node.id==='extensions_settings'||node.id==='rm_extensions_block'||node.id==='regex_container'||node.querySelector?.('#tle-control-panel, #tle-chat-tools-toggle, #top-settings-holder, #extensions_settings, #rm_extensions_block, #regex_container')){relevant=true;break;}
+    let relevant=false;for(const record of records){
+      if(record.target?.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list'))continue;
+      for(const node of record.addedNodes){
+        if(node?.nodeType!==1)continue;
+        if(node.id==='top-settings-holder'||node.querySelector?.('#top-settings-holder'))watchNativeTargets();
+        if(node.id==='tle-control-panel'||node.id==='tle-chat-tools-toggle'||node.id==='top-settings-holder'||node.id==='extensions_settings'||node.id==='rm_extensions_block'||node.id==='regex_container'||node.querySelector?.('#tle-control-panel, #tle-chat-tools-toggle, #top-settings-holder, #extensions_settings, #rm_extensions_block, #regex_container')){relevant=true;break;}
+      }
     }
     if(relevant){attachSettings();syncPresentation();}
   }

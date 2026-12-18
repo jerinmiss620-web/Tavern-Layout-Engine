@@ -38,6 +38,7 @@ export function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}
   #tle-scroll-bottom > .tle-scroll-dots > i { animation: none; opacity: .85; }
 }`;
   const THRESHOLD = 100;
+  const SCROLL_SAMPLE_MS = 80;
   const requestFrame = typeof HOST_WIN.requestAnimationFrame === 'function'
     ? HOST_WIN.requestAnimationFrame.bind(HOST_WIN) : callback => HOST_WIN.setTimeout(callback, 16);
   const cancelFrame = typeof HOST_WIN.cancelAnimationFrame === 'function'
@@ -45,7 +46,8 @@ export function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}
   const state = {
     destroyed: false, started: false, enabled: Boolean(options.enabled),
     chat: null, form: null, button: null, frame: 0, generating: false, generationDirty: false,
-    onScroll: null, eventSource: null, eventListeners: [],
+    onScroll: null, scrollTimer: 0, postFrameTimer: 0, scrollFrame: false,
+    lastScrollSample: -Infinity, eventSource: null, eventListeners: [],
   };
 
   function isNativeGenerationVisible() {
@@ -67,9 +69,55 @@ export function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}
     return style;
   }
   function removeStyle() { HOST_DOC.getElementById(STYLE_ID)?.remove(); }
-  function queueUpdate() {
-    if (state.destroyed || state.frame) return;
-    state.frame = requestFrame(() => { state.frame = 0; if (!state.destroyed) updateButton(); });
+  function clearScrollTimer() {
+    if (state.scrollTimer) HOST_WIN.clearTimeout(state.scrollTimer);
+    state.scrollTimer = 0;
+  }
+  function clearPostFrameTimer() {
+    if (state.postFrameTimer) HOST_WIN.clearTimeout(state.postFrameTimer);
+    state.postFrameTimer = 0;
+  }
+  function queueUpdate(scrollOnly = false) {
+    if (state.destroyed || !state.enabled) return;
+    // Native lifecycle events supersede a scroll sample and retain their
+    // existing next-frame semantics, even when a scroll frame is pending.
+    if (!scrollOnly) {
+      clearScrollTimer();
+      clearPostFrameTimer();
+      state.scrollFrame = false;
+    }
+    if (state.frame || state.postFrameTimer) return;
+    state.scrollFrame = scrollOnly;
+    state.frame = requestFrame(() => {
+      state.frame = 0;
+      const deferRead = state.scrollFrame;
+      state.scrollFrame = false;
+      if (state.destroyed || !state.enabled) return;
+      if (!deferRead) { updateButton(); return; }
+      // A read in rAF can force layout after virtualization writes in that
+      // same frame. A subsequent task gives the browser a rendering
+      // opportunity first. It is best effort, not a guaranteed paint fence.
+      state.postFrameTimer = HOST_WIN.setTimeout(() => {
+        state.postFrameTimer = 0;
+        if (state.destroyed || !state.enabled) return;
+        state.lastScrollSample = HOST_WIN.performance?.now?.() ?? Date.now();
+        updateButton();
+      }, 0);
+    });
+  }
+  function queueScrollUpdate() {
+    if (state.destroyed || !state.enabled || state.frame || state.scrollTimer || state.postFrameTimer) return;
+    const now = HOST_WIN.performance?.now?.() ?? Date.now();
+    const remaining = SCROLL_SAMPLE_MS - (now - state.lastScrollSample);
+    if (remaining <= 0) {
+      queueUpdate(true);
+    } else {
+      // One trailing sample even if scrolling stops; no idle timer or polling.
+      state.scrollTimer = HOST_WIN.setTimeout(() => {
+        state.scrollTimer = 0;
+        queueUpdate(true);
+      }, Math.ceil(remaining));
+    }
   }
   function updateButton() {
     const chat = state.chat, button = state.button;
@@ -119,8 +167,11 @@ export function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}
     const chat = HOST_DOC.getElementById('chat'), form = HOST_DOC.getElementById('form_sheld');
     if (state.chat !== chat) {
       if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
+      clearScrollTimer();
+      clearPostFrameTimer();
+      state.lastScrollSample = -Infinity;
       state.chat = chat || null;
-      if (state.chat) { state.onScroll ||= queueUpdate; state.chat.addEventListener('scroll', state.onScroll, { passive: true }); }
+      if (state.chat) { state.onScroll ||= queueScrollUpdate; state.chat.addEventListener('scroll', state.onScroll, { passive: true }); }
     }
     if (state.form !== form) {
       state.form = form || null;
@@ -175,6 +226,10 @@ export function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}
   function clearRuntime() {
     if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
     if (state.frame) cancelFrame(state.frame);
+    clearScrollTimer();
+    clearPostFrameTimer();
+    state.scrollFrame = false;
+    state.lastScrollSample = -Infinity;
     clearEventSubscriptions(); state.button?.remove();
     state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false; state.generationDirty = false;
   }

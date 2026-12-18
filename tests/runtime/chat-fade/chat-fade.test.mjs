@@ -139,7 +139,14 @@ test('Chat Fade keeps its existing controls and preferences, mirrors wallpaper, 
   assert.equal(h.activeResizeObservers, 0);
   assert.equal(h.subscriptions.size, 0, 'disabled Chat Fade must not subscribe to chat lifecycle events');
 
+  const wallpaper = doc.getElementById('bg1');
+  wallpaper.style.backgroundImage = 'url("https://chat-fade.test/unused.png")';
+  let wallpaperGeometryReads = 0;
+  const originalRect = wallpaper.getBoundingClientRect;
+  wallpaper.getBoundingClientRect = () => { wallpaperGeometryReads++; return originalRect(); };
   dispatchChange(win, h.enabledInput, true);
+  assert.equal(wallpaperGeometryReads, 0, 'a painted page theme takes precedence without measuring its unused wallpaper');
+  assert.match(doc.getElementById('tle-chat-fade-engine-style').textContent, /padding-block-end: 35px !important/);
   assert.equal(win.localStorage.getItem('tle.chatFade.enabled'), 'true');
   assert.ok(doc.getElementById('tle-chat-fade-engine-style'));
   assert.ok(doc.getElementById('chat').classList.contains('tle-chat-fade-active'));
@@ -150,6 +157,23 @@ test('Chat Fade keeps its existing controls and preferences, mirrors wallpaper, 
   assert.equal(h.rootObservers.size, 1);
   assert.ok(h.activeMutationObservers >= 2);
   assert.equal(h.activeResizeObservers, 1);
+
+  await settleObservers();
+  h.flushFrames();
+  let pageChatGeometryReads = 0;
+  const pageChat = doc.getElementById('chat');
+  const originalChatRect = pageChat.getBoundingClientRect;
+  pageChat.getBoundingClientRect = () => { pageChatGeometryReads++; return originalChatRect(); };
+  for (const type of ['CHAT_CHANGED', 'CHAT_LOADED']) {
+    for (const handler of h.subscriptions.get(type) || []) handler();
+  }
+  h.flushFrames();
+  assert.equal(pageChatGeometryReads, 0, 'same-root chat lifecycle must not remeasure an active page mask');
+  win.dispatchEvent(new win.Event('resize'));
+  h.flushFrames();
+  assert.equal(pageChatGeometryReads, 0, 'active CSS page masks do not require geometry on resize notifications');
+  assert.ok(pageChat.classList.contains('tle-chat-fade-active'));
+  pageChat.getBoundingClientRect = originalChatRect;
 
   dispatchChange(win, h.paddingInput, false);
   assert.equal(win.localStorage.getItem('tle.chatFade.bottomPadding'), 'false');

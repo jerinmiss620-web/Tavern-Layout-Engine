@@ -134,6 +134,18 @@ export function isShortcutMenuUpgrade(previous, next) {
     JSON.stringify(next.permissions) === JSON.stringify([...previous.permissions, 'service:quick-ui']);
 }
 
+// A new Core version must never silently undo an independent package release.
+// Fail closed: integrate the newer source into the candidate and rebuild.
+export function assertRuntimePackageVersionsDoNotRegress(previous, next) {
+  const nextById = new Map(next.packages.map(item => [item.id, item]));
+  for (const item of previous.packages) {
+    const candidate = nextById.get(item.id);
+    if (!candidate) continue; // Package removal is a separate Core contract change.
+    assert.ok(compareVersions(candidate.version, item.version) >= 0,
+      'Test Core release cannot downgrade ' + item.id + ' from ' + item.version + ' to ' + candidate.version);
+  }
+}
+
 export function chooseRuntimePackageManifest(compatibility, main) {
   if (!compatibility && !main) return null;
   if (!compatibility) return validateRuntimePackageManifest(main, 'main Test Runtime package feed');
@@ -141,8 +153,12 @@ export function chooseRuntimePackageManifest(compatibility, main) {
   validateRuntimePackageManifest(compatibility, 'compatibility Test Runtime package feed');
   validateRuntimePackageManifest(main, 'main Test Runtime package feed');
   const order = compareVersions(compatibility.version, main.version);
-  if (order > 0) return compatibility;
-  if (order < 0) return main;
+  if (order !== 0) {
+    const newer = order > 0 ? compatibility : main;
+    const older = order > 0 ? main : compatibility;
+    assertRuntimePackageVersionsDoNotRegress(older, newer);
+    return newer;
+  }
   const leftRevision = compatibility.revision ?? 0;
   const rightRevision = main.revision ?? 0;
   if (leftRevision !== rightRevision) {

@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { createOptionalScriptManager } from '../../../runtime/core/optional-script-manager.js';
 
-const manifestText = readFileSync(new URL('../../../optional-modules/manifest.json', import.meta.url), 'utf8');
+const manifestText = readFileSync(new URL('../../../optional-modules/test-manifest.json', import.meta.url), 'utf8');
 const wallpaperText = readFileSync(new URL('../../../optional-modules/theme-wallpaper/theme-wallpaper-v4.1.json', import.meta.url), 'utf8');
-const overrideText = readFileSync(new URL('../../../optional-modules/freesia-override/freesia-override-v1.88.7.json', import.meta.url), 'utf8');
+const overrideText = readFileSync(new URL('../../../optional-modules/freesia-override/freesia-override-v1.88.25.json', import.meta.url), 'utf8');
 
 function makeResponse(text, status = 200) {
   return { ok: status >= 200 && status < 300, status, async text() { return text; } };
@@ -32,9 +32,9 @@ function createHarness(initialTrees = []) {
   };
   window.fetch = async url => {
     fetched.push(String(url));
-    if (String(url).endsWith('/manifest.json')) return makeResponse(manifestText);
+    if (String(url).endsWith('/test-manifest.json')) return makeResponse(manifestText);
     if (String(url).endsWith('theme-wallpaper-v4.1.json')) return makeResponse(wallpaperText);
-    if (String(url).endsWith('freesia-override-v1.88.7.json')) return makeResponse(overrideText);
+    if (String(url).endsWith('freesia-override-v1.88.25.json')) return makeResponse(overrideText);
     return makeResponse('', 404);
   };
   window.confirm = () => true;
@@ -83,6 +83,8 @@ test('wallpaper and Freesia Override install through the allowlisted manifest an
   const override = trees.find(item => item.type === 'script' && item.id === '66c0243c-e963-48a3-a960-ed641bbb332e');
   assert.ok(override);
   assert.equal(override.enabled, true);
+  assert.equal(override.name, 'Freesia 覆盖侠 v1.88.25');
+  assert.equal(override.content, JSON.parse(overrideText).content);
 
   let wallpaperCleanup = 0;
   let overrideCleanup = 0;
@@ -106,14 +108,14 @@ test('wallpaper and Freesia Override install through the allowlisted manifest an
   assert.equal(trees.find(item => item.type === 'script' && item.id === 'd354e7f5-1719-4942-a63d-71f6db16c059').enabled, false,
     'removing Freesia Override leaves wallpaper state unchanged');
   assert.ok(harness.fetched.some(url => url.includes('theme-wallpaper-v4.1.json')));
-  assert.ok(harness.fetched.some(url => url.includes('freesia-override-v1.88.7.json')));
+  assert.ok(harness.fetched.some(url => url.includes('freesia-override-v1.88.25.json')));
 
   harness.manager.destroy();
   harness.dom.window.close();
 });
 
 test('optional script manager fails closed on name/ID collisions and untrusted manifest source URLs', async () => {
-  const collision = createHarness([{ type: 'script', id: 'different-id', name: 'Freesia 覆盖侠 v1.88.7', enabled: true }]);
+  const collision = createHarness([{ type: 'script', id: 'different-id', name: 'Freesia 覆盖侠 v1.88.25', enabled: true }]);
   const collisionStatus = await collision.manager.refresh();
   assert.equal(collisionStatus.packages['freesia-override'].mode, 'collision');
   const collisionInstall = await collision.manager.perform('freesia-override', 'install');
@@ -124,7 +126,7 @@ test('optional script manager fails closed on name/ID collisions and untrusted m
 
   const invalid = createHarness();
   invalid.window.fetch = async url => {
-    if (String(url).endsWith('/manifest.json')) {
+    if (String(url).endsWith('/test-manifest.json')) {
       const manifest = JSON.parse(manifestText);
       manifest.packages.find(item => item.key === 'theme-wallpaper').sources[0].url = 'https://attacker.invalid/evil.json';
       return makeResponse(JSON.stringify(manifest));
@@ -140,7 +142,7 @@ test('optional script manager fails closed on name/ID collisions and untrusted m
 
   const changedHash = createHarness();
   changedHash.window.fetch = async url => {
-    if (String(url).endsWith('/manifest.json')) {
+    if (String(url).endsWith('/test-manifest.json')) {
       const manifest = JSON.parse(manifestText);
       manifest.packages.find(item => item.key === 'theme-wallpaper').sha256 = '0'.repeat(64);
       return makeResponse(JSON.stringify(manifest));
@@ -157,10 +159,10 @@ test('optional script manager fails closed on name/ID collisions and untrusted m
 
   const changedCommit = createHarness();
   changedCommit.window.fetch = async url => {
-    if (String(url).endsWith('/manifest.json')) {
+    if (String(url).endsWith('/test-manifest.json')) {
       const manifest = JSON.parse(manifestText);
       manifest.packages.find(item => item.key === 'freesia-override').sources[0].url =
-        'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/optional-modules/freesia-override/freesia-override-v1.88.7.json';
+        'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/optional-modules/freesia-override/freesia-override-v1.88.25.json';
       return makeResponse(JSON.stringify(manifest));
     }
     return makeResponse('', 404);
@@ -168,7 +170,7 @@ test('optional script manager fails closed on name/ID collisions and untrusted m
   const changedCommitInstall = await changedCommit.manager.perform('freesia-override', 'install');
   assert.equal(changedCommitInstall.ok, false);
   assert.match(changedCommitInstall.message, /可信镜像|清单不合法|所有/);
-  assert.equal(changedCommit.fetched.some(url => url.includes('freesia-override-v1.88.7.json')), false,
+  assert.equal(changedCommit.fetched.some(url => url.includes('freesia-override-v1.88.25.json')), false,
     'a different Git commit is rejected before the script payload is downloaded');
   changedCommit.manager.destroy();
   changedCommit.dom.window.close();
@@ -203,4 +205,20 @@ test('optional script manager reports unavailable when the TavernHelper script b
   assert.equal(install.ok, false);
   manager.destroy();
   dom.window.close();
+});
+
+test('old managed Override remains identified and a separately imported older script cannot be duplicated', async () => {
+  const old = createHarness([{ type: 'script', id: '66c0243c-e963-48a3-a960-ed641bbb332e', name: 'Freesia 覆盖侠 v1.88.7', enabled: true }]);
+  const status = await old.manager.refresh();
+  assert.equal(status.packages['freesia-override'].version, '1.88.25');
+  assert.equal(status.packages['freesia-override'].mode, 'enabled');
+  assert.match(status.packages['freesia-override'].message, /已安装 v1\.88\.7.*v1\.88\.25/);
+  assert.equal((await old.manager.perform('freesia-override', 'install')).ok, false);
+  assert.equal(old.getTrees().length, 1);
+  old.manager.destroy(); old.dom.window.close();
+  const manual = createHarness([{ type: 'script', id: 'manual-import-id', name: 'Freesia 覆盖侠 v1.88.24', enabled: true }]);
+  assert.equal((await manual.manager.refresh()).packages['freesia-override'].mode, 'collision');
+  assert.equal((await manual.manager.perform('freesia-override', 'install')).ok, false);
+  assert.equal(manual.fetched.length, 0);
+  manual.manager.destroy(); manual.dom.window.close();
 });

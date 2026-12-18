@@ -129,6 +129,19 @@ test('Resource Catalog reads native ST resource lists without exposing host sett
   const worldInfo = await catalog.list('worldInfo');
   assert.equal(worldInfo[1].value, 'book-b');
   assert.equal(worldInfo[1].legacyKey, JSON.stringify(['world_info', 'book-b']));
+  assert.deepEqual(catalog.readGlobalWorldInfoNames(), ['Book B']);
+  assert.deepEqual(worldInfo.filter(item => item.selected).map(item => item.label), catalog.readGlobalWorldInfoNames());
+  const globalControl = dom.window.document.getElementById('world_info');
+  const editor = dom.window.document.createElement('select');
+  editor.id = 'world_editor_select';
+  editor.innerHTML = '<option selected>Role Book</option>';
+  globalControl.after(editor);
+  globalControl.multiple = false;
+  assert.equal(catalog.readGlobalWorldInfoNames(), null, 'a single-select is not a validated global multi-select');
+  assert.deepEqual(await catalog.list('worldInfo', { mount: false }), []);
+  globalControl.multiple = true;
+  globalControl.options[0].selected = false;
+  globalControl.options[1].selected = true;
 
   const managedWorldInfo = await catalog.listForManagement('worldInfo');
   assert.equal(managedWorldInfo.length, 2);
@@ -245,6 +258,8 @@ test('Resource Catalog applies native changes exactly once and revalidates each 
   assert.equal(dom.window.document.getElementById('reasoning_select').value, 'normal');
   assert.equal(dom.window.document.getElementById('model_openai').value, 'gpt-4.1');
   assert.equal(dom.window.document.querySelector('#world_info option[value="book-a"]').selected, true);
+  assert.deepEqual(catalog.readGlobalWorldInfoNames(), ['Book A', 'Book B']);
+  assert.deepEqual((await catalog.list('worldInfo')).filter(item => item.selected).map(item => item.label), catalog.readGlobalWorldInfoNames());
   assert.deepEqual([themeChanges, presetChanges, reasoningChanges, modelChanges, worldChanges], [1, 1, 1, 1, 1]);
 
   await assert.rejects(

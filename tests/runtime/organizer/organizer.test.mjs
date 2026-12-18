@@ -349,7 +349,7 @@ test('real navigation rail and Information Station remain visible and actionable
       'externally registered Core Information Station providers remain visible');
     assert.equal(information.list().find(item => item.id === 'test-preset')?.routeId, 'preset-manager',
       'the external provider retains its native jump route');
-    assert.ok(station.querySelector('[data-info-id="test-preset"] .tle-info-arrow'),
+    assert.ok(station.querySelector('[data-info-id="test-preset"] .tle-info-title-action'),
       'the jump control is present even if the provider row was created before its route became available');
     assert.equal(holder.hidden, false);
     assert.equal(topBar.hidden, false);
@@ -376,8 +376,8 @@ test('real navigation rail and Information Station remain visible and actionable
     assert.equal(station.hidden, false);
     assert.equal(station.hasAttribute('inert'), false);
 
-    station.querySelector('[data-info-id="test-preset"] .tle-info-arrow').click();
-    assert.equal(presetOpened, 1, 'Information Station quick-switch remains available beside the Organizer drawer');
+    station.querySelector('[data-info-id="test-preset"] .tle-info-title-action').click();
+    assert.equal(presetOpened, 1, 'Information Station native jump remains available beside the Organizer drawer');
 
     assert.equal(workspace.close(), true);
     assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'false');
@@ -395,11 +395,11 @@ test('real navigation rail and Information Station remain visible and actionable
     information.activate('test-preset');
     assert.equal(presetOpened, 2);
     presetOpened = 0;
-    const restoredJump = station.querySelector('[data-info-id=\"test-preset\"] .tle-info-arrow');
+    const restoredJump = station.querySelector('[data-info-id=\"test-preset\"] .tle-info-title-action');
     assert.ok(restoredJump?.isConnected);
     assert.equal(restoredJump.disabled, false);
     restoredJump.click();
-    assert.equal(presetOpened, 1, 'Information Station quick-switch remains available after Organizer closes');
+    assert.equal(presetOpened, 1, 'Information Station native jump remains available after Organizer closes');
   } finally {
     await core.destroy();
     dom.window.close();
