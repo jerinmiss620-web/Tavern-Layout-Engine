@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.27');
+assert.equal(definition.version, '1.0.28');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -321,7 +321,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.27');
+  assert.equal(definition.version, '1.0.28');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -781,6 +781,13 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(lastAppliedRows[0].querySelector('[data-tle-prompt-entry-last-applied-badge]')?.textContent, '当前（上次应用）');
   assert.equal(currentPresetRow.querySelector('[data-tle-prompt-entry-last-applied-badge]'), null,
     'The default badge and last-applied badge remain independent when another scheme is applied.');
+  const currentEntryHeader = presetGroups[0].querySelector('[data-tle-prompt-entry-heading]')
+    || managerPopup.rootContent.querySelector('[data-tle-prompt-entry-preset-group] [data-tle-prompt-entry-heading]');
+  assert.doesNotMatch(currentEntryHeader?.textContent || '', /上次应用：备用方案/,
+    'Header should not duplicate the last-applied scheme name once the matching row is badged.');
+  const mobileStyle = managerPopup.rootContent.querySelector('[data-tle-preset-reasoning-mobile]')?.textContent || '';
+  assert.match(mobileStyle, /\[data-tle-prompt-entry-scheme-row="true"\]\s*\{[^}]*flex-direction:\s*column !important;/,
+    'Mobile layout stacks scheme label/badges above action buttons in two rows.');
   assert.ok(![...managerPopup.rootContent.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'));
   assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));

@@ -794,9 +794,11 @@ export function createPresetCompanionModule(context) {
         for (const scheme of schemeList) {
           const row = quickUI.node('div', 'flex-container alignItemsCenter');
           row.dataset.tlePromptEntrySchemeRow = 'true';
+          row.style.gap = '0.5rem';
           row.style.marginBottom = '0.35rem';
           const copy = quickUI.node('div', 'flex1');
           copy.style.minWidth = '0';
+          copy.style.overflowWrap = 'anywhere';
           const name = quickUI.node('strong', '', scheme.name);
           const stateValues = Object.values(scheme.states || {});
           const enabledCount = stateValues.filter(enabled => enabled === true).length;
@@ -811,6 +813,8 @@ export function createPresetCompanionModule(context) {
 
           const actions = quickUI.node('div', 'flex-container alignItemsCenter');
           actions.dataset.tlePromptEntrySchemeActions = 'true';
+          actions.style.flexShrink = '0';
+          actions.style.gap = '0.25rem';
           const belongsToPreset = Boolean(preset
             && (String(scheme.presetIdentity) === String(preset.key)
               || (!scheme.presetIdentity && scheme.presetName === promptSchemePresetName(preset))));
@@ -984,7 +988,9 @@ export function createPresetCompanionModule(context) {
         section.appendChild(heading);
         section.appendChild(createReasoningRow(preset, isCurrentPreset));
         const entryHeader = createEntryHeader(schemeList.length > 0);
-        if (isCurrentPreset && schemeList.length) {
+        const hasMatchedLastApplied = Boolean(isCurrentPreset && live.activeId
+          && schemeList.some(scheme => scheme.id === live.activeId));
+        if (isCurrentPreset && schemeList.length && !hasMatchedLastApplied) {
           entryHeader.appendChild(quickUI.node('small', 'notes', '上次应用：' + live.label));
         }
         section.appendChild(entryHeader);
@@ -1148,6 +1154,32 @@ export function createPresetCompanionModule(context) {
           grid-area: create;
           justify-self: end;
           white-space: nowrap;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 0.3rem !important;
+          margin-bottom: 0.55rem !important;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] > .flex1 {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 0.25rem 0.45rem;
+          width: 100%;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] [data-tle-prompt-entry-scheme-count="true"],
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] [data-tle-prompt-entry-last-applied-badge="true"] {
+          margin-left: 0 !important;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-actions="true"] {
+          display: flex !important;
+          flex-wrap: wrap !important;
+          align-items: center !important;
+          justify-content: flex-end !important;
+          gap: 0.25rem !important;
+          width: 100%;
         }
       }
     `;
