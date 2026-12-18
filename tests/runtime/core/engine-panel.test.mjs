@@ -704,8 +704,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.match(engineStyle, /\.tle-engine-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
   assert.equal(engineTabs[0].getAttribute('aria-pressed'), 'true');
   assert.match(engineStyle, /\.tle-engine-tab\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--SmartThemeQuoteColor/);
-  const tabSummary = engine.element.querySelector('[data-tle-engine-tab-summary]');
-  assert.match(tabSummary?.textContent || '', /侧栏信息站设置/);
+  assert.equal(engine.element.querySelector('[data-tle-engine-tab-summary]'), null);
   assert.equal(engine.element.querySelector('[data-tle-setting="pc-hamburger"]').closest('.tle-section').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('.tle-section').hidden, true);
   assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, true);
@@ -714,10 +713,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('.tle-section').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-engine-section="grouping"]').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-setting="regex-grouping-enabled"]').closest('.tle-section').hidden, false);
-  assert.match(tabSummary?.textContent || '', /折叠侠设置/);
   engine.element.querySelector('[data-tle-engine-tab="chat"]').click();
   assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, false);
-  assert.match(tabSummary?.textContent || '', /渐隐侠与留白/);
   engine.element.querySelector('[data-tle-engine-tab="extensions"]').click();
   assert.equal(engine.element.querySelector('[data-tle-engine-section="preset-scheme"]').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-engine-section="optional"]').hidden, false);

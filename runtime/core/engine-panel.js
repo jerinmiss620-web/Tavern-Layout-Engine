@@ -98,7 +98,6 @@ export function createEnginePanelUI(options = {}) {
     + '#tle-control-panel .tle-engine-tab[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); color: var(--SmartThemeQuoteColor, inherit); }\n'
     + '#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n'
     + '#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n'
-    + '#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n'
     + '#tle-control-panel .tle-update-heading { margin-top: 6px; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n'
@@ -1076,37 +1075,31 @@ export function createEnginePanelUI(options = {}) {
     {
       id: 'navigation',
       label: '导航信息',
-      summary: '包含：PC 汉堡与滑动侧栏 / 导航显示模式与宽度 / 整理侠入口 / 侧栏信息站设置',
       sections: [navigationInteractionSection, navigationSection, informationSection],
     },
     {
       id: 'layout',
       label: '页面布局',
-      summary: '包含：首页记录预览 / 折叠侠设置 / 正则与预设分组 / 预设与角色双栏状态',
       sections: [homeSection, foldSection, groupingSection, layoutSection],
     },
     {
       id: 'chat',
       label: '聊天增强',
-      summary: '包含：快捷聊天按钮与自定义入口 / 会话侠 / 伪装侠 / 回底侠 / 渐隐侠与留白',
       sections: [chatShortcutSection, chatSection],
     },
     {
       id: 'extensions',
       label: '预设扩展',
-      summary: '包含：预设方案管理入口 / 预设推理配套 / 主题壁纸 / 覆盖侠 / 移动端编辑',
       sections: [presetSection, optionalSection],
     },
     {
       id: 'compat',
       label: '兼容修复',
-      summary: '包含：标准层级 / 导航宽度与图标 / 聊天区定位 / 面板底色 / 侧栏文字改色',
       sections: [compatibilitySection],
     },
     {
       id: 'system',
       label: '更新排查',
-      summary: '包含：版本检查与更新 / 暂停与紧急恢复 / 模块版本 / 引擎体检仪',
       sections: [updateSection, engineStateSection, diagnosticsSection],
     },
   ];
@@ -1114,8 +1107,6 @@ export function createEnginePanelUI(options = {}) {
   tabBar.dataset.tleEngineTabs = 'true';
   tabBar.setAttribute('role', 'tablist');
   tabBar.setAttribute('aria-label', 'TLE 设置分区');
-  const tabSummary = makeNode(hostDocument, 'p', 'tle-engine-tab-summary', '');
-  tabSummary.dataset.tleEngineTabSummary = 'true';
   const tabButtons = new Map();
   let systemTabDot = null;
   let activeTabId = 'navigation';
@@ -1123,7 +1114,6 @@ export function createEnginePanelUI(options = {}) {
   function setActiveTab(nextTabId) {
     const target = ENGINE_TABS.find(item => item.id === nextTabId) || ENGINE_TABS[0];
     activeTabId = target.id;
-    tabSummary.textContent = target.summary;
     const visibleSections = new Set(target.sections);
     for (const tab of ENGINE_TABS) {
       const selected = tab.id === target.id;
@@ -1144,7 +1134,6 @@ export function createEnginePanelUI(options = {}) {
     button.type = 'button';
     button.dataset.tleEngineTab = tab.id;
     button.setAttribute('role', 'tab');
-    button.title = tab.summary;
     if (tab.id === 'system') {
       systemTabDot = makeNode(hostDocument, 'span', 'tle-engine-tab-dot');
       systemTabDot.dataset.tleTabAlert = 'system';
@@ -1163,7 +1152,6 @@ export function createEnginePanelUI(options = {}) {
   panel.append(
     header,
     tabBar,
-    tabSummary,
     navigationInteractionSection,
     navigationSection,
     informationSection,
