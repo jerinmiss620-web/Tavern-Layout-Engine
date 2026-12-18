@@ -1,27 +1,29 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18T08:23:21.649Z",
+  "updated_at": "2026-12-18T08:25:01.616Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.517",
   "task": "Test Core v0.3.517 release",
   "branch": "feat/issues-273-274-mobile-edit",
   "base_commit": "84d71c7147482bc13b0e7d58d247435a2e5ffc15",
-  "recorded_at_commit": "b197ac4767c7c87138f2883742a7f8133108cd0d",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "258965a70d0ed7e46d1c4c038dbfe97ef4dd7e7d",
+  "phase": "local-regression-passed",
   "status": "in-progress",
   "pr": null,
   "ci": null,
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Full npm test passed",
+    "Local Test channel verification passed"
   ],
   "pending": [
-    "Full regression",
     "Compatibility feed",
-    "Remote byte verification"
+    "Remote byte verification",
+    "Remote Loader verification"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
