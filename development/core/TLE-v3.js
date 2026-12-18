@@ -10935,7 +10935,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
     dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
-    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
+    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-control-panel > .tle-section[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 8px; padding: 0; }\n#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 4px; min-width: max-content; margin: 0; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 65%, transparent); border-radius: 8px; color: inherit; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font: inherit; font-size: 12px; line-height: 1.25; white-space: nowrap; cursor: pointer; }\n#tle-control-panel .tle-engine-tab:hover, #tle-control-panel .tle-engine-tab:focus-visible { border-color: var(--SmartThemeQuoteColor, currentColor); }\n#tle-control-panel .tle-engine-tab[aria-selected="true"] { color: var(--SmartThemeQuoteColor, inherit); border-color: var(--SmartThemeQuoteColor, currentColor); background: color-mix(in srgb, var(--SmartThemeQuoteColor, #888) 14%, transparent); font-weight: 650; }\n#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
     const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
@@ -11973,10 +11973,95 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     wrapSectionInDrawer(chatSection, "chat", "\u804A\u5929\u754C\u9762\u529F\u80FD", true);
     wrapSectionInDrawer(informationSection, "information", "\u4FA7\u680F\u4FE1\u606F\u7AD9\u8BBE\u7F6E", false);
-    wrapSectionInDrawer(foldSection, "fold", "\u6298\u53E0\u4FA0\u8BBE\u7F6E", false);
-    wrapSectionInDrawer(optionalSection, "optional", "\u53EF\u9009\u529F\u80FD\u5305", false);
+    const foldDrawer = wrapSectionInDrawer(foldSection, "fold", "\u6298\u53E0\u4FA0\u8BBE\u7F6E", false);
+    const optionalDrawer = wrapSectionInDrawer(optionalSection, "optional", "\u53EF\u9009\u529F\u80FD\u5305", false);
+    const ENGINE_TABS = [
+      {
+        id: "navigation",
+        label: "\u5BFC\u822A\u4FE1\u606F",
+        summary: "\u5305\u542B\uFF1A\u9996\u9875\u8BB0\u5F55\u9884\u89C8 / \u4FA7\u680F\u5BBD\u5EA6 / \u6781\u7B80\u56FE\u6807\u6216\u6587\u5B57\u6A21\u5F0F / \u4FE1\u606F\u7AD9\u663E\u793A\u9879 / \u6574\u7406\u4FA0\u5165\u53E3",
+        sections: [homeSection, navigationInteractionSection, navigationSection, informationSection]
+      },
+      {
+        id: "chat",
+        label: "\u804A\u5929\u589E\u5F3A",
+        summary: "\u5305\u542B\uFF1A\u4F1A\u8BDD\u4FA0\u9ED8\u8BA4\u9875 / \u4F2A\u88C5\u4FA0 / \u56DE\u5E95\u4FA0 / \u6E10\u9690\u4FA0\u4E0E\u7559\u767D / \u5FEB\u6377\u804A\u5929\u6309\u94AE",
+        sections: [chatShortcutSection, chatSection]
+      },
+      {
+        id: "extensions",
+        label: "\u6269\u5C55\u811A\u672C",
+        summary: "\u5305\u542B\uFF1A\u9884\u8BBE\u63A8\u7406\u914D\u5957 / \u6B63\u5219\u4E0E\u9884\u8BBE\u5206\u7EC4 / \u4E3B\u9898\u58C1\u7EB8 / \u8986\u76D6\u4FA0(\u5B57\u4F53\u6392\u7248) / \u79FB\u52A8\u7AEF\u7F16\u8F91",
+        sections: [optionalSection]
+      },
+      {
+        id: "compat",
+        label: "\u6298\u53E0\u517C\u5BB9",
+        summary: "\u5305\u542B\uFF1A\u6298\u53E0\u4FA0 / \u9762\u677F\u900F\u660E\u4FEE\u590D / \u4FA7\u680F\u6587\u5B57\u6539\u8272 / \u5C42\u7EA7\u51B2\u7A81\u4FEE\u590D",
+        sections: [foldSection, compatibilitySection]
+      },
+      {
+        id: "system",
+        label: "\u66F4\u65B0\u6392\u67E5",
+        summary: "\u5305\u542B\uFF1A\u68C0\u67E5\u66F4\u65B0 / \u6682\u505C\u4E0E\u7D27\u6025\u6062\u590D / \u53CC\u680F\u5E03\u5C40\u72B6\u6001 / \u5F15\u64CE\u4F53\u68C0\u4EEA",
+        sections: [updateSection, engineStateSection, layoutSection, diagnosticsSection]
+      }
+    ];
+    const tabBar = makeNode(hostDocument2, "div", "tle-engine-tabs");
+    tabBar.dataset.tleEngineTabs = "true";
+    tabBar.setAttribute("role", "tablist");
+    tabBar.setAttribute("aria-label", "TLE \u8BBE\u7F6E\u5206\u533A");
+    const tabSummary = makeNode(hostDocument2, "p", "tle-engine-tab-summary", "");
+    tabSummary.dataset.tleEngineTabSummary = "true";
+    const tabButtons = /* @__PURE__ */ new Map();
+    let systemTabDot = null;
+    let activeTabId = "navigation";
+    function setActiveTab(nextTabId, { autoExpand = false } = {}) {
+      const target = ENGINE_TABS.find((item) => item.id === nextTabId) || ENGINE_TABS[0];
+      activeTabId = target.id;
+      tabSummary.textContent = target.summary;
+      const visibleSections = new Set(target.sections);
+      for (const tab of ENGINE_TABS) {
+        const selected = tab.id === target.id;
+        const button = tabButtons.get(tab.id);
+        if (button) {
+          button.setAttribute("aria-selected", String(selected));
+          button.tabIndex = selected ? 0 : -1;
+        }
+        for (const section of tab.sections) {
+          section.hidden = !visibleSections.has(section);
+        }
+      }
+      if (autoExpand) {
+        if (target.id === "extensions") optionalDrawer.setOpen(true);
+        else if (target.id === "compat") foldDrawer.setOpen(true);
+        else if (target.id === "system" && !updateAlert.hidden) updateDrawer.setOpen(true);
+      }
+    }
+    for (const tab of ENGINE_TABS) {
+      const button = makeNode(hostDocument2, "button", "tle-engine-tab", tab.label);
+      button.type = "button";
+      button.dataset.tleEngineTab = tab.id;
+      button.setAttribute("role", "tab");
+      button.title = tab.summary;
+      if (tab.id === "system") {
+        systemTabDot = makeNode(hostDocument2, "span", "tle-engine-tab-dot");
+        systemTabDot.dataset.tleTabAlert = "system";
+        systemTabDot.hidden = true;
+        systemTabDot.setAttribute("aria-hidden", "true");
+        button.appendChild(systemTabDot);
+      }
+      button.addEventListener("click", () => {
+        setActiveTab(tab.id, { autoExpand: true });
+      });
+      tabButtons.set(tab.id, button);
+      tabBar.appendChild(button);
+    }
+    setActiveTab(activeTabId, { autoExpand: false });
     panel.append(
       header,
+      tabBar,
+      tabSummary,
       updateSection,
       engineStateSection,
       homeSection,
@@ -12015,6 +12100,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       updateCoreVersion.textContent = updateState?.coreVersion ? "v" + updateState.coreVersion : "\u672A\u8BC6\u522B";
       updateSummary.textContent = updateState?.coreVersion ? "v" + updateState.coreVersion + " \xB7 " + (updateState.channel === "test" ? "Test \u901A\u9053" : "Stable \u901A\u9053") : "\u7B49\u5F85 Loader \u8FDE\u63A5";
       updateAlert.hidden = updateState?.updateAvailable !== true;
+      if (systemTabDot) systemTabDot.hidden = updateState?.updateAvailable !== true;
       const channel = updateState?.channel;
       historyButton.hidden = !["test", "stable"].includes(channel) || typeof options.updateManagement?.getUpdateHistory !== "function";
       if (channel !== historyChannel) {
@@ -20778,7 +20864,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.520";
+  var version = "0.3.521";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
