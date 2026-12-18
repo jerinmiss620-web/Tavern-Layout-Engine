@@ -1,6 +1,6 @@
 const OWNER = 'jerinmiss620-web';
 const REPOSITORY = 'Tavern-Layout-Engine';
-const MANIFEST_COMMIT = '41735587f0faf62f4fc68c3fbc812e3a0ce4d972';
+const MANIFEST_COMMIT = '72fe1f3a0f77231f9a421b2d8ea2ab0d9d39dfc3';
 const MANIFEST_SOURCES = Object.freeze([
   { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
   { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
@@ -61,7 +61,7 @@ const PACKAGE_DEFINITIONS = Object.freeze({
     minBytes: 10000,
     maxBytes: 250000,
     summary: '先浏览后输入／悬浮编辑栏／准星定位／编辑框限高／正文与思维链适配',
-    entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 移动端编辑优化',
+    entry: '酒馆「扩展程序」面板 → Freesia 移动端编辑优化',
     description: '专为手机与触屏平板优化酒馆原生消息与思维链编辑体验；桌面端自动休眠。',
     removeConfirm: '确认从酒馆助手卸载「Freesia 移动端编辑优化」？已保存的编辑栏外观与高度设置不会主动清除。',
     cleanup(runtimeWindow, hostWin) {

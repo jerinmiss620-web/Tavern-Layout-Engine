@@ -883,17 +883,26 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.match(overrideCard.querySelector('.tle-optional-version').textContent, /v1\.88\.25/);
   assert.ok(mobileEditCard, 'Engine Hub exposes Freesia Mobile Edit package controls');
   assert.match(mobileEditCard.querySelector('.tle-optional-version').textContent, /v1\.3\.4/);
+  assert.match(mobileEditCard.querySelector('.tle-optional-entry').textContent, /酒馆「扩展程序」面板 → Freesia 移动端编辑优化/);
   wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
   const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');
   assert.ok(optionalDetailsPanel, 'More opens the original Quick UI popup surface');
   const optionalDetails = optionalDetailsPanel.querySelector('.tle-optional-detail-content');
   assert.ok(optionalDetails);
   assert.match(optionalDetails.textContent, /主题壁纸绑定|主要功能|使用方法|注意事项/);
+  const optionalSurface = optionalDetailsPanel.querySelector('.tle-quick-picker-surface');
+  assert.equal(window.getComputedStyle(optionalSurface).overflow, 'hidden',
+    'optional-details modal clips within the popup shell so the detail body scrolls instead of overflowing');
+  assert.equal(window.getComputedStyle(optionalDetails).overflowY, 'auto',
+    'optional-details body provides a vertical scrollbar when content exceeds the modal height');
+  assert.equal(window.getComputedStyle(optionalDetails).minHeight, '0px');
   optionalDetailsPanel.querySelector('.tle-quick-close')?.click();
   mobileEditCard.querySelector('[data-tle-optional-action="details"]').click();
   const mobileEditDetailsPanel = window.document.querySelector('#tle-quick-picker');
   assert.ok(mobileEditDetailsPanel);
-  assert.match(mobileEditDetailsPanel.querySelector('.tle-optional-detail-content')?.textContent || '', /先浏览后输入/);
+  const mobileEditDetailsText = mobileEditDetailsPanel.querySelector('.tle-optional-detail-content')?.textContent || '';
+  assert.match(mobileEditDetailsText, /先浏览后输入/);
+  assert.match(mobileEditDetailsText, /酒馆「扩展程序」面板/);
   mobileEditDetailsPanel.querySelector('.tle-quick-close')?.click();
 
   assert.ok(wallpaperCard, 'Engine Hub exposes Theme Wallpaper package controls');

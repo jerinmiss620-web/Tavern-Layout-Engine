@@ -10935,7 +10935,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
     dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
-    style.textContent += "\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n";
+    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
     const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
@@ -11455,7 +11455,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
         version: "v1.3.4",
         author: "\u5C0F\u677E\u9F20 & Gemini 4",
-        entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+        entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
         intro: "\u4E13\u4E3A\u624B\u673A\u548C\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u7684\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u589E\u5F3A\u5DE5\u5177\uFF1B\u4E0D\u642C\u8FD0 DOM\uFF0C\u5B8C\u6574\u7EE7\u627F\u5F53\u524D\u4E3B\u9898\u6837\u5F0F\uFF0CPC \u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
         features: [
           { title: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165", items: [
@@ -11477,12 +11477,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         ],
         steps: [
           "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
-          "\u6253\u5F00\u9152\u9986\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\uFF0C\u5C55\u5F00\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\u3002",
+          "\u6253\u5F00\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\uFF08\u65B9\u5757\u56FE\u6807\uFF09\uFF0C\u627E\u5230\u5E76\u5C55\u5F00\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\u3002",
           "\u6309\u9700\u8C03\u6574\u300C\u5148\u6D4F\u89C8\u540E\u8F93\u5165\u300D\u3001\u7F16\u8F91\u6846\u6D4F\u89C8\u6001/\u8F93\u5165\u6CD5\u6001\u6700\u5927\u9AD8\u5EA6\uFF0C\u4EE5\u53CA\u51C6\u661F\u5B9A\u4F4D\u6309\u94AE\u5F00\u5173\u3002",
           "\u5728\u300C\u60AC\u6D6E\u6309\u94AE\u7EC4\u5916\u89C2\u300D\u4E2D\u8C03\u8282\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u4E0E\u900F\u660E\u5EA6\uFF0C\u5E76\u89C2\u5BDF\u5B9E\u65F6\u9884\u89C8\u6761\u6548\u679C\u3002",
           "\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\u4E2D\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u5C0F\u94C5\u7B14\uFF0C\u5373\u53EF\u5148\u6D4F\u89C8\u518D\u70B9\u51FB\u7F16\u8F91\uFF0C\u5E76\u7528\u51C6\u661F\u6309\u94AE\u968F\u65F6\u5FEB\u901F\u5B9A\u4F4D\u3002"
         ],
         notes: [
+          "\u672C\u811A\u672C\u5165\u53E3\u4EC5\u4F4D\u4E8E\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\u5185\uFF0C\u4E0D\u5728\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u4E2D\u3002",
           "\u4EC5\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\uFF08\u652F\u6301\u8F6F\u952E\u76D8/\u89E6\u63A7\u73AF\u5883\uFF09\u751F\u6548\uFF1BPC \u684C\u9762\u7AEF\u5904\u4E8E\u5F85\u673A\u72B6\u6001\uFF0C\u4E0D\u5F71\u54CD\u684C\u9762\u7F16\u8F91\u884C\u4E3A\u3002",
           "\u8BBE\u7F6E\u4FDD\u5B58\u5728\u5F53\u524D\u8BBE\u5907 localStorage \u4E0E\u9152\u9986\u6269\u5C55\u8BBE\u7F6E\u4E2D\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u5DF2\u4FDD\u5B58\u914D\u7F6E\u3002",
           "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
@@ -13333,7 +13334,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   // runtime/core/optional-script-manager.js
   var OWNER = "jerinmiss620-web";
   var REPOSITORY = "Tavern-Layout-Engine";
-  var MANIFEST_COMMIT = "41735587f0faf62f4fc68c3fbc812e3a0ce4d972";
+  var MANIFEST_COMMIT = "72fe1f3a0f77231f9a421b2d8ea2ab0d9d39dfc3";
   var MANIFEST_SOURCES = Object.freeze([
     { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json" },
     { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json" },
@@ -13404,7 +13405,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       minBytes: 1e4,
       maxBytes: 25e4,
       summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
-      entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
       description: "\u4E13\u4E3A\u624B\u673A\u4E0E\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u4F53\u9A8C\uFF1B\u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
       removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\uFF1F\u5DF2\u4FDD\u5B58\u7684\u7F16\u8F91\u680F\u5916\u89C2\u4E0E\u9AD8\u5EA6\u8BBE\u7F6E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
       cleanup(runtimeWindow2, hostWin) {
@@ -20777,7 +20778,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.517";
+  var version = "0.3.518";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

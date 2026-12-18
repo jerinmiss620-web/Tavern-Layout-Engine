@@ -91,7 +91,13 @@ export function createEnginePanelUI(options = {}) {
     dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
     dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
-  style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n';
+  style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n'
+    + '#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n'
+    + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n'
+    + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n'
+    + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n'
+    + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n'
+    + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
 
   const panel = makeNode(hostDocument, 'section', 'drawer-content');
   panel.hidden = true;
@@ -549,7 +555,7 @@ export function createEnginePanelUI(options = {}) {
       summary: '先浏览后输入／悬浮编辑栏／准星定位／编辑框限高／正文与思维链适配',
       version: 'v1.3.4',
       author: '小松鼠 & Gemini 4',
-      entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 移动端编辑优化',
+      entry: '酒馆「扩展程序」面板 → Freesia 移动端编辑优化',
       intro: '专为手机和触屏平板优化的酒馆原生消息与思维链编辑增强工具；不搬运 DOM，完整继承当前主题样式，PC 桌面端自动休眠。',
       features: [
         { title: '先浏览后输入', items: [
@@ -571,12 +577,13 @@ export function createEnginePanelUI(options = {}) {
       ],
       steps: [
         '在 TLE →「可选功能包」找到此脚本，点击「安装并启用」；已安装时只需启用。首次安装后刷新酒馆。',
-        '打开酒馆底栏扩展菜单（魔法棒），展开「Freesia 移动端编辑优化」。',
+        '打开酒馆「扩展程序」面板（方块图标），找到并展开「Freesia 移动端编辑优化」。',
         '按需调整「先浏览后输入」、编辑框浏览态/输入法态最大高度，以及准星定位按钮开关。',
         '在「悬浮按钮组外观」中调节底色、边框、圆角、阴影与透明度，并观察实时预览条效果。',
         '在手机或触屏设备中点击消息或思维链小铅笔，即可先浏览再点击编辑，并用准星按钮随时快速定位。'
       ],
       notes: [
+        '本脚本入口仅位于酒馆「扩展程序」面板内，不在底栏扩展菜单（魔法棒）中。',
         '仅在手机或触屏设备（支持软键盘/触控环境）生效；PC 桌面端处于待机状态，不影响桌面编辑行为。',
         '设置保存在当前设备 localStorage 与酒馆扩展设置中；停用或卸载不会主动清除已保存配置。',
         'TLE 只管理此独立脚本的安装与启停；网络下载先经过来源、文件大小与 SHA-256 校验。'
