@@ -10,7 +10,7 @@ function makeDom() {
   );
 }
 
-test('Host Compatibility defaults every repair off and persists independent layer/navigation settings', () => {
+test('Host Compatibility enables panel background solid surface by default while leaving other repairs off', () => {
   const dom = makeDom();
   const { window } = dom;
   window.document.body.style.setProperty('--tle-nav-icon-opacity', '0.33');
@@ -19,8 +19,12 @@ test('Host Compatibility defaults every repair off and persists independent laye
   let status = service.getStatus();
   assert.equal(status.settings.layerRepair, false);
   assert.equal(status.settings.navigationRepair, false);
-  assert.equal(status.settings.panelBackground, false);
+  assert.equal(status.settings.structureRepair, false);
+  assert.equal(status.settings.panelBackground, true);
+  assert.equal(status.settings.panelBackgroundMode, 'smart');
   assert.equal(status.settings.navTextEnabled, false);
+  assert.equal(window.document.body.getAttribute('data-tle-compat-panel-bg'), 'true');
+  assert.equal(window.document.body.getAttribute('data-tle-compat-panel-bg-mode'), 'smart');
   assert.equal(window.document.body.hasAttribute('data-tle-compat-layer-repair'), false);
 
   assert.equal(service.setSetting('layerRepair', true), true);
@@ -109,25 +113,31 @@ test('Host Compatibility validates color/mode values and clamps icon opacity to 
   dom.window.close();
 });
 
-test('Host Compatibility reloads persisted settings but never persists session-only structure repair', () => {
+test('Host Compatibility reloads persisted settings including explicit opt-out of panel background and never persists session-only structure repair', () => {
   const dom = makeDom();
   const { window } = dom;
   const first = createHostCompatibilityService({ hostWindow: window, hostDocument: window.document });
   first.start();
   first.setSetting('layerRepair', true);
-  first.setSetting('panelBackground', true);
+  first.setSetting('panelBackground', false);
   first.setSetting('structureRepair', true);
+  assert.equal(window.document.body.hasAttribute('data-tle-compat-panel-bg'), false);
+  assert.equal(window.document.body.hasAttribute('data-tle-compat-panel-bg-mode'), false);
   first.destroy();
 
   const second = createHostCompatibilityService({ hostWindow: window, hostDocument: window.document });
   const status = second.getStatus();
   assert.equal(status.settings.layerRepair, true);
-  assert.equal(status.settings.panelBackground, true);
+  assert.equal(status.settings.panelBackground, false);
   assert.equal(status.settings.structureRepair, false);
   second.start();
   assert.equal(window.document.body.getAttribute('data-tle-compat-layer-repair'), 'true');
-  assert.equal(window.document.body.getAttribute('data-tle-compat-panel-bg'), 'true');
+  assert.equal(window.document.body.hasAttribute('data-tle-compat-panel-bg'), false);
   assert.equal(window.document.body.hasAttribute('data-tle-compat-structure-repair'), false);
+
+  assert.equal(second.setSetting('panelBackground', true), true);
+  assert.equal(window.document.body.getAttribute('data-tle-compat-panel-bg'), 'true');
+  assert.equal(window.document.body.getAttribute('data-tle-compat-panel-bg-mode'), 'smart');
   second.destroy();
   dom.window.close();
 });

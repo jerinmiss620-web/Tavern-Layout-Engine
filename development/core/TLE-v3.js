@@ -11129,7 +11129,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     navWidthField.append(navWidthLabel, navWidthOutput, navWidthInput, navWidthHint);
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
-    informationSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
     const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
@@ -11450,6 +11449,44 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           "\u505C\u7528/\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u5199\u5165\u7684\u4E3B\u9898 CSS \u6216\u5DF2\u5BFC\u5165\u7684\u5B57\u4F53\u6587\u4EF6\u3002",
           "\u90E8\u5206\u5B57\u5F62\u6570\u636E\u5F02\u5E38\u7684\u5B57\u4F53\u53EF\u80FD\u88AB\u6D4F\u89C8\u5668\u62D2\u7EDD\u89E3\u6790\uFF1B\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4EC5\u4F5C\u7528\u4E8E PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5185\u90E8\u9762\u677F\u88AB\u6324\u538B\uFF1BAndroid \u7684\u8986\u76D6\u5F0F\u6EDA\u52A8\u6761\u4E0D\u4E00\u5B9A\u4EA7\u751F\u53EF\u89C1\u7684 Gutter \u7559\u767D\u3002"
         ]
+      },
+      mobileEdit: {
+        name: "\u{1F4F1} Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+        summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
+        version: "v1.3.4",
+        author: "\u5C0F\u677E\u9F20 & Gemini 4",
+        entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+        intro: "\u4E13\u4E3A\u624B\u673A\u548C\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u7684\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u589E\u5F3A\u5DE5\u5177\uFF1B\u4E0D\u642C\u8FD0 DOM\uFF0C\u5B8C\u6574\u7EE7\u627F\u5F53\u524D\u4E3B\u9898\u6837\u5F0F\uFF0CPC \u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
+        features: [
+          { title: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165", items: [
+            "\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u7684\u5C0F\u94C5\u7B14\u540E\u62E6\u622A\u539F\u751F\u81EA\u52A8\u805A\u7126\uFF0C\u4E0D\u7ACB\u5373\u5F39\u51FA\u8F93\u5165\u6CD5\uFF0C\u5E76\u81EA\u52A8\u5BF9\u9F50\u6D88\u606F\u5934\u90E8\u5230\u7B2C 1 \u884C\uFF1B\u8F7B\u70B9\u7F16\u8F91\u6846\u6587\u5B57\u540E\u518D\u5524\u8D77\u952E\u76D8\u3002"
+          ] },
+          { title: "\u9876\u5C42\u60AC\u6D6E\u7F16\u8F91\u680F\u4E0E\u51C6\u661F\u5B9A\u4F4D", items: [
+            "\u805A\u7126\u6253\u5B57\u65F6\u5C06\u539F\u7248\u7F16\u8F91\u6309\u94AE\u5355\u884C\u56FA\u5B9A\u5728\u8F93\u5165\u6CD5\u6B63\u4E0A\u65B9\uFF0C\u96F6 DOM \u642C\u8FD0\u5E76\u4FDD\u7559\u4E3B\u9898\u539F\u6709\u6309\u94AE\u5916\u89C2\u3002",
+            "\u53EF\u5728\u53D6\u6D88\u6309\u94AE\u5DE6\u4FA7\u63D2\u5165\u300C\u5B9A\u4F4D\u7F16\u8F91\u6846\u300D\u51C6\u661F\u6309\u94AE\uFF0C\u7FFB\u770B\u524D\u6587\u540E\u4E00\u952E\u79D2\u56DE\u5F53\u524D\u7F16\u8F91\u6846\u4E14\u4E0D\u6536\u8D77\u8F93\u5165\u6CD5\u3002"
+          ] },
+          { title: "\u7F16\u8F91\u6846\u9650\u9AD8\u4E0E\u9632\u906E\u6321", items: [
+            "\u5206\u522B\u9650\u5236\u6D4F\u89C8\u6001\uFF08\u9ED8\u8BA4 55 dvh\uFF09\u4E0E\u805A\u7126/\u8F93\u5165\u6CD5\u6001\uFF08\u9ED8\u8BA4 35 dvh\uFF09\u6700\u5927\u9AD8\u5EA6\uFF0C\u5E76\u81EA\u52A8\u8D34\u5408\u952E\u76D8\u4E0A\u65B9\u53EF\u7528\u89C6\u53E3\u7A7A\u95F4\uFF0C\u907F\u514D\u7F16\u8F91\u6846\u6216\u5E95\u680F\u8F93\u5165\u6846\u88AB\u906E\u6321\u3002"
+          ] },
+          { title: "\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u5168\u8986\u76D6", items: [
+            "\u540C\u65F6\u9002\u914D\u6B63\u6587\u6D88\u606F\uFF08.edit_textarea\uFF09\u4E0E\u601D\u7EF4\u94FE\uFF08.reasoning_edit_textarea\uFF09\u7F16\u8F91\u533A\u53CA\u5176\u64CD\u4F5C\u6309\u94AE\u3002"
+          ] },
+          { title: "\u60AC\u6D6E\u680F\u5916\u89C2\u4E0E\u5B9E\u65F6\u9884\u89C8", items: [
+            "\u5728\u6269\u5C55\u8BBE\u7F6E\u9762\u677F\u5185\u53EF\u5206\u522B\u5F00\u5173\u5E76\u81EA\u5B9A\u4E49\u60AC\u6D6E\u680F\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u53CA\u5404\u81EA\u900F\u660E\u5EA6\uFF0C\u5E76\u63D0\u4F9B\u5B9E\u65F6\u9884\u89C8\u6761\u3002"
+          ] }
+        ],
+        steps: [
+          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+          "\u6253\u5F00\u9152\u9986\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\uFF0C\u5C55\u5F00\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\u3002",
+          "\u6309\u9700\u8C03\u6574\u300C\u5148\u6D4F\u89C8\u540E\u8F93\u5165\u300D\u3001\u7F16\u8F91\u6846\u6D4F\u89C8\u6001/\u8F93\u5165\u6CD5\u6001\u6700\u5927\u9AD8\u5EA6\uFF0C\u4EE5\u53CA\u51C6\u661F\u5B9A\u4F4D\u6309\u94AE\u5F00\u5173\u3002",
+          "\u5728\u300C\u60AC\u6D6E\u6309\u94AE\u7EC4\u5916\u89C2\u300D\u4E2D\u8C03\u8282\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u4E0E\u900F\u660E\u5EA6\uFF0C\u5E76\u89C2\u5BDF\u5B9E\u65F6\u9884\u89C8\u6761\u6548\u679C\u3002",
+          "\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\u4E2D\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u5C0F\u94C5\u7B14\uFF0C\u5373\u53EF\u5148\u6D4F\u89C8\u518D\u70B9\u51FB\u7F16\u8F91\uFF0C\u5E76\u7528\u51C6\u661F\u6309\u94AE\u968F\u65F6\u5FEB\u901F\u5B9A\u4F4D\u3002"
+        ],
+        notes: [
+          "\u4EC5\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\uFF08\u652F\u6301\u8F6F\u952E\u76D8/\u89E6\u63A7\u73AF\u5883\uFF09\u751F\u6548\uFF1BPC \u684C\u9762\u7AEF\u5904\u4E8E\u5F85\u673A\u72B6\u6001\uFF0C\u4E0D\u5F71\u54CD\u684C\u9762\u7F16\u8F91\u884C\u4E3A\u3002",
+          "\u8BBE\u7F6E\u4FDD\u5B58\u5728\u5F53\u524D\u8BBE\u5907 localStorage \u4E0E\u9152\u9986\u6269\u5C55\u8BBE\u7F6E\u4E2D\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u5DF2\u4FDD\u5B58\u914D\u7F6E\u3002",
+          "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
+        ]
       }
     });
     const optionalSection = makeNode(hostDocument2, "section", "tle-section");
@@ -11473,14 +11510,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       hostDocument2,
       "p",
       "tle-muted",
-      "\u6309\u9700\u4E0B\u8F7D\u72EC\u7ACB\u811A\u672C\uFF0C\u5B89\u88C5\u5230\u9152\u9986\u52A9\u624B\u7684\u5168\u5C40\u811A\u672C\u5E93\u3002\u672A\u5B89\u88C5\u7684\u529F\u80FD\u4E0D\u4F1A\u6267\u884C\uFF1B\u5B89\u88C5\u540E\u4ECD\u53EF\u5728\u9152\u9986\u52A9\u624B\u4E2D\u72EC\u7ACB\u7BA1\u7406\u3002\u4E24\u4E2A\u811A\u672C\u76F8\u4E92\u72EC\u7ACB\uFF1B\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u811A\u672C\u4FDD\u5B58\u7684\u58C1\u7EB8\u7ED1\u5B9A\u3001\u5B57\u4F53\u6216\u4E3B\u9898\u6570\u636E\u3002"
+      "\u6309\u9700\u4E0B\u8F7D\u72EC\u7ACB\u811A\u672C\uFF0C\u5B89\u88C5\u5230\u9152\u9986\u52A9\u624B\u7684\u5168\u5C40\u811A\u672C\u5E93\u3002\u672A\u5B89\u88C5\u7684\u529F\u80FD\u4E0D\u4F1A\u6267\u884C\uFF1B\u5B89\u88C5\u540E\u4ECD\u53EF\u5728\u9152\u9986\u52A9\u624B\u4E2D\u72EC\u7ACB\u7BA1\u7406\u3002\u5404\u811A\u672C\u76F8\u4E92\u72EC\u7ACB\uFF1B\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u811A\u672C\u4FDD\u5B58\u7684\u58C1\u7EB8\u7ED1\u5B9A\u3001\u5B57\u4F53\u3001\u4E3B\u9898\u6216\u7F16\u8F91\u5668\u8BBE\u7F6E\u3002"
     );
     optionalSection.appendChild(optionalHint);
     const optionalList = makeNode(hostDocument2, "div", "tle-optional-package-list");
     const optionalCards = /* @__PURE__ */ new Map();
     const optionalDefinitions = [
       { key: "theme-wallpaper", kind: "wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
-      { key: "freesia-override", kind: "override", details: OPTIONAL_DISPLAY.override }
+      { key: "freesia-override", kind: "override", details: OPTIONAL_DISPLAY.override },
+      { key: "freesia-mobile-edit", kind: "mobileEdit", details: OPTIONAL_DISPLAY.mobileEdit }
     ];
     for (const definition of optionalDefinitions) {
       const details = definition.details;
@@ -11534,8 +11572,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       optionalCards.set(definition.key, { card, statusNode, actionButtons, detailsButton });
     }
     optionalSection.appendChild(optionalList);
+    const OPTIONAL_KEY_TO_KIND = {
+      "theme-wallpaper": "wallpaper",
+      "freesia-override": "override",
+      "freesia-mobile-edit": "mobileEdit"
+    };
     function openOptionalDetails(key, trigger) {
-      const details = OPTIONAL_DISPLAY[key === "theme-wallpaper" ? "wallpaper" : "override"];
+      const details = OPTIONAL_DISPLAY[OPTIONAL_KEY_TO_KIND[key]];
+      if (!details) return false;
       if (!quickUIView) {
         status.textContent = "\u529F\u80FD\u8BF4\u660E\u5F39\u7A97\u6682\u4E0D\u53EF\u7528\uFF1AQuick UI \u670D\u52A1\u5C1A\u672A\u8FDE\u63A5\u3002";
         return false;
@@ -11570,7 +11614,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       hostDocument2,
       "p",
       "tle-muted",
-      "\u4EC5\u5728\u9047\u5230\u4E3B\u9898\u4FEE\u6539 TLE / \u9152\u9986\u539F\u751F\u5C42\u7EA7\u3001\u9762\u677F\u900F\u660E\u6216\u4FA7\u8FB9\u680F\u6587\u5B57\u770B\u4E0D\u6E05\u65F6\u542F\u7528\u3002\u9ED8\u8BA4\u5168\u90E8\u5173\u95ED\uFF0C\u6B63\u5E38\u4E3B\u9898\u4E0D\u4F1A\u53D7\u5230\u8FD9\u4E9B\u4FEE\u590D\u89C4\u5219\u5F71\u54CD\u3002"
+      "\u4EC5\u5728\u9047\u5230\u4E3B\u9898\u4FEE\u6539 TLE / \u9152\u9986\u539F\u751F\u5C42\u7EA7\u3001\u9762\u677F\u900F\u660E\u6216\u4FA7\u8FB9\u680F\u6587\u5B57\u770B\u4E0D\u6E05\u65F6\u542F\u7528\u3002\u9664\u300C\u4FEE\u590D TLE \u9762\u677F\u900F\u660E\u80CC\u666F\u300D\u9ED8\u8BA4\u5F00\u542F\u5916\uFF0C\u5176\u4F59\u4FEE\u590D\u9ED8\u8BA4\u5173\u95ED\uFF0C\u6B63\u5E38\u4E3B\u9898\u4E0D\u4F1A\u53D7\u5230\u8FD9\u4E9B\u989D\u5916\u89C4\u5219\u5F71\u54CD\u3002"
     );
     compatibilityHint.dataset.tleCompatHint = "";
     const compatibilityInputs = /* @__PURE__ */ new Map();
@@ -11637,7 +11681,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     makeCompatibilityCheckbox(
       "panelBackground",
       "\u4FEE\u590D TLE \u9762\u677F\u900F\u660E\u80CC\u666F",
-      "\u53EA\u5904\u7406 TLE \u81EA\u5DF1\u7684\u4FA7\u8FB9\u5BFC\u822A\u548C\u5F15\u64CE\u9762\u677F\u3002\u5F00\u542F\u540E\u624D\u4F1A\u8986\u76D6\u80CC\u666F\u8272\uFF0C\u4E0D\u5F71\u54CD\u6B63\u5E38\u4E3B\u9898\u7684\u539F\u6709\u914D\u8272\u3002"
+      "\u9ED8\u8BA4\u5F00\u542F\uFF0C\u53EA\u5904\u7406 TLE \u81EA\u5DF1\u7684\u4FA7\u8FB9\u5BFC\u822A\u548C\u5F15\u64CE\u9762\u677F\uFF08\u9ED8\u8BA4\u4F7F\u7528\u4E3B\u9898\u81EA\u8EAB\u7684 SmartThemeBlurTintColor \u5B9E\u8272\uFF09\u3002\u53EF\u968F\u65F6\u5173\u95ED\u4EE5\u6062\u590D\u4E3B\u9898\u539F\u6709\u914D\u8272\u3002"
     );
     const backgroundModeField = makeNode(hostDocument2, "div", "tle-info-width-setting");
     backgroundModeField.style.marginTop = "10px";
@@ -12344,7 +12388,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       navTextColor.input.disabled = !compatibilitySettings.navTextEnabled;
       navTextColor.textInput.disabled = !compatibilitySettings.navTextEnabled;
       navTextFields.hidden = !compatibilitySettings.navTextEnabled;
-      compatibilityHint.textContent = compatibilityState ? "\u4EC5\u5728\u9047\u5230\u4E3B\u9898\u4FEE\u6539 TLE / \u9152\u9986\u539F\u751F\u5C42\u7EA7\u3001\u9762\u677F\u900F\u660E\u6216\u4FA7\u8FB9\u680F\u6587\u5B57\u770B\u4E0D\u6E05\u65F6\u542F\u7528\u3002\u9ED8\u8BA4\u5168\u90E8\u5173\u95ED\uFF0C\u6B63\u5E38\u4E3B\u9898\u4E0D\u4F1A\u53D7\u5230\u8FD9\u4E9B\u4FEE\u590D\u89C4\u5219\u5F71\u54CD\u3002" : "\u5BBF\u4E3B\u517C\u5BB9\u6027\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u517C\u5BB9\u6027\u8BBE\u7F6E\u3002";
+      compatibilityHint.textContent = compatibilityState ? "\u4EC5\u5728\u9047\u5230\u4E3B\u9898\u4FEE\u6539 TLE / \u9152\u9986\u539F\u751F\u5C42\u7EA7\u3001\u9762\u677F\u900F\u660E\u6216\u4FA7\u8FB9\u680F\u6587\u5B57\u770B\u4E0D\u6E05\u65F6\u542F\u7528\u3002\u9664\u300C\u4FEE\u590D TLE \u9762\u677F\u900F\u660E\u80CC\u666F\u300D\u9ED8\u8BA4\u5F00\u542F\u5916\uFF0C\u5176\u4F59\u4FEE\u590D\u9ED8\u8BA4\u5173\u95ED\uFF0C\u6B63\u5E38\u4E3B\u9898\u4E0D\u4F1A\u53D7\u5230\u8FD9\u4E9B\u989D\u5916\u89C4\u5219\u5F71\u54CD\u3002" : "\u5BBF\u4E3B\u517C\u5BB9\u6027\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u517C\u5BB9\u6027\u8BBE\u7F6E\u3002";
       refreshDiagnosticsUI();
     }
     function refreshDiagnosticsUI() {
@@ -13289,12 +13333,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   // runtime/core/optional-script-manager.js
   var OWNER = "jerinmiss620-web";
   var REPOSITORY = "Tavern-Layout-Engine";
-  var MANIFEST_COMMIT = "bbad97091eaaa140f3fa19338396da4af644448d";
+  var MANIFEST_COMMIT = "41735587f0faf62f4fc68c3fbc812e3a0ce4d972";
   var MANIFEST_SOURCES = Object.freeze([
-    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
-    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
-    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
-    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json" },
+    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json" },
+    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json" },
+    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json" },
+    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/test-manifest.json" },
     { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" }
   ]);
   var PACKAGE_DEFINITIONS = Object.freeze({
@@ -13342,6 +13386,34 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       cleanup(runtimeWindow2) {
         try {
           runtimeWindow2.__FreesiaOverrideRuntime?.cleanup?.();
+        } catch {
+        }
+      }
+    }),
+    "freesia-mobile-edit": Object.freeze({
+      key: "freesia-mobile-edit",
+      id: "b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309",
+      displayName: "Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      scriptName: "Freesia Mobile Edit \xB7 \u79FB\u52A8\u7AEF\u6D88\u606F\u7F16\u8F91\u4F18\u5316 v1.3.4",
+      version: "1.3.4",
+      folder: "freesia-mobile-edit",
+      filename: "freesia-mobile-edit-v1.3.4.json",
+      sourceCommit: "fa38822b855d3a3badc0241a5461d05dc8471846",
+      sizeBytes: 79909,
+      sha256: "99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01",
+      minBytes: 1e4,
+      maxBytes: 25e4,
+      summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
+      entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      description: "\u4E13\u4E3A\u624B\u673A\u4E0E\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u4F53\u9A8C\uFF1B\u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
+      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\uFF1F\u5DF2\u4FDD\u5B58\u7684\u7F16\u8F91\u680F\u5916\u89C2\u4E0E\u9AD8\u5EA6\u8BBE\u7F6E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
+      cleanup(runtimeWindow2, hostWin) {
+        try {
+          runtimeWindow2?.__freesiaMobileEditV1?.cleanup?.();
+        } catch {
+        }
+        try {
+          if (hostWin && hostWin !== runtimeWindow2) hostWin.__freesiaMobileEditV1?.cleanup?.();
         } catch {
         }
       }
@@ -13534,7 +13606,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const names = [];
     walkScripts(trees, (item) => {
       if (item.id === definition.id) ids.push(item);
-      else if (item.name === definition.scriptName || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
+      else if (item.name === definition.scriptName || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "") || definition.key === "freesia-mobile-edit" && /^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
     });
     return { ids, names };
   }
@@ -13558,6 +13630,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   function describeState(mode, definition, script) {
     if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-override") {
       const installed = String(script?.name || "").match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
+      if (installed && installed !== definition.version) {
+        return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
+      }
+    }
+    if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-mobile-edit") {
+      const installed = String(script?.name || "").match(/^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v(\d+(?:\.\d+)+)$/)?.[1];
       if (installed && installed !== definition.version) {
         return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
       }
@@ -13790,7 +13868,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const finalMatches = findScripts(after, definition);
         const success = action === "remove" ? finalMatches.ids.length === 0 : finalMatches.ids.length === 1 && finalMatches.ids[0].enabled === (action !== "disable");
         if (!success) throw new Error("\u9152\u9986\u52A9\u624B\u5C1A\u672A\u786E\u8BA4\u6700\u7EC8\u811A\u672C\u72B6\u6001\uFF0C\u8BF7\u5237\u65B0\u811A\u672C\u5E93\u68C0\u67E5\u3002");
-        if (action === "disable" || action === "remove") definition.cleanup(getRuntimeWindow());
+        if (action === "disable" || action === "remove") definition.cleanup(getRuntimeWindow(), hostWindow2);
         const label = action === "install" ? "\u5B89\u88C5\u5E76\u542F\u7528" : action === "enable" ? "\u542F\u7528" : action === "disable" ? "\u505C\u7528" : "\u5378\u8F7D";
         const message = definition.displayName + "\u5DF2" + label + (action === "remove" ? "\uFF1B\u4FDD\u5B58\u7684\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002" : "\uFF1B\u5EFA\u8BAE\u5237\u65B0\u9152\u9986\u786E\u8BA4\u811A\u672C\u8FD0\u884C\u72B6\u6001\u3002");
         try {
@@ -13878,7 +13956,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       navigationRepair: false,
       navIconOpacity: 0.7,
       structureRepair: false,
-      panelBackground: false,
+      panelBackground: true,
       panelBackgroundMode: "smart",
       panelBackgroundColor: "#282027",
       navTextEnabled: false,
@@ -20699,7 +20777,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.516";
+  var version = "0.3.517";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

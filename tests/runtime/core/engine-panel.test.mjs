@@ -195,6 +195,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const optionalStates = {
     'theme-wallpaper': { mode: 'uninstalled', message: '未安装 · 只有点击安装才会下载脚本源码' },
     'freesia-override': { mode: 'disabled', message: '已安装但未启用' },
+    'freesia-mobile-edit': { mode: 'uninstalled', message: '未安装 · 只有点击安装才会下载脚本源码' },
   };
   const optionalActions = [];
   const optionalScripts = {
@@ -213,7 +214,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     navigationRepair: false,
     navIconOpacity: 0.7,
     structureRepair: false,
-    panelBackground: false,
+    panelBackground: true,
     panelBackgroundMode: 'smart',
     panelBackgroundColor: '#282027',
     navTextEnabled: false,
@@ -382,7 +383,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.match(engineStyle, /#tle-control-panel > section \{ margin-block: 5px 10px; \}/);
   const ordinarySectionTitles = [
     '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
-    '信息站项目设置', '用户设置', '对话补全预设', '布局模块', '宿主环境',
+    '用户设置', '对话补全预设', '布局模块', '宿主环境',
   ];
   const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section .standoutHeader')];
   assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
@@ -617,6 +618,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     assert.equal(icon?.classList.contains(expanded ? 'fa-circle-chevron-up' : 'fa-circle-chevron-down'), true,
       'Stable disclosure chevron direction is restored: ' + label);
   }
+  const infoDrawerContent = engine.element.querySelector('[data-tle-engine-section="information"] > .inline-drawer-content');
+  assert.equal(infoDrawerContent?.querySelector('.standoutHeader'), null,
+    'Information Station drawer must not repeat a section heading inside its collapsible content');
+  assert.equal(infoDrawerContent?.textContent.includes('信息站项目设置'), false,
+    'Duplicate Information Station subheading is removed');
 
   const foldOptionLabel = engine.element.querySelector('.tle-fold-options .tle-row');
   assert.ok(foldOptionLabel, 'Fold Assistant options retain their checkbox rows.');
@@ -869,11 +875,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await engine.refreshOptionalScripts();
   const wallpaperCard = engine.element.querySelector('[data-tle-optional-card="theme-wallpaper"]');
   const overrideCard = engine.element.querySelector('[data-tle-optional-card="freesia-override"]');
+  const mobileEditCard = engine.element.querySelector('[data-tle-optional-card="freesia-mobile-edit"]');
   assert.ok(wallpaperCard.querySelector('[data-tle-optional-action="details"]'),
     'the original optional-package card exposes its More details action');
   assert.ok(wallpaperCard.querySelector('.tle-optional-card-header .tle-optional-heading-copy'));
   assert.ok(wallpaperCard.querySelector('.tle-optional-meta .tle-optional-version'));
   assert.match(overrideCard.querySelector('.tle-optional-version').textContent, /v1\.88\.25/);
+  assert.ok(mobileEditCard, 'Engine Hub exposes Freesia Mobile Edit package controls');
+  assert.match(mobileEditCard.querySelector('.tle-optional-version').textContent, /v1\.3\.4/);
   wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
   const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');
   assert.ok(optionalDetailsPanel, 'More opens the original Quick UI popup surface');
@@ -881,6 +890,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(optionalDetails);
   assert.match(optionalDetails.textContent, /主题壁纸绑定|主要功能|使用方法|注意事项/);
   optionalDetailsPanel.querySelector('.tle-quick-close')?.click();
+  mobileEditCard.querySelector('[data-tle-optional-action="details"]').click();
+  const mobileEditDetailsPanel = window.document.querySelector('#tle-quick-picker');
+  assert.ok(mobileEditDetailsPanel);
+  assert.match(mobileEditDetailsPanel.querySelector('.tle-optional-detail-content')?.textContent || '', /先浏览后输入/);
+  mobileEditDetailsPanel.querySelector('.tle-quick-close')?.click();
 
   assert.ok(wallpaperCard, 'Engine Hub exposes Theme Wallpaper package controls');
   assert.ok(overrideCard, 'Engine Hub exposes Freesia Override package controls');
@@ -888,6 +902,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(wallpaperCard.querySelector('[data-tle-optional-action="enable"]').hidden, true);
   assert.equal(overrideCard.querySelector('[data-tle-optional-action="enable"]').hidden, false);
   assert.equal(overrideCard.querySelector('[data-tle-optional-action="disable"]').hidden, true);
+  assert.equal(mobileEditCard.querySelector('[data-tle-optional-action="install"]').hidden, false);
   assert.equal(optionalActions.length, 0, 'refreshing Engine Hub never auto-installs optional scripts');
   wallpaperCard.querySelector('[data-tle-optional-action="install"]').click();
   await new Promise(resolve => setImmediate(resolve));
@@ -896,6 +911,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   overrideCard.querySelector('[data-tle-optional-action="enable"]').click();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(optionalActions[1], ['freesia-override', 'enable']);
+  mobileEditCard.querySelector('[data-tle-optional-action="install"]').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(optionalActions[2], ['freesia-mobile-edit', 'install']);
+  assert.equal(mobileEditCard.querySelector('[data-tle-optional-action="disable"]').hidden, false);
 
   const layerRepair = engine.element.querySelector('[data-tle-compat-setting="layerRepair"]');
   const navigationRepair = engine.element.querySelector('[data-tle-compat-setting="navigationRepair"]');
@@ -917,6 +936,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(layerRepair.checked, false);
   assert.equal(navigationRepair.checked, false);
   assert.equal(structureRepair.checked, false);
+  assert.equal(panelBackground.checked, true);
+  assert.equal(backgroundMode.disabled, false);
   assert.equal(navOpacity.disabled, true);
   assert.equal(opacityField.hidden, true);
   assert.equal(customColorRow.hidden, true);
@@ -932,8 +953,13 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(compatibilitySettings.navIconOpacity, 0.85);
   assert.equal(engine.element.querySelector('[data-tle-nav-icon-opacity-value]').textContent, '85%');
   assert.equal(opacityField.hidden, false);
+  panelBackground.checked = false;
+  panelBackground.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.panelBackground, false);
+  assert.equal(backgroundMode.disabled, true);
   panelBackground.checked = true;
   panelBackground.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.panelBackground, true);
   assert.equal(backgroundMode.disabled, false);
   backgroundMode.value = 'custom';
   backgroundMode.dispatchEvent(new window.Event('change', { bubbles: true }));

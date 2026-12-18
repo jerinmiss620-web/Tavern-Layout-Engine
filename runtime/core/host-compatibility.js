@@ -52,7 +52,7 @@ function createDefaultSettings() {
     navigationRepair: false,
     navIconOpacity: 0.7,
     structureRepair: false,
-    panelBackground: false,
+    panelBackground: true,
     panelBackgroundMode: 'smart',
     panelBackgroundColor: '#282027',
     navTextEnabled: false,

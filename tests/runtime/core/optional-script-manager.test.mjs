@@ -7,6 +7,7 @@ import { createOptionalScriptManager } from '../../../runtime/core/optional-scri
 const manifestText = readFileSync(new URL('../../../optional-modules/test-manifest.json', import.meta.url), 'utf8');
 const wallpaperText = readFileSync(new URL('../../../optional-modules/theme-wallpaper/theme-wallpaper-v4.1.json', import.meta.url), 'utf8');
 const overrideText = readFileSync(new URL('../../../optional-modules/freesia-override/freesia-override-v1.88.25.json', import.meta.url), 'utf8');
+const mobileEditText = readFileSync(new URL('../../../optional-modules/freesia-mobile-edit/freesia-mobile-edit-v1.3.4.json', import.meta.url), 'utf8');
 
 function makeResponse(text, status = 200) {
   return { ok: status >= 200 && status < 300, status, async text() { return text; } };
@@ -35,6 +36,7 @@ function createHarness(initialTrees = []) {
     if (String(url).endsWith('/test-manifest.json')) return makeResponse(manifestText);
     if (String(url).endsWith('theme-wallpaper-v4.1.json')) return makeResponse(wallpaperText);
     if (String(url).endsWith('freesia-override-v1.88.25.json')) return makeResponse(overrideText);
+    if (String(url).endsWith('freesia-mobile-edit-v1.3.4.json')) return makeResponse(mobileEditText);
     return makeResponse('', 404);
   };
   window.confirm = () => true;
@@ -60,6 +62,7 @@ test('optional script manager reads both independent package states without inst
   const status = await harness.manager.refresh();
   assert.equal(status.packages['theme-wallpaper'].mode, 'uninstalled');
   assert.equal(status.packages['freesia-override'].mode, 'uninstalled');
+  assert.equal(status.packages['freesia-mobile-edit'].mode, 'uninstalled');
   assert.deepEqual(harness.getTrees(), before);
   assert.equal(harness.fetched.length, 0, 'status refresh reads the local script tree and does not download package source');
   harness.manager.destroy();
@@ -201,6 +204,7 @@ test('optional script manager reports unavailable when the TavernHelper script b
   const status = await manager.refresh();
   assert.equal(status.packages['theme-wallpaper'].mode, 'unavailable');
   assert.equal(status.packages['freesia-override'].mode, 'unavailable');
+  assert.equal(status.packages['freesia-mobile-edit'].mode, 'unavailable');
   const install = await manager.perform('theme-wallpaper', 'install');
   assert.equal(install.ok, false);
   manager.destroy();
@@ -221,4 +225,38 @@ test('old managed Override remains identified and a separately imported older sc
   assert.equal((await manual.manager.perform('freesia-override', 'install')).ok, false);
   assert.equal(manual.fetched.length, 0);
   manual.manager.destroy(); manual.dom.window.close();
+});
+
+test('Freesia Mobile Edit installs via SHA-256 pin, cleans up on disable/remove, and guards against version collisions', async () => {
+  const harness = createHarness();
+  await harness.manager.refresh();
+  const install = await harness.manager.perform('freesia-mobile-edit', 'install');
+  assert.equal(install.ok, true, install.message);
+  let trees = harness.getTrees();
+  const installed = trees.find(item => item.type === 'script' && item.id === 'b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309');
+  assert.ok(installed);
+  assert.equal(installed.enabled, true);
+  assert.equal(installed.name, 'Freesia Mobile Edit · 移动端消息编辑优化 v1.3.4');
+  assert.equal(installed.content, JSON.parse(mobileEditText).content);
+
+  let cleanupCalls = 0;
+  harness.window.__freesiaMobileEditV1 = { cleanup() { cleanupCalls++; } };
+  const disable = await harness.manager.perform('freesia-mobile-edit', 'disable');
+  assert.equal(disable.ok, true, disable.message);
+  assert.equal(cleanupCalls, 1);
+  assert.equal(harness.getTrees()[0].enabled, false);
+
+  const remove = await harness.manager.perform('freesia-mobile-edit', 'remove');
+  assert.equal(remove.ok, true, remove.message);
+  assert.equal(cleanupCalls, 2);
+  assert.equal(harness.getTrees().length, 0);
+  assert.ok(harness.fetched.some(url => url.includes('freesia-mobile-edit-v1.3.4.json')));
+  harness.manager.destroy();
+  harness.dom.window.close();
+
+  const olderCollision = createHarness([{ type: 'script', id: 'other-id', name: 'Freesia Mobile Edit · 移动端编辑优化 v1.3.3', enabled: true }]);
+  assert.equal((await olderCollision.manager.refresh()).packages['freesia-mobile-edit'].mode, 'collision');
+  assert.equal((await olderCollision.manager.perform('freesia-mobile-edit', 'install')).ok, false);
+  olderCollision.manager.destroy();
+  olderCollision.dom.window.close();
 });

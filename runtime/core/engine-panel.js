@@ -262,7 +262,6 @@ export function createEnginePanelUI(options = {}) {
   navigationSection.appendChild(navWidthField);
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-section');
-  informationSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '信息站项目设置'));
   const informationSettings = makeNode(hostDocument, 'div', 'tle-info-settings');
   const informationSettingRows = new Map();
   const informationProviders = [
@@ -544,6 +543,44 @@ export function createEnginePanelUI(options = {}) {
         '停用/卸载不会主动清空已写入的主题 CSS 或已导入的字体文件。',
         '部分字形数据异常的字体可能被浏览器拒绝解析；全局滚动条宽度仅作用于 PC，避免移动端内部面板被挤压；Android 的覆盖式滚动条不一定产生可见的 Gutter 留白。'
       ]
+    },
+    mobileEdit: {
+      name: '📱 Freesia 移动端编辑优化',
+      summary: '先浏览后输入／悬浮编辑栏／准星定位／编辑框限高／正文与思维链适配',
+      version: 'v1.3.4',
+      author: '小松鼠 & Gemini 4',
+      entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 移动端编辑优化',
+      intro: '专为手机和触屏平板优化的酒馆原生消息与思维链编辑增强工具；不搬运 DOM，完整继承当前主题样式，PC 桌面端自动休眠。',
+      features: [
+        { title: '先浏览后输入', items: [
+          '点击消息或思维链的小铅笔后拦截原生自动聚焦，不立即弹出输入法，并自动对齐消息头部到第 1 行；轻点编辑框文字后再唤起键盘。'
+        ]},
+        { title: '顶层悬浮编辑栏与准星定位', items: [
+          '聚焦打字时将原版编辑按钮单行固定在输入法正上方，零 DOM 搬运并保留主题原有按钮外观。',
+          '可在取消按钮左侧插入「定位编辑框」准星按钮，翻看前文后一键秒回当前编辑框且不收起输入法。'
+        ]},
+        { title: '编辑框限高与防遮挡', items: [
+          '分别限制浏览态（默认 55 dvh）与聚焦/输入法态（默认 35 dvh）最大高度，并自动贴合键盘上方可用视口空间，避免编辑框或底栏输入框被遮挡。'
+        ]},
+        { title: '正文与思维链全覆盖', items: [
+          '同时适配正文消息（.edit_textarea）与思维链（.reasoning_edit_textarea）编辑区及其操作按钮。'
+        ]},
+        { title: '悬浮栏外观与实时预览', items: [
+          '在扩展设置面板内可分别开关并自定义悬浮栏底色、边框、圆角、阴影及各自透明度，并提供实时预览条。'
+        ]}
+      ],
+      steps: [
+        '在 TLE →「可选功能包」找到此脚本，点击「安装并启用」；已安装时只需启用。首次安装后刷新酒馆。',
+        '打开酒馆底栏扩展菜单（魔法棒），展开「Freesia 移动端编辑优化」。',
+        '按需调整「先浏览后输入」、编辑框浏览态/输入法态最大高度，以及准星定位按钮开关。',
+        '在「悬浮按钮组外观」中调节底色、边框、圆角、阴影与透明度，并观察实时预览条效果。',
+        '在手机或触屏设备中点击消息或思维链小铅笔，即可先浏览再点击编辑，并用准星按钮随时快速定位。'
+      ],
+      notes: [
+        '仅在手机或触屏设备（支持软键盘/触控环境）生效；PC 桌面端处于待机状态，不影响桌面编辑行为。',
+        '设置保存在当前设备 localStorage 与酒馆扩展设置中；停用或卸载不会主动清除已保存配置。',
+        'TLE 只管理此独立脚本的安装与启停；网络下载先经过来源、文件大小与 SHA-256 校验。'
+      ]
     }
   });
 
@@ -561,13 +598,14 @@ export function createEnginePanelUI(options = {}) {
     optionalSection.append(item.setting.label, makeNode(hostDocument, 'p', 'tle-muted', item.help));
   }
   const optionalHint = makeNode(hostDocument, 'p', 'tle-muted',
-    '按需下载独立脚本，安装到酒馆助手的全局脚本库。未安装的功能不会执行；安装后仍可在酒馆助手中独立管理。两个脚本相互独立；卸载不会主动清除脚本保存的壁纸绑定、字体或主题数据。');
+    '按需下载独立脚本，安装到酒馆助手的全局脚本库。未安装的功能不会执行；安装后仍可在酒馆助手中独立管理。各脚本相互独立；卸载不会主动清除脚本保存的壁纸绑定、字体、主题或编辑器设置。');
   optionalSection.appendChild(optionalHint);
   const optionalList = makeNode(hostDocument, 'div', 'tle-optional-package-list');
   const optionalCards = new Map();
   const optionalDefinitions = [
     { key: 'theme-wallpaper', kind: 'wallpaper', details: OPTIONAL_DISPLAY.wallpaper },
     { key: 'freesia-override', kind: 'override', details: OPTIONAL_DISPLAY.override },
+    { key: 'freesia-mobile-edit', kind: 'mobileEdit', details: OPTIONAL_DISPLAY.mobileEdit },
   ];
   for (const definition of optionalDefinitions) {
     const details = definition.details;
@@ -622,8 +660,14 @@ export function createEnginePanelUI(options = {}) {
   }
   optionalSection.appendChild(optionalList);
 
+  const OPTIONAL_KEY_TO_KIND = {
+    'theme-wallpaper': 'wallpaper',
+    'freesia-override': 'override',
+    'freesia-mobile-edit': 'mobileEdit',
+  };
   function openOptionalDetails(key, trigger) {
-    const details = OPTIONAL_DISPLAY[key === 'theme-wallpaper' ? 'wallpaper' : 'override'];
+    const details = OPTIONAL_DISPLAY[OPTIONAL_KEY_TO_KIND[key]];
+    if (!details) return false;
     if (!quickUIView) {
       status.textContent = '功能说明弹窗暂不可用：Quick UI 服务尚未连接。';
       return false;
@@ -656,7 +700,7 @@ export function createEnginePanelUI(options = {}) {
   const compatibilityDrawer = makeInlineDrawer(hostDocument, '', compatibilityHeading, false);
   compatibilityDrawer.drawer.dataset.tleEngineSection = 'compatibility';
   const compatibilityHint = makeNode(hostDocument, 'p', 'tle-muted',
-    '仅在遇到主题修改 TLE / 酒馆原生层级、面板透明或侧边栏文字看不清时启用。默认全部关闭，正常主题不会受到这些修复规则影响。');
+    '仅在遇到主题修改 TLE / 酒馆原生层级、面板透明或侧边栏文字看不清时启用。除「修复 TLE 面板透明背景」默认开启外，其余修复默认关闭，正常主题不会受到这些额外规则影响。');
   compatibilityHint.dataset.tleCompatHint = '';
   const compatibilityInputs = new Map();
   const compatibilityTextInputs = new Map();
@@ -718,7 +762,7 @@ export function createEnginePanelUI(options = {}) {
   );
   makeCompatibilityCheckbox(
     'panelBackground', '修复 TLE 面板透明背景',
-    '只处理 TLE 自己的侧边导航和引擎面板。开启后才会覆盖背景色，不影响正常主题的原有配色。',
+    '默认开启，只处理 TLE 自己的侧边导航和引擎面板（默认使用主题自身的 SmartThemeBlurTintColor 实色）。可随时关闭以恢复主题原有配色。',
   );
 
   const backgroundModeField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
@@ -1456,7 +1500,7 @@ export function createEnginePanelUI(options = {}) {
     navTextColor.textInput.disabled = !compatibilitySettings.navTextEnabled;
     navTextFields.hidden = !compatibilitySettings.navTextEnabled;
     compatibilityHint.textContent = compatibilityState
-      ? '仅在遇到主题修改 TLE / 酒馆原生层级、面板透明或侧边栏文字看不清时启用。默认全部关闭，正常主题不会受到这些修复规则影响。'
+      ? '仅在遇到主题修改 TLE / 酒馆原生层级、面板透明或侧边栏文字看不清时启用。除「修复 TLE 面板透明背景」默认开启外，其余修复默认关闭，正常主题不会受到这些额外规则影响。'
       : '宿主兼容性服务尚未就绪；当前不能修改兼容性设置。';
     refreshDiagnosticsUI();
   }
