@@ -788,7 +788,7 @@ export function createPresetCompanionModule(context) {
         return row;
       };
 
-      const appendSchemeRows = (container, schemeList, preset, isCurrentPreset) => {
+      const appendSchemeRows = (container, schemeList, preset, isCurrentPreset, lastAppliedId = null) => {
         if (!schemeList.length) return;
 
         for (const scheme of schemeList) {
@@ -819,6 +819,26 @@ export function createPresetCompanionModule(context) {
             ? resourceCatalog.getPresetPromptEntryScheme(preset)
             : null;
           const isDefaultScheme = belongsToPreset && presetDefault?.id === scheme.id;
+          const isLastAppliedScheme = Boolean(belongsToCurrentPreset && lastAppliedId && scheme.id === lastAppliedId);
+
+          if (isLastAppliedScheme) {
+            row.dataset.tlePromptEntryLastApplied = 'true';
+            row.style.borderLeft = '2px solid var(--SmartThemeQuoteColor, currentColor)';
+            row.style.paddingLeft = '0.45rem';
+            const lastAppliedTag = quickUI.node('span', '', '当前（上次应用）');
+            lastAppliedTag.dataset.tlePromptEntryLastAppliedBadge = 'true';
+            lastAppliedTag.style.display = 'inline-block';
+            lastAppliedTag.style.marginLeft = '0.45rem';
+            lastAppliedTag.style.fontSize = '0.8em';
+            lastAppliedTag.style.fontWeight = '600';
+            lastAppliedTag.style.color = 'var(--SmartThemeQuoteColor, inherit)';
+            lastAppliedTag.style.border = '1px solid var(--SmartThemeQuoteColor, inherit)';
+            lastAppliedTag.style.borderRadius = '999px';
+            lastAppliedTag.style.padding = '0.05em 0.5em';
+            lastAppliedTag.style.whiteSpace = 'nowrap';
+            lastAppliedTag.title = '当前预设最近一次应用的方案（手动调整单条开关不会自动变更此标记）';
+            copy.appendChild(lastAppliedTag);
+          }
 
           if (isDefaultScheme) {
             const currentTag = quickUI.node('span', '', '默认');
@@ -852,6 +872,7 @@ export function createPresetCompanionModule(context) {
               }
             });
             applyButton.dataset.tlePromptEntryApply = 'true';
+            applyButton.title = isLastAppliedScheme ? '重新应用该方案的条目开关' : '将该方案的条目开关应用到当前预设';
             actions.appendChild(applyButton);
           }
 
@@ -967,7 +988,7 @@ export function createPresetCompanionModule(context) {
           entryHeader.appendChild(quickUI.node('small', 'notes', '上次应用：' + live.label));
         }
         section.appendChild(entryHeader);
-        appendSchemeRows(section, schemeList, preset, isCurrentPreset);
+        appendSchemeRows(section, schemeList, preset, isCurrentPreset, isCurrentPreset ? live.activeId : null);
         if (isCurrentPreset) {
           const saveButton = makeTextButton('保存当前配置为方案', async () => {
             saveButton.disabled = true;

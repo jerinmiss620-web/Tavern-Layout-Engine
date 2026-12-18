@@ -3,7 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.26');
+assert.equal(definition.version, '1.0.27');
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -321,7 +321,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.26');
+  assert.equal(definition.version, '1.0.27');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -707,6 +707,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   await waitFor(() => managerPopup.rootContent.querySelector('[data-tle-prompt-entry-apply]'));
   assert.ok(managerPopup.rootContent.querySelector('[data-tle-prompt-entry-current]'));
   assert.match(managerPopup.rootContent.textContent, /上次应用：尚未应用/);
+  assert.equal(managerPopup.rootContent.querySelector('[data-tle-prompt-entry-last-applied]'), null,
+    'No scheme row should be highlighted as last-applied before any scheme has been applied.');
   nativePromptOrder[0].enabled = true;
   nativePromptOrder[1].enabled = false;
   promptSchemes.push({
@@ -750,7 +752,8 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   const defaultBeforeApply = promptSchemeBindings.get('Preset A');
   applySchemeButton.click();
   await waitFor(() => appliedSchemeIds.includes('scheme-preset-a-alt')
-    && lastApplied.get('Preset A')?.id === 'scheme-preset-a-alt',
+    && lastApplied.get('Preset A')?.id === 'scheme-preset-a-alt'
+    && managerPopup.rootContent.querySelector('[data-tle-prompt-entry-last-applied="true"]'),
   'Applying another current-preset scheme should update the last-applied record.');
   assert.equal(promptSchemeBindings.get('Preset A'), defaultBeforeApply,
     'Applying a scheme must not change the preset default binding.');
@@ -772,6 +775,12 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   assert.equal(currentPresetRow.querySelectorAll('button').length, 4,
     'The default badge must not replace the explicit Apply action.');
   assert.ok(currentPresetRow.querySelector('[data-tle-prompt-entry-apply]'));
+  const lastAppliedRows = [...managerPopup.rootContent.querySelectorAll('[data-tle-prompt-entry-last-applied="true"]')];
+  assert.equal(lastAppliedRows.length, 1, 'Exactly one row in the current preset should show the active/last-applied indicator.');
+  assert.match(lastAppliedRows[0].textContent, /备用方案/);
+  assert.equal(lastAppliedRows[0].querySelector('[data-tle-prompt-entry-last-applied-badge]')?.textContent, '当前（上次应用）');
+  assert.equal(currentPresetRow.querySelector('[data-tle-prompt-entry-last-applied-badge]'), null,
+    'The default badge and last-applied badge remain independent when another scheme is applied.');
   assert.ok(![...managerPopup.rootContent.querySelectorAll('button')]
     .some(button => button.textContent.trim() === '立即应用'));
   assert.ok(!presetGroups[1].querySelector('[data-tle-prompt-entry-apply]'));

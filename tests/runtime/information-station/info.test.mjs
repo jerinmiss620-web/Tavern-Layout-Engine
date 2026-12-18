@@ -192,6 +192,8 @@ test('Information Station restores its built-in providers, visibility and native
       'information rows retain spacing while allocating a natural title width');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-title\s*\{[\s\S]*?font-size:\s*\.80em;/,
       'information title typography is preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-heading\s*\{[\s\S]*?padding:\s*2px 2px 8px;/,
+      'information heading maintains visible separation from the first row');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value\s*\{[\s\S]*?font-size:\s*\.95em;/,
       'the original information value typography is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value-action\s*\{[\s\S]*?text-align:\s*right;/,
@@ -627,6 +629,16 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(informationApi.getSettings()['preset-scheme'].visible, false, 'legacy shared visibility is migrated but preferences are independent');
     assert.equal(informationApi.setProviderSetting('preset-scheme', 'quick', true), false, 'scheme has no redundant picker');
     informationApi.setProviderSetting('preset-scheme', 'visible', true);
+    const schemeRow = station.querySelector('[data-info-id="preset-scheme"]');
+    assert.equal(schemeRow.querySelector('.tle-info-value-action').disabled, false,
+      'preset-scheme right-side value opens Preset Scheme Manager even without a quick picker');
+    assert.equal(schemeRow.querySelector('.tle-info-value-action').hasAttribute('aria-haspopup'), false);
+    assert.equal(informationApi.setProviderSetting('preset-scheme', 'jump', false), true);
+    assert.equal(schemeRow.querySelector('.tle-info-title-action').disabled, true);
+    assert.equal(schemeRow.querySelector('.tle-info-value-action').disabled, true,
+      'disabling jump also disables the preset-scheme value trigger');
+    assert.equal(informationApi.setProviderSetting('preset-scheme', 'jump', true), true);
+    assert.equal(schemeRow.querySelector('.tle-info-value-action').disabled, false);
     assert.deepEqual(readOrder(), canonicalIds, 'restoring the first provider restores its canonical slot');
     for (const id of ['preset-scheme', 'reasoning', 'api', 'character', 'world-info']) {
       informationApi.setProviderSetting(id, 'visible', false);

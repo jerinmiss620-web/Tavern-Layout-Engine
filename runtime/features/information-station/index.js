@@ -23,7 +23,7 @@ const STYLE = `
         box-sizing: border-box;
       }
       #top-settings-holder > .tle-sidebar-info .tle-info-heading {
-        padding: 2px;
+        padding: 2px 2px 8px;
         font-size: .80em;
         line-height: 1.25;
         opacity: .58;
@@ -898,8 +898,12 @@ export function createInformationStationModule(context) {
         valueAction.type = 'button';
         valueAction.className = 'tle-info-value-action';
         valueAction.addEventListener('click', () => {
-          if (getRenderSettings(item.id).quick && providerById.has(item.id)) {
+          const renderSetting = getRenderSettings(item.id);
+          if (renderSetting.quick && providerById.has(item.id)) {
             openQuickPicker(item.id, valueAction);
+          } else if (item.id === 'preset-scheme' && item.routeId && renderSetting.jump) {
+            closeQuickPicker(false);
+            activateInfo(item.id);
           }
         });
         const value = doc.createElement('span');
@@ -915,11 +919,17 @@ export function createInformationStationModule(context) {
       const valueAction = row.querySelector('.tle-info-value-action');
       const titleDisabled = !item.routeId || !setting.jump;
       if (titleAction.disabled !== titleDisabled) titleAction.disabled = titleDisabled;
-      const valueDisabled = !setting.quick || !providerById.has(item.id);
+      const valueOpensManager = item.id === 'preset-scheme' && Boolean(item.routeId) && setting.jump;
+      const valueDisabled = !valueOpensManager && (!setting.quick || !providerById.has(item.id));
       if (valueAction.disabled !== valueDisabled) valueAction.disabled = valueDisabled;
-      if (valueAction.getAttribute('aria-haspopup') !== 'dialog') valueAction.setAttribute('aria-haspopup', 'dialog');
-      const expanded = String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id);
-      if (valueAction.getAttribute('aria-expanded') !== expanded) valueAction.setAttribute('aria-expanded', expanded);
+      if (valueOpensManager) {
+        if (valueAction.hasAttribute('aria-haspopup')) valueAction.removeAttribute('aria-haspopup');
+        if (valueAction.hasAttribute('aria-expanded')) valueAction.removeAttribute('aria-expanded');
+      } else {
+        if (valueAction.getAttribute('aria-haspopup') !== 'dialog') valueAction.setAttribute('aria-haspopup', 'dialog');
+        const expanded = String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id);
+        if (valueAction.getAttribute('aria-expanded') !== expanded) valueAction.setAttribute('aria-expanded', expanded);
+      }
       const quick = String(setting.quick);
       const jumpSetting = String(setting.jump);
       if (row.dataset.quick !== quick) row.dataset.quick = quick;
