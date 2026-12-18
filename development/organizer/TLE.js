@@ -10935,7 +10935,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
     dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
-    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-control-panel > .tle-section[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 8px; padding: 0; }\n#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 4px; min-width: max-content; margin: 0; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 65%, transparent); border-radius: 8px; color: inherit; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font: inherit; font-size: 12px; line-height: 1.25; white-space: nowrap; cursor: pointer; }\n#tle-control-panel .tle-engine-tab:hover, #tle-control-panel .tle-engine-tab:focus-visible { border-color: var(--SmartThemeQuoteColor, currentColor); }\n#tle-control-panel .tle-engine-tab[aria-selected="true"] { color: var(--SmartThemeQuoteColor, inherit); border-color: var(--SmartThemeQuoteColor, currentColor); background: color-mix(in srgb, var(--SmartThemeQuoteColor, #888) 14%, transparent); font-weight: 650; }\n#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
+    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-control-panel > .tle-section[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; padding: 0; }\n#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: max-content; margin: 0; white-space: nowrap; }\n#tle-control-panel .tle-engine-tab[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); color: var(--SmartThemeQuoteColor, inherit); }\n#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n#tle-control-panel .tle-update-heading { margin-top: 6px; }\n#tle-control-panel [data-tle-engine-section="optional"] > .standoutHeader ~ .standoutHeader { margin-top: 14px; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
     const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
@@ -10949,15 +10949,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       makeNode(hostDocument2, "small", "tle-muted", "\u4F5C\u8005\uFF1A\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09")
     );
     const updateSection = makeNode(hostDocument2, "section", "tle-section");
-    const updateHeading = makeNode(hostDocument2, "span", "tle-update-heading");
-    const updateTitle = makeNode(hostDocument2, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
+    updateSection.dataset.tleUpdateSection = "";
+    updateSection.dataset.tleEngineSection = "updates";
+    const updateTitle = makeNode(hostDocument2, "div", "standoutHeader", "\u7248\u672C\u4E0E\u66F4\u65B0");
+    const updateHeading = makeNode(hostDocument2, "div", "tle-update-heading");
     const updateSummary = makeNode(hostDocument2, "span", "tle-update-summary", "\u7B49\u5F85 Loader \u8FDE\u63A5");
     const updateAlert = makeNode(hostDocument2, "span", "tle-update-alert", "\u53EF\u66F4\u65B0");
     updateAlert.hidden = true;
-    updateHeading.append(updateTitle, updateSummary, updateAlert);
-    const updateDrawer = makeInlineDrawer(hostDocument2, "tle-update-details", updateHeading, false);
-    updateDrawer.drawer.dataset.tleUpdateSection = "";
-    updateDrawer.drawer.dataset.tleEngineSection = "updates";
+    updateHeading.append(updateSummary, updateAlert);
     const updateGrid = makeNode(hostDocument2, "div", "tle-update-content");
     function makeUpdateRow(labelText, key) {
       const row = makeNode(hostDocument2, "div", "tle-row");
@@ -11020,8 +11019,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     let historyChannel = null;
     let historyGeneration = 0;
     updateGrid.append(updatePolicy, updateStatus, updateActions, historyContent);
-    updateDrawer.content.appendChild(updateGrid);
-    updateSection.appendChild(updateDrawer.drawer);
+    updateSection.append(updateTitle, updateHeading, updateGrid);
     const homeSection = makeNode(hostDocument2, "section", "tle-section");
     homeSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u9996\u9875\u529F\u80FD"));
     const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-row");
@@ -11223,7 +11221,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     chatShortcutSection.append(chatShortcutField, chatShortcutHint);
     const chatSection = makeNode(hostDocument2, "section", "tle-section");
-    chatSection.appendChild(makeNode(hostDocument2, "strong", "", "\u804A\u5929\u529F\u80FD"));
+    chatSection.dataset.tleEngineSection = "chat";
+    chatSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u804A\u5929\u754C\u9762\u529F\u80FD"));
     function makeSetting(key, labelText, margin = "12px 0 0") {
       const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
@@ -11311,8 +11310,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     fadeStatus.dataset.tleFadeStatus = "";
     chatSection.appendChild(fadeStatus);
     const foldSection = makeNode(hostDocument2, "section", "tle-section");
-    foldSection.appendChild(makeNode(hostDocument2, "strong", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
+    foldSection.dataset.tleEngineSection = "fold";
+    foldSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
     const foldMasterLabel = makeNode(hostDocument2, "label", "tle-row");
+    foldMasterLabel.style.marginTop = "10px";
     const foldMasterInput = hostDocument2.createElement("input");
     foldMasterInput.type = "checkbox";
     foldMasterInput.dataset.tleFoldMaster = "";
@@ -11491,6 +11492,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     });
     const optionalSection = makeNode(hostDocument2, "section", "tle-section");
+    optionalSection.dataset.tleEngineSection = "optional";
+    optionalSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5185\u7F6E\u6269\u5C55\u6A21\u5757"));
     const presetReasoningSetting = makeSetting("preset-reasoning-enabled", "\u9884\u8BBE\u63A8\u7406\u914D\u5957", "10px 0 0");
     const presetReasoningHint = makeNode(
       hostDocument2,
@@ -11507,13 +11510,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       item.setting = makeSetting(key, item.name, "10px 0 0");
       optionalSection.append(item.setting.label, makeNode(hostDocument2, "p", "tle-muted", item.help));
     }
+    const optionalHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u53EF\u9009\u529F\u80FD\u5305");
     const optionalHint = makeNode(
       hostDocument2,
       "p",
       "tle-muted",
       "\u6309\u9700\u4E0B\u8F7D\u72EC\u7ACB\u811A\u672C\uFF0C\u5B89\u88C5\u5230\u9152\u9986\u52A9\u624B\u7684\u5168\u5C40\u811A\u672C\u5E93\u3002\u672A\u5B89\u88C5\u7684\u529F\u80FD\u4E0D\u4F1A\u6267\u884C\uFF1B\u5B89\u88C5\u540E\u4ECD\u53EF\u5728\u9152\u9986\u52A9\u624B\u4E2D\u72EC\u7ACB\u7BA1\u7406\u3002\u5404\u811A\u672C\u76F8\u4E92\u72EC\u7ACB\uFF1B\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u811A\u672C\u4FDD\u5B58\u7684\u58C1\u7EB8\u7ED1\u5B9A\u3001\u5B57\u4F53\u3001\u4E3B\u9898\u6216\u7F16\u8F91\u5668\u8BBE\u7F6E\u3002"
     );
-    optionalSection.appendChild(optionalHint);
+    optionalHint.style.marginTop = "10px";
+    optionalSection.append(optionalHeading, optionalHint);
     const optionalList = makeNode(hostDocument2, "div", "tle-optional-package-list");
     const optionalCards = /* @__PURE__ */ new Map();
     const optionalDefinitions = [
@@ -11971,10 +11976,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       section.replaceChildren(disclosure.drawer);
       return disclosure;
     }
-    wrapSectionInDrawer(chatSection, "chat", "\u804A\u5929\u754C\u9762\u529F\u80FD", true);
     wrapSectionInDrawer(informationSection, "information", "\u4FA7\u680F\u4FE1\u606F\u7AD9\u8BBE\u7F6E", false);
-    const foldDrawer = wrapSectionInDrawer(foldSection, "fold", "\u6298\u53E0\u4FA0\u8BBE\u7F6E", false);
-    const optionalDrawer = wrapSectionInDrawer(optionalSection, "optional", "\u53EF\u9009\u529F\u80FD\u5305", false);
     const ENGINE_TABS = [
       {
         id: "navigation",
@@ -12016,7 +12018,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const tabButtons = /* @__PURE__ */ new Map();
     let systemTabDot = null;
     let activeTabId = "navigation";
-    function setActiveTab(nextTabId, { autoExpand = false } = {}) {
+    function setActiveTab(nextTabId) {
       const target = ENGINE_TABS.find((item) => item.id === nextTabId) || ENGINE_TABS[0];
       activeTabId = target.id;
       tabSummary.textContent = target.summary;
@@ -12025,6 +12027,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const selected = tab.id === target.id;
         const button = tabButtons.get(tab.id);
         if (button) {
+          button.setAttribute("aria-pressed", String(selected));
           button.setAttribute("aria-selected", String(selected));
           button.tabIndex = selected ? 0 : -1;
         }
@@ -12032,14 +12035,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           section.hidden = !visibleSections.has(section);
         }
       }
-      if (autoExpand) {
-        if (target.id === "extensions") optionalDrawer.setOpen(true);
-        else if (target.id === "compat") foldDrawer.setOpen(true);
-        else if (target.id === "system" && !updateAlert.hidden) updateDrawer.setOpen(true);
-      }
     }
     for (const tab of ENGINE_TABS) {
-      const button = makeNode(hostDocument2, "button", "tle-engine-tab", tab.label);
+      const button = makeNode(hostDocument2, "button", "menu_button menu_button_icon tle-engine-tab", tab.label);
       button.type = "button";
       button.dataset.tleEngineTab = tab.id;
       button.setAttribute("role", "tab");
@@ -12052,12 +12050,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         button.appendChild(systemTabDot);
       }
       button.addEventListener("click", () => {
-        setActiveTab(tab.id, { autoExpand: true });
+        setActiveTab(tab.id);
       });
       tabButtons.set(tab.id, button);
       tabBar.appendChild(button);
     }
-    setActiveTab(activeTabId, { autoExpand: false });
+    setActiveTab(activeTabId);
     panel.append(
       header,
       tabBar,
@@ -20864,7 +20862,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.521";
+  var version = "0.3.522";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
