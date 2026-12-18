@@ -3,6 +3,16 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.522",
+      "title": "TLE",
+      "version": "0.3.522",
+      "published_at": "2026-12-18T10:08:14.331Z",
+      "items": [
+        "引擎面板顶部分区标签复用「整理侠」同款按钮风格（`menu_button menu_button_icon`），完整继承当前 UI 主题的按钮样式，并在选中页签时高亮主题引用文字颜色（`--SmartThemeQuoteColor`）。",
+        "精简冗余折叠：将「聊天界面功能」「折叠侠设置」「版本与更新」以及「扩展脚本」中的「内置扩展模块 / 可选功能包」改为 `.standoutHeader` 常驻标题直接展开；保留「侧栏信息站设置」「兼容性修复」「模块内部版本」「引擎体检仪」4 个长列表或排错区为折叠状态。"
+      ]
+    },
+    {
       "id": "core@0.3.521",
       "title": "TLE",
       "version": "0.3.521",
@@ -151,13 +161,6 @@
       "title": "TLE",
       "version": "0.3.502",
       "published_at": "2026-12-16T04:54:40.133Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.500",
-      "title": "TLE",
-      "version": "0.3.500",
-      "published_at": "2026-12-16T04:25:06.036Z",
       "items": []
     }
   ]
