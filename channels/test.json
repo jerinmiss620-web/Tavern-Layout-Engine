@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.518",
+  "latest_version": "0.3.519",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.518",
-    "source_path": "test-releases/v0.3.518/TLE.js",
-    "source_commit": "ef2b1af82a28c18de3a60ef276c95072c52684f1",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ef2b1af82a28c18de3a60ef276c95072c52684f1/test-releases/v0.3.518/TLE.js",
-    "changelog_path": "test-releases/v0.3.518/CHANGELOG.md",
-    "sha256": "4a15650a44a1bdc2e28d91d813cf5c64c1f4b0f89d9c4f67f7fc1748854c4456",
+    "version": "0.3.519",
+    "source_path": "test-releases/v0.3.519/TLE.js",
+    "source_commit": "910a140a8b1515ea089c87984e915ff537308a6a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/910a140a8b1515ea089c87984e915ff537308a6a/test-releases/v0.3.519/TLE.js",
+    "changelog_path": "test-releases/v0.3.519/CHANGELOG.md",
+    "sha256": "b1049486aff879b6490a811da1dbbc5dfbc583d2b2c680b7a0e66b1efe3abebf",
     "size_bytes": 1029055
   },
-  "status": "TEST Core v0.3.518 · # TLE Test Core v0.3.518 ## 用户可见更新 - 修复「可选功能包 → ··· 更多」说明弹窗内容超出弹窗面板且缺少纵向滚动条的问题，恢复弹框内滚动阅读。 - 修正「Frees",
+  "status": "TEST Core v0.3.519 · # TLE Test Core v0.3.519 ## 用户可见更新 - 优化「预设方案管理」界面：为当前预设最近一次应用的方案行增加左侧高亮提示与 `当前（上次应用）` 胶囊标记，保持与 `默认` ",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "6ff3b708505085bd2377358db54659ecfd14a402",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6ff3b708505085bd2377358db54659ecfd14a402/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "7346b1b9864d9977b4b5624f503b453edd6a6042",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7346b1b9864d9977b4b5624f503b453edd6a6042/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "6ff3b708505085bd2377358db54659ecfd14a402",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/6ff3b708505085bd2377358db54659ecfd14a402/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "7346b1b9864d9977b4b5624f503b453edd6a6042",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7346b1b9864d9977b4b5624f503b453edd6a6042/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.518：# TLE Test Core v0.3.518 ## 用户可见更新 - 修复「可选功能包 → ··· 更多」说明弹窗内容超出弹窗面板且缺少纵向滚动条的问题，恢复弹框内滚动阅读。 - 修正「Freesia 移动端编辑优化 v1.3.4」卡片及说明弹窗中的实际入口描述（仅位于酒馆「扩展程序」面板内）。 ## 技术说明 - 保留 0.3.517 的 #273 / #274 修复、14 个独立 Runtime API v3 功能包既有版本及可选包 SHA-256 校验；Stable Core 0.3.516、Loader 与永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.519：# TLE Test Core v0.3.519 ## 用户可见更新 - 优化「预设方案管理」界面：为当前预设最近一次应用的方案行增加左侧高亮提示与 `当前（上次应用）` 胶囊标记，保持与 `默认` 及 `应用` 按钮各自独立，一眼分辨当前应用方案。 - 调整侧栏信息站「当前状态」标题的下方留白（`padding: 2px 2px 8px`），改善标题与首行设置项之间的视觉间距。 - 侧栏信息站的「预设方案」整行现均支持点击：点击右侧方案名称也可直接打开「预设方案管理」，扩大触控与点击区域。 ## 技术说明 - 升级独立运行时包 `preset.companion` 至 `1.0.27`、`information-station` 至 `1.0.42`，其余 14 个独立 Runtime API v3 功能包与可选包 SHA-256 校验维持不变。 - Stable Core 0.3.516、Loader 与永久 Bootstr Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.516"
 }
