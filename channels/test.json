@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.519",
+  "latest_version": "0.3.520",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.519",
-    "source_path": "test-releases/v0.3.519/TLE.js",
-    "source_commit": "910a140a8b1515ea089c87984e915ff537308a6a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/910a140a8b1515ea089c87984e915ff537308a6a/test-releases/v0.3.519/TLE.js",
-    "changelog_path": "test-releases/v0.3.519/CHANGELOG.md",
-    "sha256": "b1049486aff879b6490a811da1dbbc5dfbc583d2b2c680b7a0e66b1efe3abebf",
+    "version": "0.3.520",
+    "source_path": "test-releases/v0.3.520/TLE.js",
+    "source_commit": "f65baa0cf330088837dfcad985a1036c541e3a6e",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f65baa0cf330088837dfcad985a1036c541e3a6e/test-releases/v0.3.520/TLE.js",
+    "changelog_path": "test-releases/v0.3.520/CHANGELOG.md",
+    "sha256": "7d5317307167cd90d57ba822be178fffe2d72a73db980bb47eff988b73176a6a",
     "size_bytes": 1029055
   },
-  "status": "TEST Core v0.3.519 · # TLE Test Core v0.3.519 ## 用户可见更新 - 优化「预设方案管理」界面：为当前预设最近一次应用的方案行增加左侧高亮提示与 `当前（上次应用）` 胶囊标记，保持与 `默认` ",
+  "status": "TEST Core v0.3.520 · # TLE Test Core v0.3.520 ## 用户可见更新 - 修复移动端（`<= 700px`）下「预设方案管理」条目行的拥挤重叠问题：将方案名称/计数/标记与右侧操作按钮拆分为上下两行排",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "7346b1b9864d9977b4b5624f503b453edd6a6042",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7346b1b9864d9977b4b5624f503b453edd6a6042/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "3001090a5fbd7956d6ff50fd37a607263318f8e9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3001090a5fbd7956d6ff50fd37a607263318f8e9/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "7346b1b9864d9977b4b5624f503b453edd6a6042",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7346b1b9864d9977b4b5624f503b453edd6a6042/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "3001090a5fbd7956d6ff50fd37a607263318f8e9",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/3001090a5fbd7956d6ff50fd37a607263318f8e9/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.519：# TLE Test Core v0.3.519 ## 用户可见更新 - 优化「预设方案管理」界面：为当前预设最近一次应用的方案行增加左侧高亮提示与 `当前（上次应用）` 胶囊标记，保持与 `默认` 及 `应用` 按钮各自独立，一眼分辨当前应用方案。 - 调整侧栏信息站「当前状态」标题的下方留白（`padding: 2px 2px 8px`），改善标题与首行设置项之间的视觉间距。 - 侧栏信息站的「预设方案」整行现均支持点击：点击右侧方案名称也可直接打开「预设方案管理」，扩大触控与点击区域。 ## 技术说明 - 升级独立运行时包 `preset.companion` 至 `1.0.27`、`information-station` 至 `1.0.42`，其余 14 个独立 Runtime API v3 功能包与可选包 SHA-256 校验维持不变。 - Stable Core 0.3.516、Loader 与永久 Bootstr Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.520：# TLE Test Core v0.3.520 ## 用户可见更新 - 修复移动端（`<= 700px`）下「预设方案管理」条目行的拥挤重叠问题：将方案名称/计数/标记与右侧操作按钮拆分为上下两行排布，并防止宽屏幕下长名称挤压按钮。 - 去掉已有高亮行时的头部重复文案：当某条方案行已显示 `当前（上次应用）` 胶囊时，`条目方案` 标题行不再重复显示 `上次应用：xxx`（仅在未应用或未匹配到方案时保留提示）。 ## 技术说明 - 升级独立运行时包 `preset.companion` 至 `1.0.28`，其余 13 个独立 Runtime API v3 功能包与可选包 SHA-256 校验维持不变。 - Stable Core 0.3.516、Loader 与永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.516"
 }
