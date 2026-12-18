@@ -788,15 +788,17 @@ export function createPresetCompanionModule(context) {
         return row;
       };
 
-      const appendSchemeRows = (container, schemeList, preset, isCurrentPreset) => {
+      const appendSchemeRows = (container, schemeList, preset, isCurrentPreset, lastAppliedId = null) => {
         if (!schemeList.length) return;
 
         for (const scheme of schemeList) {
           const row = quickUI.node('div', 'flex-container alignItemsCenter');
           row.dataset.tlePromptEntrySchemeRow = 'true';
+          row.style.gap = '0.5rem';
           row.style.marginBottom = '0.35rem';
           const copy = quickUI.node('div', 'flex1');
           copy.style.minWidth = '0';
+          copy.style.overflowWrap = 'anywhere';
           const name = quickUI.node('strong', '', scheme.name);
           const stateValues = Object.values(scheme.states || {});
           const enabledCount = stateValues.filter(enabled => enabled === true).length;
@@ -811,6 +813,8 @@ export function createPresetCompanionModule(context) {
 
           const actions = quickUI.node('div', 'flex-container alignItemsCenter');
           actions.dataset.tlePromptEntrySchemeActions = 'true';
+          actions.style.flexShrink = '0';
+          actions.style.gap = '0.25rem';
           const belongsToPreset = Boolean(preset
             && (String(scheme.presetIdentity) === String(preset.key)
               || (!scheme.presetIdentity && scheme.presetName === promptSchemePresetName(preset))));
@@ -819,6 +823,26 @@ export function createPresetCompanionModule(context) {
             ? resourceCatalog.getPresetPromptEntryScheme(preset)
             : null;
           const isDefaultScheme = belongsToPreset && presetDefault?.id === scheme.id;
+          const isLastAppliedScheme = Boolean(belongsToCurrentPreset && lastAppliedId && scheme.id === lastAppliedId);
+
+          if (isLastAppliedScheme) {
+            row.dataset.tlePromptEntryLastApplied = 'true';
+            row.style.borderLeft = '2px solid var(--SmartThemeQuoteColor, currentColor)';
+            row.style.paddingLeft = '0.45rem';
+            const lastAppliedTag = quickUI.node('span', '', '当前（上次应用）');
+            lastAppliedTag.dataset.tlePromptEntryLastAppliedBadge = 'true';
+            lastAppliedTag.style.display = 'inline-block';
+            lastAppliedTag.style.marginLeft = '0.45rem';
+            lastAppliedTag.style.fontSize = '0.8em';
+            lastAppliedTag.style.fontWeight = '600';
+            lastAppliedTag.style.color = 'var(--SmartThemeQuoteColor, inherit)';
+            lastAppliedTag.style.border = '1px solid var(--SmartThemeQuoteColor, inherit)';
+            lastAppliedTag.style.borderRadius = '999px';
+            lastAppliedTag.style.padding = '0.05em 0.5em';
+            lastAppliedTag.style.whiteSpace = 'nowrap';
+            lastAppliedTag.title = '当前预设最近一次应用的方案（手动调整单条开关不会自动变更此标记）';
+            copy.appendChild(lastAppliedTag);
+          }
 
           if (isDefaultScheme) {
             const currentTag = quickUI.node('span', '', '默认');
@@ -852,6 +876,7 @@ export function createPresetCompanionModule(context) {
               }
             });
             applyButton.dataset.tlePromptEntryApply = 'true';
+            applyButton.title = isLastAppliedScheme ? '重新应用该方案的条目开关' : '将该方案的条目开关应用到当前预设';
             actions.appendChild(applyButton);
           }
 
@@ -963,11 +988,13 @@ export function createPresetCompanionModule(context) {
         section.appendChild(heading);
         section.appendChild(createReasoningRow(preset, isCurrentPreset));
         const entryHeader = createEntryHeader(schemeList.length > 0);
-        if (isCurrentPreset && schemeList.length) {
+        const hasMatchedLastApplied = Boolean(isCurrentPreset && live.activeId
+          && schemeList.some(scheme => scheme.id === live.activeId));
+        if (isCurrentPreset && schemeList.length && !hasMatchedLastApplied) {
           entryHeader.appendChild(quickUI.node('small', 'notes', '上次应用：' + live.label));
         }
         section.appendChild(entryHeader);
-        appendSchemeRows(section, schemeList, preset, isCurrentPreset);
+        appendSchemeRows(section, schemeList, preset, isCurrentPreset, isCurrentPreset ? live.activeId : null);
         if (isCurrentPreset) {
           const saveButton = makeTextButton('保存当前配置为方案', async () => {
             saveButton.disabled = true;
@@ -1127,6 +1154,32 @@ export function createPresetCompanionModule(context) {
           grid-area: create;
           justify-self: end;
           white-space: nowrap;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 0.3rem !important;
+          margin-bottom: 0.55rem !important;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] > .flex1 {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 0.25rem 0.45rem;
+          width: 100%;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] [data-tle-prompt-entry-scheme-count="true"],
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-row="true"] [data-tle-prompt-entry-last-applied-badge="true"] {
+          margin-left: 0 !important;
+        }
+        [data-tle-preset-reasoning-manager="true"] [data-tle-prompt-entry-scheme-actions="true"] {
+          display: flex !important;
+          flex-wrap: wrap !important;
+          align-items: center !important;
+          justify-content: flex-end !important;
+          gap: 0.25rem !important;
+          width: 100%;
         }
       }
     `;

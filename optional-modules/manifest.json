@@ -66,6 +66,38 @@
         }
       ],
       "presentation_version": 1
+    },
+    {
+      "key": "freesia-mobile-edit",
+      "name": "Freesia 移动端编辑优化",
+      "description": "先浏览后输入／悬浮编辑栏／准星定位／编辑框限高／正文与思维链适配",
+      "entry_location": "酒馆「扩展程序」面板 → Freesia 移动端编辑优化",
+      "independent": true,
+      "author": "小松鼠 & Gemini 4",
+      "version": "1.3.4",
+      "script_id": "b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309",
+      "filename": "freesia-mobile-edit-v1.3.4.json",
+      "size_bytes": 79909,
+      "sha256": "99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01",
+      "sources": [
+        {
+          "label": "GitHub Raw · 正式固定版本",
+          "url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fa38822b855d3a3badc0241a5461d05dc8471846/optional-modules/freesia-mobile-edit/freesia-mobile-edit-v1.3.4.json"
+        },
+        {
+          "label": "jsDelivr",
+          "url": "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@fa38822b855d3a3badc0241a5461d05dc8471846/optional-modules/freesia-mobile-edit/freesia-mobile-edit-v1.3.4.json"
+        },
+        {
+          "label": "Fastly jsDelivr",
+          "url": "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@fa38822b855d3a3badc0241a5461d05dc8471846/optional-modules/freesia-mobile-edit/freesia-mobile-edit-v1.3.4.json"
+        },
+        {
+          "label": "TestingCF jsDelivr",
+          "url": "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@fa38822b855d3a3badc0241a5461d05dc8471846/optional-modules/freesia-mobile-edit/freesia-mobile-edit-v1.3.4.json"
+        }
+      ],
+      "presentation_version": 1
     }
   ]
 }

@@ -77,7 +77,16 @@ test('station reads only the last application record, never scans native switche
   for(let i=0;i<10;i++) { station.api.refresh(); await tick(); }
   assert.equal(labelReads,1); assert.equal(schemeReads,0); assert.equal(imports,0);
   assert.equal(row.dataset.quick,'false', 'The station keeps direct management navigation, not a new picker.');
-  const bridge=doc.querySelector('[data-tle-preset-scheme-entry]').tlePresetSchemes;
+  const schemeEntry = doc.querySelector('[data-tle-preset-scheme-entry]');
+  const valueAction = row.querySelector('.tle-info-value-action');
+  assert.equal(valueAction.disabled, false, 'Right-side preset-scheme value is clickable to expand target area.');
+  let entryClicks = 0;
+  schemeEntry.addEventListener('click', () => { entryClicks++; });
+  valueAction.click();
+  assert.equal(entryClicks, 1, 'Clicking the preset-scheme value opens Preset Scheme Manager directly.');
+  row.querySelector('.tle-info-title-action').click();
+  assert.equal(entryClicks, 2, 'Clicking the preset-scheme title also opens Preset Scheme Manager.');
+  const bridge=schemeEntry.tlePresetSchemes;
   assert.equal((await bridge.read('A')).entries[0].selected,false);
   await bridge.choose('A','test18');
   await tick();

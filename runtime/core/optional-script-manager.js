@@ -1,11 +1,11 @@
 const OWNER = 'jerinmiss620-web';
 const REPOSITORY = 'Tavern-Layout-Engine';
-const MANIFEST_COMMIT = 'bbad97091eaaa140f3fa19338396da4af644448d';
+const MANIFEST_COMMIT = '72fe1f3a0f77231f9a421b2d8ea2ab0d9d39dfc3';
 const MANIFEST_SOURCES = Object.freeze([
-  { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
-  { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
-  { label: 'Fastly · 固定快照', url: 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
-  { label: 'TestingCF · 固定快照', url: 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bbad97091eaaa140f3fa19338396da4af644448d/optional-modules/test-manifest.json' },
+  { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
+  { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
+  { label: 'Fastly · 固定快照', url: 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
+  { label: 'TestingCF · 固定快照', url: 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
   { label: 'GitHub Raw · 正式清单', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json' },
 ]);
 const PACKAGE_DEFINITIONS = Object.freeze({
@@ -46,6 +46,28 @@ const PACKAGE_DEFINITIONS = Object.freeze({
     description: '独立的主题调校工具，可调整聊天排版、字体、滚动条、Gutter 和头像定位。',
     removeConfirm: '确认卸载 Freesia 覆盖侠？已保存的字体、主题 CSS 和布局数据不会主动清除。',
     cleanup(runtimeWindow) { try { runtimeWindow.__FreesiaOverrideRuntime?.cleanup?.(); } catch {} },
+  }),
+  'freesia-mobile-edit': Object.freeze({
+    key: 'freesia-mobile-edit',
+    id: 'b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309',
+    displayName: 'Freesia 移动端编辑优化',
+    scriptName: 'Freesia Mobile Edit · 移动端消息编辑优化 v1.3.4',
+    version: '1.3.4',
+    folder: 'freesia-mobile-edit',
+    filename: 'freesia-mobile-edit-v1.3.4.json',
+    sourceCommit: 'fa38822b855d3a3badc0241a5461d05dc8471846',
+    sizeBytes: 79909,
+    sha256: '99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01',
+    minBytes: 10000,
+    maxBytes: 250000,
+    summary: '先浏览后输入／悬浮编辑栏／准星定位／编辑框限高／正文与思维链适配',
+    entry: '酒馆「扩展程序」面板 → Freesia 移动端编辑优化',
+    description: '专为手机与触屏平板优化酒馆原生消息与思维链编辑体验；桌面端自动休眠。',
+    removeConfirm: '确认从酒馆助手卸载「Freesia 移动端编辑优化」？已保存的编辑栏外观与高度设置不会主动清除。',
+    cleanup(runtimeWindow, hostWin) {
+      try { runtimeWindow?.__freesiaMobileEditV1?.cleanup?.(); } catch {}
+      try { if (hostWin && hostWin !== runtimeWindow) hostWin.__freesiaMobileEditV1?.cleanup?.(); } catch {}
+    },
   }),
 });
 const ALLOWED_PACKAGE_HOSTS = new Set([
@@ -190,7 +212,8 @@ function findScripts(trees, definition) {
   walkScripts(trees, item => {
     if (item.id === definition.id) ids.push(item);
     else if (item.name === definition.scriptName ||
-      (definition.key === 'freesia-override' && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || ''))) names.push(item);
+      (definition.key === 'freesia-override' && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || '')) ||
+      (definition.key === 'freesia-mobile-edit' && /^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v\d+(?:\.\d+)+$/.test(item.name || ''))) names.push(item);
   });
   return { ids, names };
 }
@@ -216,6 +239,13 @@ function rewriteTrees(trees, definition, action) {
 function describeState(mode, definition, script) {
   if ((mode === 'enabled' || mode === 'disabled') && definition.key === 'freesia-override') {
     const installed = String(script?.name || '').match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
+    if (installed && installed !== definition.version) {
+      return '已安装 v' + installed + (mode === 'enabled' ? ' · 已启用' : ' · 已停用') +
+        '；本包提供 v' + definition.version + '，请在酒馆助手手动更新（不会覆盖现有脚本）。';
+    }
+  }
+  if ((mode === 'enabled' || mode === 'disabled') && definition.key === 'freesia-mobile-edit') {
+    const installed = String(script?.name || '').match(/^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v(\d+(?:\.\d+)+)$/)?.[1];
     if (installed && installed !== definition.version) {
       return '已安装 v' + installed + (mode === 'enabled' ? ' · 已启用' : ' · 已停用') +
         '；本包提供 v' + definition.version + '，请在酒馆助手手动更新（不会覆盖现有脚本）。';
@@ -473,7 +503,7 @@ export function createOptionalScriptManager(options = {}) {
         : finalMatches.ids.length === 1 && finalMatches.ids[0].enabled === (action !== 'disable');
       if (!success) throw new Error('酒馆助手尚未确认最终脚本状态，请刷新脚本库检查。');
 
-      if (action === 'disable' || action === 'remove') definition.cleanup(getRuntimeWindow());
+      if (action === 'disable' || action === 'remove') definition.cleanup(getRuntimeWindow(), hostWindow);
       const label = action === 'install' ? '安装并启用' : action === 'enable' ? '启用'
         : action === 'disable' ? '停用' : '卸载';
       const message = definition.displayName + '已' + label +

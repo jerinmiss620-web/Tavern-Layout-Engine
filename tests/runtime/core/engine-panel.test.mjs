@@ -195,6 +195,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const optionalStates = {
     'theme-wallpaper': { mode: 'uninstalled', message: '未安装 · 只有点击安装才会下载脚本源码' },
     'freesia-override': { mode: 'disabled', message: '已安装但未启用' },
+    'freesia-mobile-edit': { mode: 'uninstalled', message: '未安装 · 只有点击安装才会下载脚本源码' },
   };
   const optionalActions = [];
   const optionalScripts = {
@@ -213,7 +214,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     navigationRepair: false,
     navIconOpacity: 0.7,
     structureRepair: false,
-    panelBackground: false,
+    panelBackground: true,
     panelBackgroundMode: 'smart',
     panelBackgroundColor: '#282027',
     navTextEnabled: false,
@@ -381,8 +382,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0);
   assert.match(engineStyle, /#tle-control-panel > section \{ margin-block: 5px 10px; \}/);
   const ordinarySectionTitles = [
-    '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
-    '信息站项目设置', '用户设置', '对话补全预设', '布局模块', '宿主环境',
+    '导航交互', '导航栏样式', '首页功能', '折叠侠设置', '用户设置', '对话补全预设',
+    '列表分组', '布局模块', '快捷聊天按钮', '聊天界面功能', '预设方案与配套',
+    '可选功能包', '兼容性修复', '版本与更新', '引擎状态', '宿主环境',
   ];
   const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section .standoutHeader')];
   assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
@@ -578,45 +580,58 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.doesNotMatch(engineStyle, /\[id\^='tle-'\]\.drawer-content[^}]*transition:\s*none\s*!important;/s,
     'TLE panel styles must not disable the host drawer transition');
 
-  const updateDrawer = engine.element.querySelector('[data-tle-engine-section="updates"]');
-  const updateDrawerContent = updateDrawer?.querySelector(':scope > .inline-drawer-content');
-  const updateDrawerHeading = updateDrawer?.querySelector(':scope > .inline-drawer-toggle');
-  const updateDrawerIcon = updateDrawerHeading?.querySelector('.inline-drawer-icon');
-  assert.ok(updateDrawer && updateDrawerContent && updateDrawerHeading,
-    'the version and update section uses the Stable inline-drawer structure');
-  assert.equal(updateDrawerContent.style.display, 'none',
-    'the version and update section starts collapsed as in Stable 0.3.369');
-  assert.equal(updateDrawerHeading.getAttribute('aria-expanded'), 'false');
-  assert.equal(updateDrawerIcon?.classList.contains('fa-circle-chevron-down'), true,
-    'a collapsed drawer uses the downward chevron');
+  const updateSectionRoot = engine.element.querySelector('[data-tle-engine-section="updates"]');
+  assert.ok(updateSectionRoot?.querySelector(':scope > .standoutHeader')?.textContent.includes('版本与更新'),
+    'Version and update uses a direct standoutHeader in the System tab');
+  const moduleDrawer = engine.element.querySelector('[data-tle-engine-section="module-versions"]');
+  const moduleDrawerContent = moduleDrawer?.querySelector(':scope > .inline-drawer-content');
+  const moduleDrawerHeading = moduleDrawer?.querySelector(':scope > .inline-drawer-toggle');
+  const moduleDrawerIcon = moduleDrawerHeading?.querySelector('.inline-drawer-icon');
+  assert.ok(moduleDrawer && moduleDrawerContent && moduleDrawerHeading,
+    'Module internal versions remain an inline-drawer inside Version and Update');
 
-  const stableDisclosureStates = [
-    ['updates', false, '版本与更新'],
+  const retainedDisclosures = [
     ['module-versions', false, '模块内部版本'],
-    ['chat', true, '聊天界面功能'],
     ['information', false, '侧栏信息站设置'],
-    ['optional', false, '可选功能包'],
-    ['fold', false, '折叠侠设置'],
-    ['compatibility', false, '兼容性修复'],
     ['diagnostics', false, '引擎体检仪'],
   ];
-  for (const [key, expanded, label] of stableDisclosureStates) {
+  for (const [key, expanded, label] of retainedDisclosures) {
     const drawer = engine.element.querySelector('[data-tle-engine-section="' + key + '"]');
     const heading = drawer?.querySelector(':scope > .inline-drawer-toggle');
     const content = drawer?.querySelector(':scope > .inline-drawer-content');
     const icon = heading?.querySelector('.inline-drawer-icon');
-    assert.ok(drawer && heading && content, 'Stable disclosure exists: ' + label);
+    assert.ok(drawer && heading && content, 'Retained disclosure exists: ' + label);
     assert.ok(heading.classList.contains('inline-drawer-header'));
-    assert.equal(heading.classList.contains('standoutHeader'), false, 'Existing drawer headers remain unchanged');
+    assert.equal(heading.classList.contains('standoutHeader'), false, 'Retained drawer headers stay inline-drawer headers');
     assert.equal(heading.querySelector('h4'), null);
     assert.ok(heading.textContent.includes(label));
     assert.equal(content.style.display, expanded ? 'block' : 'none',
-      'Stable initial disclosure state is restored: ' + label);
+      'Retained initial disclosure state matches: ' + label);
     assert.equal(heading.getAttribute('aria-expanded'), String(expanded),
-      'Stable disclosure accessibility state is restored: ' + label);
+      'Retained disclosure accessibility state matches: ' + label);
     assert.equal(icon?.classList.contains(expanded ? 'fa-circle-chevron-up' : 'fa-circle-chevron-down'), true,
-      'Stable disclosure chevron direction is restored: ' + label);
+      'Retained disclosure chevron direction matches: ' + label);
   }
+  for (const [key, label] of [
+    ['grouping', '列表分组'],
+    ['preset-scheme', '预设方案与配套'],
+    ['optional', '可选功能包'],
+    ['fold', '折叠侠设置'],
+    ['compatibility', '兼容性修复'],
+    ['chat', '聊天界面功能'],
+    ['updates', '版本与更新'],
+  ]) {
+    const section = engine.element.querySelector('[data-tle-engine-section="' + key + '"]');
+    assert.equal(section?.querySelector(':scope > .inline-drawer'), null,
+      key + ' renders directly without a redundant outer inline-drawer');
+    assert.ok(section?.querySelector(':scope > .standoutHeader')?.textContent.includes(label),
+      key + ' exposes a direct standoutHeader: ' + label);
+  }
+  const infoDrawerContent = engine.element.querySelector('[data-tle-engine-section="information"] > .inline-drawer-content');
+  assert.equal(infoDrawerContent?.querySelector('.standoutHeader'), null,
+    'Information Station drawer must not repeat a section heading inside its collapsible content');
+  assert.equal(infoDrawerContent?.textContent.includes('信息站项目设置'), false,
+    'Duplicate Information Station subheading is removed');
 
   const foldOptionLabel = engine.element.querySelector('.tle-fold-options .tle-row');
   assert.ok(foldOptionLabel, 'Fold Assistant options retain their checkbox rows.');
@@ -627,33 +642,33 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(ordinarySettingLabel, 'ordinary Engine Hub settings retain their checkbox label row.');
   assert.equal(window.getComputedStyle(ordinarySettingLabel).justifyContent, 'flex-start',
     'ordinary Engine Hub checkbox labels align beside their checkbox, not at the far edge.');
-  const versionRow = updateDrawer.querySelector('.tle-update-content > .tle-row');
-  assert.ok(versionRow, 'the version drawer retains its version/value rows.');
+  const versionRow = updateSectionRoot.querySelector('.tle-update-content > .tle-row');
+  assert.ok(versionRow, 'the version section retains its version/value rows.');
   assert.equal(window.getComputedStyle(versionRow).justifyContent, 'space-between',
     'version labels and values align at opposite ends of the full-width row.');
 
-  updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
-  assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
-  assert.equal(updateDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
-  assert.equal(updateDrawerIcon?.classList.contains('fa-circle-chevron-up'), true,
+  moduleDrawer.querySelector(':scope > .inline-drawer-toggle').click();
+  assert.equal(moduleDrawerContent.style.display, 'block', 'the module version drawer opens in place');
+  assert.equal(moduleDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(moduleDrawerIcon?.classList.contains('fa-circle-chevron-up'), true,
     'an expanded drawer uses the upward chevron');
-  updateDrawer.querySelector(':scope > .inline-drawer-toggle').dispatchEvent(
+  moduleDrawer.querySelector(':scope > .inline-drawer-toggle').dispatchEvent(
     new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
   );
-  assert.equal(updateDrawerContent.style.display, 'none', 'the native update drawer supports keyboard collapse');
+  assert.equal(moduleDrawerContent.style.display, 'none', 'the module version drawer supports keyboard collapse');
   assert.ok(engine.element.querySelector('.tle-module-health')?.closest('.tle-update-content'),
-    'module internal versions remain nested inside the version-and-update drawer');
+    'module internal versions remain nested inside the version-and-update section');
   assert.ok(engine.element.querySelector('[data-tle-module-health-summary]'),
     'the module version disclosure retains the Stable summary marker');
   assert.ok(engine.element.querySelector('[data-tle-host-window-status]')?.closest('[data-tle-engine-section="diagnostics"]'),
     'host environment status remains inside the Engine Diagnostics drawer');
-  const compatibilityDrawer = engine.element.querySelector('[data-tle-engine-section="compatibility"]');
-  const compatibilityContent = compatibilityDrawer?.querySelector(':scope > .inline-drawer-content');
-  assert.ok(compatibilityDrawer && compatibilityContent, 'Compatibility Repair remains one native inline drawer');
+  const compatibilityContent = engine.element.querySelector('[data-tle-engine-section="compatibility"]');
+  assert.ok(compatibilityContent, 'Compatibility Repair is its own standalone section inside the Compat tab');
+  assert.equal(compatibilityContent.querySelector(':scope > .inline-drawer'), null);
   assert.equal(compatibilityContent.querySelector('.tle-info-settings'), null,
     'Compatibility Repair must not be regrouped into the Information Station grid');
   assert.equal(compatibilityContent.querySelector('.tle-info-subheading'), null,
-    'Compatibility Repair must retain the original single-column disclosure hierarchy');
+    'Compatibility Repair must retain the original single-column hierarchy');
   assert.match(compatibilityContent.querySelector(':scope > p.tle-muted')?.textContent || '',
     /仅在遇到主题修改 TLE \/ 酒馆原生层级/);
   for (const [key, phrase] of [
@@ -682,6 +697,37 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'Core pause and restore controls remain in the Stable Engine Status section');
   assert.ok(engine.element.querySelector('footer.tle-author-credit'),
     'the Stable author-credit footer remains at the bottom of the control panel');
+  const engineTabs = [...engine.element.querySelectorAll('[data-tle-engine-tab]')];
+  assert.deepEqual(engineTabs.map(tab => tab.textContent.trim()), ['导航信息', '页面布局', '聊天增强', '预设扩展', '兼容修复', '更新排查']);
+  assert.ok(engineTabs.every(tab => tab.classList.contains('menu_button') && tab.classList.contains('menu_button_icon')),
+    'Engine Hub tabs inherit Tavern menu_button styling just like Organizer.');
+  assert.match(engineStyle, /\.tle-engine-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+  assert.equal(engineTabs[0].getAttribute('aria-pressed'), 'true');
+  assert.match(engineStyle, /\.tle-engine-tab\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--SmartThemeQuoteColor/);
+  assert.equal(engine.element.querySelector('[data-tle-engine-tab-summary]'), null);
+  assert.equal(engine.element.querySelector('[data-tle-setting="pc-hamburger"]').closest('.tle-section').hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('.tle-section').hidden, true);
+  assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, true);
+  engine.element.querySelector('[data-tle-engine-tab="layout"]').click();
+  assert.equal(engineTabs[1].getAttribute('aria-pressed'), 'true');
+  assert.equal(engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('.tle-section').hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="grouping"]').hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-setting="regex-grouping-enabled"]').closest('.tle-section').hidden, false);
+  engine.element.querySelector('[data-tle-engine-tab="chat"]').click();
+  assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, false);
+  engine.element.querySelector('[data-tle-engine-tab="extensions"]').click();
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="preset-scheme"]').hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="optional"]').hidden, false);
+  engine.element.querySelector('[data-tle-open-preset-scheme-manager]').click();
+  assert.match(engine.element.querySelector('[data-tle-engine-status]').textContent, /请先开启「预设推理配套」/);
+  engine.element.querySelector('[data-tle-engine-tab="compat"]').click();
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="compatibility"]').hidden, false);
+  engine.element.querySelector('[data-tle-engine-tab="system"]').click();
+  assert.equal(coreSafetyButton.closest('.tle-section').hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-tab-alert="system"]').hidden,
+    engine.element.querySelector('.tle-update-alert').hidden,
+    'Update alert badge mirrors onto the Update/System tab.');
+  engine.element.querySelector('[data-tle-engine-tab="navigation"]').click();
   assert.ok(engine.element.querySelectorAll('.menu_button').length >= 5, 'Tavern menu-button class is retained on Engine Hub controls');
   assert.ok(engine.element.querySelectorAll('.tle-action').length >= 1, 'Engine Hub retains its original action treatment where the Stable panel uses it');
   assert.ok(engineStyle.includes('[data-tle-quick-panel] .menu_button'), 'Quick UI panel markers receive the shared no-wrap contract');
@@ -710,8 +756,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   engine.refresh();
   const presetReasoningToggle = engine.element.querySelector('[data-tle-setting="preset-reasoning-enabled"]');
-  assert.ok(presetReasoningToggle.closest('[data-tle-engine-section="optional"]'));
+  assert.ok(presetReasoningToggle.closest('[data-tle-engine-section="preset-scheme"]'));
   assert.equal(presetReasoningToggle.checked, true);
+  engine.element.querySelector('[data-tle-open-preset-scheme-manager]').click();
+  assert.match(engine.element.querySelector('[data-tle-engine-status]').textContent, /预设方案入口尚未就绪/);
   assert.equal(presetReasoningToggle.disabled, false);
   presetReasoningToggle.checked = false;
   presetReasoningToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -793,6 +841,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   window.confirm = () => true;
   engine.refresh();
+  assert.equal(engine.element.querySelector('[data-tle-tab-alert="system"]').hidden,
+    engine.element.querySelector('.tle-update-alert').hidden,
+    'Refreshing Engine Hub keeps the Update/System tab alert dot synchronized.');
   const pauseCoreButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
   const resumeCoreButton = engine.element.querySelector('[data-tle-diagnostics-action="resume-core"]');
   const emergencyRestoreButton = engine.element.querySelector('[data-tle-diagnostics-action="emergency-restore"]');
@@ -869,18 +920,35 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await engine.refreshOptionalScripts();
   const wallpaperCard = engine.element.querySelector('[data-tle-optional-card="theme-wallpaper"]');
   const overrideCard = engine.element.querySelector('[data-tle-optional-card="freesia-override"]');
+  const mobileEditCard = engine.element.querySelector('[data-tle-optional-card="freesia-mobile-edit"]');
   assert.ok(wallpaperCard.querySelector('[data-tle-optional-action="details"]'),
     'the original optional-package card exposes its More details action');
   assert.ok(wallpaperCard.querySelector('.tle-optional-card-header .tle-optional-heading-copy'));
   assert.ok(wallpaperCard.querySelector('.tle-optional-meta .tle-optional-version'));
   assert.match(overrideCard.querySelector('.tle-optional-version').textContent, /v1\.88\.25/);
+  assert.ok(mobileEditCard, 'Engine Hub exposes Freesia Mobile Edit package controls');
+  assert.match(mobileEditCard.querySelector('.tle-optional-version').textContent, /v1\.3\.4/);
+  assert.match(mobileEditCard.querySelector('.tle-optional-entry').textContent, /酒馆「扩展程序」面板 → Freesia 移动端编辑优化/);
   wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
   const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');
   assert.ok(optionalDetailsPanel, 'More opens the original Quick UI popup surface');
   const optionalDetails = optionalDetailsPanel.querySelector('.tle-optional-detail-content');
   assert.ok(optionalDetails);
   assert.match(optionalDetails.textContent, /主题壁纸绑定|主要功能|使用方法|注意事项/);
+  const optionalSurface = optionalDetailsPanel.querySelector('.tle-quick-picker-surface');
+  assert.equal(window.getComputedStyle(optionalSurface).overflow, 'hidden',
+    'optional-details modal clips within the popup shell so the detail body scrolls instead of overflowing');
+  assert.equal(window.getComputedStyle(optionalDetails).overflowY, 'auto',
+    'optional-details body provides a vertical scrollbar when content exceeds the modal height');
+  assert.equal(window.getComputedStyle(optionalDetails).minHeight, '0px');
   optionalDetailsPanel.querySelector('.tle-quick-close')?.click();
+  mobileEditCard.querySelector('[data-tle-optional-action="details"]').click();
+  const mobileEditDetailsPanel = window.document.querySelector('#tle-quick-picker');
+  assert.ok(mobileEditDetailsPanel);
+  const mobileEditDetailsText = mobileEditDetailsPanel.querySelector('.tle-optional-detail-content')?.textContent || '';
+  assert.match(mobileEditDetailsText, /先浏览后输入/);
+  assert.match(mobileEditDetailsText, /酒馆「扩展程序」面板/);
+  mobileEditDetailsPanel.querySelector('.tle-quick-close')?.click();
 
   assert.ok(wallpaperCard, 'Engine Hub exposes Theme Wallpaper package controls');
   assert.ok(overrideCard, 'Engine Hub exposes Freesia Override package controls');
@@ -888,6 +956,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(wallpaperCard.querySelector('[data-tle-optional-action="enable"]').hidden, true);
   assert.equal(overrideCard.querySelector('[data-tle-optional-action="enable"]').hidden, false);
   assert.equal(overrideCard.querySelector('[data-tle-optional-action="disable"]').hidden, true);
+  assert.equal(mobileEditCard.querySelector('[data-tle-optional-action="install"]').hidden, false);
   assert.equal(optionalActions.length, 0, 'refreshing Engine Hub never auto-installs optional scripts');
   wallpaperCard.querySelector('[data-tle-optional-action="install"]').click();
   await new Promise(resolve => setImmediate(resolve));
@@ -896,6 +965,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   overrideCard.querySelector('[data-tle-optional-action="enable"]').click();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(optionalActions[1], ['freesia-override', 'enable']);
+  mobileEditCard.querySelector('[data-tle-optional-action="install"]').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(optionalActions[2], ['freesia-mobile-edit', 'install']);
+  assert.equal(mobileEditCard.querySelector('[data-tle-optional-action="disable"]').hidden, false);
 
   const layerRepair = engine.element.querySelector('[data-tle-compat-setting="layerRepair"]');
   const navigationRepair = engine.element.querySelector('[data-tle-compat-setting="navigationRepair"]');
@@ -917,6 +990,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(layerRepair.checked, false);
   assert.equal(navigationRepair.checked, false);
   assert.equal(structureRepair.checked, false);
+  assert.equal(panelBackground.checked, true);
+  assert.equal(backgroundMode.disabled, false);
   assert.equal(navOpacity.disabled, true);
   assert.equal(opacityField.hidden, true);
   assert.equal(customColorRow.hidden, true);
@@ -932,8 +1007,13 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(compatibilitySettings.navIconOpacity, 0.85);
   assert.equal(engine.element.querySelector('[data-tle-nav-icon-opacity-value]').textContent, '85%');
   assert.equal(opacityField.hidden, false);
+  panelBackground.checked = false;
+  panelBackground.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.panelBackground, false);
+  assert.equal(backgroundMode.disabled, true);
   panelBackground.checked = true;
   panelBackground.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.panelBackground, true);
   assert.equal(backgroundMode.disabled, false);
   backgroundMode.value = 'custom';
   backgroundMode.dispatchEvent(new window.Event('change', { bubbles: true }));

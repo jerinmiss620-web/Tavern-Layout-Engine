@@ -27,6 +27,6 @@
 
 作者：小松鼠 & ChatGPT（小松7）。
 
-## Test 通道（Core 0.3.512）
+## Test 通道（Core 0.3.512+）
 
-Test 固定清单 [test-manifest.json](test-manifest.json) 提供 [Freesia 覆盖侠 v1.88.25](freesia-override/freesia-override-v1.88.25.json)；正式清单与既有版本不变。已安装的旧版不自动覆盖，保持原管理 UUID，可在酒馆助手中手动升级。v1.88.25 将实时预览、实时使用、写入主题 CSS 的八组操作栏统一为单行三列。
+Test 固定清单 [test-manifest.json](test-manifest.json) 提供 [Freesia 覆盖侠 v1.88.25](freesia-override/freesia-override-v1.88.25.json) 与 [Freesia 移动端编辑优化 v1.3.4](freesia-mobile-edit/freesia-mobile-edit-v1.3.4.json)；既有版本保持不可变。已安装的旧版不自动覆盖，保持原管理 UUID，可在酒馆助手中手动升级。v1.88.25 将实时预览、实时使用、写入主题 CSS 的八组操作栏统一为单行三列；`Freesia 移动端编辑优化 v1.3.4` 仅在手机/触屏设备生效，优化正文与思维链编辑交互。
