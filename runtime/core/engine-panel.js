@@ -93,13 +93,14 @@ export function createEnginePanelUI(options = {}) {
   `;
   style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n'
     + '#tle-control-panel > .tle-section[hidden] { display: none !important; }\n'
-    + '#tle-control-panel .tle-engine-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 8px; padding: 0; }\n'
-    + '#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 4px; min-width: max-content; margin: 0; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 65%, transparent); border-radius: 8px; color: inherit; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font: inherit; font-size: 12px; line-height: 1.25; white-space: nowrap; cursor: pointer; }\n'
-    + '#tle-control-panel .tle-engine-tab:hover, #tle-control-panel .tle-engine-tab:focus-visible { border-color: var(--SmartThemeQuoteColor, currentColor); }\n'
-    + '#tle-control-panel .tle-engine-tab[aria-selected="true"] { color: var(--SmartThemeQuoteColor, inherit); border-color: var(--SmartThemeQuoteColor, currentColor); background: color-mix(in srgb, var(--SmartThemeQuoteColor, #888) 14%, transparent); font-weight: 650; }\n'
+    + '#tle-control-panel .tle-engine-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; padding: 0; }\n'
+    + '#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: max-content; margin: 0; white-space: nowrap; }\n'
+    + '#tle-control-panel .tle-engine-tab[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); color: var(--SmartThemeQuoteColor, inherit); }\n'
     + '#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n'
     + '#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n'
     + '#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n'
+    + '#tle-control-panel .tle-update-heading { margin-top: 6px; }\n'
+    + '#tle-control-panel [data-tle-engine-section="optional"] > .standoutHeader ~ .standoutHeader { margin-top: 14px; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n'
@@ -122,15 +123,14 @@ export function createEnginePanelUI(options = {}) {
   );
 
   const updateSection = makeNode(hostDocument, 'section', 'tle-section');
-  const updateHeading = makeNode(hostDocument, 'span', 'tle-update-heading');
-  const updateTitle = makeNode(hostDocument, 'b', '', '版本与更新');
+  updateSection.dataset.tleUpdateSection = '';
+  updateSection.dataset.tleEngineSection = 'updates';
+  const updateTitle = makeNode(hostDocument, 'div', 'standoutHeader', '版本与更新');
+  const updateHeading = makeNode(hostDocument, 'div', 'tle-update-heading');
   const updateSummary = makeNode(hostDocument, 'span', 'tle-update-summary', '等待 Loader 连接');
   const updateAlert = makeNode(hostDocument, 'span', 'tle-update-alert', '可更新');
   updateAlert.hidden = true;
-  updateHeading.append(updateTitle, updateSummary, updateAlert);
-  const updateDrawer = makeInlineDrawer(hostDocument, 'tle-update-details', updateHeading, false);
-  updateDrawer.drawer.dataset.tleUpdateSection = '';
-  updateDrawer.drawer.dataset.tleEngineSection = 'updates';
+  updateHeading.append(updateSummary, updateAlert);
   const updateGrid = makeNode(hostDocument, 'div', 'tle-update-content');
   function makeUpdateRow(labelText, key) {
     const row = makeNode(hostDocument, 'div', 'tle-row');
@@ -189,8 +189,7 @@ export function createEnginePanelUI(options = {}) {
   let historyChannel = null;
   let historyGeneration = 0;
   updateGrid.append(updatePolicy, updateStatus, updateActions, historyContent);
-  updateDrawer.content.appendChild(updateGrid);
-  updateSection.appendChild(updateDrawer.drawer);
+  updateSection.append(updateTitle, updateHeading, updateGrid);
 
   const homeSection = makeNode(hostDocument, 'section', 'tle-section');
   homeSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '首页功能'));
@@ -360,7 +359,8 @@ export function createEnginePanelUI(options = {}) {
   chatShortcutSection.append(chatShortcutField, chatShortcutHint);
 
   const chatSection = makeNode(hostDocument, 'section', 'tle-section');
-  chatSection.appendChild(makeNode(hostDocument, 'strong', '', '聊天功能'));
+  chatSection.dataset.tleEngineSection = 'chat';
+  chatSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '聊天界面功能'));
   function makeSetting(key, labelText, margin = '12px 0 0') {
     const label = makeNode(hostDocument, 'label', 'tle-row');
     const input = hostDocument.createElement('input');
@@ -421,8 +421,10 @@ export function createEnginePanelUI(options = {}) {
   chatSection.appendChild(fadeStatus);
 
   const foldSection = makeNode(hostDocument, 'section', 'tle-section');
-  foldSection.appendChild(makeNode(hostDocument, 'strong', '', '折叠侠设置'));
+  foldSection.dataset.tleEngineSection = 'fold';
+  foldSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '折叠侠设置'));
   const foldMasterLabel = makeNode(hostDocument, 'label', 'tle-row');
+  foldMasterLabel.style.marginTop = '10px';
   const foldMasterInput = hostDocument.createElement('input');
   foldMasterInput.type = 'checkbox';
   foldMasterInput.dataset.tleFoldMaster = '';
@@ -600,6 +602,8 @@ export function createEnginePanelUI(options = {}) {
   });
 
   const optionalSection = makeNode(hostDocument, 'section', 'tle-section');
+  optionalSection.dataset.tleEngineSection = 'optional';
+  optionalSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '内置扩展模块'));
   const presetReasoningSetting = makeSetting('preset-reasoning-enabled', '预设推理配套', '10px 0 0');
   const presetReasoningHint = makeNode(hostDocument, 'p', 'tle-muted',
     '默认开启。为对话补全预设绑定推理格式，切换预设时自动应用，支持直接新建原生推理格式。关闭后停止自动应用并移除入口，保留已有格式及绑定。');
@@ -612,9 +616,11 @@ export function createEnginePanelUI(options = {}) {
     item.setting = makeSetting(key, item.name, '10px 0 0');
     optionalSection.append(item.setting.label, makeNode(hostDocument, 'p', 'tle-muted', item.help));
   }
+  const optionalHeading = makeNode(hostDocument, 'div', 'standoutHeader', '可选功能包');
   const optionalHint = makeNode(hostDocument, 'p', 'tle-muted',
     '按需下载独立脚本，安装到酒馆助手的全局脚本库。未安装的功能不会执行；安装后仍可在酒馆助手中独立管理。各脚本相互独立；卸载不会主动清除脚本保存的壁纸绑定、字体、主题或编辑器设置。');
-  optionalSection.appendChild(optionalHint);
+  optionalHint.style.marginTop = '10px';
+  optionalSection.append(optionalHeading, optionalHint);
   const optionalList = makeNode(hostDocument, 'div', 'tle-optional-package-list');
   const optionalCards = new Map();
   const optionalDefinitions = [
@@ -1045,10 +1051,7 @@ export function createEnginePanelUI(options = {}) {
     section.replaceChildren(disclosure.drawer);
     return disclosure;
   }
-  wrapSectionInDrawer(chatSection, 'chat', '聊天界面功能', true);
   wrapSectionInDrawer(informationSection, 'information', '侧栏信息站设置', false);
-  const foldDrawer = wrapSectionInDrawer(foldSection, 'fold', '折叠侠设置', false);
-  const optionalDrawer = wrapSectionInDrawer(optionalSection, 'optional', '可选功能包', false);
 
   const ENGINE_TABS = [
     {
@@ -1092,7 +1095,7 @@ export function createEnginePanelUI(options = {}) {
   let systemTabDot = null;
   let activeTabId = 'navigation';
 
-  function setActiveTab(nextTabId, { autoExpand = false } = {}) {
+  function setActiveTab(nextTabId) {
     const target = ENGINE_TABS.find(item => item.id === nextTabId) || ENGINE_TABS[0];
     activeTabId = target.id;
     tabSummary.textContent = target.summary;
@@ -1101,6 +1104,7 @@ export function createEnginePanelUI(options = {}) {
       const selected = tab.id === target.id;
       const button = tabButtons.get(tab.id);
       if (button) {
+        button.setAttribute('aria-pressed', String(selected));
         button.setAttribute('aria-selected', String(selected));
         button.tabIndex = selected ? 0 : -1;
       }
@@ -1108,15 +1112,10 @@ export function createEnginePanelUI(options = {}) {
         section.hidden = !visibleSections.has(section);
       }
     }
-    if (autoExpand) {
-      if (target.id === 'extensions') optionalDrawer.setOpen(true);
-      else if (target.id === 'compat') foldDrawer.setOpen(true);
-      else if (target.id === 'system' && !updateAlert.hidden) updateDrawer.setOpen(true);
-    }
   }
 
   for (const tab of ENGINE_TABS) {
-    const button = makeNode(hostDocument, 'button', 'tle-engine-tab', tab.label);
+    const button = makeNode(hostDocument, 'button', 'menu_button menu_button_icon tle-engine-tab', tab.label);
     button.type = 'button';
     button.dataset.tleEngineTab = tab.id;
     button.setAttribute('role', 'tab');
@@ -1129,12 +1128,12 @@ export function createEnginePanelUI(options = {}) {
       button.appendChild(systemTabDot);
     }
     button.addEventListener('click', () => {
-      setActiveTab(tab.id, { autoExpand: true });
+      setActiveTab(tab.id);
     });
     tabButtons.set(tab.id, button);
     tabBar.appendChild(button);
   }
-  setActiveTab(activeTabId, { autoExpand: false });
+  setActiveTab(activeTabId);
 
   panel.append(
     header,

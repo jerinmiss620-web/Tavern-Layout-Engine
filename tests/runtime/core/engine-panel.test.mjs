@@ -382,8 +382,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0);
   assert.match(engineStyle, /#tle-control-panel > section \{ margin-block: 5px 10px; \}/);
   const ordinarySectionTitles = [
-    '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '导航栏样式',
-    '用户设置', '对话补全预设', '布局模块', '宿主环境',
+    '版本与更新', '引擎状态', '首页功能', '导航交互', '快捷聊天按钮', '聊天界面功能', '导航栏样式',
+    '内置扩展模块', '可选功能包', '折叠侠设置', '用户设置', '对话补全预设', '布局模块', '宿主环境',
   ];
   const ordinaryHeadings = [...engine.element.querySelectorAll('.tle-section .standoutHeader')];
   assert.deepEqual(ordinaryHeadings.map(node => node.textContent.trim()), ordinarySectionTitles);
@@ -579,45 +579,53 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.doesNotMatch(engineStyle, /\[id\^='tle-'\]\.drawer-content[^}]*transition:\s*none\s*!important;/s,
     'TLE panel styles must not disable the host drawer transition');
 
-  const updateDrawer = engine.element.querySelector('[data-tle-engine-section="updates"]');
-  const updateDrawerContent = updateDrawer?.querySelector(':scope > .inline-drawer-content');
-  const updateDrawerHeading = updateDrawer?.querySelector(':scope > .inline-drawer-toggle');
-  const updateDrawerIcon = updateDrawerHeading?.querySelector('.inline-drawer-icon');
-  assert.ok(updateDrawer && updateDrawerContent && updateDrawerHeading,
-    'the version and update section uses the Stable inline-drawer structure');
-  assert.equal(updateDrawerContent.style.display, 'none',
-    'the version and update section starts collapsed as in Stable 0.3.369');
-  assert.equal(updateDrawerHeading.getAttribute('aria-expanded'), 'false');
-  assert.equal(updateDrawerIcon?.classList.contains('fa-circle-chevron-down'), true,
-    'a collapsed drawer uses the downward chevron');
+  const updateSectionRoot = engine.element.querySelector('[data-tle-engine-section="updates"]');
+  assert.ok(updateSectionRoot?.querySelector(':scope > .standoutHeader')?.textContent.includes('版本与更新'),
+    'Version and update uses a direct standoutHeader in the System tab');
+  const moduleDrawer = engine.element.querySelector('[data-tle-engine-section="module-versions"]');
+  const moduleDrawerContent = moduleDrawer?.querySelector(':scope > .inline-drawer-content');
+  const moduleDrawerHeading = moduleDrawer?.querySelector(':scope > .inline-drawer-toggle');
+  const moduleDrawerIcon = moduleDrawerHeading?.querySelector('.inline-drawer-icon');
+  assert.ok(moduleDrawer && moduleDrawerContent && moduleDrawerHeading,
+    'Module internal versions remain an inline-drawer inside Version and Update');
 
-  const stableDisclosureStates = [
-    ['updates', false, '版本与更新'],
+  const retainedDisclosures = [
     ['module-versions', false, '模块内部版本'],
-    ['chat', true, '聊天界面功能'],
     ['information', false, '侧栏信息站设置'],
-    ['optional', false, '可选功能包'],
-    ['fold', false, '折叠侠设置'],
     ['compatibility', false, '兼容性修复'],
     ['diagnostics', false, '引擎体检仪'],
   ];
-  for (const [key, expanded, label] of stableDisclosureStates) {
+  for (const [key, expanded, label] of retainedDisclosures) {
     const drawer = engine.element.querySelector('[data-tle-engine-section="' + key + '"]');
     const heading = drawer?.querySelector(':scope > .inline-drawer-toggle');
     const content = drawer?.querySelector(':scope > .inline-drawer-content');
     const icon = heading?.querySelector('.inline-drawer-icon');
-    assert.ok(drawer && heading && content, 'Stable disclosure exists: ' + label);
+    assert.ok(drawer && heading && content, 'Retained disclosure exists: ' + label);
     assert.ok(heading.classList.contains('inline-drawer-header'));
-    assert.equal(heading.classList.contains('standoutHeader'), false, 'Existing drawer headers remain unchanged');
+    assert.equal(heading.classList.contains('standoutHeader'), false, 'Retained drawer headers stay inline-drawer headers');
     assert.equal(heading.querySelector('h4'), null);
     assert.ok(heading.textContent.includes(label));
     assert.equal(content.style.display, expanded ? 'block' : 'none',
-      'Stable initial disclosure state is restored: ' + label);
+      'Retained initial disclosure state matches: ' + label);
     assert.equal(heading.getAttribute('aria-expanded'), String(expanded),
-      'Stable disclosure accessibility state is restored: ' + label);
+      'Retained disclosure accessibility state matches: ' + label);
     assert.equal(icon?.classList.contains(expanded ? 'fa-circle-chevron-up' : 'fa-circle-chevron-down'), true,
-      'Stable disclosure chevron direction is restored: ' + label);
+      'Retained disclosure chevron direction matches: ' + label);
   }
+  for (const [key, label] of [
+    ['updates', '版本与更新'],
+    ['chat', '聊天界面功能'],
+    ['optional', '内置扩展模块'],
+    ['fold', '折叠侠设置'],
+  ]) {
+    const section = engine.element.querySelector('[data-tle-engine-section="' + key + '"]');
+    assert.equal(section?.querySelector(':scope > .inline-drawer'), null,
+      key + ' renders directly without a redundant outer inline-drawer');
+    assert.ok(section?.querySelector(':scope > .standoutHeader')?.textContent.includes(label),
+      key + ' exposes a direct standoutHeader: ' + label);
+  }
+  assert.ok(engine.element.querySelector('[data-tle-engine-section="optional"]')?.textContent.includes('可选功能包'),
+    'Extensions tab keeps distinct standoutHeader subheadings for built-ins and optional packages');
   const infoDrawerContent = engine.element.querySelector('[data-tle-engine-section="information"] > .inline-drawer-content');
   assert.equal(infoDrawerContent?.querySelector('.standoutHeader'), null,
     'Information Station drawer must not repeat a section heading inside its collapsible content');
@@ -633,22 +641,22 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(ordinarySettingLabel, 'ordinary Engine Hub settings retain their checkbox label row.');
   assert.equal(window.getComputedStyle(ordinarySettingLabel).justifyContent, 'flex-start',
     'ordinary Engine Hub checkbox labels align beside their checkbox, not at the far edge.');
-  const versionRow = updateDrawer.querySelector('.tle-update-content > .tle-row');
-  assert.ok(versionRow, 'the version drawer retains its version/value rows.');
+  const versionRow = updateSectionRoot.querySelector('.tle-update-content > .tle-row');
+  assert.ok(versionRow, 'the version section retains its version/value rows.');
   assert.equal(window.getComputedStyle(versionRow).justifyContent, 'space-between',
     'version labels and values align at opposite ends of the full-width row.');
 
-  updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
-  assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
-  assert.equal(updateDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
-  assert.equal(updateDrawerIcon?.classList.contains('fa-circle-chevron-up'), true,
+  moduleDrawer.querySelector(':scope > .inline-drawer-toggle').click();
+  assert.equal(moduleDrawerContent.style.display, 'block', 'the module version drawer opens in place');
+  assert.equal(moduleDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(moduleDrawerIcon?.classList.contains('fa-circle-chevron-up'), true,
     'an expanded drawer uses the upward chevron');
-  updateDrawer.querySelector(':scope > .inline-drawer-toggle').dispatchEvent(
+  moduleDrawer.querySelector(':scope > .inline-drawer-toggle').dispatchEvent(
     new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
   );
-  assert.equal(updateDrawerContent.style.display, 'none', 'the native update drawer supports keyboard collapse');
+  assert.equal(moduleDrawerContent.style.display, 'none', 'the module version drawer supports keyboard collapse');
   assert.ok(engine.element.querySelector('.tle-module-health')?.closest('.tle-update-content'),
-    'module internal versions remain nested inside the version-and-update drawer');
+    'module internal versions remain nested inside the version-and-update section');
   assert.ok(engine.element.querySelector('[data-tle-module-health-summary]'),
     'the module version disclosure retains the Stable summary marker');
   assert.ok(engine.element.querySelector('[data-tle-host-window-status]')?.closest('[data-tle-engine-section="diagnostics"]'),
@@ -690,19 +698,23 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the Stable author-credit footer remains at the bottom of the control panel');
   const engineTabs = [...engine.element.querySelectorAll('[data-tle-engine-tab]')];
   assert.deepEqual(engineTabs.map(tab => tab.textContent.trim()), ['导航信息', '聊天增强', '扩展脚本', '折叠兼容', '更新排查']);
+  assert.ok(engineTabs.every(tab => tab.classList.contains('menu_button') && tab.classList.contains('menu_button_icon')),
+    'Engine Hub tabs inherit Tavern menu_button styling just like Organizer.');
+  assert.equal(engineTabs[0].getAttribute('aria-pressed'), 'true');
+  assert.match(engineStyle, /\.tle-engine-tab\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--SmartThemeQuoteColor/);
   const tabSummary = engine.element.querySelector('[data-tle-engine-tab-summary]');
   assert.match(tabSummary?.textContent || '', /信息站显示项/);
   assert.equal(engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('.tle-section').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, true);
   engine.element.querySelector('[data-tle-engine-tab="chat"]').click();
+  assert.equal(engineTabs[1].getAttribute('aria-pressed'), 'true');
+  assert.equal(engineTabs[0].getAttribute('aria-pressed'), 'false');
   assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, false);
   assert.match(tabSummary?.textContent || '', /渐隐侠与留白/);
   engine.element.querySelector('[data-tle-engine-tab="extensions"]').click();
-  assert.equal(engine.element.querySelector('[data-tle-engine-section="optional"] > .inline-drawer-content').style.display, 'block',
-    'Switching to the Extensions tab auto-expands its optional packages drawer.');
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="optional"]').hidden, false);
   engine.element.querySelector('[data-tle-engine-tab="compat"]').click();
-  assert.equal(engine.element.querySelector('[data-tle-engine-section="fold"] > .inline-drawer-content').style.display, 'block',
-    'Switching to the Compatibility tab auto-expands Fold Assistant settings.');
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="fold"]').hidden, false);
   engine.element.querySelector('[data-tle-engine-tab="system"]').click();
   assert.equal(coreSafetyButton.closest('.tle-section').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-tab-alert="system"]').hidden,
