@@ -10935,7 +10935,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
     dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
-    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-control-panel > .tle-section[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; padding: 0; }\n#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: max-content; margin: 0; white-space: nowrap; }\n#tle-control-panel .tle-engine-tab[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); color: var(--SmartThemeQuoteColor, inherit); }\n#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n#tle-control-panel .tle-update-heading { margin-top: 6px; }\n#tle-control-panel [data-tle-engine-section="optional"] > .standoutHeader ~ .standoutHeader { margin-top: 14px; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
+    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-control-panel > .tle-section[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; padding: 0; }\n#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; margin: 0; white-space: nowrap; }\n#tle-control-panel .tle-engine-tab[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); color: var(--SmartThemeQuoteColor, inherit); }\n#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n#tle-control-panel .tle-update-heading { margin-top: 6px; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
     const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
@@ -11491,9 +11491,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         ]
       }
     });
-    const optionalSection = makeNode(hostDocument2, "section", "tle-section");
-    optionalSection.dataset.tleEngineSection = "optional";
-    optionalSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5185\u7F6E\u6269\u5C55\u6A21\u5757"));
+    const groupingSection = makeNode(hostDocument2, "section", "tle-section");
+    groupingSection.dataset.tleEngineSection = "grouping";
+    groupingSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5217\u8868\u5206\u7EC4"));
+    const groupingSettings = /* @__PURE__ */ new Map([
+      ["regex-grouping-enabled", { id: "regex.grouping", name: "\u6B63\u5219\u5206\u7EC4", help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002" }],
+      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002" }]
+    ]);
+    for (const [key, item] of groupingSettings) {
+      item.setting = makeSetting(key, item.name, "10px 0 0");
+      groupingSection.append(item.setting.label, makeNode(hostDocument2, "p", "tle-muted", item.help));
+    }
+    const presetSection = makeNode(hostDocument2, "section", "tle-section");
+    presetSection.dataset.tleEngineSection = "preset-scheme";
+    presetSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u9884\u8BBE\u65B9\u6848\u4E0E\u914D\u5957"));
     const presetReasoningSetting = makeSetting("preset-reasoning-enabled", "\u9884\u8BBE\u63A8\u7406\u914D\u5957", "10px 0 0");
     const presetReasoningHint = makeNode(
       hostDocument2,
@@ -11501,15 +11512,22 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "tle-muted",
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u4E3A\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u7ED1\u5B9A\u63A8\u7406\u683C\u5F0F\uFF0C\u5207\u6362\u9884\u8BBE\u65F6\u81EA\u52A8\u5E94\u7528\uFF0C\u652F\u6301\u76F4\u63A5\u65B0\u5EFA\u539F\u751F\u63A8\u7406\u683C\u5F0F\u3002\u5173\u95ED\u540E\u505C\u6B62\u81EA\u52A8\u5E94\u7528\u5E76\u79FB\u9664\u5165\u53E3\uFF0C\u4FDD\u7559\u5DF2\u6709\u683C\u5F0F\u53CA\u7ED1\u5B9A\u3002"
     );
-    optionalSection.append(presetReasoningSetting.label, presetReasoningHint);
-    const groupingSettings = /* @__PURE__ */ new Map([
-      ["regex-grouping-enabled", { id: "regex.grouping", name: "\u6B63\u5219\u5206\u7EC4", help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002" }],
-      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002" }]
-    ]);
-    for (const [key, item] of groupingSettings) {
-      item.setting = makeSetting(key, item.name, "10px 0 0");
-      optionalSection.append(item.setting.label, makeNode(hostDocument2, "p", "tle-muted", item.help));
-    }
+    const presetActions = makeNode(hostDocument2, "div", "tle-action-group");
+    const openPresetSchemeButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406");
+    openPresetSchemeButton.type = "button";
+    openPresetSchemeButton.dataset.tleOpenPresetSchemeManager = "true";
+    openPresetSchemeButton.addEventListener("click", () => {
+      const entry = hostDocument2.querySelector("[data-tle-preset-scheme-entry]");
+      if (!entry) {
+        status.textContent = presetReasoningSetting.input.checked ? "\u9884\u8BBE\u65B9\u6848\u5165\u53E3\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BF7\u786E\u8BA4\u539F\u751F\u9884\u8BBE\u9762\u677F\u5DF2\u52A0\u8F7D\u3002" : "\u8BF7\u5148\u5F00\u542F\u300C\u9884\u8BBE\u63A8\u7406\u914D\u5957\u300D\uFF0C\u624D\u80FD\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u3002";
+        return;
+      }
+      entry.click();
+    });
+    presetActions.appendChild(openPresetSchemeButton);
+    presetSection.append(presetReasoningSetting.label, presetReasoningHint, presetActions);
+    const optionalSection = makeNode(hostDocument2, "section", "tle-section");
+    optionalSection.dataset.tleEngineSection = "optional";
     const optionalHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u53EF\u9009\u529F\u80FD\u5305");
     const optionalHint = makeNode(
       hostDocument2,
@@ -11613,9 +11631,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return true;
     }
     const compatibilitySection = makeNode(hostDocument2, "section", "tle-section");
-    const compatibilityHeading = makeNode(hostDocument2, "b", "", "\u517C\u5BB9\u6027\u4FEE\u590D");
-    const compatibilityDrawer = makeInlineDrawer(hostDocument2, "", compatibilityHeading, false);
-    compatibilityDrawer.drawer.dataset.tleEngineSection = "compatibility";
+    compatibilitySection.dataset.tleEngineSection = "compatibility";
+    compatibilitySection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u517C\u5BB9\u6027\u4FEE\u590D"));
     const compatibilityHint = makeNode(
       hostDocument2,
       "p",
@@ -11623,9 +11640,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "\u4EC5\u5728\u9047\u5230\u4E3B\u9898\u4FEE\u6539 TLE / \u9152\u9986\u539F\u751F\u5C42\u7EA7\u3001\u9762\u677F\u900F\u660E\u6216\u4FA7\u8FB9\u680F\u6587\u5B57\u770B\u4E0D\u6E05\u65F6\u542F\u7528\u3002\u9664\u300C\u4FEE\u590D TLE \u9762\u677F\u900F\u660E\u80CC\u666F\u300D\u9ED8\u8BA4\u5F00\u542F\u5916\uFF0C\u5176\u4F59\u4FEE\u590D\u9ED8\u8BA4\u5173\u95ED\uFF0C\u6B63\u5E38\u4E3B\u9898\u4E0D\u4F1A\u53D7\u5230\u8FD9\u4E9B\u989D\u5916\u89C4\u5219\u5F71\u54CD\u3002"
     );
     compatibilityHint.dataset.tleCompatHint = "";
+    compatibilityHint.style.marginTop = "10px";
     const compatibilityInputs = /* @__PURE__ */ new Map();
     const compatibilityTextInputs = /* @__PURE__ */ new Map();
-    compatibilityDrawer.content.appendChild(compatibilityHint);
+    compatibilitySection.appendChild(compatibilityHint);
     function makeCompatibilityCheckbox(key, labelText, helpText, marginTop = "12px") {
       const label = makeNode(hostDocument2, "label", "tle-row");
       label.style.justifyContent = "flex-start";
@@ -11635,7 +11653,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       input.type = "checkbox";
       input.dataset.tleCompatSetting = key;
       label.append(input, makeNode(hostDocument2, "span", "", labelText));
-      compatibilityDrawer.content.append(label, makeNode(hostDocument2, "p", "tle-muted", helpText));
+      compatibilitySection.append(label, makeNode(hostDocument2, "p", "tle-muted", helpText));
       compatibilityInputs.set(key, input);
       return input;
     }
@@ -11677,7 +11695,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         "\u4EC5\u5728\u672C\u9879\u517C\u5BB9\u4FEE\u590D\u5F00\u542F\u540E\u751F\u6548\u3002\u9ED8\u8BA4 70%\uFF0C\u53EF\u8C03 40%\u2013100%\uFF0C\u5B9E\u65F6\u9884\u89C8\uFF1B\u4E0D\u4F1A\u6539\u53D8\u4E3B\u9898\u8D34\u56FE\u3002"
       )
     );
-    compatibilityDrawer.content.appendChild(opacityField);
+    compatibilitySection.appendChild(opacityField);
     compatibilityInputs.set("navIconOpacity", opacityInput);
     makeCompatibilityCheckbox(
       "structureRepair",
@@ -11707,7 +11725,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       backgroundMode.appendChild(option);
     }
     backgroundModeField.append(backgroundModeLabel, backgroundMode);
-    compatibilityDrawer.content.appendChild(backgroundModeField);
+    compatibilitySection.appendChild(backgroundModeField);
     compatibilityInputs.set("panelBackgroundMode", backgroundMode);
     const customColorRow = makeNode(hostDocument2, "div", "");
     customColorRow.dataset.tleCompatCustomColor = "";
@@ -11746,7 +11764,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         "\u652F\u6301 #RRGGBB\u3002\u989C\u8272\u53EA\u5728\u201C\u4FEE\u590D TLE \u9762\u677F\u900F\u660E\u80CC\u666F\u201D\u5F00\u542F\u4E14\u6765\u6E90\u9009\u62E9\u201C\u81EA\u5B9A\u4E49\u989C\u8272\u201D\u65F6\u751F\u6548\u3002"
       )
     );
-    compatibilityDrawer.content.appendChild(customColorRow);
+    compatibilitySection.appendChild(customColorRow);
     const backgroundColor = { input: backgroundColorInput, textInput: backgroundColorHex };
     compatibilityInputs.set("panelBackgroundColor", backgroundColorInput);
     compatibilityTextInputs.set("panelBackgroundColor", backgroundColorHex);
@@ -11790,11 +11808,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         "\u652F\u6301 #RRGGBB\uFF0C\u5B9E\u65F6\u751F\u6548\u3002\u6DF1\u8272\u80CC\u666F\u53EF\u5148\u5C1D\u8BD5 #FFFFFF\uFF1B\u8BBE\u7F6E\u8DE8\u5237\u65B0\u4FDD\u7559\u3002"
       )
     );
-    compatibilityDrawer.content.appendChild(navTextFields);
+    compatibilitySection.appendChild(navTextFields);
     const navTextColor = { input: navTextColorInput, textInput: navTextColorHex };
     compatibilityInputs.set("navTextColor", navTextColorInput);
     compatibilityTextInputs.set("navTextColor", navTextColorHex);
-    compatibilitySection.appendChild(compatibilityDrawer.drawer);
     const engineStateSection = makeNode(hostDocument2, "section", "tle-section");
     const engineStateHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u5F15\u64CE\u72B6\u6001");
     const coreSafetyStatus = makeNode(hostDocument2, "p", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
@@ -11981,32 +11998,38 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       {
         id: "navigation",
         label: "\u5BFC\u822A\u4FE1\u606F",
-        summary: "\u5305\u542B\uFF1A\u9996\u9875\u8BB0\u5F55\u9884\u89C8 / \u4FA7\u680F\u5BBD\u5EA6 / \u6781\u7B80\u56FE\u6807\u6216\u6587\u5B57\u6A21\u5F0F / \u4FE1\u606F\u7AD9\u663E\u793A\u9879 / \u6574\u7406\u4FA0\u5165\u53E3",
-        sections: [homeSection, navigationInteractionSection, navigationSection, informationSection]
+        summary: "\u5305\u542B\uFF1APC \u6C49\u5821\u4E0E\u6ED1\u52A8\u4FA7\u680F / \u5BFC\u822A\u663E\u793A\u6A21\u5F0F\u4E0E\u5BBD\u5EA6 / \u6574\u7406\u4FA0\u5165\u53E3 / \u4FA7\u680F\u4FE1\u606F\u7AD9\u8BBE\u7F6E",
+        sections: [navigationInteractionSection, navigationSection, informationSection]
+      },
+      {
+        id: "layout",
+        label: "\u9875\u9762\u5E03\u5C40",
+        summary: "\u5305\u542B\uFF1A\u9996\u9875\u8BB0\u5F55\u9884\u89C8 / \u6298\u53E0\u4FA0\u8BBE\u7F6E / \u6B63\u5219\u4E0E\u9884\u8BBE\u5206\u7EC4 / \u9884\u8BBE\u4E0E\u89D2\u8272\u53CC\u680F\u72B6\u6001",
+        sections: [homeSection, foldSection, groupingSection, layoutSection]
       },
       {
         id: "chat",
         label: "\u804A\u5929\u589E\u5F3A",
-        summary: "\u5305\u542B\uFF1A\u4F1A\u8BDD\u4FA0\u9ED8\u8BA4\u9875 / \u4F2A\u88C5\u4FA0 / \u56DE\u5E95\u4FA0 / \u6E10\u9690\u4FA0\u4E0E\u7559\u767D / \u5FEB\u6377\u804A\u5929\u6309\u94AE",
+        summary: "\u5305\u542B\uFF1A\u5FEB\u6377\u804A\u5929\u6309\u94AE\u4E0E\u81EA\u5B9A\u4E49\u5165\u53E3 / \u4F1A\u8BDD\u4FA0 / \u4F2A\u88C5\u4FA0 / \u56DE\u5E95\u4FA0 / \u6E10\u9690\u4FA0\u4E0E\u7559\u767D",
         sections: [chatShortcutSection, chatSection]
       },
       {
         id: "extensions",
-        label: "\u6269\u5C55\u811A\u672C",
-        summary: "\u5305\u542B\uFF1A\u9884\u8BBE\u63A8\u7406\u914D\u5957 / \u6B63\u5219\u4E0E\u9884\u8BBE\u5206\u7EC4 / \u4E3B\u9898\u58C1\u7EB8 / \u8986\u76D6\u4FA0(\u5B57\u4F53\u6392\u7248) / \u79FB\u52A8\u7AEF\u7F16\u8F91",
-        sections: [optionalSection]
+        label: "\u9884\u8BBE\u6269\u5C55",
+        summary: "\u5305\u542B\uFF1A\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u5165\u53E3 / \u9884\u8BBE\u63A8\u7406\u914D\u5957 / \u4E3B\u9898\u58C1\u7EB8 / \u8986\u76D6\u4FA0 / \u79FB\u52A8\u7AEF\u7F16\u8F91",
+        sections: [presetSection, optionalSection]
       },
       {
         id: "compat",
-        label: "\u6298\u53E0\u517C\u5BB9",
-        summary: "\u5305\u542B\uFF1A\u6298\u53E0\u4FA0 / \u9762\u677F\u900F\u660E\u4FEE\u590D / \u4FA7\u680F\u6587\u5B57\u6539\u8272 / \u5C42\u7EA7\u51B2\u7A81\u4FEE\u590D",
-        sections: [foldSection, compatibilitySection]
+        label: "\u517C\u5BB9\u4FEE\u590D",
+        summary: "\u5305\u542B\uFF1A\u6807\u51C6\u5C42\u7EA7 / \u5BFC\u822A\u5BBD\u5EA6\u4E0E\u56FE\u6807 / \u804A\u5929\u533A\u5B9A\u4F4D / \u9762\u677F\u5E95\u8272 / \u4FA7\u680F\u6587\u5B57\u6539\u8272",
+        sections: [compatibilitySection]
       },
       {
         id: "system",
         label: "\u66F4\u65B0\u6392\u67E5",
-        summary: "\u5305\u542B\uFF1A\u68C0\u67E5\u66F4\u65B0 / \u6682\u505C\u4E0E\u7D27\u6025\u6062\u590D / \u53CC\u680F\u5E03\u5C40\u72B6\u6001 / \u5F15\u64CE\u4F53\u68C0\u4EEA",
-        sections: [updateSection, engineStateSection, layoutSection, diagnosticsSection]
+        summary: "\u5305\u542B\uFF1A\u7248\u672C\u68C0\u67E5\u4E0E\u66F4\u65B0 / \u6682\u505C\u4E0E\u7D27\u6025\u6062\u590D / \u6A21\u5757\u7248\u672C / \u5F15\u64CE\u4F53\u68C0\u4EEA",
+        sections: [updateSection, engineStateSection, diagnosticsSection]
       }
     ];
     const tabBar = makeNode(hostDocument2, "div", "tle-engine-tabs");
@@ -12060,18 +12083,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       header,
       tabBar,
       tabSummary,
-      updateSection,
-      engineStateSection,
-      homeSection,
       navigationInteractionSection,
-      chatShortcutSection,
-      chatSection,
       navigationSection,
       informationSection,
-      optionalSection,
+      homeSection,
       foldSection,
+      groupingSection,
       layoutSection,
+      chatShortcutSection,
+      chatSection,
+      presetSection,
+      optionalSection,
       compatibilitySection,
+      updateSection,
+      engineStateSection,
       diagnosticsSection,
       status,
       footer
@@ -20862,7 +20887,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.522";
+  var version = "0.3.523";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
