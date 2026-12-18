@@ -3,6 +3,15 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.524",
+      "title": "TLE",
+      "version": "0.3.524",
+      "published_at": "2026-12-18T10:33:33.339Z",
+      "items": [
+        "移除引擎面板标签栏下方冗余的“包含：……”小字速览提示条，保持 6 个分组标签页（2 行 × 3 列）与对应区块直接呈现，界面更简洁。"
+      ]
+    },
+    {
       "id": "core@0.3.523",
       "title": "TLE",
       "version": "0.3.523",
@@ -157,13 +166,6 @@
       "title": "TLE",
       "version": "0.3.504",
       "published_at": "2026-12-16T05:50:29.798Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.503",
-      "title": "TLE",
-      "version": "0.3.503",
-      "published_at": "2026-12-16T05:14:57.096Z",
       "items": []
     }
   ]
