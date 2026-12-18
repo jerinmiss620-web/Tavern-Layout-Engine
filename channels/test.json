@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.516",
+  "latest_version": "0.3.517",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.516",
-    "source_path": "test-releases/v0.3.516/TLE.js",
-    "source_commit": "d671d3c9224479725435ce20bbe8d11671c465db",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d671d3c9224479725435ce20bbe8d11671c465db/test-releases/v0.3.516/TLE.js",
-    "changelog_path": "test-releases/v0.3.516/CHANGELOG.md",
-    "sha256": "4bdb4f3d528a564324e59c3e7b423cff43dd0000364c0ae5040ec8f57bf2b87d",
-    "size_bytes": 1019623
+    "version": "0.3.517",
+    "source_path": "test-releases/v0.3.517/TLE.js",
+    "source_commit": "220b05a587583fbe30b0fc6b02ff6e1754cc2797",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/220b05a587583fbe30b0fc6b02ff6e1754cc2797/test-releases/v0.3.517/TLE.js",
+    "changelog_path": "test-releases/v0.3.517/CHANGELOG.md",
+    "sha256": "4e35f98214d842f50a164b1ab43b13d2729206209b337b64776f8c2fc485b0c8",
+    "size_bytes": 1027894
   },
-  "status": "TEST Core v0.3.516 · # TLE v0.3.516 - Integrate the previously signed Stable Loader 2.0.14 startup optimization source an",
+  "status": "TEST Core v0.3.517 · # TLE Test Core v0.3.517 ## 用户可见更新 - 删除引擎面板「侧栏信息站设置」折叠区内重复的「信息站项目设置」子标题（#273）。 - 将「兼容性修复」中的「修复 TLE 面",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "b9d2c700682c3a950c467511b050ec42e4f7531d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b9d2c700682c3a950c467511b050ec42e4f7531d/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "d0a65ef5a3df8c1f6e846b5612c4d9bbaa484792",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d0a65ef5a3df8c1f6e846b5612c4d9bbaa484792/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "b9d2c700682c3a950c467511b050ec42e4f7531d",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b9d2c700682c3a950c467511b050ec42e4f7531d/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "d0a65ef5a3df8c1f6e846b5612c4d9bbaa484792",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/d0a65ef5a3df8c1f6e846b5612c4d9bbaa484792/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.516：# TLE v0.3.516 - Integrate the previously signed Stable Loader 2.0.14 startup optimization source and its regression coverage with Test 0.3.515. - Preserve 35px Chat Fade clearance and all fourteen unchanged feature package pins. - Preserve permanent Bootstrap 1.0.6; the new signed Stable candidate must advance beyond Loader 2.0.14 and revision 26. - This is a release integration, not a new round of performance exper Stable Core 0.3.485、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.485"
+  "notes": "Test Core v0.3.517：# TLE Test Core v0.3.517 ## 用户可见更新 - 删除引擎面板「侧栏信息站设置」折叠区内重复的「信息站项目设置」子标题（#273）。 - 将「兼容性修复」中的「修复 TLE 面板透明背景（侧边栏底色为实色）」设为新用户默认开启；已手动关闭的老用户保持原设置不变（#274）。 - 在「可选功能包」新增独立脚本「Freesia 移动端编辑优化 v1.3.4」（含卡片展示、说明弹窗、SHA-256 校验安装与启停/卸载清理）。 ## 技术说明 - 保留 14 个独立 Runtime API v3 功能包既有版本与固定校验，保持 Stable Core 0.3.516、Loader 与永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.516"
 }
