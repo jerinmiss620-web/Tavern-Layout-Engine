@@ -688,6 +688,27 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'Core pause and restore controls remain in the Stable Engine Status section');
   assert.ok(engine.element.querySelector('footer.tle-author-credit'),
     'the Stable author-credit footer remains at the bottom of the control panel');
+  const engineTabs = [...engine.element.querySelectorAll('[data-tle-engine-tab]')];
+  assert.deepEqual(engineTabs.map(tab => tab.textContent.trim()), ['导航信息', '聊天增强', '扩展脚本', '折叠兼容', '更新排查']);
+  const tabSummary = engine.element.querySelector('[data-tle-engine-tab-summary]');
+  assert.match(tabSummary?.textContent || '', /信息站显示项/);
+  assert.equal(engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('.tle-section').hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, true);
+  engine.element.querySelector('[data-tle-engine-tab="chat"]').click();
+  assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, false);
+  assert.match(tabSummary?.textContent || '', /渐隐侠与留白/);
+  engine.element.querySelector('[data-tle-engine-tab="extensions"]').click();
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="optional"] > .inline-drawer-content').style.display, 'block',
+    'Switching to the Extensions tab auto-expands its optional packages drawer.');
+  engine.element.querySelector('[data-tle-engine-tab="compat"]').click();
+  assert.equal(engine.element.querySelector('[data-tle-engine-section="fold"] > .inline-drawer-content').style.display, 'block',
+    'Switching to the Compatibility tab auto-expands Fold Assistant settings.');
+  engine.element.querySelector('[data-tle-engine-tab="system"]').click();
+  assert.equal(coreSafetyButton.closest('.tle-section').hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-tab-alert="system"]').hidden,
+    engine.element.querySelector('.tle-update-alert').hidden,
+    'Update alert badge mirrors onto the Update/System tab.');
+  engine.element.querySelector('[data-tle-engine-tab="navigation"]').click();
   assert.ok(engine.element.querySelectorAll('.menu_button').length >= 5, 'Tavern menu-button class is retained on Engine Hub controls');
   assert.ok(engine.element.querySelectorAll('.tle-action').length >= 1, 'Engine Hub retains its original action treatment where the Stable panel uses it');
   assert.ok(engineStyle.includes('[data-tle-quick-panel] .menu_button'), 'Quick UI panel markers receive the shared no-wrap contract');
@@ -799,6 +820,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   window.confirm = () => true;
   engine.refresh();
+  assert.equal(engine.element.querySelector('[data-tle-tab-alert="system"]').hidden,
+    engine.element.querySelector('.tle-update-alert').hidden,
+    'Refreshing Engine Hub keeps the Update/System tab alert dot synchronized.');
   const pauseCoreButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
   const resumeCoreButton = engine.element.querySelector('[data-tle-diagnostics-action="resume-core"]');
   const emergencyRestoreButton = engine.element.querySelector('[data-tle-diagnostics-action="emergency-restore"]');

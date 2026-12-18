@@ -92,6 +92,14 @@ export function createEnginePanelUI(options = {}) {
     dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
   style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n'
+    + '#tle-control-panel > .tle-section[hidden] { display: none !important; }\n'
+    + '#tle-control-panel .tle-engine-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 8px; padding: 0; }\n'
+    + '#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 4px; min-width: max-content; margin: 0; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 65%, transparent); border-radius: 8px; color: inherit; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font: inherit; font-size: 12px; line-height: 1.25; white-space: nowrap; cursor: pointer; }\n'
+    + '#tle-control-panel .tle-engine-tab:hover, #tle-control-panel .tle-engine-tab:focus-visible { border-color: var(--SmartThemeQuoteColor, currentColor); }\n'
+    + '#tle-control-panel .tle-engine-tab[aria-selected="true"] { color: var(--SmartThemeQuoteColor, inherit); border-color: var(--SmartThemeQuoteColor, currentColor); background: color-mix(in srgb, var(--SmartThemeQuoteColor, #888) 14%, transparent); font-weight: 650; }\n'
+    + '#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n'
+    + '#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n'
+    + '#tle-control-panel .tle-engine-tab-summary { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 12%, transparent); font-size: .82em; line-height: 1.45; opacity: .82; overflow-wrap: anywhere; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n'
     + '#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n'
@@ -1039,10 +1047,99 @@ export function createEnginePanelUI(options = {}) {
   }
   wrapSectionInDrawer(chatSection, 'chat', '聊天界面功能', true);
   wrapSectionInDrawer(informationSection, 'information', '侧栏信息站设置', false);
-  wrapSectionInDrawer(foldSection, 'fold', '折叠侠设置', false);
-  wrapSectionInDrawer(optionalSection, 'optional', '可选功能包', false);
+  const foldDrawer = wrapSectionInDrawer(foldSection, 'fold', '折叠侠设置', false);
+  const optionalDrawer = wrapSectionInDrawer(optionalSection, 'optional', '可选功能包', false);
+
+  const ENGINE_TABS = [
+    {
+      id: 'navigation',
+      label: '导航信息',
+      summary: '包含：首页记录预览 / 侧栏宽度 / 极简图标或文字模式 / 信息站显示项 / 整理侠入口',
+      sections: [homeSection, navigationInteractionSection, navigationSection, informationSection],
+    },
+    {
+      id: 'chat',
+      label: '聊天增强',
+      summary: '包含：会话侠默认页 / 伪装侠 / 回底侠 / 渐隐侠与留白 / 快捷聊天按钮',
+      sections: [chatShortcutSection, chatSection],
+    },
+    {
+      id: 'extensions',
+      label: '扩展脚本',
+      summary: '包含：预设推理配套 / 正则与预设分组 / 主题壁纸 / 覆盖侠(字体排版) / 移动端编辑',
+      sections: [optionalSection],
+    },
+    {
+      id: 'compat',
+      label: '折叠兼容',
+      summary: '包含：折叠侠 / 面板透明修复 / 侧栏文字改色 / 层级冲突修复',
+      sections: [foldSection, compatibilitySection],
+    },
+    {
+      id: 'system',
+      label: '更新排查',
+      summary: '包含：检查更新 / 暂停与紧急恢复 / 双栏布局状态 / 引擎体检仪',
+      sections: [updateSection, engineStateSection, layoutSection, diagnosticsSection],
+    },
+  ];
+  const tabBar = makeNode(hostDocument, 'div', 'tle-engine-tabs');
+  tabBar.dataset.tleEngineTabs = 'true';
+  tabBar.setAttribute('role', 'tablist');
+  tabBar.setAttribute('aria-label', 'TLE 设置分区');
+  const tabSummary = makeNode(hostDocument, 'p', 'tle-engine-tab-summary', '');
+  tabSummary.dataset.tleEngineTabSummary = 'true';
+  const tabButtons = new Map();
+  let systemTabDot = null;
+  let activeTabId = 'navigation';
+
+  function setActiveTab(nextTabId, { autoExpand = false } = {}) {
+    const target = ENGINE_TABS.find(item => item.id === nextTabId) || ENGINE_TABS[0];
+    activeTabId = target.id;
+    tabSummary.textContent = target.summary;
+    const visibleSections = new Set(target.sections);
+    for (const tab of ENGINE_TABS) {
+      const selected = tab.id === target.id;
+      const button = tabButtons.get(tab.id);
+      if (button) {
+        button.setAttribute('aria-selected', String(selected));
+        button.tabIndex = selected ? 0 : -1;
+      }
+      for (const section of tab.sections) {
+        section.hidden = !visibleSections.has(section);
+      }
+    }
+    if (autoExpand) {
+      if (target.id === 'extensions') optionalDrawer.setOpen(true);
+      else if (target.id === 'compat') foldDrawer.setOpen(true);
+      else if (target.id === 'system' && !updateAlert.hidden) updateDrawer.setOpen(true);
+    }
+  }
+
+  for (const tab of ENGINE_TABS) {
+    const button = makeNode(hostDocument, 'button', 'tle-engine-tab', tab.label);
+    button.type = 'button';
+    button.dataset.tleEngineTab = tab.id;
+    button.setAttribute('role', 'tab');
+    button.title = tab.summary;
+    if (tab.id === 'system') {
+      systemTabDot = makeNode(hostDocument, 'span', 'tle-engine-tab-dot');
+      systemTabDot.dataset.tleTabAlert = 'system';
+      systemTabDot.hidden = true;
+      systemTabDot.setAttribute('aria-hidden', 'true');
+      button.appendChild(systemTabDot);
+    }
+    button.addEventListener('click', () => {
+      setActiveTab(tab.id, { autoExpand: true });
+    });
+    tabButtons.set(tab.id, button);
+    tabBar.appendChild(button);
+  }
+  setActiveTab(activeTabId, { autoExpand: false });
+
   panel.append(
     header,
+    tabBar,
+    tabSummary,
     updateSection,
     engineStateSection,
     homeSection,
@@ -1085,6 +1182,7 @@ export function createEnginePanelUI(options = {}) {
       ? 'v' + updateState.coreVersion + ' · ' + (updateState.channel === 'test' ? 'Test 通道' : 'Stable 通道')
       : '等待 Loader 连接';
     updateAlert.hidden = updateState?.updateAvailable !== true;
+    if (systemTabDot) systemTabDot.hidden = updateState?.updateAvailable !== true;
     const channel = updateState?.channel;
     historyButton.hidden = !['test', 'stable'].includes(channel)
       || typeof options.updateManagement?.getUpdateHistory !== 'function';
