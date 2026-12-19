@@ -16,7 +16,8 @@ export function runtimeScopes(catalog) {
     const scope = match[1];
     assert.ok(!scopes[scope] && !byId[item.id], 'Duplicate runtime scope or ID: ' + scope);
     assert.equal(item.entry, item.root + '/entry.js');
-    scopes[scope] = { tests: 'tests/runtime/' + scope, packageId: item.id, root: item.root };
+    scopes[scope] = { tests: 'tests/runtime/' + scope, packageId: item.id, root: item.root,
+      services: item.permissions.filter(value => value.startsWith('service:')).map(value => value.slice(8)) };
     byId[item.id] = scope;
   }
   return { scopes, byId };

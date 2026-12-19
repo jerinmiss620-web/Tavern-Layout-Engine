@@ -1,3 +1,36 @@
+# TLE 工作进度
+
+由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
+
+## 单包开发与恢复流程 · #121 第一轮
+
+- 分支 rebuild/issue-121-v3-efficiency
+- 记录的源码提交 fd9de17424d0a68cbc922e24d954504a1340e23b
+- 阶段 engineering-review · complete
+- 更新时间 2026-12-19T22:38:06.611Z
+- PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/275
+- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50548602617
+
+## 完成记录
+
+- 统一 v3 测试和发布范围，修复世界书布局分类。
+- 分离历史 UI 和现行清单校验，补齐正式版更新说明。
+- Stable 单包预检、原始字节校验及混发拒绝测试通过。
+- 正式版发行回归通过。完整运行时测试发现一项依赖通道先后顺序的测试数据问题，修复随 PR 提交。
+
+## 待处理
+
+- 跟踪 #275 最新提交的完整 CI，后续进度以 #121 为准。
+
+## 下一步
+
+查看 #275 合并状态及 #121 最新进度，避免重做已通过的检查。
+
+<!-- TLE checkpoint archive -->
+
+<details>
+<summary>已归档的历史进度</summary>
+
 # Active checkpoint · Issue #131 + Issue #200 · Test Core 0.3.475 published
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
@@ -140,3 +173,5 @@ release(package): request preset.companion 1.0.4 [release-package:preset.compani
 - New-format popup explains reasoning-block marking, prefix/suffix matching and the Advanced Formatting `自动解析` requirement; clarifies it cannot force or reveal hidden thoughts; explains the separator's position between reasoning and normal reply in assembled conversation context.
 - Prefix/suffix/separator field labels and contextual help are now rendered inside the native Tavern popup.
 - PR #207 remains Draft pending real-host acceptance.
+
+</details>
