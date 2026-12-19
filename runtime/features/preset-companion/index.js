@@ -1275,7 +1275,18 @@ export function createPresetCompanionModule(context) {
     }
   }
 
+  const useService = resourceCatalog.presetSchemeServiceVersion === 1;
+  let unregisterManager = null;
+  // A pre-service station may still be installed during a staged package update.
+  const legacyEntry = !useService || !resourceCatalog.hasPresetSchemeSubscriber();
+  const schemeManager = Object.freeze({
+    open: () => { void openModal(); },
+    label: name => resourceCatalog.getLastPromptEntryScheme?.(name)?.name || '尚未应用',
+    read: name => lastSchemeSnapshot(name),
+    choose: (name, id) => applyAndVerify(id, name),
+  });
   function notifyStation() {
+    if (!legacyEntry) return;
     const doc = entryButton?.ownerDocument;
     const station = doc?.querySelector('[data-tle-owner="information-station"]');
     station?.dispatchEvent(new doc.defaultView.Event('tle-preset-scheme-change'));
@@ -1293,12 +1304,9 @@ export function createPresetCompanionModule(context) {
     const button = quickUI.button('方案', () => { void openModal(); }, 'margin0 menu_button');
     button.type = 'button';
     button.dataset.tlePresetSchemeEntry = 'true';
-    // Keep catalog permissions inside this module. The station only sees display
-    // data and can request a quick switch for the currently loaded preset.
-    button.tlePresetSchemes = Object.freeze({
-      label: name => resourceCatalog.getLastPromptEntryScheme?.(name)?.name || '尚未应用',
-      read: name => lastSchemeSnapshot(name),
-      choose: (name, id) => applyAndVerify(id, name),
+    // Compatibility for hosts without the catalog service.
+    if (legacyEntry) button.tlePresetSchemes = Object.freeze({
+      label: schemeManager.label, read: schemeManager.read, choose: schemeManager.choose,
     });
     button.title = '管理预设推理格式与条目启用方案';
     button.setAttribute('aria-label', '方案');
@@ -1325,7 +1333,9 @@ export function createPresetCompanionModule(context) {
     modalState?.root?.remove();
     modalState = null;
     entryButton?.setAttribute('aria-expanded', 'false');
-    if (entryButton) delete entryButton.tlePresetSchemes;
+    unregisterManager?.();
+    unregisterManager = null;
+    if (entryButton && legacyEntry) delete entryButton.tlePresetSchemes;
     entryButton?.remove();
     notifyStation();
     entryButton = null;
@@ -1336,6 +1346,7 @@ export function createPresetCompanionModule(context) {
 
   try {
     deactivateBindings = resourceCatalog.activatePresetBindings();
+    if (useService) unregisterManager = resourceCatalog.registerPresetSchemeManager(schemeManager);
     if (!mountEntryButton()) {
       console.warn('[预设方案] 未找到对话补全预设标题栏，未注入方案入口。');
     }

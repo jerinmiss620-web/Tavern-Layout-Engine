@@ -357,9 +357,12 @@ export function createInformationStationModule(context) {
     ]) || '未读取';
   }
   const schemeButton = () => doc.querySelector('[data-tle-preset-scheme-entry]');
+  const schemeService = resourceCatalog.presetSchemeServiceVersion === 1;
+  const getSchemeManager = () => (schemeService && resourceCatalog.getPresetSchemeManager()) ||
+    schemeButton()?.tlePresetSchemes;
   let schemeReadState = null;
   function readScheme() {
-    const bridge = schemeButton()?.tlePresetSchemes;
+    const bridge = getSchemeManager();
     if (!bridge?.label) {
       schemeReadState = null;
       return '预设配套未就绪';
@@ -456,6 +459,8 @@ export function createInformationStationModule(context) {
     const routeId = 'information.' + id;
     const unregisterRoute = uiRouter.register(routeId, () => {
       if (id === 'preset-scheme') {
+        const manager = getSchemeManager();
+        if (manager?.open) { manager.open(); return true; }
         const entry = schemeButton();
         if (!entry) return false;
         entry.click();
@@ -566,7 +571,7 @@ export function createInformationStationModule(context) {
       const mount = mountCatalogOnLoad;
       mountCatalogOnLoad = false;
       if (id === 'preset-scheme') {
-        const bridge = schemeButton()?.tlePresetSchemes;
+        const bridge = getSchemeManager();
         if (!bridge) throw new Error('请先启用或更新预设配套。');
         return (await bridge.read(readPreset())).entries;
       }
@@ -711,7 +716,7 @@ export function createInformationStationModule(context) {
         }
         if (id === 'preset-scheme') {
           if (!quickUI.isCurrentPanel(current) || item.presetName !== candidate.presetName) return;
-          await schemeButton().tlePresetSchemes.choose(item.presetName, key);
+          await getSchemeManager().choose(item.presetName, key);
         } else await resourceCatalog.apply(provider.catalogId, candidate);
         if (!quickUI.isCurrentPanel(current)) return;
         if (provider.catalogId === 'api' || provider.catalogId === 'worldInfo') {
@@ -969,11 +974,14 @@ export function createInformationStationModule(context) {
     }
     scheduleRender();
   });
-  station.addEventListener('tle-preset-scheme-change', () => {
+  function onSchemeChange() {
     schemeReadState = null;
     providerReadCache.delete('preset-scheme');
     scheduleRender();
-  }, { signal: context.signal });
+  }
+  const unsubscribeSchemes = schemeService ? resourceCatalog.subscribePresetSchemes(onSchemeChange) : null;
+  // Legacy packages may still signal through the station during a rolling update.
+  station.addEventListener('tle-preset-scheme-change', onSchemeChange, { signal: context.signal });
   const unsubscribeNavigation = uiNavigation.subscribe(event => {
     if (event?.type !== 'mode') return;
     providerReadCache.delete('preset-scheme');
@@ -1054,6 +1062,7 @@ export function createInformationStationModule(context) {
     for (const unregister of unregisterProviders.reverse()) {
       try { unregister(); } catch {}
     }
+    unsubscribeSchemes?.();
     unsubscribeSurfaceChanges();
     unsubscribeNavigation();
     unsubscribeInfo();

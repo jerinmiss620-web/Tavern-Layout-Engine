@@ -1004,6 +1004,7 @@ export function createSessionCompanionModule(context) {
   }
 
   function notifySchemeChange() {
+    if (resourceCatalog.presetSchemeServiceVersion === 1 && resourceCatalog.notifyPresetSchemeChange()) return;
     const station = HOST_DOC.querySelector('[data-tle-owner="information-station"]:not([hidden])');
     station?.dispatchEvent(new HOST_WIN.Event('tle-preset-scheme-change'));
   }

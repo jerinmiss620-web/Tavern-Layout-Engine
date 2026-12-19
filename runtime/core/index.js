@@ -1035,6 +1035,7 @@ export function createTLECoreRuntime(options = {}) {
     quickUI,
     nativeFolds,
     optionalScripts,
+    openPresetSchemeManager: resourceCatalog.openPresetSchemeManager,
     hostCompatibility,
     diagnostics,
     performanceSampler,

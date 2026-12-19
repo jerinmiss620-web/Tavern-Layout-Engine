@@ -1,3 +1,4 @@
+import { createResourceCatalogService } from '../../../runtime/core/resource-catalog.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -5,7 +6,8 @@ import { createUIInfoRegistry } from '../../../runtime/core/ui-registries.js';
 import { createInformationStationModule } from '../../../runtime/features/information-station/index.js';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 
-test('station reads only the last application record, never scans native switches when idle', async () => {
+for (const useService of [false, true]) test(
+  (useService ? 'service without toolbar' : 'legacy button') + ': station reads only the last application record, never scans native switches when idle', async () => {
   const { window } = new JSDOM(`<div id="top-settings-holder">
     <section id="openai_api-presets"><div class="standoutHeader"><div class="flex-container gap3px"></div></div>
     <select id="settings_preset_openai"><option>A</option><option>B</option></select></section></div>`);
@@ -22,6 +24,12 @@ test('station reads only the last application record, never scans native switche
   let calls=0, panel, labelReads=0, schemeReads=0, imports=0;
   const history=new Map();
   const noWrite = () => { throw Error('unexpected write'); };
+  const core = createResourceCatalogService();
+  const view = id => core.createModuleView({ id, signal: abort.signal });
+  const stationView = view('information-station');
+  const presetView = view('preset.companion');
+  const sessionView = view('session.companion');
+  let opens = 0;
   const catalog = {
     list:noWrite, getPresetBinding:noWrite, setPresetBinding:noWrite, applyCurrentPresetBinding:noWrite,
     activatePresetBindings:()=>()=>{}, savePromptEntryScheme:noWrite, savePresetConfiguration:noWrite,
@@ -34,7 +42,8 @@ test('station reads only the last application record, never scans native switche
       calls++;
       for (const item of order) item.enabled=scheme.states[item.identifier];
       history.set('A',scheme);
-      doc.querySelector('[data-tle-owner="information-station"]').dispatchEvent(new window.Event('tle-preset-scheme-change'));
+      if (useService) sessionView.notifyPresetSchemeChange();
+      else doc.querySelector('[data-tle-owner="information-station"]').dispatchEvent(new window.Event('tle-preset-scheme-change'));
       return {applied:order.map(item=>item.identifier)};
     },
   };
@@ -66,8 +75,24 @@ test('station reads only the last application record, never scans native switche
     'ui-surface':{register:()=>()=>{},getState:()=>({})},
   }));
   const ctx={signal:abort.signal,services,settings:{get:()=>null},reportError:err=>{throw err;}};
-  const destroy=createPresetCompanionModule(ctx);
-  const station=createInformationStationModule(ctx);
+  let station, destroy;
+  if (useService) {
+    services.set('resource-catalog', { ...stationView, ...catalog });
+    station = createInformationStationModule(ctx);
+    services.set('resource-catalog', { ...presetView, ...catalog,
+      registerPresetSchemeManager(api) {
+        return presetView.registerPresetSchemeManager({ ...api, open: () => { opens++; } });
+      },
+    });
+    destroy = createPresetCompanionModule(ctx);
+    const button = doc.querySelector('[data-tle-preset-scheme-entry]');
+    assert.equal(button.tlePresetSchemes, undefined);
+    button.remove();
+    station.api.refresh();
+  } else {
+    destroy = createPresetCompanionModule(ctx);
+    station = createInformationStationModule(ctx);
+  }
   const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   const row=doc.querySelector('[data-info-id="preset-scheme"]');
   assert.equal(row.previousElementSibling.dataset.infoId,'preset');
@@ -81,12 +106,12 @@ test('station reads only the last application record, never scans native switche
   const valueAction = row.querySelector('.tle-info-value-action');
   assert.equal(valueAction.disabled, false, 'Right-side preset-scheme value is clickable to expand target area.');
   let entryClicks = 0;
-  schemeEntry.addEventListener('click', () => { entryClicks++; });
+  schemeEntry?.addEventListener('click', () => { entryClicks++; });
   valueAction.click();
-  assert.equal(entryClicks, 1, 'Clicking the preset-scheme value opens Preset Scheme Manager directly.');
+  assert.equal(useService ? opens : entryClicks, 1, 'Clicking the preset-scheme value opens Preset Scheme Manager directly.');
   row.querySelector('.tle-info-title-action').click();
-  assert.equal(entryClicks, 2, 'Clicking the preset-scheme title also opens Preset Scheme Manager.');
-  const bridge=schemeEntry.tlePresetSchemes;
+  assert.equal(useService ? opens : entryClicks, 2, 'Clicking the preset-scheme title also opens Preset Scheme Manager.');
+  const bridge=useService ? stationView.getPresetSchemeManager() : schemeEntry.tlePresetSchemes;
   assert.equal((await bridge.read('A')).entries[0].selected,false);
   await bridge.choose('A','test18');
   await tick();
@@ -109,5 +134,5 @@ test('station reads only the last application record, never scans native switche
   assert.deepEqual((await bridge.read('B')).entries,[]);
   assert.equal(calls,1);
   ui.closePanel();
-  abort.abort();station.dispose();destroy();window.close();
+  abort.abort();station.dispose();destroy();core.destroy();window.close();
 });

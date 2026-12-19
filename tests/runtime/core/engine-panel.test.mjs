@@ -200,6 +200,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   };
   const optionalManifest = JSON.parse(readFileSync(new URL('../../../optional-modules/manifest.json', import.meta.url)));
   const checks = [];
+  let schemeOpens = 0;
+  let schemeReady = false;
   const optionalActions = [];
   const optionalScripts = {
     getStatus() { return { busy: false, packages: structuredClone(optionalStates) }; },
@@ -343,6 +345,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     quickUI,
     nativeFolds,
     optionalScripts,
+    openPresetSchemeManager() { if (!schemeReady) return false; schemeOpens++; return true; },
     hostCompatibility,
     diagnostics,
     performanceSampler,
@@ -780,6 +783,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   engine.element.querySelector('[data-tle-open-preset-scheme-manager]').click();
   assert.match(engine.element.querySelector('[data-tle-engine-status]').textContent, /预设方案入口尚未就绪/);
   assert.equal(presetReasoningToggle.disabled, false);
+  schemeReady = true;
+  engine.element.querySelector('[data-tle-open-preset-scheme-manager]').click();
+  assert.equal(schemeOpens, 1);
+  schemeReady = false;
   presetReasoningToggle.checked = false;
   presetReasoningToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(presetReasoningToggle.disabled, true);

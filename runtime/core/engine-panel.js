@@ -508,6 +508,8 @@ export function createEnginePanelUI(options = {}) {
   openPresetSchemeButton.type = 'button';
   openPresetSchemeButton.dataset.tleOpenPresetSchemeManager = 'true';
   openPresetSchemeButton.addEventListener('click', () => {
+    if (options.openPresetSchemeManager?.()) return;
+    // Older preset.companion versions only expose the native button.
     const entry = hostDocument.querySelector('[data-tle-preset-scheme-entry]');
     if (!entry) {
       status.textContent = presetReasoningSetting.input.checked
