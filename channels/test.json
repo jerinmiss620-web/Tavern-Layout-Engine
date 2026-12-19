@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.524",
+  "latest_version": "0.3.525",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.524",
-    "source_path": "test-releases/v0.3.524/TLE.js",
-    "source_commit": "769651fc07fe10ea93f923af4bc5055c8763038a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/769651fc07fe10ea93f923af4bc5055c8763038a/test-releases/v0.3.524/TLE.js",
-    "changelog_path": "test-releases/v0.3.524/CHANGELOG.md",
-    "sha256": "d2e3e0a64a99ce31213b625ce780956291caf1794cced36bb9861107dcc4fd10",
-    "size_bytes": 1034169
+    "version": "0.3.525",
+    "source_path": "test-releases/v0.3.525/TLE.js",
+    "source_commit": "31068d6ffdafc24dbc10965aa4d3a78e1805ae9d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/31068d6ffdafc24dbc10965aa4d3a78e1805ae9d/test-releases/v0.3.525/TLE.js",
+    "changelog_path": "test-releases/v0.3.525/CHANGELOG.md",
+    "sha256": "add7b3c4caac3f53b45330c256656ac58cdccc640c94ac652b5cdb6432926325",
+    "size_bytes": 1052288
   },
-  "status": "TEST Core v0.3.524 · # TLE Test Core v0.3.524 ## 用户可见更新 - 移除引擎面板标签栏下方冗余的“包含：……”小字速览提示条，保持 6 个分组标签页（2 行 × 3 列）与对应区块直接呈现，界面",
+  "status": "TEST Core v0.3.525 · # TLE Test Core v0.3.525 ## 用户可见更新 - 引擎体检仪诊断报告新增「第三方扩展（`extensions`）」清单与启用/停用统计，支持识别已启用、已停用及内置系统扩展，便",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "0d4f67921df231aaf9666ecba7fa71dc5dfa3ce3",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0d4f67921df231aaf9666ecba7fa71dc5dfa3ce3/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "10900d21137132069be94708a66631aa53ebc134",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/10900d21137132069be94708a66631aa53ebc134/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "0d4f67921df231aaf9666ecba7fa71dc5dfa3ce3",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0d4f67921df231aaf9666ecba7fa71dc5dfa3ce3/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "10900d21137132069be94708a66631aa53ebc134",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/10900d21137132069be94708a66631aa53ebc134/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.524：# TLE Test Core v0.3.524 ## 用户可见更新 - 移除引擎面板标签栏下方冗余的“包含：……”小字速览提示条，保持 6 个分组标签页（2 行 × 3 列）与对应区块直接呈现，界面更简洁。 ## 技术说明 - 准备用于合并发布 Stable 的最终对齐版本（含 #273 / #274、`freesia-mobile-edit` 可选包、可选详情弹窗滚动修复、`preset.companion@1.0.28`、`information-station@1.0.42` 与 6 标签引擎面板）。 - Stable Core 0.3.516、Loader 与永久 Bootstrap 1.0.6 暂保持未改动。 Stable Core 0.3.516、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.516"
+  "notes": "Test Core v0.3.525：# TLE Test Core v0.3.525 ## 用户可见更新 - 引擎体检仪诊断报告新增「第三方扩展（`extensions`）」清单与启用/停用统计，支持识别已启用、已停用及内置系统扩展，便于快速定位扩展冲突。 - 引擎体检仪诊断报告新增「酒馆助手脚本（`tavernHelperScripts`）」清单与状态统计，覆盖全局（`global`）、当前预设（`preset`）与当前角色卡（`character`）三个作用域，支持同步/异步脚本树与分组阻塞（所在分组已停用）标注。 ## 技术说明 - 仅采集扩展名称、脚本名称、分组阻塞与开关统计，不采集脚本源码、脚本数据、扩展隐私设置、完整 URL 或查询参数。 - 同步 `collectReport()` 保持兼容；通过异步 `collectReportAsync()` 在复制完整诊断报告时等待异步 `getScriptTrees` 结果。 - Stable Core 0. Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.524"
 }
