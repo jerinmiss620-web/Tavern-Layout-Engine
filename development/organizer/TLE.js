@@ -12552,7 +12552,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     async function copyDiagnosticsReport() {
       try {
-        const report2 = collectDiagnosticsSnapshot();
+        const report2 = typeof options.diagnostics?.collectReportAsync === "function" ? await options.diagnostics.collectReportAsync() : collectDiagnosticsSnapshot();
         const reportText = JSON.stringify(report2, null, 2);
         const copied = await copyDiagnosticsText(reportText, "\u8BCA\u65AD\u62A5\u544A");
         if (copied) {
@@ -15707,8 +15707,345 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     "contain",
     "willChange"
   ];
+  var EXTENSION_LIST_LIMIT = 120;
+  var SCRIPT_LIST_LIMIT = 120;
+  var SCRIPT_SCOPES = ["global", "preset", "character"];
+  var THIRD_PARTY_ASSET_RE = /(?:^|\/)scripts\/extensions\/third-party\/([^/?#]+)\//i;
   function safeLabel(value, limit = 160) {
     return String(value ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, limit);
+  }
+  function sanitizeExtensionName(raw) {
+    const text = safeLabel(raw, 120);
+    if (!text || /[:?#\\]/.test(text) || /^https?:\/\//i.test(text)) return null;
+    let decoded = text;
+    if (text.includes("%")) {
+      try {
+        decoded = decodeURIComponent(text);
+      } catch {
+        decoded = text;
+      }
+      decoded = safeLabel(decoded, 120);
+      if (!decoded || /[:?#\\]/.test(decoded)) return null;
+    }
+    const hasThirdPartyPrefix = /^third-party\//i.test(decoded);
+    const name = decoded.replace(/^third-party\//i, "").trim();
+    if (!name || name === "." || name === ".." || name.includes("/")) return null;
+    return { raw: decoded, name: safeLabel(name, 80), hasThirdPartyPrefix };
+  }
+  function collectExtensionsSnapshot(hostWindow2, hostDocument2, context, stApi) {
+    const extensionSettings = diagnosticSafe(() => context?.extensionSettings || context?.extension_settings || null, null);
+    const extensionTypes = diagnosticSafe(
+      () => context?.extensionTypes || context?.extension_types || hostWindow2?.extension_types || null,
+      null
+    );
+    const rawDisabledList = diagnosticSafe(
+      () => Array.isArray(extensionSettings?.disabled_extensions) ? extensionSettings.disabled_extensions : null,
+      null
+    );
+    const disabledEntries = [];
+    const disabledSet = /* @__PURE__ */ new Set();
+    if (rawDisabledList) {
+      for (const item of rawDisabledList) {
+        const parsed = sanitizeExtensionName(item);
+        if (!parsed) continue;
+        const key = parsed.name.toLowerCase();
+        if (!disabledSet.has(key)) {
+          disabledSet.add(key);
+          disabledEntries.push(parsed);
+        }
+      }
+    }
+    const sources = /* @__PURE__ */ new Set();
+    if (rawDisabledList) sources.add("extensionSettings.disabled_extensions");
+    if (extensionTypes && typeof extensionTypes === "object") sources.add("extensionTypes");
+    const candidates = /* @__PURE__ */ new Map();
+    function addCandidate(rawName, sourceTag, hints = {}) {
+      const parsed = sanitizeExtensionName(rawName);
+      if (!parsed) return;
+      if (sourceTag) sources.add(sourceTag);
+      const key = parsed.name.toLowerCase();
+      const prev = candidates.get(key) || {
+        name: parsed.name,
+        hasThirdPartyPrefix: false,
+        explicitType: null,
+        explicitDisabled: null,
+        fromThirdPartyAsset: false
+      };
+      const rawType = extensionTypes && typeof extensionTypes === "object" ? extensionTypes[parsed.raw] || extensionTypes[parsed.name] || extensionTypes["third-party/" + parsed.name] || null : null;
+      candidates.set(key, {
+        name: prev.name,
+        hasThirdPartyPrefix: prev.hasThirdPartyPrefix || parsed.hasThirdPartyPrefix || Boolean(hints.hasThirdPartyPrefix),
+        explicitType: hints.explicitType || prev.explicitType || (typeof rawType === "string" ? safeLabel(rawType, 40) : null),
+        explicitDisabled: typeof hints.explicitDisabled === "boolean" ? hints.explicitDisabled : prev.explicitDisabled,
+        fromThirdPartyAsset: prev.fromThirdPartyAsset || Boolean(hints.fromThirdPartyAsset)
+      });
+    }
+    const rawExtensionNames = diagnosticSafe(() => {
+      if (Array.isArray(context?.extensionNames)) return { list: context.extensionNames, source: "context.extensionNames" };
+      if (Array.isArray(stApi?.extensionNames)) return { list: stApi.extensionNames, source: "SillyTavern.extensionNames" };
+      return null;
+    }, null);
+    if (rawExtensionNames) {
+      for (const item of rawExtensionNames.list) addCandidate(item, rawExtensionNames.source);
+    }
+    const rawThirdPartyNames = diagnosticSafe(
+      () => Array.isArray(context?.thirdPartyExtensionNames) ? context.thirdPartyExtensionNames : null,
+      null
+    );
+    if (rawThirdPartyNames) {
+      for (const item of rawThirdPartyNames) {
+        addCandidate(item, "context.thirdPartyExtensionNames", { explicitType: "third-party" });
+      }
+    }
+    const rawExtensionDescriptors = diagnosticSafe(() => context?.extensions || stApi?.extensions || null, null);
+    if (Array.isArray(rawExtensionDescriptors)) {
+      for (const item of rawExtensionDescriptors) {
+        if (typeof item === "string") addCandidate(item, "context.extensions");
+        else if (item && typeof item === "object") {
+          addCandidate(item.name || item.id, "context.extensions", {
+            explicitType: typeof item.type === "string" ? safeLabel(item.type, 40) : null,
+            explicitDisabled: typeof item.disabled === "boolean" ? item.disabled : typeof item.enabled === "boolean" ? !item.enabled : null
+          });
+        }
+      }
+    } else if (rawExtensionDescriptors && typeof rawExtensionDescriptors === "object") {
+      for (const [key, item] of Object.entries(rawExtensionDescriptors)) {
+        if (item && typeof item === "object") {
+          addCandidate(item.name || key, "context.extensions", {
+            explicitType: typeof item.type === "string" ? safeLabel(item.type, 40) : null,
+            explicitDisabled: typeof item.disabled === "boolean" ? item.disabled : typeof item.enabled === "boolean" ? !item.enabled : null
+          });
+        } else {
+          addCandidate(key, "context.extensions");
+        }
+      }
+    }
+    const performanceEntries = diagnosticSafe(
+      () => typeof hostWindow2.performance?.getEntriesByType === "function" ? hostWindow2.performance.getEntriesByType("resource") : [],
+      []
+    );
+    for (const entry of performanceEntries) {
+      const match = String(entry?.name || "").match(THIRD_PARTY_ASSET_RE);
+      if (match?.[1]) {
+        addCandidate("third-party/" + match[1], "resource-timing:third-party", { fromThirdPartyAsset: true });
+      }
+    }
+    const domAssetNodes = diagnosticSafe(() => hostDocument2.querySelectorAll("link[href], script[src]"), []);
+    for (const node of domAssetNodes) {
+      const ref = node.getAttribute?.("href") || node.getAttribute?.("src") || "";
+      const match = String(ref).match(THIRD_PARTY_ASSET_RE);
+      if (match?.[1]) {
+        addCandidate("third-party/" + match[1], "dom-third-party-assets", { fromThirdPartyAsset: true });
+      }
+    }
+    const domExtNodes = diagnosticSafe(
+      () => hostDocument2.querySelectorAll(
+        "#extensions_settings [data-extension-name], #extensions_settings2 [data-extension-name], #rm_extensions_block [data-extension-name], #rm_extensions_block [data-name], .extension_block[data-name]"
+      ),
+      []
+    );
+    for (const node of domExtNodes) {
+      const extName = node.getAttribute?.("data-extension-name") || node.getAttribute?.("data-name");
+      if (extName) addCandidate(extName, "dom-extension-attrs");
+    }
+    for (const disabledItem of disabledEntries) {
+      const key = disabledItem.name.toLowerCase();
+      if (!candidates.has(key)) {
+        addCandidate(disabledItem.raw, null, { explicitDisabled: true });
+      } else {
+        const existing = candidates.get(key);
+        if (disabledItem.hasThirdPartyPrefix) existing.hasThirdPartyPrefix = true;
+        existing.explicitDisabled = true;
+      }
+    }
+    let hasThirdPartyClassificationSignal = Boolean(extensionTypes && typeof extensionTypes === "object");
+    if (!hasThirdPartyClassificationSignal) {
+      for (const item of candidates.values()) {
+        if (item.hasThirdPartyPrefix || item.fromThirdPartyAsset || item.explicitType === "third-party") {
+          hasThirdPartyClassificationSignal = true;
+          break;
+        }
+      }
+    }
+    const enabled = [];
+    const disabled = [];
+    let builtInSystemCount = 0;
+    for (const item of candidates.values()) {
+      const typeLower = String(item.explicitType || "").toLowerCase();
+      const isThirdParty = item.hasThirdPartyPrefix || item.fromThirdPartyAsset || typeLower === "local" || typeLower === "global" || typeLower === "third-party" || typeLower !== "system" && !hasThirdPartyClassificationSignal;
+      if (!isThirdParty) {
+        builtInSystemCount++;
+        continue;
+      }
+      const isDisabled = disabledSet.has(item.name.toLowerCase()) || item.explicitDisabled === true;
+      if (isDisabled) disabled.push(item.name);
+      else enabled.push(item.name);
+    }
+    const hasCatalogSource = [...sources].some((src) => src !== "extensionSettings.disabled_extensions" && src !== "extensionTypes");
+    const status = hasCatalogSource ? "detected" : disabledEntries.length > 0 ? "partial-disabled-only" : "not-exposed-by-host";
+    return {
+      status,
+      classificationMode: hasThirdPartyClassificationSignal ? "typed-or-third-party-prefixed" : "untyped-extension-names",
+      enabledCount: enabled.length,
+      disabledCount: disabled.length,
+      totalCount: enabled.length + disabled.length,
+      builtInSystemCount,
+      truncated: enabled.length > EXTENSION_LIST_LIMIT || disabled.length > EXTENSION_LIST_LIMIT,
+      enabled: enabled.slice(0, EXTENSION_LIST_LIMIT),
+      disabled: disabled.slice(0, EXTENSION_LIST_LIMIT),
+      sources: [...sources]
+    };
+  }
+  function resolveGetScriptTreesApi(options, hostWindow2) {
+    if (typeof options?.getScriptTrees === "function") {
+      return { read: options.getScriptTrees, source: "options.getScriptTrees" };
+    }
+    try {
+      if (typeof getScriptTrees === "function") {
+        const owner = options?.scriptWindow || hostWindow2 || globalThis;
+        return { read: getScriptTrees.bind(owner), source: "lexical:getScriptTrees" };
+      }
+    } catch {
+    }
+    const runtimeWin = typeof window !== "undefined" ? window : null;
+    const candidates = [
+      ["scriptWindow", options?.scriptWindow],
+      ["scriptWindow.TavernHelper", options?.scriptWindow?.TavernHelper],
+      ["hostWindow", hostWindow2],
+      ["hostWindow.TavernHelper", hostWindow2?.TavernHelper],
+      ["hostWindow.tavernHelper", hostWindow2?.tavernHelper],
+      ["hostWindow.TAVERN_HELPER", hostWindow2?.TAVERN_HELPER],
+      ["runtimeWindow", runtimeWin],
+      ["runtimeWindow.TavernHelper", runtimeWin?.TavernHelper]
+    ];
+    for (const [label, candidate] of candidates) {
+      try {
+        if (candidate && typeof candidate.getScriptTrees === "function") {
+          return { read: candidate.getScriptTrees.bind(candidate), source: label + ".getScriptTrees" };
+        }
+      } catch {
+      }
+    }
+    return null;
+  }
+  function summarizeScriptTree(trees) {
+    const enabled = [];
+    const disabled = [];
+    let enabledCount = 0;
+    let disabledCount = 0;
+    let rawEnabledButBlockedCount = 0;
+    let folderCount = 0;
+    let disabledFolderCount = 0;
+    function visit(nodes, blockedByFolder, folderTrail) {
+      if (!Array.isArray(nodes)) return;
+      for (const node of nodes) {
+        if (!node || typeof node !== "object") continue;
+        if (node.type === "folder") {
+          folderCount++;
+          const folderDisabled = node.enabled !== true;
+          if (folderDisabled) disabledFolderCount++;
+          const folderName = safeLabel(node.name || "\u672A\u547D\u540D\u5206\u7EC4", 60);
+          visit(node.scripts, blockedByFolder || folderDisabled, folderName ? [...folderTrail, folderName] : folderTrail);
+        } else if (node.type === "script") {
+          const rawEnabled = node.enabled === true;
+          const effectiveEnabled = rawEnabled && !blockedByFolder;
+          const name = safeLabel(node.name || "\u672A\u547D\u540D\u811A\u672C", 100) || "\u672A\u547D\u540D\u811A\u672C";
+          if (effectiveEnabled) {
+            enabledCount++;
+            if (enabled.length < SCRIPT_LIST_LIMIT) enabled.push(name);
+          } else {
+            disabledCount++;
+            if (rawEnabled && blockedByFolder) rawEnabledButBlockedCount++;
+            if (disabled.length < SCRIPT_LIST_LIMIT) {
+              disabled.push(rawEnabled && blockedByFolder ? name + "\uFF08\u6240\u5728\u5206\u7EC4\u5DF2\u505C\u7528\uFF09" : name);
+            }
+          }
+        }
+      }
+    }
+    visit(trees, false, []);
+    return {
+      status: "ready",
+      totalCount: enabledCount + disabledCount,
+      enabledCount,
+      disabledCount,
+      rawEnabledButBlockedCount,
+      folderCount,
+      disabledFolderCount,
+      truncated: enabledCount > SCRIPT_LIST_LIMIT || disabledCount > SCRIPT_LIST_LIMIT,
+      enabled,
+      disabled
+    };
+  }
+  function buildEmptyScriptScope(status, error = null) {
+    return {
+      status,
+      totalCount: 0,
+      enabledCount: 0,
+      disabledCount: 0,
+      rawEnabledButBlockedCount: 0,
+      folderCount: 0,
+      disabledFolderCount: 0,
+      truncated: false,
+      enabled: [],
+      disabled: [],
+      ...error ? { error: safeLabel(error, 160) } : {}
+    };
+  }
+  function finalizeTavernHelperScripts(api, scopeResults) {
+    if (!api) {
+      return {
+        status: "unavailable",
+        apiSource: null,
+        scopes: {
+          global: buildEmptyScriptScope("unavailable"),
+          preset: buildEmptyScriptScope("unavailable"),
+          character: buildEmptyScriptScope("unavailable")
+        }
+      };
+    }
+    const statuses = Object.values(scopeResults).map((item) => item.status);
+    const status = statuses.includes("ready") ? "ready" : statuses.includes("async-pending") ? "async-pending" : "unavailable";
+    return {
+      status,
+      apiSource: api.source,
+      scopes: scopeResults
+    };
+  }
+  function collectTavernHelperScriptsSync(options, hostWindow2) {
+    const api = resolveGetScriptTreesApi(options, hostWindow2);
+    if (!api) return finalizeTavernHelperScripts(null, {});
+    const scopes = {};
+    for (const scope of SCRIPT_SCOPES) {
+      try {
+        const result = api.read({ type: scope });
+        if (result && typeof result.then === "function") {
+          result.catch(() => {
+          });
+          scopes[scope] = buildEmptyScriptScope("async-pending", "getScriptTrees returned a Promise; use async report");
+        } else if (Array.isArray(result)) {
+          scopes[scope] = summarizeScriptTree(result);
+        } else {
+          scopes[scope] = buildEmptyScriptScope("unavailable");
+        }
+      } catch (error) {
+        scopes[scope] = buildEmptyScriptScope("unavailable", error?.message || error || "unavailable");
+      }
+    }
+    return finalizeTavernHelperScripts(api, scopes);
+  }
+  async function collectTavernHelperScriptsAsync(options, hostWindow2) {
+    const api = resolveGetScriptTreesApi(options, hostWindow2);
+    if (!api) return finalizeTavernHelperScripts(null, {});
+    const entries = await Promise.all(SCRIPT_SCOPES.map(async (scope) => {
+      try {
+        const result = await Promise.resolve(api.read({ type: scope }));
+        return [scope, Array.isArray(result) ? summarizeScriptTree(result) : buildEmptyScriptScope("unavailable")];
+      } catch (error) {
+        return [scope, buildEmptyScriptScope("unavailable", error?.message || error || "unavailable")];
+      }
+    }));
+    return finalizeTavernHelperScripts(api, Object.fromEntries(entries));
   }
   function diagnosticSafe(fn, fallback = null) {
     try {
@@ -16034,12 +16371,25 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     }
   }
-  function collectHostDiagnosticsSnapshot(options = {}) {
+  function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null) {
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     if (!hostWindow2 || !hostDocument2?.documentElement) {
       return {
         environment: { host: { name: "unknown" }, status: "host window/document unavailable" },
+        extensions: {
+          status: "unavailable",
+          classificationMode: "none",
+          enabledCount: 0,
+          disabledCount: 0,
+          totalCount: 0,
+          builtInSystemCount: 0,
+          truncated: false,
+          enabled: [],
+          disabled: [],
+          sources: []
+        },
+        tavernHelperScripts: prebuiltScripts || finalizeTavernHelperScripts(null, {}),
         slashCommands: { status: "unavailable" },
         moduleRuntime: { status: "unavailable", modules: [] },
         engine: { lifecycle: { active: false, destroyed: true } },
@@ -16085,6 +16435,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       null
     );
     const helperVersion = versionFrom([["TavernHelper", helperObject]]);
+    const helperScriptApi = resolveGetScriptTreesApi(options, hostWindow2);
+    const extensions = collectExtensionsSnapshot(hostWindow2, hostDocument2, context, stApi);
+    const tavernHelperScripts = prebuiltScripts || collectTavernHelperScriptsSync(options, hostWindow2);
     const browser = parseBrowser(userAgent, clientHints);
     const osFromUA = parseOperatingSystem(userAgent, nav);
     const operatingSystem = clientHints.platform ? {
@@ -16502,7 +16855,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           tavernHelper: {
             scriptType: "Tavern Helper script (package type=script)",
             version: helperVersion,
-            matchingGlobalNames: helperGlobals
+            matchingGlobalNames: helperGlobals,
+            scriptTreeApiAvailable: Boolean(helperScriptApi)
           }
         },
         device: {
@@ -16562,6 +16916,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         theme: { activeTheme: null, themeSelectCatalogLabel: currentTheme, themeSelectPresent: Boolean(themeControl) },
         storage: { localStorageReadable: storageReadable, rawStorageCollected: false }
       },
+      extensions,
+      tavernHelperScripts,
       slashCommands,
       moduleRuntime: {
         source: "Core API v3 public module status registry",
@@ -16584,11 +16940,24 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         "\u952E\u76D8\u9AD8\u5EA6\u4E3A visualViewport \u5DEE\u503C\u4F30\u7B97\uFF0C\u4E0D\u662F\u76F4\u63A5\u8BFB\u53D6\u64CD\u4F5C\u7CFB\u7EDF\u8F93\u5165\u6CD5\u9AD8\u5EA6\u3002",
         "Slash command \u68C0\u6D4B\u53EA\u68C0\u67E5\u6267\u884C\u63A5\u53E3\uFF0C\u4E0D\u6267\u884C\u4EFB\u4F55\u659C\u6760\u547D\u4EE4\u3002",
         "\u5BBF\u4E3B\u3001\u6D4F\u89C8\u5668\u4E0E Helper \u7248\u672C\u53EA\u5728\u8FD0\u884C\u65F6\u660E\u786E\u516C\u5F00\u65F6\u586B\u5199\uFF0C\u4E0D\u4ECE\u6587\u4EF6\u540D\u6216 UA \u731C\u6D4B\u3002",
+        "\u7B2C\u4E09\u65B9\u6269\u5C55\u4E0E\u9152\u9986\u52A9\u624B\u811A\u672C\u53EA\u91C7\u96C6\u6269\u5C55\u540D\u3001\u811A\u672C\u540D\u79F0\u3001\u5206\u7EC4\u963B\u585E\u72B6\u6001\u4E0E\u542F\u7528\u7EDF\u8BA1\uFF0C\u4E0D\u8BFB\u53D6\u811A\u672C\u6E90\u7801\u3001\u914D\u7F6E\u503C\u6216\u5B8C\u6574 URL\u3002",
         "\u89C6\u89C9\u5019\u9009\u6700\u591A 180 \u4E2A\uFF0C\u6700\u591A\u626B\u63CF 3500 \u4E2A DOM \u8282\u70B9\uFF1B\u590D\u6742\u9875\u9762\u53EF\u80FD\u622A\u65AD\u3002",
         "FPS \u672A\u8FDB\u884C\u4E3B\u52A8\u91C7\u6837\uFF0C\u907F\u514D\u8BCA\u65AD\u52A8\u4F5C\u81EA\u8EAB\u589E\u52A0\u8D1F\u8F7D\u3002",
         "DOM \u8BCA\u65AD\u53EA\u91C7\u96C6\u5143\u7D20\u6807\u8BC6\u3001\u51E0\u4F55\u548C\u8BA1\u7B97\u6837\u5F0F\uFF0C\u4E0D\u8BFB\u53D6\u804A\u5929\u6B63\u6587\u3001\u8F93\u5165\u503C\u6216\u4EFB\u610F HTML\u3002"
       ]
     };
+  }
+  function collectHostDiagnosticsSnapshot(options = {}) {
+    return buildHostDiagnosticsSnapshot(options, null);
+  }
+  async function collectHostDiagnosticsSnapshotAsync(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    if (!hostWindow2 || !hostDocument2?.documentElement) {
+      return buildHostDiagnosticsSnapshot(options, null);
+    }
+    const tavernHelperScripts = await collectTavernHelperScriptsAsync(options, hostWindow2);
+    return buildHostDiagnosticsSnapshot(options, tavernHelperScripts);
   }
 
   // runtime/core/engine-diagnostics.js
@@ -16652,6 +17021,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   function createEngineDiagnosticsService(options = {}) {
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const scriptWindow2 = options.scriptWindow || null;
     let storage = options.storage || null;
     if (!storage && hostWindow2) {
       try {
@@ -16891,7 +17261,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         performanceSamplingActive: performanceStatus.active === true
       });
     }
-    function collectReport() {
+    function readReportInputs() {
       let modules = [];
       try {
         modules = safeModuleSnapshot(options.getCoreStatus?.());
@@ -16902,16 +17272,23 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         sampleStatus = performanceSampler?.snapshot?.() || sampleStatus;
       } catch {
       }
-      const hostSnapshot = collectHostDiagnosticsSnapshot({
-        hostWindow: hostWindow2,
-        hostDocument: hostDocument2,
-        coreVersion: options.getCoreVersion?.() || "unknown",
+      return {
         modules,
-        enabled,
-        started,
-        destroyed,
-        errorCount: errors.length
-      });
+        sampleStatus,
+        snapshotOptions: {
+          hostWindow: hostWindow2,
+          hostDocument: hostDocument2,
+          scriptWindow: scriptWindow2,
+          coreVersion: options.getCoreVersion?.() || "unknown",
+          modules,
+          enabled,
+          started,
+          destroyed,
+          errorCount: errors.length
+        }
+      };
+    }
+    function assembleReport(hostSnapshot, modules, sampleStatus) {
       return {
         reportType: "Tavern Layout Engine Diagnostics",
         reportVersion: 2,
@@ -16942,6 +17319,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             "\u8BBE\u5907\u4E0E\u6D4F\u89C8\u5668\u8BC6\u522B\u4FE1\u606F\uFF08UA/\u53EF\u7528 Client Hints\uFF09\u3001\u5BBF\u4E3B\u7C7B\u578B\u4E0E\u5B9E\u9645\u516C\u5F00\u7684\u7248\u672C\u5B57\u6BB5",
             "\u5C4F\u5E55\u3001\u89C6\u53E3\u3001\u5B89\u5168\u533A\u3001\u7126\u70B9\u4E0E\u952E\u76D8\u9AD8\u5EA6\u4F30\u7B97",
             "TLE Core \u7248\u672C\u3001\u529F\u80FD\u5305\u72B6\u6001\u3001\u5BFC\u822A/\u4FE1\u606F\u7AD9/\u5FEB\u5207/\u804A\u5929\u5DE5\u5177\u7684\u53EF\u89C1\u8FD0\u884C\u72B6\u6001",
+            "\u5DF2\u5B89\u88C5\u7684\u9152\u9986\u7B2C\u4E09\u65B9\u6269\u5C55\u540D\u79F0\u4E0E\u542F\u7528\u72B6\u6001\uFF0C\u4EE5\u53CA\u9152\u9986\u52A9\u624B\u5168\u5C40/\u9884\u8BBE/\u89D2\u8272\u5361\u811A\u672C\u540D\u79F0\u4E0E\u542F\u7528\u72B6\u6001\uFF08\u4E0D\u91C7\u96C6\u811A\u672C\u6E90\u7801\u6216\u6570\u636E\uFF09",
             "\u5173\u952E DOM \u51E0\u4F55\u3001\u8BA1\u7B97\u6837\u5F0F\u3001\u7956\u5148\u5C42\u53E0\u4E0A\u4E0B\u6587\u4E0E\u906E\u6321\u547D\u4E2D",
             "\u6D4F\u89C8\u5668\u80FD\u529B\u3001\u53EF\u7528\u7684\u6027\u80FD\u6458\u8981\u53CA Long Task \u7EDF\u8BA1",
             "\u8BCA\u65AD\u6A21\u5F0F\u5F00\u542F\u540E\uFF0C\u672C\u9875\u9762\u751F\u547D\u5468\u671F\u5185\u6700\u8FD1 30 \u6761\u8131\u654F JS \u9519\u8BEF",
@@ -16950,7 +17328,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           ],
           excluded: [
             "\u804A\u5929\u6B63\u6587\u3001\u6D88\u606F\u5185\u5BB9\u3001\u89D2\u8272\u5361\u3001\u4E16\u754C\u4E66\u6B63\u6587\u3001\u63D0\u793A\u8BCD",
-            ,
             "input/textarea \u5185\u5BB9\u3001\u8868\u5355\u503C\u3001API Key\u3001\u8BBF\u95EE\u4EE4\u724C\u3001Cookie\u3001\u5BC6\u7801",
             "localStorage/sessionStorage \u539F\u59CB\u6570\u636E\u53CA\u4EFB\u610F DOM \u6587\u672C/HTML",
             "\u5B8C\u6574\u9875\u9762 URL\u3001\u8D44\u6E90\u67E5\u8BE2\u53C2\u6570\u3001\u7247\u6BB5\u3001\u6D4F\u89C8\u5668\u6269\u5C55 ID\u3001\u672C\u5730\u6587\u4EF6\u5B8C\u6574\u8DEF\u5F84"
@@ -16958,6 +17335,16 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           note: "\u8BBE\u5907\u578B\u53F7\u3001\u7CFB\u7EDF\u7248\u672C\u4E0E\u5BBF\u4E3B\u7248\u672C\u53EA\u5728\u6D4F\u89C8\u5668\u6216\u5BBF\u4E3B\u660E\u786E\u66B4\u9732\u65F6\u586B\u5199\uFF1BUA \u89E3\u6790\u503C\u4F1A\u6807\u6CE8\u6765\u6E90\uFF0C\u4E0D\u4F1A\u4ECE\u7F3A\u5931\u4FE1\u606F\u63A8\u65AD\u3002"
         }
       };
+    }
+    function collectReport() {
+      const { modules, sampleStatus, snapshotOptions } = readReportInputs();
+      const hostSnapshot = collectHostDiagnosticsSnapshot(snapshotOptions);
+      return assembleReport(hostSnapshot, modules, sampleStatus);
+    }
+    async function collectReportAsync() {
+      const { modules, sampleStatus, snapshotOptions } = readReportInputs();
+      const hostSnapshot = await collectHostDiagnosticsSnapshotAsync(snapshotOptions);
+      return assembleReport(hostSnapshot, modules, sampleStatus);
     }
     function recordCoreError(error, details = {}) {
       if (!enabled || destroyed) return false;
@@ -16979,7 +17366,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       destroyed = true;
       return true;
     }
-    return Object.freeze({ start, setEnabled, getStatus, getErrors, clearErrors, collectReport, recordCoreError, destroy });
+    return Object.freeze({ start, setEnabled, getStatus, getErrors, clearErrors, collectReport, collectReportAsync, recordCoreError, destroy });
   }
 
   // runtime/core/update-history.js
@@ -18245,6 +18632,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const diagnostics = createEngineDiagnosticsService({
       hostWindow: hostWindow2,
       hostDocument: hostDocument2,
+      scriptWindow: options.scriptWindow || null,
       storage,
       performanceSampler,
       startupTrace: options.startupTrace || null,
@@ -20876,7 +21264,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.524";
+  var version = "0.3.525";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
