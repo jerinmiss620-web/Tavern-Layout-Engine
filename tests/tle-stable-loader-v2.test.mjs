@@ -158,9 +158,9 @@ async function boot(tt = false, options = {}) {
     assert.equal(host[C].state.ready, true, report());
     assert.equal(host[L].getInfo().revision, revision);
     const statuses = host[C].getStatus();
-    assert.equal(statuses.length, 14);
+    assert.equal(statuses.length, 15);
     assert.equal(statuses.filter(s => s.status === 'active').length, 12);
-    for (const id of ['regex.grouping', 'preset.grouping']) {
+    for (const id of ['regex.grouping', 'preset.grouping', 'world-info.layout']) {
       assert.equal(host[C].getStatus(id).enabled, false);
       assert.equal(host[C].getStatus(id).status, 'inactive');
     }

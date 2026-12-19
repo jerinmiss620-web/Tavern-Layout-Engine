@@ -79,7 +79,7 @@ try {
       if (!legacy) {
         const disabled = await page.evaluate(() => window.__TAVERN_LAYOUT_ENGINE_V02__.getStatus()
           .filter(m => m.status === 'inactive' && !m.enabled).map(m => m.id).sort());
-        assert.deepEqual(disabled, ['preset.grouping', 'regex.grouping']);
+        assert.deepEqual(disabled, ['preset.grouping', 'regex.grouping', 'world-info.layout']);
       }
       assert.deepEqual(errors, []);
       console.log('PASS Chromium HTTP', tt ? 'TT ABI 2 fixture' : 'ST fixture', offline ? 'offline' : 'Raw blocked');
