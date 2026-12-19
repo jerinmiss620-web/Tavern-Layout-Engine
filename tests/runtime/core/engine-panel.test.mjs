@@ -198,10 +198,18 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'freesia-override': { mode: 'disabled', message: '已安装但未启用' },
     'freesia-mobile-edit': { mode: 'uninstalled', message: '未安装 · 只有点击安装才会下载脚本源码' },
   };
+  const optionalManifest = JSON.parse(readFileSync(new URL('../../../optional-modules/manifest.json', import.meta.url)));
+  const checks = [];
   const optionalActions = [];
   const optionalScripts = {
     getStatus() { return { busy: false, packages: structuredClone(optionalStates) }; },
     async refresh() { return this.getStatus(); },
+    async checkCatalog(force) {
+      checks.push(force);
+      for (const pkg of optionalManifest.packages) Object.assign(optionalStates[pkg.key], {
+        version: pkg.version, author: pkg.author, entry: pkg.entry_location, summary: pkg.description,
+      });
+    },
     async perform(key, action) {
       optionalActions.push([key, action]);
       if (action === 'install' || action === 'enable') optionalStates[key] = { mode: 'enabled', message: '已安装并启用' };
@@ -724,7 +732,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelector('[data-tle-setting="regex-grouping-enabled"]').closest('.tle-section').hidden, false);
   engine.element.querySelector('[data-tle-engine-tab="chat"]').click();
   assert.equal(engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('.tle-section').hidden, false);
+  assert.deepEqual(checks, []);
   engine.element.querySelector('[data-tle-engine-tab="extensions"]').click();
+  assert.deepEqual(checks, [false]);
   assert.equal(engine.element.querySelector('[data-tle-engine-section="preset-scheme"]').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-engine-section="optional"]').hidden, false);
   engine.element.querySelector('[data-tle-open-preset-scheme-manager]').click();
@@ -948,17 +958,23 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the original optional-package card exposes its More details action');
   assert.ok(wallpaperCard.querySelector('.tle-optional-card-header .tle-optional-heading-copy'));
   assert.ok(wallpaperCard.querySelector('.tle-optional-meta .tle-optional-version'));
-  const optionalManifest = JSON.parse(readFileSync(new URL('../../../optional-modules/manifest.json', import.meta.url)));
+
   for (const card of [wallpaperCard, overrideCard, mobileEditCard]) {
     const pkg = optionalManifest.packages.find(item => item.key === card.dataset.tleOptionalCard);
     assert.equal(card.querySelector('.tle-optional-version').textContent, '版本：v' + pkg.version + ' · 作者：' + pkg.author);
   }
   assert.match(mobileEditCard.querySelector('.tle-optional-entry').textContent, /酒馆「扩展程序」面板 → Freesia 移动端编辑优化/);
+  wallpaperCard.querySelector('[data-tle-optional-action="refresh"]').click();
+  assert.equal(checks.at(-1), true);
+  optionalStates['theme-wallpaper'].version = '9.99';
+  await engine.refreshOptionalScripts();
+  assert.match(wallpaperCard.querySelector('.tle-optional-version').textContent, /v9\.99/);
   wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
   const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');
   assert.ok(optionalDetailsPanel, 'More opens the original Quick UI popup surface');
   const optionalDetails = optionalDetailsPanel.querySelector('.tle-optional-detail-content');
   assert.ok(optionalDetails);
+  assert.match(optionalDetails.textContent, /v9\.99/);
   assert.match(optionalDetails.textContent, /主题壁纸绑定|主要功能|使用方法|注意事项/);
   const optionalSurface = optionalDetailsPanel.querySelector('.tle-quick-picker-surface');
   assert.equal(window.getComputedStyle(optionalSurface).overflow, 'hidden',

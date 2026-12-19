@@ -55,22 +55,17 @@ for (const term of ['气泡', '自定义', '行高', '字间距', '首行缩进'
 }
 console.log('TLE optional package presentation standard passed for ' + Object.keys(display).join(', '));
 
-// Validate the shipping v3 display against every current optional package.
-const panel = read('runtime/core/engine-panel.js');
-const literal = panel.match(/const OPTIONAL_DISPLAY = Object\.freeze\((\{[\s\S]*?\n  \})\);/);
-assert.ok(literal, 'Missing v3 optional display');
-const cards = vm.runInNewContext('(' + literal[1] + ')', {}, { timeout: 1000 });
-const packages = JSON.parse(read('optional-modules/manifest.json')).packages;
-const mapping = [...panel.matchAll(/\{ key: '([^']+)', kind: '(\w+)', details: OPTIONAL_DISPLAY\.(\w+) \}/g)];
-assert.deepEqual(mapping.map(m => m[1]).sort(), packages.map(p => p.key).sort());
-assert.deepEqual(mapping.map(m => m[2]).sort(), Object.keys(cards).sort());
-for (const [, key, kind, property] of mapping) {
-  assert.equal(kind, property);
-  const pkg = packages.find(item => item.key === key);
-  const card = cards[kind];
-  assert.equal(card.version, 'v' + pkg.version, key);
-  assert.equal(card.author, pkg.author, key);
-  assert.equal(card.entry, pkg.entry_location, key);
-  assert.equal(card.summary, pkg.description, key);
+// The current catalog supplies version and short metadata. Rich help stays local.
+const { optionalDefinitions, optionalDetails } = await import('../runtime/core/optional-presentation.js');
+const { readCatalog } = await import('../runtime/core/optional-catalog.js');
+const current = JSON.parse(read('optional-modules/manifest.json'));
+const definitions = readCatalog(current);
+assert.deepEqual(optionalDefinitions.map(item => item.key).sort(), Object.keys(definitions).sort());
+for (const pkg of current.packages) {
+  const card = optionalDetails(pkg.key, definitions[pkg.key]);
+  assert.equal(card.metadata, '版本：v' + pkg.version + ' · 作者：' + pkg.author);
+  assert.equal(card.entry, pkg.entry_location);
+  assert.equal(card.summary, pkg.description);
+  assert.ok(card.features.length && card.steps.length && card.notes.length);
 }
-console.log('PASS v3 optional presentation:', packages.length);
+console.log('PASS v3 optional presentation:', current.packages.length);

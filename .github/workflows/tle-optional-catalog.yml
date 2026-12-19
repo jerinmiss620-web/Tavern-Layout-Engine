@@ -1,0 +1,30 @@
+name: Verify optional script catalog
+on:
+  push:
+    branches: [main]
+    paths: ['optional-modules/manifest.json']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'optional-modules/**'
+      - 'runtime/core/optional-*.js'
+      - 'scripts/optional-catalog.mjs'
+      - 'tests/runtime/core/optional-*.test.mjs'
+      - '.github/workflows/tle-optional-catalog.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/optional-catalog.mjs --check
+      - run: node --test tests/runtime/core/optional-catalog.test.mjs
+      - if: github.event_name == 'push'
+        run: node scripts/optional-catalog.mjs --publish-check

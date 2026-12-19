@@ -1,81 +1,4 @@
-const OWNER = 'jerinmiss620-web';
-const REPOSITORY = 'Tavern-Layout-Engine';
-const MANIFEST_COMMIT = '6209a337ad441921c37b8154d02f02b356ce51fc';
-const MANIFEST_SOURCES = Object.freeze([
-  { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
-  { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
-  { label: 'Fastly · 固定快照', url: 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
-  { label: 'TestingCF · 固定快照', url: 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
-  { label: 'GitHub Raw · 正式清单', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json' },
-]);
-const PACKAGE_DEFINITIONS = Object.freeze({
-  'theme-wallpaper': Object.freeze({
-    key: 'theme-wallpaper',
-    id: 'd354e7f5-1719-4942-a63d-71f6db16c059',
-    displayName: '主题绑定壁纸',
-    scriptName: '🎨 主题壁纸绑定 (终极存储版) · 原生图库多选 v4.1',
-    version: '4.1',
-    folder: 'theme-wallpaper',
-    filename: 'theme-wallpaper-v4.1.json',
-    sourceCommit: '0dce101ee37f53dbc1e324bb4f027ffba7908105',
-    sizeBytes: 42582,
-    sha256: 'e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8',
-    minBytes: 1000,
-    maxBytes: 200000,
-    summary: '主题绑定壁纸／多图随机切换／跨文件夹选图／配套侠联动',
-    entry: '酒馆原生「背景」面板 → 顶部工具栏 → 主题壁纸绑定管理器',
-    description: '为不同 UI 主题绑定酒馆原生图库中的一张或多张背景图片；切换主题时可自动应用对应壁纸。',
-    removeConfirm: '确认从酒馆助手卸载「主题绑定壁纸」？不会删除原生图库图片，也不会主动清空已保存的主题壁纸绑定数据。',
-    cleanup(runtimeWindow) { try { runtimeWindow['theme-bg-binder']?.cleanup?.(); } catch {} },
-  }),
-  'freesia-override': Object.freeze({
-    key: 'freesia-override',
-    id: '66c0243c-e963-48a3-a960-ed641bbb332e',
-    displayName: 'Freesia 覆盖侠',
-    scriptName: 'Freesia 覆盖侠 v1.88.26',
-    version: '1.88.26',
-    folder: 'freesia-override',
-    filename: 'freesia-override-v1.88.26.json',
-    sourceCommit: '38b7da587aee6e6cd31c88f5c2d5683c9f9047ef',
-    sizeBytes: 343254,
-    sha256: '78df58cb2d8c424f2cac3ec74b3323c9e6f3551e27117d64cee4d16920576c9a',
-    minBytes: 10000,
-    maxBytes: 400000,
-    summary: '气泡居中／自定义字体／行高与字间距／滚动条与头像定位',
-    entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠',
-    description: '独立的主题调校工具，可调整聊天排版、字体、滚动条、Gutter 和头像定位。',
-    removeConfirm: '确认卸载 Freesia 覆盖侠？已保存的字体、主题 CSS 和布局数据不会主动清除。',
-    cleanup(runtimeWindow) { try { runtimeWindow.__FreesiaOverrideRuntime?.cleanup?.(); } catch {} },
-  }),
-  'freesia-mobile-edit': Object.freeze({
-    key: 'freesia-mobile-edit',
-    id: 'b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309',
-    displayName: 'Freesia 移动端编辑优化',
-    scriptName: 'Freesia Mobile Edit · 移动端消息编辑优化 v1.3.4',
-    version: '1.3.4',
-    folder: 'freesia-mobile-edit',
-    filename: 'freesia-mobile-edit-v1.3.4.json',
-    sourceCommit: 'fa38822b855d3a3badc0241a5461d05dc8471846',
-    sizeBytes: 79909,
-    sha256: '99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01',
-    minBytes: 10000,
-    maxBytes: 250000,
-    summary: '先浏览后输入／悬浮编辑栏／准星定位／编辑框限高／正文与思维链适配',
-    entry: '酒馆「扩展程序」面板 → Freesia 移动端编辑优化',
-    description: '专为手机与触屏平板优化酒馆原生消息与思维链编辑体验；桌面端自动休眠。',
-    removeConfirm: '确认从酒馆助手卸载「Freesia 移动端编辑优化」？已保存的编辑栏外观与高度设置不会主动清除。',
-    cleanup(runtimeWindow, hostWin) {
-      try { runtimeWindow?.__freesiaMobileEditV1?.cleanup?.(); } catch {}
-      try { if (hostWin && hostWin !== runtimeWindow) hostWin.__freesiaMobileEditV1?.cleanup?.(); } catch {}
-    },
-  }),
-});
-const ALLOWED_PACKAGE_HOSTS = new Set([
-  'raw.githubusercontent.com',
-  'cdn.jsdelivr.net',
-  'fastly.jsdelivr.net',
-  'testingcf.jsdelivr.net',
-]);
+import { approvalsUrl, approvalFrom, baseline, pinnedSources, policies, readCatalog } from './optional-catalog.js';
 
 function runtimeWindowOf(hostWindow) {
   try {
@@ -161,44 +84,6 @@ async function sha256(bytes, hostWindow) {
   return sha256Fallback(bytes);
 }
 
-function isManifestUrlAllowed(url) {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
-    const rawMain = '/' + OWNER + '/' + REPOSITORY + '/refs/heads/main/optional-modules/manifest.json';
-    const rawPinned = '/' + OWNER + '/' + REPOSITORY + '/' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
-    const cdnPinned = '/gh/' + OWNER + '/' + REPOSITORY + '@' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
-    if (parsed.hostname === 'raw.githubusercontent.com') {
-      return parsed.pathname === rawMain || parsed.pathname === rawPinned;
-    }
-    return ['cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'testingcf.jsdelivr.net'].includes(parsed.hostname) &&
-      parsed.pathname === cdnPinned;
-  } catch {
-    return false;
-  }
-}
-
-function isPackageUrlAllowed(url, definition) {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash ||
-      !ALLOWED_PACKAGE_HOSTS.has(parsed.hostname)) return false;
-    const parts = parsed.pathname.split('/');
-    if (parsed.hostname === 'raw.githubusercontent.com') {
-      return parts.length === 7 && parts[1] === OWNER && parts[2] === REPOSITORY &&
-        parts[3] === definition.sourceCommit && parts[4] === 'optional-modules' &&
-        parts[5] === definition.folder && parts[6] === definition.filename;
-    }
-    return parts.length === 7 && parts[1] === 'gh' && parts[2] === OWNER &&
-      parts[3].startsWith(REPOSITORY + '@') &&
-      parts[3].slice(REPOSITORY.length + 1) === definition.sourceCommit &&
-      parts[4] === 'optional-modules' && parts[5] === definition.folder &&
-      parts[6] === definition.filename;
-  } catch {
-    return false;
-  }
-}
-
 function walkScripts(trees, visit) {
   for (const item of trees || []) {
     if (item?.type === 'script') visit(item);
@@ -211,7 +96,8 @@ function findScripts(trees, definition) {
   const names = [];
   walkScripts(trees, item => {
     if (item.id === definition.id) ids.push(item);
-    else if (item.name === definition.scriptName ||
+    else if (item.name === definition.prefix + definition.version ||
+      (definition.key === 'theme-wallpaper' && item.name?.startsWith?.(definition.prefix)) ||
       (definition.key === 'freesia-override' && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || '')) ||
       (definition.key === 'freesia-mobile-edit' && /^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v\d+(?:\.\d+)+$/.test(item.name || ''))) names.push(item);
   });
@@ -237,27 +123,23 @@ function rewriteTrees(trees, definition, action) {
 }
 
 function describeState(mode, definition, script) {
-  if ((mode === 'enabled' || mode === 'disabled') && definition.key === 'freesia-override') {
-    const installed = String(script?.name || '').match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
-    if (installed && installed !== definition.version) {
-      return '已安装 v' + installed + (mode === 'enabled' ? ' · 已启用' : ' · 已停用') +
-        '；本包提供 v' + definition.version + '，请在酒馆助手手动更新（不会覆盖现有脚本）。';
-    }
-  }
-  if ((mode === 'enabled' || mode === 'disabled') && definition.key === 'freesia-mobile-edit') {
-    const installed = String(script?.name || '').match(/^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v(\d+(?:\.\d+)+)$/)?.[1];
+  if (mode === 'enabled' || mode === 'disabled') {
+    const name = String(script?.name || '');
+    const recognized = name.startsWith(definition.prefix) ||
+      (definition.key === 'freesia-mobile-edit' && name.startsWith('Freesia Mobile Edit · 移动端编辑优化 v'));
+    const installed = recognized && name.match(/ v(\d+(?:\.\d+)+)$/)?.[1];
     if (installed && installed !== definition.version) {
       return '已安装 v' + installed + (mode === 'enabled' ? ' · 已启用' : ' · 已停用') +
         '；本包提供 v' + definition.version + '，请在酒馆助手手动更新（不会覆盖现有脚本）。';
     }
   }
   if (mode === 'enabled') {
-    return script?.name === definition.scriptName
+    return script?.name === definition.prefix + definition.version
       ? '已安装并启用 · 脚本由酒馆助手独立管理'
       : '已安装并启用 · 脚本已改名';
   }
   if (mode === 'disabled') {
-    return script?.name === definition.scriptName
+    return script?.name === definition.prefix + definition.version
       ? '已安装但未启用 · 可通过 TLE 启用'
       : '已安装但未启用 · 脚本已改名';
   }
@@ -269,12 +151,17 @@ function describeState(mode, definition, script) {
 
 export function createOptionalScriptManager(options = {}) {
   const hostWindow = options.hostWindow || null;
+  let definitions = policies;
+  let release = baseline;
+  let checking = null;
+  let checked = false;
+  let catalogError = '';
   let busy = false;
   let destroyed = false;
   let source = '';
   let lastError = '';
   let controller = null;
-  const states = new Map(Object.entries(PACKAGE_DEFINITIONS).map(([key, definition]) => [
+  const states = new Map(Object.entries(definitions).map(([key, definition]) => [
     key,
     { mode: 'unknown', message: '等待读取酒馆助手脚本库' },
   ]));
@@ -307,18 +194,24 @@ export function createOptionalScriptManager(options = {}) {
 
   function getStatus() {
     const packages = {};
-    for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+    for (const [key, definition] of Object.entries(definitions)) {
       const state = states.get(key) || {};
       packages[key] = Object.freeze({
         key,
         name: definition.displayName,
         version: definition.version,
+        author: definition.author,
+        summary: definition.summary,
+        entry: definition.entry,
         mode: state.mode || 'unknown',
         message: state.message || '',
       });
     }
     return Object.freeze({
       busy,
+      checking: !!checking,
+      catalogError,
+      catalogCommit: release.commit,
       destroyed,
       source,
       lastError,
@@ -333,7 +226,7 @@ export function createOptionalScriptManager(options = {}) {
   }
 
   function setAllUnavailable(message) {
-    for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+    for (const [key, definition] of Object.entries(definitions)) {
       states.set(key, { mode: 'unavailable', message: message || describeState('unavailable', definition) });
     }
   }
@@ -347,7 +240,7 @@ export function createOptionalScriptManager(options = {}) {
     }
     try {
       const trees = await readTrees(bridge);
-      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+      for (const [key, definition] of Object.entries(definitions)) {
         const matches = findScripts(trees, definition);
         let mode = 'uninstalled';
         let script = null;
@@ -360,7 +253,7 @@ export function createOptionalScriptManager(options = {}) {
       }
     } catch (error) {
       const message = '读取酒馆助手脚本库失败：' + String(error?.message || error).slice(0, 220);
-      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+      for (const [key, definition] of Object.entries(definitions)) {
         states.set(key, { mode: 'error', message });
       }
       lastError = message;
@@ -375,7 +268,7 @@ export function createOptionalScriptManager(options = {}) {
     return null;
   }
 
-  async function trySources(sources, validate) {
+  async function trySources(sources, validate, timeoutMs = 8000) {
     const errors = [];
     for (let index = 0; index < sources.length; index++) {
       if (destroyed) throw new Error('TLE 已销毁，取消下载。');
@@ -388,11 +281,11 @@ export function createOptionalScriptManager(options = {}) {
       controller = requestController;
       const setTimer = hostWindow?.setTimeout?.bind(hostWindow) || getRuntimeWindow()?.setTimeout?.bind(getRuntimeWindow());
       const clearTimer = hostWindow?.clearTimeout?.bind(hostWindow) || getRuntimeWindow()?.clearTimeout?.bind(getRuntimeWindow());
-      const timeout = setTimer ? setTimer(() => requestController?.abort?.(), 8000) : null;
+      const timeout = setTimer ? setTimer(() => requestController?.abort?.(), timeoutMs) : null;
       try {
         const response = await context.fetcher(sourceRecord.url, {
           method: 'GET',
-          redirect: 'follow',
+          redirect: 'error',
           cache: 'no-store',
           credentials: 'omit',
           ...(requestController ? { signal: requestController.signal } : {}),
@@ -401,7 +294,8 @@ export function createOptionalScriptManager(options = {}) {
         const text = await response.text();
         if (text.length > 500000) throw new Error('响应内容超过 500 KB 限制。');
         const value = await validate(text, sourceRecord);
-        source = sourceRecord.label;
+        if (destroyed || requestController?.signal.aborted) throw new Error('下载已取消。');
+        if (!checking) source = sourceRecord.label;
         return value;
       } catch (error) {
         errors.push(sourceRecord.label + '：' + String(error?.message || error));
@@ -413,32 +307,50 @@ export function createOptionalScriptManager(options = {}) {
     throw new Error('所有可信镜像均失败。' + errors.join('；'));
   }
 
-  async function getManifestEntry(definition) {
-    const trustedSources = MANIFEST_SOURCES.filter(item => isManifestUrlAllowed(item.url));
-    if (!trustedSources.length) throw new Error('没有可用的可信清单地址。');
-    return trySources(trustedSources, async text => {
-      const manifest = JSON.parse(text);
-      const entry = manifest?.packages?.find(item => item?.key === definition.key);
-      if (manifest?.schema !== 1 || !entry || entry.script_id !== definition.id ||
-        entry.filename !== definition.filename || String(entry.version) !== definition.version ||
-        entry.name !== definition.displayName || entry.independent !== true ||
-        entry.sha256 !== definition.sha256 || entry.size_bytes !== definition.sizeBytes ||
-        !Number.isInteger(entry.size_bytes) || entry.size_bytes < definition.minBytes ||
-        entry.size_bytes > definition.maxBytes || !Array.isArray(entry.sources) ||
-        entry.sources.length < 2 || entry.sources.some(item =>
-          !item?.label || !isPackageUrlAllowed(item.url, definition))) {
-        throw new Error('功能包清单不合法或包含非受信任下载地址。');
+  async function downloadCatalog(pin) {
+    return trySources(pinnedSources(pin.commit, 'manifest.json'), async text => {
+      if (text.length > 32768 || await sha256(utf8Bytes(text, hostWindow), hostWindow) !== pin.digest) {
+        throw new Error('清单 SHA-256 校验失败。');
       }
-      return entry;
-    });
+      return readCatalog(JSON.parse(text), definitions);
+    }, 3000);
   }
 
-  async function getVerifiedPackage(definition) {
-    const entry = await getManifestEntry(definition);
-    return trySources(entry.sources, async text => {
+  // Local refreshes, startup and enable/disable never discover or import remote code.
+  function checkCatalog(force = false) {
+    if (checking) return checking;
+    if (busy || destroyed || (checked && !force)) return refresh();
+    checked = true;
+    checking = (async () => {
+      try {
+        const pin = await trySources([{ label: 'GitHub Actions', url: approvalsUrl }],
+          text => approvalFrom(JSON.parse(text)), 3500);
+        if (pin.run < release.run || (pin.run === release.run && pin.commit !== release.commit)) {
+          throw new Error('收到过期的可选脚本发行记录。');
+        }
+        if (pin.commit !== release.commit) {
+          const next = await downloadCatalog(pin);
+          if (destroyed) return;
+          definitions = next;
+          release = pin;
+        }
+        catalogError = '';
+      } catch {
+        catalogError = '未能核实新版，保留当前所示版本。';
+      } finally {
+        checking = null;
+      }
+      return refresh();
+    })();
+    return checking;
+  }
+
+  async function getVerifiedPackage(policy) {
+    const definition = policy.sources ? policy : (await downloadCatalog(release))[policy.key];
+    return trySources(definition.sources, async text => {
       const bytes = utf8Bytes(text, hostWindow);
-      if (bytes.length !== entry.size_bytes) throw new Error('文件字节长度与清单不符。');
-      if ((await sha256(bytes, hostWindow)) !== entry.sha256) throw new Error('SHA-256 校验失败。');
+      if (bytes.length !== definition.sizeBytes) throw new Error('文件字节长度与清单不符。');
+      if ((await sha256(bytes, hostWindow)) !== definition.sha256) throw new Error('SHA-256 校验失败。');
       const file = JSON.parse(text);
       if (file.type !== 'script' || file.id !== definition.id || file.name !== definition.scriptName ||
         typeof file.content !== 'string' || file.content.length < 100 ||
@@ -451,11 +363,11 @@ export function createOptionalScriptManager(options = {}) {
 
   async function perform(key, action) {
     if (destroyed) return { ok: false, message: '可选功能包管理器已销毁。' };
-    const definition = PACKAGE_DEFINITIONS[String(key || '')];
+    const definition = Object.prototype.hasOwnProperty.call(definitions, key) && definitions[key];
     if (!definition || !['install', 'enable', 'disable', 'remove'].includes(action)) {
       return { ok: false, message: '未知的可选功能包或操作。' };
     }
-    if (busy) return { ok: false, message: '另一个可选功能包操作正在执行，请稍后重试。' };
+    if (busy || (checking && action === 'install')) return { ok: false, message: '另一个可选功能包操作正在执行，请稍后重试。' };
     const bridge = getBridge();
     if (!bridge) return { ok: false, message: describeState('unavailable', definition) };
     if (action === 'remove') {
@@ -529,5 +441,5 @@ export function createOptionalScriptManager(options = {}) {
     return true;
   }
 
-  return Object.freeze({ getStatus, refresh, perform, destroy });
+  return Object.freeze({ getStatus, refresh, checkCatalog, perform, destroy });
 }
