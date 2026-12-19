@@ -9964,6 +9964,284 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
     });
   }
 
+  // runtime/core/optional-catalog.js
+  var repo = "jerinmiss620-web/Tavern-Layout-Engine";
+  var workflow = "tle-optional-catalog.yml";
+  var approvalsUrl = "https://api.github.com/repos/" + repo + "/actions/workflows/" + workflow + "/runs?branch=main&event=push&status=success&per_page=1";
+  var baseline = Object.freeze({
+    commit: "6209a337ad441921c37b8154d02f02b356ce51fc",
+    digest: "92ffb48e306c9cbfb57b830a59260f22ce865be843c7af0a978310f19863cd6c",
+    run: 0
+  });
+  var commitPattern = /^[a-f0-9]{40}$/;
+  var digestPattern = /^[a-f0-9]{64}$/;
+  var versionPattern = /^(0|[1-9]\d{0,7})(?:\.(?:0|[1-9]\d{0,7})){1,3}$/;
+  function approvalFrom(response) {
+    const run = response?.workflow_runs?.[0];
+    if (response?.total_count === 0 && response.workflow_runs?.length === 0) return baseline;
+    const official = (value) => value?.id === 1465265841 && value.full_name === repo;
+    const digest = /^optional-v1 ([a-f0-9]{64})(?:\r?\n|$)/.exec(run?.head_commit?.message)?.[1];
+    if (!digest || !official(run.repository) || !official(run.head_repository) || run.path !== ".github/workflows/" + workflow || run.event !== "push" || run.head_branch !== "main" || run.status !== "completed" || run.conclusion !== "success" || !Number.isSafeInteger(run.run_number) || run.run_number < 1 || !commitPattern.test(run.head_sha) || run.head_commit.id !== run.head_sha) {
+      throw new Error("\u53EF\u9009\u811A\u672C\u53D1\u884C\u8BB0\u5F55\u65E0\u6548\u3002");
+    }
+    return { commit: run.head_sha, digest, run: run.run_number };
+  }
+  function pinnedSources(commit, path) {
+    if (!commitPattern.test(commit)) throw new Error("\u65E0\u6548\u7684\u6765\u6E90\u63D0\u4EA4\u3002");
+    const suffix = "/optional-modules/" + path;
+    return [
+      { label: "GitHub Raw", url: "https://raw.githubusercontent.com/" + repo + "/" + commit + suffix },
+      ...["cdn", "fastly", "testingcf"].map((host) => ({
+        label: host + " jsDelivr",
+        url: "https://" + host + ".jsdelivr.net/gh/" + repo + "@" + commit + suffix
+      }))
+    ];
+  }
+  function compareVersions2(next, old) {
+    if (typeof next !== "string" || !versionPattern.test(next)) throw new Error("\u7248\u672C\u53F7\u683C\u5F0F\u65E0\u6548\u3002");
+    const a = next.split(".").map(Number), b = old.split(".").map(Number);
+    for (let i = 0; i < 4; i++) {
+      const delta = (a[i] || 0) - (b[i] || 0);
+      if (delta) return delta;
+    }
+    return 0;
+  }
+  function readCatalog(manifest, previous = policies) {
+    const list = manifest?.packages;
+    if (manifest?.schema !== 1 || manifest.channel !== "stable" || !Array.isArray(list) || list.length !== Object.keys(policies).length) throw new Error("\u53EF\u9009\u811A\u672C\u6E05\u5355\u7ED3\u6784\u65E0\u6548\u3002");
+    const next = /* @__PURE__ */ Object.create(null);
+    for (const policy of Object.values(policies)) {
+      const key = policy.key;
+      const entry = list.find((item) => item?.key === key);
+      if (!entry || entry.script_id !== policy.id || entry.name !== policy.displayName || entry.independent !== true || entry.presentation_version !== 1 || !Number.isInteger(entry.size_bytes) || entry.size_bytes < policy.minBytes || entry.size_bytes > policy.maxBytes || typeof entry.sha256 !== "string" || !digestPattern.test(entry.sha256) || ![entry.author, entry.description, entry.entry_location].every((s) => typeof s === "string" && s.trim() && s.length <= 256) || !Array.isArray(entry.sources) || entry.sources.length < 2 || entry.sources.length > 4) {
+        throw new Error("\u53EF\u9009\u811A\u672C\u4FE1\u606F\u65E0\u6548\uFF1A" + key);
+      }
+      const old = previous[key];
+      const delta = compareVersions2(entry.version, old.version);
+      if (delta < 0 || !delta && (entry.version !== old.version || old.sha256 && (entry.sha256 !== old.sha256 || entry.size_bytes !== old.sizeBytes)) || delta > 0 && entry.sha256 === old.sha256) throw new Error("\u4E0D\u53EF\u964D\u7EA7\u3001\u66FF\u6362\u540C\u7248\u811A\u672C\u6216\u7A7A\u5347\u7248\uFF1A" + key);
+      const filename = key + "-v" + entry.version + ".json";
+      const commit = /[/@]([a-f0-9]{40})\/optional-modules\//.exec(entry.sources[0]?.url)?.[1];
+      const allowed = pinnedSources(commit, key + "/" + filename);
+      const urls = new Set(entry.sources.map((item) => item?.url));
+      const sources = allowed.filter((item) => urls.has(item.url));
+      if (entry.filename !== filename || sources.length !== entry.sources.length || !delta && old.sourceCommit && old.sourceCommit !== commit) throw new Error("\u6E05\u5355\u6765\u6E90\u4E0D\u53D7\u4FE1\u4EFB\uFF1A" + key);
+      next[key] = {
+        ...policy,
+        version: entry.version,
+        scriptName: policy.prefix + entry.version,
+        sha256: entry.sha256,
+        sizeBytes: entry.size_bytes,
+        sourceCommit: commit,
+        sources,
+        summary: entry.description,
+        entry: entry.entry_location,
+        author: entry.author
+      };
+    }
+    return next;
+  }
+  var policies = Object.freeze({
+    "theme-wallpaper": Object.freeze({
+      key: "theme-wallpaper",
+      id: "d354e7f5-1719-4942-a63d-71f6db16c059",
+      displayName: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
+      prefix: "\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A (\u7EC8\u6781\u5B58\u50A8\u7248) \xB7 \u539F\u751F\u56FE\u5E93\u591A\u9009 v",
+      version: "4.1",
+      sha256: "e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8",
+      sizeBytes: 42582,
+      sourceCommit: "0dce101ee37f53dbc1e324bb4f027ffba7908105",
+      minBytes: 1e3,
+      maxBytes: 2e5,
+      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300C\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\u300D\uFF1F\u4E0D\u4F1A\u5220\u9664\u539F\u751F\u56FE\u5E93\u56FE\u7247\uFF0C\u4E5F\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u4FDD\u5B58\u7684\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002",
+      cleanup(runtimeWindow2) {
+        try {
+          runtimeWindow2["theme-bg-binder"]?.cleanup?.();
+        } catch {
+        }
+      }
+    }),
+    "freesia-override": Object.freeze({
+      key: "freesia-override",
+      id: "66c0243c-e963-48a3-a960-ed641bbb332e",
+      displayName: "Freesia \u8986\u76D6\u4FA0",
+      prefix: "Freesia \u8986\u76D6\u4FA0 v",
+      version: "1.88.26",
+      sha256: "78df58cb2d8c424f2cac3ec74b3323c9e6f3551e27117d64cee4d16920576c9a",
+      sizeBytes: 343254,
+      sourceCommit: "38b7da587aee6e6cd31c88f5c2d5683c9f9047ef",
+      minBytes: 1e4,
+      maxBytes: 4e5,
+      removeConfirm: "\u786E\u8BA4\u5378\u8F7D Freesia \u8986\u76D6\u4FA0\uFF1F\u5DF2\u4FDD\u5B58\u7684\u5B57\u4F53\u3001\u4E3B\u9898 CSS \u548C\u5E03\u5C40\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
+      cleanup(runtimeWindow2) {
+        try {
+          runtimeWindow2.__FreesiaOverrideRuntime?.cleanup?.();
+        } catch {
+        }
+      }
+    }),
+    "freesia-mobile-edit": Object.freeze({
+      key: "freesia-mobile-edit",
+      id: "b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309",
+      displayName: "Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      prefix: "Freesia Mobile Edit \xB7 \u79FB\u52A8\u7AEF\u6D88\u606F\u7F16\u8F91\u4F18\u5316 v",
+      version: "1.3.4",
+      sha256: "99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01",
+      sizeBytes: 79909,
+      sourceCommit: "fa38822b855d3a3badc0241a5461d05dc8471846",
+      minBytes: 1e4,
+      maxBytes: 25e4,
+      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\uFF1F\u5DF2\u4FDD\u5B58\u7684\u7F16\u8F91\u680F\u5916\u89C2\u4E0E\u9AD8\u5EA6\u8BBE\u7F6E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
+      cleanup(runtimeWindow2, hostWin) {
+        try {
+          runtimeWindow2?.__freesiaMobileEditV1?.cleanup?.();
+        } catch {
+        }
+        try {
+          if (hostWin && hostWin !== runtimeWindow2) hostWin.__freesiaMobileEditV1?.cleanup?.();
+        } catch {
+        }
+      }
+    })
+  });
+
+  // runtime/core/optional-presentation.js
+  var OPTIONAL_DISPLAY = Object.freeze({
+    wallpaper: {
+      name: "\u{1F3A8} \u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
+      summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
+      author: "\u5C0F\u677E\u9F20 & Gemini",
+      entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
+      intro: "\u7ED9\u4E0D\u540C UI \u4E3B\u9898\u4FDD\u5B58\u5404\u81EA\u7684\u58C1\u7EB8\u3002\u5207\u6362\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u7684\u539F\u751F\u56FE\u5E93\u56FE\u7247\u4E2D\u81EA\u52A8\u9009\u62E9\u80CC\u666F\u3002",
+      features: [
+        { title: "\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A", items: [
+          "\u6BCF\u4E2A UI \u4E3B\u9898\u53EF\u4EE5\u7ED1\u5B9A\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u5230\u5BF9\u5E94\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u56FE\u7247\u4E2D\u968F\u673A\u9009\u62E9\u3002",
+          "\u4E0D\u9700\u8981\u4E3A\u6BCF\u4F4D\u89D2\u8272\u91CD\u590D\u8BBE\u7F6E\u58C1\u7EB8\uFF0C\u56FE\u7247\u6765\u81EA\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u3002"
+        ] },
+        { title: "\u539F\u751F\u56FE\u5E93\u9009\u56FE", items: [
+          "\u901A\u8FC7\u300C\u770B\u56FE\u591A\u9009\u300D\u5728\u539F\u751F\u56FE\u5E93\u52FE\u9009\u56FE\u7247\uFF0C\u652F\u6301\u8DE8\u6587\u4EF6\u5939\u7EE7\u7EED\u6311\u9009\u3001\u6279\u91CF\u8FFD\u52A0\u4E0E\u89E3\u7ED1\u3002",
+          "\u7BA1\u7406\u9762\u677F\u63D0\u4F9B\u4E3B\u9898\u641C\u7D22\u3001\u91CD\u590D\u56FE\u7247\u8FC7\u6EE4\uFF1B\u9009\u56FE\u65F6\u4E0D\u4F1A\u7ACB\u5373\u5E94\u7528\u58C1\u7EB8\u3002"
+        ] },
+        { title: "\u914D\u7F6E\u4FDD\u5B58\u4E0E\u8054\u52A8", items: [
+          "\u7ED1\u5B9A\u4FE1\u606F\u4FDD\u5B58\u5230\u5168\u5C40\u53D8\u91CF\uFF1B\u811A\u672C\u6682\u505C\u6216\u7248\u672C\u66F4\u65B0\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u8BB0\u5F55\u3002",
+          "\u914D\u5957\u4FA0\u5207\u6362 UI \u4E3B\u9898\u540E\uFF0C\u672C\u811A\u672C\u53EF\u8BA9\u80CC\u666F\u8DDF\u968F\u5BF9\u5E94\u4E3B\u9898\u53D8\u5316\u3002"
+        ] }
+      ],
+      steps: [
+        "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+        "\u8FDB\u5165\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F\uFF0C\u70B9\u51FB\u9876\u90E8\u5DE5\u5177\u680F\u300C\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668\u300D\u3002",
+        "\u9009\u62E9\u9700\u8981\u7ED1\u5B9A\u58C1\u7EB8\u7684 UI \u4E3B\u9898\uFF0C\u4E5F\u53EF\u4F7F\u7528\u641C\u7D22\u67E5\u627E\u4E3B\u9898\uFF0C\u7136\u540E\u70B9\u51FB\u300C\u770B\u56FE\u591A\u9009\u300D\u3002",
+        "\u5728\u539F\u751F\u56FE\u5E93\u4E2D\u52FE\u9009\u56FE\u7247\uFF1B\u53EF\u4EE5\u66F4\u6362\u6587\u4EF6\u5939\u7EE7\u7EED\u9009\uFF0C\u52FE\u9009\u4E0D\u4EE3\u8868\u7ACB\u5373\u66F4\u6362\u5F53\u524D\u80CC\u666F\u3002",
+        "\u70B9\u51FB\u5E95\u90E8\u300C\u8FD4\u56DE\u5E76\u8FFD\u52A0\u300D\uFF0C\u56DE\u5230\u7BA1\u7406\u9762\u677F\u540E\u518D\u70B9\u51FB\u300C\u{1F4BE} \u4FDD\u5B58\u8BBE\u7F6E\u300D\u3002",
+        "\u4EE5\u540E\u624B\u52A8\u5207\u6362\u8BE5 UI \u4E3B\u9898\uFF0C\u6216\u8BA9\u914D\u5957\u4FA0\u5207\u6362\u4E3B\u9898\uFF0C\u5DF2\u7ED1\u5B9A\u7684\u58C1\u7EB8\u5C31\u4F1A\u8DDF\u968F\u3002"
+      ],
+      notes: [
+        "\u9700\u5148\u5728\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u91CC\u51C6\u5907\u53EF\u7528\u56FE\u7247\uFF1B\u804A\u5929\u72EC\u7ACB\u80CC\u666F\u9501\u5B9A\u53EF\u80FD\u8986\u76D6\u5168\u5C40\u80CC\u666F\u3002",
+        "\u505C\u7528\u6216\u5378\u8F7D\u811A\u672C\u4E0D\u4F1A\u4E3B\u52A8\u5220\u9664\u539F\u751F\u56FE\u7247\u548C\u7ED1\u5B9A\u4FE1\u606F\uFF1B\u9700\u8981\u6E05\u9664\u7ED1\u5B9A\u8BF7\u5728\u539F\u811A\u672C\u4E2D\u64CD\u4F5C\u3002",
+        "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
+      ]
+    },
+    override: {
+      name: "\u{1F524} Freesia \u8986\u76D6\u4FA0",
+      summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4E0E Gutter\uFF0F\u5934\u50CF\u5B9A\u4F4D",
+      author: "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09",
+      entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
+      intro: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF1A\u53EF\u4EE5\u8FB9\u770B\u804A\u5929\u8FB9\u8C03\u6574\u5E03\u5C40\u548C\u5B57\u4F53\u3002\u4E0D\u60F3\u4FEE\u6539\u4E3B\u9898 CSS\uFF0C\u4E5F\u80FD\u4EC5\u5F00\u542F\u5B9E\u65F6\u4F7F\u7528\u3002",
+      features: [
+        { title: "\u6C14\u6CE1\u5C45\u4E2D\u4E0E\u7559\u767D\u6D4B\u7B97", items: [
+          "\u901A\u8FC7\u6ED1\u5757\u8C03\u6574\u804A\u5929\u6D88\u606F\u6B63\u6587\u7684\u5DE6\u53F3\u7559\u767D\uFF0C\u89C2\u5BDF\u6C14\u6CE1/\u6B63\u6587\u7684\u5C45\u4E2D\u6548\u679C\uFF0C\u5E76\u6309\u9700\u9009\u62E9\u6D4B\u7B97\u8303\u56F4\u3002",
+          "\u5F00\u542F\u6D4B\u7B97\u65F6\uFF0C\u6700\u591A\u4E3A\u5F53\u524D\u53EF\u89C1\u7684 3 \u6761\u6D88\u606F\u663E\u793A\u8FB9\u754C\u8F85\u52A9\u7EBF\uFF1B\u9000\u51FA\u6D4B\u7B97\u540E\u4E0D\u6301\u7EED\u7ED8\u5236\u8F85\u52A9\u7EBF\u3002"
+        ] },
+        { title: "\u81EA\u5B9A\u4E49\u5B57\u4F53\u4E0E\u5B57\u4F53\u5E93", items: [
+          "\u53EF\u5207\u6362\u73B0\u6709\u5B57\u4F53\u9884\u8BBE\u3001\u6DFB\u52A0\u5728\u7EBF\u5B57\u4F53\u65B9\u6848\uFF0C\u4E5F\u53EF\u4E0A\u4F20 WOFF2\u3001WOFF\u3001TTF\u3001OTF \u5B57\u4F53\u672C\u4F53\u3002",
+          "\u652F\u6301\u5B57\u4F53\u9884\u89C8\u3001\u5B9E\u65F6\u4F7F\u7528\u3001\u65B9\u6848\u7BA1\u7406\u4E0E\u5220\u9664\u3002\u672C\u5730\u4E0A\u4F20\u5B57\u4F53\u4FDD\u5B58\u5230\u5F53\u524D\u8BBE\u5907\u7684 IndexedDB\u3002"
+        ] },
+        { title: "\u6B63\u6587\u6392\u7248\u4E0E\u5B57\u4F53\u6BD4\u4F8B", items: [
+          "\u5206\u522B\u8C03\u8282\u6B63\u6587\u884C\u9AD8\u3001\u6587\u5B57\u5B57\u95F4\u8DDD\u3001\u6BB5\u843D\u9996\u884C\u7F29\u8FDB\uFF08\u8DDF\u968F\u4E3B\u9898\u6216 2em\uFF09\uFF0C\u652F\u6301\u5B9E\u65F6\u9884\u89C8\u4E0E\u5E38\u9A7B\u4F7F\u7528\u3002",
+          "\u5B57\u4F53\u6BD4\u4F8B\u76F4\u63A5\u8054\u52A8\u9152\u9986\u300C\u7528\u6237\u8BBE\u7F6E\u300D\u91CC\u7684\u539F\u751F\u6570\u503C\uFF0C\u5728 iPhone TT \u5DF2\u53EF\u8C03\u8282\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u4E0D\u5199\u5165\u4E3B\u9898 CSS\u3002"
+        ] },
+        { title: "\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D", items: [
+          "\u8C03\u6574\u804A\u5929\u4E0E\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u53CA scrollbar-gutter \u7559\u4F4D\u65B9\u5F0F\uFF1B\u804A\u5929\u5BBD\u5EA6\u3001\u804A\u5929 Gutter \u548C\u5168\u5C40 Gutter \u9002\u914D PC \u4E0E Android\uFF0C\u5168\u5C40\u5BBD\u5EA6\u4EC5\u9002\u914D PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5176\u4ED6\u9762\u677F\u88AB\u6324\u538B\u3002",
+          "\u5206\u522B\u8C03\u8282 Char \u4E0E User \u5934\u50CF\u7684\u4F4D\u7F6E\uFF0C\u4FBF\u4E8E\u9002\u914D\u4E0D\u540C\u4E3B\u9898\u6392\u7248\u3002"
+        ] },
+        { title: "\u5B9E\u65F6\u6548\u679C\u4E0E CSS \u5199\u5165", items: [
+          "\u70B9\u51FB\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u53EF\u6682\u65F6\u67E5\u770B\u6548\u679C\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\u540E\u53EF\u5E38\u9A7B\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
+          "\u5B57\u4F53\u3001\u6392\u7248\u3001\u7559\u767D\u3001\u6EDA\u52A8\u6761\u3001\u5934\u50CF\u53EF\u5206\u522B\u7BA1\u7406\u5B9E\u65F6\u6548\u679C\uFF1B\u4E0D\u5199\u5165 CSS \u4E5F\u80FD\u4F7F\u7528\u3002",
+          "\u9700\u8981\u56FA\u5316\u5230\u4E3B\u9898\u65F6\uFF0C\u518D\u5355\u72EC\u4F7F\u7528 CSS \u5199\u5165\u53CA\u64A4\u9500\u529F\u80FD\uFF1B\u6700\u5C0F\u5316\u9762\u677F\u540E\u4ECD\u53EF\u89C2\u5BDF\u804A\u5929\u5E03\u5C40\u3002"
+        ] }
+      ],
+      steps: [
+        "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u4E2D\u5B89\u88C5\u5E76\u542F\u7528\u8986\u76D6\u4FA0\uFF1B\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+        "\u6253\u5F00\u9152\u9986\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\uFF0C\u70B9\u51FB\u300CFreesia \u8986\u76D6\u4FA0\u300D\u3002",
+        "\u5728\u5BF9\u5E94\u533A\u57DF\u8C03\u6574\u6C14\u6CE1\u7559\u767D\u3001\u5B57\u4F53\u3001\u884C\u9AD8\u3001\u5B57\u95F4\u8DDD\u3001\u6EDA\u52A8\u6761\u5BBD\u5EA6\u6216\u5934\u50CF\u4F4D\u7F6E\u3002",
+        "\u5148\u70B9\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u89C2\u5BDF\u6548\u679C\uFF1B\u8981\u9000\u51FA\u9884\u89C8\uFF0C\u70B9\u540C\u4E00\u4E2A\u6309\u94AE\u4E0A\u7684\u300C\u53D6\u6D88\u9884\u89C8\u300D\u3002",
+        "\u8981\u8BA9\u6548\u679C\u6301\u7EED\u751F\u6548\uFF0C\u70B9\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\uFF1B\u4E0D\u518D\u9700\u8981\u65F6\u70B9\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
+        "\u5982\u679C\u662F\u4E3B\u9898\u4F5C\u8005\uFF0C\u518D\u6309\u9700\u8981\u4F7F\u7528\u72EC\u7ACB\u7684\u300C\u5199\u5165\u4E3B\u9898 CSS\u300D\u53CA\u64A4\u9500\u64CD\u4F5C\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u59CB\u7EC8\u901A\u8FC7\u9152\u9986\u539F\u751F\u8BBE\u7F6E\u540C\u6B65\u3002"
+      ],
+      notes: [
+        "\u8986\u76D6\u4FA0\u662F\u72EC\u7ACB\u811A\u672C\uFF0CTLE \u4E0D\u63D0\u4F9B\u5B83\u7684\u8C03\u6821\u754C\u9762\uFF1B\u5165\u53E3\u59CB\u7EC8\u4F4D\u4E8E\u5E95\u680F\u6269\u5C55\u83DC\u5355\u3002",
+        "\u672C\u5730\u5B57\u4F53\u53EA\u5728\u5F53\u524D\u6D4F\u89C8\u5668\u6216 TT \u7684\u672C\u5730\u5E93\u4E2D\u4FDD\u5B58\uFF0CPC\u3001Android \u548C iPhone \u4E0D\u4F1A\u81EA\u52A8\u4E92\u76F8\u540C\u6B65\u3002",
+        "\u505C\u7528/\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u5199\u5165\u7684\u4E3B\u9898 CSS \u6216\u5DF2\u5BFC\u5165\u7684\u5B57\u4F53\u6587\u4EF6\u3002",
+        "\u90E8\u5206\u5B57\u5F62\u6570\u636E\u5F02\u5E38\u7684\u5B57\u4F53\u53EF\u80FD\u88AB\u6D4F\u89C8\u5668\u62D2\u7EDD\u89E3\u6790\uFF1B\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4EC5\u4F5C\u7528\u4E8E PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5185\u90E8\u9762\u677F\u88AB\u6324\u538B\uFF1BAndroid \u7684\u8986\u76D6\u5F0F\u6EDA\u52A8\u6761\u4E0D\u4E00\u5B9A\u4EA7\u751F\u53EF\u89C1\u7684 Gutter \u7559\u767D\u3002"
+      ]
+    },
+    mobileEdit: {
+      name: "\u{1F4F1} Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
+      author: "\u5C0F\u677E\u9F20 & Gemini 4",
+      entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      intro: "\u4E13\u4E3A\u624B\u673A\u548C\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u7684\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u589E\u5F3A\u5DE5\u5177\uFF1B\u4E0D\u642C\u8FD0 DOM\uFF0C\u5B8C\u6574\u7EE7\u627F\u5F53\u524D\u4E3B\u9898\u6837\u5F0F\uFF0CPC \u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
+      features: [
+        { title: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165", items: [
+          "\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u7684\u5C0F\u94C5\u7B14\u540E\u62E6\u622A\u539F\u751F\u81EA\u52A8\u805A\u7126\uFF0C\u4E0D\u7ACB\u5373\u5F39\u51FA\u8F93\u5165\u6CD5\uFF0C\u5E76\u81EA\u52A8\u5BF9\u9F50\u6D88\u606F\u5934\u90E8\u5230\u7B2C 1 \u884C\uFF1B\u8F7B\u70B9\u7F16\u8F91\u6846\u6587\u5B57\u540E\u518D\u5524\u8D77\u952E\u76D8\u3002"
+        ] },
+        { title: "\u9876\u5C42\u60AC\u6D6E\u7F16\u8F91\u680F\u4E0E\u51C6\u661F\u5B9A\u4F4D", items: [
+          "\u805A\u7126\u6253\u5B57\u65F6\u5C06\u539F\u7248\u7F16\u8F91\u6309\u94AE\u5355\u884C\u56FA\u5B9A\u5728\u8F93\u5165\u6CD5\u6B63\u4E0A\u65B9\uFF0C\u96F6 DOM \u642C\u8FD0\u5E76\u4FDD\u7559\u4E3B\u9898\u539F\u6709\u6309\u94AE\u5916\u89C2\u3002",
+          "\u53EF\u5728\u53D6\u6D88\u6309\u94AE\u5DE6\u4FA7\u63D2\u5165\u300C\u5B9A\u4F4D\u7F16\u8F91\u6846\u300D\u51C6\u661F\u6309\u94AE\uFF0C\u7FFB\u770B\u524D\u6587\u540E\u4E00\u952E\u79D2\u56DE\u5F53\u524D\u7F16\u8F91\u6846\u4E14\u4E0D\u6536\u8D77\u8F93\u5165\u6CD5\u3002"
+        ] },
+        { title: "\u7F16\u8F91\u6846\u9650\u9AD8\u4E0E\u9632\u906E\u6321", items: [
+          "\u5206\u522B\u9650\u5236\u6D4F\u89C8\u6001\uFF08\u9ED8\u8BA4 55 dvh\uFF09\u4E0E\u805A\u7126/\u8F93\u5165\u6CD5\u6001\uFF08\u9ED8\u8BA4 35 dvh\uFF09\u6700\u5927\u9AD8\u5EA6\uFF0C\u5E76\u81EA\u52A8\u8D34\u5408\u952E\u76D8\u4E0A\u65B9\u53EF\u7528\u89C6\u53E3\u7A7A\u95F4\uFF0C\u907F\u514D\u7F16\u8F91\u6846\u6216\u5E95\u680F\u8F93\u5165\u6846\u88AB\u906E\u6321\u3002"
+        ] },
+        { title: "\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u5168\u8986\u76D6", items: [
+          "\u540C\u65F6\u9002\u914D\u6B63\u6587\u6D88\u606F\uFF08.edit_textarea\uFF09\u4E0E\u601D\u7EF4\u94FE\uFF08.reasoning_edit_textarea\uFF09\u7F16\u8F91\u533A\u53CA\u5176\u64CD\u4F5C\u6309\u94AE\u3002"
+        ] },
+        { title: "\u60AC\u6D6E\u680F\u5916\u89C2\u4E0E\u5B9E\u65F6\u9884\u89C8", items: [
+          "\u5728\u6269\u5C55\u8BBE\u7F6E\u9762\u677F\u5185\u53EF\u5206\u522B\u5F00\u5173\u5E76\u81EA\u5B9A\u4E49\u60AC\u6D6E\u680F\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u53CA\u5404\u81EA\u900F\u660E\u5EA6\uFF0C\u5E76\u63D0\u4F9B\u5B9E\u65F6\u9884\u89C8\u6761\u3002"
+        ] }
+      ],
+      steps: [
+        "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+        "\u6253\u5F00\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\uFF08\u65B9\u5757\u56FE\u6807\uFF09\uFF0C\u627E\u5230\u5E76\u5C55\u5F00\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\u3002",
+        "\u6309\u9700\u8C03\u6574\u300C\u5148\u6D4F\u89C8\u540E\u8F93\u5165\u300D\u3001\u7F16\u8F91\u6846\u6D4F\u89C8\u6001/\u8F93\u5165\u6CD5\u6001\u6700\u5927\u9AD8\u5EA6\uFF0C\u4EE5\u53CA\u51C6\u661F\u5B9A\u4F4D\u6309\u94AE\u5F00\u5173\u3002",
+        "\u5728\u300C\u60AC\u6D6E\u6309\u94AE\u7EC4\u5916\u89C2\u300D\u4E2D\u8C03\u8282\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u4E0E\u900F\u660E\u5EA6\uFF0C\u5E76\u89C2\u5BDF\u5B9E\u65F6\u9884\u89C8\u6761\u6548\u679C\u3002",
+        "\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\u4E2D\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u5C0F\u94C5\u7B14\uFF0C\u5373\u53EF\u5148\u6D4F\u89C8\u518D\u70B9\u51FB\u7F16\u8F91\uFF0C\u5E76\u7528\u51C6\u661F\u6309\u94AE\u968F\u65F6\u5FEB\u901F\u5B9A\u4F4D\u3002"
+      ],
+      notes: [
+        "\u672C\u811A\u672C\u5165\u53E3\u4EC5\u4F4D\u4E8E\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\u5185\uFF0C\u4E0D\u5728\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u4E2D\u3002",
+        "\u4EC5\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\uFF08\u652F\u6301\u8F6F\u952E\u76D8/\u89E6\u63A7\u73AF\u5883\uFF09\u751F\u6548\uFF1BPC \u684C\u9762\u7AEF\u5904\u4E8E\u5F85\u673A\u72B6\u6001\uFF0C\u4E0D\u5F71\u54CD\u684C\u9762\u7F16\u8F91\u884C\u4E3A\u3002",
+        "\u8BBE\u7F6E\u4FDD\u5B58\u5728\u5F53\u524D\u8BBE\u5907 localStorage \u4E0E\u9152\u9986\u6269\u5C55\u8BBE\u7F6E\u4E2D\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u5DF2\u4FDD\u5B58\u914D\u7F6E\u3002",
+        "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
+      ]
+    }
+  });
+  var optionalDefinitions = [
+    { key: "theme-wallpaper", kind: "wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
+    { key: "freesia-override", kind: "override", details: OPTIONAL_DISPLAY.override },
+    { key: "freesia-mobile-edit", kind: "mobileEdit", details: OPTIONAL_DISPLAY.mobileEdit }
+  ];
+  function optionalDetails(key, state) {
+    const card = optionalDefinitions.find((item) => item.key === key);
+    if (!card) return null;
+    const details = card.details;
+    const version2 = state?.version || policies[key].version;
+    const author = state?.author || details.author;
+    return {
+      ...details,
+      metadata: "\u7248\u672C\uFF1Av" + version2 + " \xB7 \u4F5C\u8005\uFF1A" + author,
+      summary: state?.summary || details.summary,
+      entry: state?.entry || details.entry
+    };
+  }
+
   // runtime/core/mobile-debugger.js
   var DEBUGGER_ID = "tle-mobile-debugger";
   var RESTORE_BUTTON_ID = "tle-debugger-restore";
@@ -11408,127 +11686,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     characterLayoutStatus.dataset.tleLayoutCharacterStatus = "";
     characterLayoutRow.appendChild(characterLayoutStatus);
     layoutSection.append(presetLayoutRow, characterLayoutRow);
-    const OPTIONAL_DISPLAY = Object.freeze({
-      wallpaper: {
-        name: "\u{1F3A8} \u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
-        summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
-        version: "v4.1",
-        author: "\u5C0F\u677E\u9F20 & Gemini",
-        entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
-        intro: "\u7ED9\u4E0D\u540C UI \u4E3B\u9898\u4FDD\u5B58\u5404\u81EA\u7684\u58C1\u7EB8\u3002\u5207\u6362\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u7684\u539F\u751F\u56FE\u5E93\u56FE\u7247\u4E2D\u81EA\u52A8\u9009\u62E9\u80CC\u666F\u3002",
-        features: [
-          { title: "\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A", items: [
-            "\u6BCF\u4E2A UI \u4E3B\u9898\u53EF\u4EE5\u7ED1\u5B9A\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u5230\u5BF9\u5E94\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u56FE\u7247\u4E2D\u968F\u673A\u9009\u62E9\u3002",
-            "\u4E0D\u9700\u8981\u4E3A\u6BCF\u4F4D\u89D2\u8272\u91CD\u590D\u8BBE\u7F6E\u58C1\u7EB8\uFF0C\u56FE\u7247\u6765\u81EA\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u3002"
-          ] },
-          { title: "\u539F\u751F\u56FE\u5E93\u9009\u56FE", items: [
-            "\u901A\u8FC7\u300C\u770B\u56FE\u591A\u9009\u300D\u5728\u539F\u751F\u56FE\u5E93\u52FE\u9009\u56FE\u7247\uFF0C\u652F\u6301\u8DE8\u6587\u4EF6\u5939\u7EE7\u7EED\u6311\u9009\u3001\u6279\u91CF\u8FFD\u52A0\u4E0E\u89E3\u7ED1\u3002",
-            "\u7BA1\u7406\u9762\u677F\u63D0\u4F9B\u4E3B\u9898\u641C\u7D22\u3001\u91CD\u590D\u56FE\u7247\u8FC7\u6EE4\uFF1B\u9009\u56FE\u65F6\u4E0D\u4F1A\u7ACB\u5373\u5E94\u7528\u58C1\u7EB8\u3002"
-          ] },
-          { title: "\u914D\u7F6E\u4FDD\u5B58\u4E0E\u8054\u52A8", items: [
-            "\u7ED1\u5B9A\u4FE1\u606F\u4FDD\u5B58\u5230\u5168\u5C40\u53D8\u91CF\uFF1B\u811A\u672C\u6682\u505C\u6216\u7248\u672C\u66F4\u65B0\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u8BB0\u5F55\u3002",
-            "\u914D\u5957\u4FA0\u5207\u6362 UI \u4E3B\u9898\u540E\uFF0C\u672C\u811A\u672C\u53EF\u8BA9\u80CC\u666F\u8DDF\u968F\u5BF9\u5E94\u4E3B\u9898\u53D8\u5316\u3002"
-          ] }
-        ],
-        steps: [
-          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
-          "\u8FDB\u5165\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F\uFF0C\u70B9\u51FB\u9876\u90E8\u5DE5\u5177\u680F\u300C\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668\u300D\u3002",
-          "\u9009\u62E9\u9700\u8981\u7ED1\u5B9A\u58C1\u7EB8\u7684 UI \u4E3B\u9898\uFF0C\u4E5F\u53EF\u4F7F\u7528\u641C\u7D22\u67E5\u627E\u4E3B\u9898\uFF0C\u7136\u540E\u70B9\u51FB\u300C\u770B\u56FE\u591A\u9009\u300D\u3002",
-          "\u5728\u539F\u751F\u56FE\u5E93\u4E2D\u52FE\u9009\u56FE\u7247\uFF1B\u53EF\u4EE5\u66F4\u6362\u6587\u4EF6\u5939\u7EE7\u7EED\u9009\uFF0C\u52FE\u9009\u4E0D\u4EE3\u8868\u7ACB\u5373\u66F4\u6362\u5F53\u524D\u80CC\u666F\u3002",
-          "\u70B9\u51FB\u5E95\u90E8\u300C\u8FD4\u56DE\u5E76\u8FFD\u52A0\u300D\uFF0C\u56DE\u5230\u7BA1\u7406\u9762\u677F\u540E\u518D\u70B9\u51FB\u300C\u{1F4BE} \u4FDD\u5B58\u8BBE\u7F6E\u300D\u3002",
-          "\u4EE5\u540E\u624B\u52A8\u5207\u6362\u8BE5 UI \u4E3B\u9898\uFF0C\u6216\u8BA9\u914D\u5957\u4FA0\u5207\u6362\u4E3B\u9898\uFF0C\u5DF2\u7ED1\u5B9A\u7684\u58C1\u7EB8\u5C31\u4F1A\u8DDF\u968F\u3002"
-        ],
-        notes: [
-          "\u9700\u5148\u5728\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u91CC\u51C6\u5907\u53EF\u7528\u56FE\u7247\uFF1B\u804A\u5929\u72EC\u7ACB\u80CC\u666F\u9501\u5B9A\u53EF\u80FD\u8986\u76D6\u5168\u5C40\u80CC\u666F\u3002",
-          "\u505C\u7528\u6216\u5378\u8F7D\u811A\u672C\u4E0D\u4F1A\u4E3B\u52A8\u5220\u9664\u539F\u751F\u56FE\u7247\u548C\u7ED1\u5B9A\u4FE1\u606F\uFF1B\u9700\u8981\u6E05\u9664\u7ED1\u5B9A\u8BF7\u5728\u539F\u811A\u672C\u4E2D\u64CD\u4F5C\u3002",
-          "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
-        ]
-      },
-      override: {
-        name: "\u{1F524} Freesia \u8986\u76D6\u4FA0",
-        summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4E0E Gutter\uFF0F\u5934\u50CF\u5B9A\u4F4D",
-        version: "v1.88.26",
-        author: "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09",
-        entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
-        intro: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF1A\u53EF\u4EE5\u8FB9\u770B\u804A\u5929\u8FB9\u8C03\u6574\u5E03\u5C40\u548C\u5B57\u4F53\u3002\u4E0D\u60F3\u4FEE\u6539\u4E3B\u9898 CSS\uFF0C\u4E5F\u80FD\u4EC5\u5F00\u542F\u5B9E\u65F6\u4F7F\u7528\u3002",
-        features: [
-          { title: "\u6C14\u6CE1\u5C45\u4E2D\u4E0E\u7559\u767D\u6D4B\u7B97", items: [
-            "\u901A\u8FC7\u6ED1\u5757\u8C03\u6574\u804A\u5929\u6D88\u606F\u6B63\u6587\u7684\u5DE6\u53F3\u7559\u767D\uFF0C\u89C2\u5BDF\u6C14\u6CE1/\u6B63\u6587\u7684\u5C45\u4E2D\u6548\u679C\uFF0C\u5E76\u6309\u9700\u9009\u62E9\u6D4B\u7B97\u8303\u56F4\u3002",
-            "\u5F00\u542F\u6D4B\u7B97\u65F6\uFF0C\u6700\u591A\u4E3A\u5F53\u524D\u53EF\u89C1\u7684 3 \u6761\u6D88\u606F\u663E\u793A\u8FB9\u754C\u8F85\u52A9\u7EBF\uFF1B\u9000\u51FA\u6D4B\u7B97\u540E\u4E0D\u6301\u7EED\u7ED8\u5236\u8F85\u52A9\u7EBF\u3002"
-          ] },
-          { title: "\u81EA\u5B9A\u4E49\u5B57\u4F53\u4E0E\u5B57\u4F53\u5E93", items: [
-            "\u53EF\u5207\u6362\u73B0\u6709\u5B57\u4F53\u9884\u8BBE\u3001\u6DFB\u52A0\u5728\u7EBF\u5B57\u4F53\u65B9\u6848\uFF0C\u4E5F\u53EF\u4E0A\u4F20 WOFF2\u3001WOFF\u3001TTF\u3001OTF \u5B57\u4F53\u672C\u4F53\u3002",
-            "\u652F\u6301\u5B57\u4F53\u9884\u89C8\u3001\u5B9E\u65F6\u4F7F\u7528\u3001\u65B9\u6848\u7BA1\u7406\u4E0E\u5220\u9664\u3002\u672C\u5730\u4E0A\u4F20\u5B57\u4F53\u4FDD\u5B58\u5230\u5F53\u524D\u8BBE\u5907\u7684 IndexedDB\u3002"
-          ] },
-          { title: "\u6B63\u6587\u6392\u7248\u4E0E\u5B57\u4F53\u6BD4\u4F8B", items: [
-            "\u5206\u522B\u8C03\u8282\u6B63\u6587\u884C\u9AD8\u3001\u6587\u5B57\u5B57\u95F4\u8DDD\u3001\u6BB5\u843D\u9996\u884C\u7F29\u8FDB\uFF08\u8DDF\u968F\u4E3B\u9898\u6216 2em\uFF09\uFF0C\u652F\u6301\u5B9E\u65F6\u9884\u89C8\u4E0E\u5E38\u9A7B\u4F7F\u7528\u3002",
-            "\u5B57\u4F53\u6BD4\u4F8B\u76F4\u63A5\u8054\u52A8\u9152\u9986\u300C\u7528\u6237\u8BBE\u7F6E\u300D\u91CC\u7684\u539F\u751F\u6570\u503C\uFF0C\u5728 iPhone TT \u5DF2\u53EF\u8C03\u8282\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u4E0D\u5199\u5165\u4E3B\u9898 CSS\u3002"
-          ] },
-          { title: "\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D", items: [
-            "\u8C03\u6574\u804A\u5929\u4E0E\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u53CA scrollbar-gutter \u7559\u4F4D\u65B9\u5F0F\uFF1B\u804A\u5929\u5BBD\u5EA6\u3001\u804A\u5929 Gutter \u548C\u5168\u5C40 Gutter \u9002\u914D PC \u4E0E Android\uFF0C\u5168\u5C40\u5BBD\u5EA6\u4EC5\u9002\u914D PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5176\u4ED6\u9762\u677F\u88AB\u6324\u538B\u3002",
-            "\u5206\u522B\u8C03\u8282 Char \u4E0E User \u5934\u50CF\u7684\u4F4D\u7F6E\uFF0C\u4FBF\u4E8E\u9002\u914D\u4E0D\u540C\u4E3B\u9898\u6392\u7248\u3002"
-          ] },
-          { title: "\u5B9E\u65F6\u6548\u679C\u4E0E CSS \u5199\u5165", items: [
-            "\u70B9\u51FB\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u53EF\u6682\u65F6\u67E5\u770B\u6548\u679C\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\u540E\u53EF\u5E38\u9A7B\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
-            "\u5B57\u4F53\u3001\u6392\u7248\u3001\u7559\u767D\u3001\u6EDA\u52A8\u6761\u3001\u5934\u50CF\u53EF\u5206\u522B\u7BA1\u7406\u5B9E\u65F6\u6548\u679C\uFF1B\u4E0D\u5199\u5165 CSS \u4E5F\u80FD\u4F7F\u7528\u3002",
-            "\u9700\u8981\u56FA\u5316\u5230\u4E3B\u9898\u65F6\uFF0C\u518D\u5355\u72EC\u4F7F\u7528 CSS \u5199\u5165\u53CA\u64A4\u9500\u529F\u80FD\uFF1B\u6700\u5C0F\u5316\u9762\u677F\u540E\u4ECD\u53EF\u89C2\u5BDF\u804A\u5929\u5E03\u5C40\u3002"
-          ] }
-        ],
-        steps: [
-          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u4E2D\u5B89\u88C5\u5E76\u542F\u7528\u8986\u76D6\u4FA0\uFF1B\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
-          "\u6253\u5F00\u9152\u9986\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\uFF0C\u70B9\u51FB\u300CFreesia \u8986\u76D6\u4FA0\u300D\u3002",
-          "\u5728\u5BF9\u5E94\u533A\u57DF\u8C03\u6574\u6C14\u6CE1\u7559\u767D\u3001\u5B57\u4F53\u3001\u884C\u9AD8\u3001\u5B57\u95F4\u8DDD\u3001\u6EDA\u52A8\u6761\u5BBD\u5EA6\u6216\u5934\u50CF\u4F4D\u7F6E\u3002",
-          "\u5148\u70B9\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u89C2\u5BDF\u6548\u679C\uFF1B\u8981\u9000\u51FA\u9884\u89C8\uFF0C\u70B9\u540C\u4E00\u4E2A\u6309\u94AE\u4E0A\u7684\u300C\u53D6\u6D88\u9884\u89C8\u300D\u3002",
-          "\u8981\u8BA9\u6548\u679C\u6301\u7EED\u751F\u6548\uFF0C\u70B9\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\uFF1B\u4E0D\u518D\u9700\u8981\u65F6\u70B9\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
-          "\u5982\u679C\u662F\u4E3B\u9898\u4F5C\u8005\uFF0C\u518D\u6309\u9700\u8981\u4F7F\u7528\u72EC\u7ACB\u7684\u300C\u5199\u5165\u4E3B\u9898 CSS\u300D\u53CA\u64A4\u9500\u64CD\u4F5C\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u59CB\u7EC8\u901A\u8FC7\u9152\u9986\u539F\u751F\u8BBE\u7F6E\u540C\u6B65\u3002"
-        ],
-        notes: [
-          "\u8986\u76D6\u4FA0\u662F\u72EC\u7ACB\u811A\u672C\uFF0CTLE \u4E0D\u63D0\u4F9B\u5B83\u7684\u8C03\u6821\u754C\u9762\uFF1B\u5165\u53E3\u59CB\u7EC8\u4F4D\u4E8E\u5E95\u680F\u6269\u5C55\u83DC\u5355\u3002",
-          "\u672C\u5730\u5B57\u4F53\u53EA\u5728\u5F53\u524D\u6D4F\u89C8\u5668\u6216 TT \u7684\u672C\u5730\u5E93\u4E2D\u4FDD\u5B58\uFF0CPC\u3001Android \u548C iPhone \u4E0D\u4F1A\u81EA\u52A8\u4E92\u76F8\u540C\u6B65\u3002",
-          "\u505C\u7528/\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u5199\u5165\u7684\u4E3B\u9898 CSS \u6216\u5DF2\u5BFC\u5165\u7684\u5B57\u4F53\u6587\u4EF6\u3002",
-          "\u90E8\u5206\u5B57\u5F62\u6570\u636E\u5F02\u5E38\u7684\u5B57\u4F53\u53EF\u80FD\u88AB\u6D4F\u89C8\u5668\u62D2\u7EDD\u89E3\u6790\uFF1B\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4EC5\u4F5C\u7528\u4E8E PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5185\u90E8\u9762\u677F\u88AB\u6324\u538B\uFF1BAndroid \u7684\u8986\u76D6\u5F0F\u6EDA\u52A8\u6761\u4E0D\u4E00\u5B9A\u4EA7\u751F\u53EF\u89C1\u7684 Gutter \u7559\u767D\u3002"
-        ]
-      },
-      mobileEdit: {
-        name: "\u{1F4F1} Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-        summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
-        version: "v1.3.4",
-        author: "\u5C0F\u677E\u9F20 & Gemini 4",
-        entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-        intro: "\u4E13\u4E3A\u624B\u673A\u548C\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u7684\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u589E\u5F3A\u5DE5\u5177\uFF1B\u4E0D\u642C\u8FD0 DOM\uFF0C\u5B8C\u6574\u7EE7\u627F\u5F53\u524D\u4E3B\u9898\u6837\u5F0F\uFF0CPC \u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
-        features: [
-          { title: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165", items: [
-            "\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u7684\u5C0F\u94C5\u7B14\u540E\u62E6\u622A\u539F\u751F\u81EA\u52A8\u805A\u7126\uFF0C\u4E0D\u7ACB\u5373\u5F39\u51FA\u8F93\u5165\u6CD5\uFF0C\u5E76\u81EA\u52A8\u5BF9\u9F50\u6D88\u606F\u5934\u90E8\u5230\u7B2C 1 \u884C\uFF1B\u8F7B\u70B9\u7F16\u8F91\u6846\u6587\u5B57\u540E\u518D\u5524\u8D77\u952E\u76D8\u3002"
-          ] },
-          { title: "\u9876\u5C42\u60AC\u6D6E\u7F16\u8F91\u680F\u4E0E\u51C6\u661F\u5B9A\u4F4D", items: [
-            "\u805A\u7126\u6253\u5B57\u65F6\u5C06\u539F\u7248\u7F16\u8F91\u6309\u94AE\u5355\u884C\u56FA\u5B9A\u5728\u8F93\u5165\u6CD5\u6B63\u4E0A\u65B9\uFF0C\u96F6 DOM \u642C\u8FD0\u5E76\u4FDD\u7559\u4E3B\u9898\u539F\u6709\u6309\u94AE\u5916\u89C2\u3002",
-            "\u53EF\u5728\u53D6\u6D88\u6309\u94AE\u5DE6\u4FA7\u63D2\u5165\u300C\u5B9A\u4F4D\u7F16\u8F91\u6846\u300D\u51C6\u661F\u6309\u94AE\uFF0C\u7FFB\u770B\u524D\u6587\u540E\u4E00\u952E\u79D2\u56DE\u5F53\u524D\u7F16\u8F91\u6846\u4E14\u4E0D\u6536\u8D77\u8F93\u5165\u6CD5\u3002"
-          ] },
-          { title: "\u7F16\u8F91\u6846\u9650\u9AD8\u4E0E\u9632\u906E\u6321", items: [
-            "\u5206\u522B\u9650\u5236\u6D4F\u89C8\u6001\uFF08\u9ED8\u8BA4 55 dvh\uFF09\u4E0E\u805A\u7126/\u8F93\u5165\u6CD5\u6001\uFF08\u9ED8\u8BA4 35 dvh\uFF09\u6700\u5927\u9AD8\u5EA6\uFF0C\u5E76\u81EA\u52A8\u8D34\u5408\u952E\u76D8\u4E0A\u65B9\u53EF\u7528\u89C6\u53E3\u7A7A\u95F4\uFF0C\u907F\u514D\u7F16\u8F91\u6846\u6216\u5E95\u680F\u8F93\u5165\u6846\u88AB\u906E\u6321\u3002"
-          ] },
-          { title: "\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u5168\u8986\u76D6", items: [
-            "\u540C\u65F6\u9002\u914D\u6B63\u6587\u6D88\u606F\uFF08.edit_textarea\uFF09\u4E0E\u601D\u7EF4\u94FE\uFF08.reasoning_edit_textarea\uFF09\u7F16\u8F91\u533A\u53CA\u5176\u64CD\u4F5C\u6309\u94AE\u3002"
-          ] },
-          { title: "\u60AC\u6D6E\u680F\u5916\u89C2\u4E0E\u5B9E\u65F6\u9884\u89C8", items: [
-            "\u5728\u6269\u5C55\u8BBE\u7F6E\u9762\u677F\u5185\u53EF\u5206\u522B\u5F00\u5173\u5E76\u81EA\u5B9A\u4E49\u60AC\u6D6E\u680F\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u53CA\u5404\u81EA\u900F\u660E\u5EA6\uFF0C\u5E76\u63D0\u4F9B\u5B9E\u65F6\u9884\u89C8\u6761\u3002"
-          ] }
-        ],
-        steps: [
-          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
-          "\u6253\u5F00\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\uFF08\u65B9\u5757\u56FE\u6807\uFF09\uFF0C\u627E\u5230\u5E76\u5C55\u5F00\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\u3002",
-          "\u6309\u9700\u8C03\u6574\u300C\u5148\u6D4F\u89C8\u540E\u8F93\u5165\u300D\u3001\u7F16\u8F91\u6846\u6D4F\u89C8\u6001/\u8F93\u5165\u6CD5\u6001\u6700\u5927\u9AD8\u5EA6\uFF0C\u4EE5\u53CA\u51C6\u661F\u5B9A\u4F4D\u6309\u94AE\u5F00\u5173\u3002",
-          "\u5728\u300C\u60AC\u6D6E\u6309\u94AE\u7EC4\u5916\u89C2\u300D\u4E2D\u8C03\u8282\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u4E0E\u900F\u660E\u5EA6\uFF0C\u5E76\u89C2\u5BDF\u5B9E\u65F6\u9884\u89C8\u6761\u6548\u679C\u3002",
-          "\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\u4E2D\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u5C0F\u94C5\u7B14\uFF0C\u5373\u53EF\u5148\u6D4F\u89C8\u518D\u70B9\u51FB\u7F16\u8F91\uFF0C\u5E76\u7528\u51C6\u661F\u6309\u94AE\u968F\u65F6\u5FEB\u901F\u5B9A\u4F4D\u3002"
-        ],
-        notes: [
-          "\u672C\u811A\u672C\u5165\u53E3\u4EC5\u4F4D\u4E8E\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\u5185\uFF0C\u4E0D\u5728\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u4E2D\u3002",
-          "\u4EC5\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\uFF08\u652F\u6301\u8F6F\u952E\u76D8/\u89E6\u63A7\u73AF\u5883\uFF09\u751F\u6548\uFF1BPC \u684C\u9762\u7AEF\u5904\u4E8E\u5F85\u673A\u72B6\u6001\uFF0C\u4E0D\u5F71\u54CD\u684C\u9762\u7F16\u8F91\u884C\u4E3A\u3002",
-          "\u8BBE\u7F6E\u4FDD\u5B58\u5728\u5F53\u524D\u8BBE\u5907 localStorage \u4E0E\u9152\u9986\u6269\u5C55\u8BBE\u7F6E\u4E2D\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u5DF2\u4FDD\u5B58\u914D\u7F6E\u3002",
-          "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
-        ]
-      }
-    });
     const groupingSection = makeNode(hostDocument2, "section", "tle-section");
     groupingSection.dataset.tleEngineSection = "grouping";
     groupingSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5217\u8868\u5206\u7EC4"));
@@ -11582,13 +11739,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     optionalSection.append(optionalHeading, optionalHint);
     const optionalList = makeNode(hostDocument2, "div", "tle-optional-package-list");
     const optionalCards = /* @__PURE__ */ new Map();
-    const optionalDefinitions = [
-      { key: "theme-wallpaper", kind: "wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
-      { key: "freesia-override", kind: "override", details: OPTIONAL_DISPLAY.override },
-      { key: "freesia-mobile-edit", kind: "mobileEdit", details: OPTIONAL_DISPLAY.mobileEdit }
-    ];
     for (const definition of optionalDefinitions) {
-      const details = definition.details;
+      const details = optionalDetails(definition.key);
       const card = makeNode(hostDocument2, "article", "tle-optional-card");
       card.dataset.tleOptionalCard = definition.key;
       card.dataset.tleOptionalKind = definition.kind;
@@ -11610,7 +11762,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       cardHeader.append(copy, detailsButton);
       const meta = makeNode(hostDocument2, "div", "tle-optional-meta");
       meta.append(
-        makeNode(hostDocument2, "small", "tle-optional-version", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
+        makeNode(hostDocument2, "small", "tle-optional-version", details.metadata),
         makeNode(hostDocument2, "small", "tle-optional-entry", "\u5165\u53E3\uFF1A" + details.entry)
       );
       const statusNode = makeNode(hostDocument2, "p", "tle-optional-status", "\u6B63\u5728\u68C0\u67E5\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u2026");
@@ -11636,16 +11788,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       card.append(cardHeader, meta, statusNode, actionGroup);
       optionalList.appendChild(card);
-      optionalCards.set(definition.key, { card, statusNode, actionButtons, detailsButton });
+      optionalCards.set(definition.key, {
+        card,
+        statusNode,
+        actionButtons,
+        detailsButton,
+        summary: copy.querySelector(".tle-optional-summary"),
+        metadata: meta.querySelector(".tle-optional-version"),
+        entry: meta.querySelector(".tle-optional-entry")
+      });
     }
     optionalSection.appendChild(optionalList);
-    const OPTIONAL_KEY_TO_KIND = {
-      "theme-wallpaper": "wallpaper",
-      "freesia-override": "override",
-      "freesia-mobile-edit": "mobileEdit"
-    };
     function openOptionalDetails(key, trigger) {
-      const details = OPTIONAL_DISPLAY[OPTIONAL_KEY_TO_KIND[key]];
+      const details = optionalDetails(key, options.optionalScripts?.getStatus?.()?.packages?.[key]);
       if (!details) return false;
       if (!quickUIView) {
         status.textContent = "\u529F\u80FD\u8BF4\u660E\u5F39\u7A97\u6682\u4E0D\u53EF\u7528\uFF1AQuick UI \u670D\u52A1\u5C1A\u672A\u8FDE\u63A5\u3002";
@@ -11655,7 +11810,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const body = quickUIView.node("div", "tle-optional-detail-content");
       body.append(
         quickUIView.node("p", "", details.intro),
-        quickUIView.node("p", "tle-muted", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
+        quickUIView.node("p", "tle-muted", details.metadata),
         quickUIView.node("p", "tle-muted", "\u5165\u53E3\uFF1A" + details.entry),
         quickUIView.node("strong", "tle-optional-detail-title", "\u4E3B\u8981\u529F\u80FD")
       );
@@ -12112,6 +12267,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       button.addEventListener("click", () => {
         setActiveTab(tab.id);
+        if (tab.id === "extensions") void refreshOptionalScripts("check");
       });
       tabButtons.set(tab.id, button);
       tabBar.appendChild(button);
@@ -12331,21 +12487,31 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       for (const [key, record] of optionalCards) {
         const packageState = managerState?.packages?.[key] || null;
         const mode = packageState?.mode || "unavailable";
+        const details = optionalDetails(key, packageState);
+        record.metadata.textContent = details.metadata;
+        record.summary.textContent = details.summary;
+        record.entry.textContent = "\u5165\u53E3\uFF1A" + details.entry;
+        record.detailsButton.disabled = !!managerState?.checking;
         record.card.dataset.optionalMode = mode;
         record.statusNode.textContent = packageState?.message || (managerState ? "\u811A\u672C\u72B6\u6001\u5C1A\u672A\u8BFB\u53D6\u3002" : "\u53EF\u9009\u529F\u80FD\u5305\u7BA1\u7406\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002");
+        if (managerState?.checking) record.statusNode.textContent += " \xB7 \u6B63\u5728\u68C0\u67E5\u7248\u672C\u2026";
+        else if (managerState?.catalogError) record.statusNode.textContent += " \xB7 " + managerState.catalogError;
         for (const [action, button] of record.actionButtons) {
           const visible = action === "refresh" || action === "install" && mode === "uninstalled" || action === "enable" && mode === "disabled" || action === "disable" && mode === "enabled" || action === "remove" && (mode === "enabled" || mode === "disabled");
           button.hidden = !visible;
-          button.disabled = !managerState || managerState.busy || mode === "unavailable" || mode === "error" || mode === "collision";
+          button.disabled = !managerState || managerState.busy || managerState.checking && (action === "refresh" || action === "install") || mode === "unavailable" || mode === "error" || mode === "collision";
         }
       }
     }
-    async function refreshOptionalScripts() {
+    async function refreshOptionalScripts(request = "local") {
       if (destroyed) return false;
       refreshOptionalScriptUI();
       if (typeof options.optionalScripts?.refresh !== "function") return false;
       try {
-        await options.optionalScripts.refresh();
+        const pending = request !== "local" && options.optionalScripts.checkCatalog ? options.optionalScripts.checkCatalog(request === "force") : options.optionalScripts.refresh();
+        refreshOptionalScriptUI();
+        await pending;
+        if (destroyed) return false;
         refreshOptionalScriptUI();
         return true;
       } catch (error) {
@@ -13050,7 +13216,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           } catch (error) {
             status.textContent = "\u529F\u80FD\u8BF4\u660E\u6253\u5F00\u5931\u8D25\uFF1A" + (error?.message || error);
           }
-        } else if (action === "refresh") void refreshOptionalScripts();
+        } else if (action === "refresh") void refreshOptionalScripts("force");
         else void performOptionalScriptAction(key, action);
         return;
       }
@@ -13478,100 +13644,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/optional-script-manager.js
-  var OWNER = "jerinmiss620-web";
-  var REPOSITORY = "Tavern-Layout-Engine";
-  var MANIFEST_COMMIT = "6209a337ad441921c37b8154d02f02b356ce51fc";
-  var MANIFEST_SOURCES = Object.freeze([
-    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" }
-  ]);
-  var PACKAGE_DEFINITIONS = Object.freeze({
-    "theme-wallpaper": Object.freeze({
-      key: "theme-wallpaper",
-      id: "d354e7f5-1719-4942-a63d-71f6db16c059",
-      displayName: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
-      scriptName: "\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A (\u7EC8\u6781\u5B58\u50A8\u7248) \xB7 \u539F\u751F\u56FE\u5E93\u591A\u9009 v4.1",
-      version: "4.1",
-      folder: "theme-wallpaper",
-      filename: "theme-wallpaper-v4.1.json",
-      sourceCommit: "0dce101ee37f53dbc1e324bb4f027ffba7908105",
-      sizeBytes: 42582,
-      sha256: "e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8",
-      minBytes: 1e3,
-      maxBytes: 2e5,
-      summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
-      entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
-      description: "\u4E3A\u4E0D\u540C UI \u4E3B\u9898\u7ED1\u5B9A\u9152\u9986\u539F\u751F\u56FE\u5E93\u4E2D\u7684\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u4E3B\u9898\u65F6\u53EF\u81EA\u52A8\u5E94\u7528\u5BF9\u5E94\u58C1\u7EB8\u3002",
-      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300C\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\u300D\uFF1F\u4E0D\u4F1A\u5220\u9664\u539F\u751F\u56FE\u5E93\u56FE\u7247\uFF0C\u4E5F\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u4FDD\u5B58\u7684\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002",
-      cleanup(runtimeWindow2) {
-        try {
-          runtimeWindow2["theme-bg-binder"]?.cleanup?.();
-        } catch {
-        }
-      }
-    }),
-    "freesia-override": Object.freeze({
-      key: "freesia-override",
-      id: "66c0243c-e963-48a3-a960-ed641bbb332e",
-      displayName: "Freesia \u8986\u76D6\u4FA0",
-      scriptName: "Freesia \u8986\u76D6\u4FA0 v1.88.26",
-      version: "1.88.26",
-      folder: "freesia-override",
-      filename: "freesia-override-v1.88.26.json",
-      sourceCommit: "38b7da587aee6e6cd31c88f5c2d5683c9f9047ef",
-      sizeBytes: 343254,
-      sha256: "78df58cb2d8c424f2cac3ec74b3323c9e6f3551e27117d64cee4d16920576c9a",
-      minBytes: 1e4,
-      maxBytes: 4e5,
-      summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D",
-      entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
-      description: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF0C\u53EF\u8C03\u6574\u804A\u5929\u6392\u7248\u3001\u5B57\u4F53\u3001\u6EDA\u52A8\u6761\u3001Gutter \u548C\u5934\u50CF\u5B9A\u4F4D\u3002",
-      removeConfirm: "\u786E\u8BA4\u5378\u8F7D Freesia \u8986\u76D6\u4FA0\uFF1F\u5DF2\u4FDD\u5B58\u7684\u5B57\u4F53\u3001\u4E3B\u9898 CSS \u548C\u5E03\u5C40\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
-      cleanup(runtimeWindow2) {
-        try {
-          runtimeWindow2.__FreesiaOverrideRuntime?.cleanup?.();
-        } catch {
-        }
-      }
-    }),
-    "freesia-mobile-edit": Object.freeze({
-      key: "freesia-mobile-edit",
-      id: "b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309",
-      displayName: "Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-      scriptName: "Freesia Mobile Edit \xB7 \u79FB\u52A8\u7AEF\u6D88\u606F\u7F16\u8F91\u4F18\u5316 v1.3.4",
-      version: "1.3.4",
-      folder: "freesia-mobile-edit",
-      filename: "freesia-mobile-edit-v1.3.4.json",
-      sourceCommit: "fa38822b855d3a3badc0241a5461d05dc8471846",
-      sizeBytes: 79909,
-      sha256: "99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01",
-      minBytes: 1e4,
-      maxBytes: 25e4,
-      summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
-      entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-      description: "\u4E13\u4E3A\u624B\u673A\u4E0E\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u4F53\u9A8C\uFF1B\u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
-      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\uFF1F\u5DF2\u4FDD\u5B58\u7684\u7F16\u8F91\u680F\u5916\u89C2\u4E0E\u9AD8\u5EA6\u8BBE\u7F6E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
-      cleanup(runtimeWindow2, hostWin) {
-        try {
-          runtimeWindow2?.__freesiaMobileEditV1?.cleanup?.();
-        } catch {
-        }
-        try {
-          if (hostWin && hostWin !== runtimeWindow2) hostWin.__freesiaMobileEditV1?.cleanup?.();
-        } catch {
-        }
-      }
-    })
-  });
-  var ALLOWED_PACKAGE_HOSTS = /* @__PURE__ */ new Set([
-    "raw.githubusercontent.com",
-    "cdn.jsdelivr.net",
-    "fastly.jsdelivr.net",
-    "testingcf.jsdelivr.net"
-  ]);
   function runtimeWindowOf(hostWindow2) {
     try {
       return hostWindow2?.parent && hostWindow2.parent !== hostWindow2 ? hostWindow2.parent : hostWindow2;
@@ -13714,34 +13786,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     return sha256Fallback(bytes);
   }
-  function isManifestUrlAllowed(url) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
-      const rawMain = "/" + OWNER + "/" + REPOSITORY + "/refs/heads/main/optional-modules/manifest.json";
-      const rawPinned = "/" + OWNER + "/" + REPOSITORY + "/" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
-      const cdnPinned = "/gh/" + OWNER + "/" + REPOSITORY + "@" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
-      if (parsed.hostname === "raw.githubusercontent.com") {
-        return parsed.pathname === rawMain || parsed.pathname === rawPinned;
-      }
-      return ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "testingcf.jsdelivr.net"].includes(parsed.hostname) && parsed.pathname === cdnPinned;
-    } catch {
-      return false;
-    }
-  }
-  function isPackageUrlAllowed(url, definition) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash || !ALLOWED_PACKAGE_HOSTS.has(parsed.hostname)) return false;
-      const parts = parsed.pathname.split("/");
-      if (parsed.hostname === "raw.githubusercontent.com") {
-        return parts.length === 7 && parts[1] === OWNER && parts[2] === REPOSITORY && parts[3] === definition.sourceCommit && parts[4] === "optional-modules" && parts[5] === definition.folder && parts[6] === definition.filename;
-      }
-      return parts.length === 7 && parts[1] === "gh" && parts[2] === OWNER && parts[3].startsWith(REPOSITORY + "@") && parts[3].slice(REPOSITORY.length + 1) === definition.sourceCommit && parts[4] === "optional-modules" && parts[5] === definition.folder && parts[6] === definition.filename;
-    } catch {
-      return false;
-    }
-  }
   function walkScripts(trees, visit) {
     for (const item of trees || []) {
       if (item?.type === "script") visit(item);
@@ -13753,7 +13797,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const names = [];
     walkScripts(trees, (item) => {
       if (item.id === definition.id) ids.push(item);
-      else if (item.name === definition.scriptName || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "") || definition.key === "freesia-mobile-edit" && /^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
+      else if (item.name === definition.prefix + definition.version || definition.key === "theme-wallpaper" && item.name?.startsWith?.(definition.prefix) || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "") || definition.key === "freesia-mobile-edit" && /^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
     });
     return { ids, names };
   }
@@ -13775,23 +13819,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return result;
   }
   function describeState(mode, definition, script) {
-    if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-override") {
-      const installed = String(script?.name || "").match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
-      if (installed && installed !== definition.version) {
-        return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
-      }
-    }
-    if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-mobile-edit") {
-      const installed = String(script?.name || "").match(/^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v(\d+(?:\.\d+)+)$/)?.[1];
+    if (mode === "enabled" || mode === "disabled") {
+      const name = String(script?.name || "");
+      const recognized = name.startsWith(definition.prefix) || definition.key === "freesia-mobile-edit" && name.startsWith("Freesia Mobile Edit \xB7 \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316 v");
+      const installed = recognized && name.match(/ v(\d+(?:\.\d+)+)$/)?.[1];
       if (installed && installed !== definition.version) {
         return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
       }
     }
     if (mode === "enabled") {
-      return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u7531\u9152\u9986\u52A9\u624B\u72EC\u7ACB\u7BA1\u7406" : "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
+      return script?.name === definition.prefix + definition.version ? "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u7531\u9152\u9986\u52A9\u624B\u72EC\u7ACB\u7BA1\u7406" : "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
     }
     if (mode === "disabled") {
-      return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u53EF\u901A\u8FC7 TLE \u542F\u7528" : "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
+      return script?.name === definition.prefix + definition.version ? "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u53EF\u901A\u8FC7 TLE \u542F\u7528" : "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
     }
     if (mode === "uninstalled") return "\u672A\u5B89\u88C5 \xB7 \u53EA\u6709\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\u624D\u4F1A\u4E0B\u8F7D\u811A\u672C\u6E90\u7801";
     if (mode === "collision") return "\u68C0\u6D4B\u5230\u540C\u540D\u6216\u91CD\u590D ID \u51B2\u7A81\uFF1B\u4E3A\u907F\u514D\u8986\u76D6\uFF0CTLE \u5DF2\u505C\u7528\u7BA1\u7406\u64CD\u4F5C";
@@ -13800,12 +13840,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
   function createOptionalScriptManager(options = {}) {
     const hostWindow2 = options.hostWindow || null;
+    let definitions = policies;
+    let release = baseline;
+    let checking = null;
+    let checked = false;
+    let catalogError = "";
     let busy = false;
     let destroyed = false;
     let source = "";
     let lastError = "";
     let controller = null;
-    const states = new Map(Object.entries(PACKAGE_DEFINITIONS).map(([key, definition]) => [
+    const states = new Map(Object.entries(definitions).map(([key, definition]) => [
       key,
       { mode: "unknown", message: "\u7B49\u5F85\u8BFB\u53D6\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93" }
     ]));
@@ -13842,18 +13887,24 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     function getStatus() {
       const packages = {};
-      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+      for (const [key, definition] of Object.entries(definitions)) {
         const state = states.get(key) || {};
         packages[key] = Object.freeze({
           key,
           name: definition.displayName,
           version: definition.version,
+          author: definition.author,
+          summary: definition.summary,
+          entry: definition.entry,
           mode: state.mode || "unknown",
           message: state.message || ""
         });
       }
       return Object.freeze({
         busy,
+        checking: !!checking,
+        catalogError,
+        catalogCommit: release.commit,
         destroyed,
         source,
         lastError,
@@ -13866,7 +13917,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return trees;
     }
     function setAllUnavailable(message) {
-      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+      for (const [key, definition] of Object.entries(definitions)) {
         states.set(key, { mode: "unavailable", message: message || describeState("unavailable", definition) });
       }
     }
@@ -13879,7 +13930,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       try {
         const trees = await readTrees(bridge);
-        for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+        for (const [key, definition] of Object.entries(definitions)) {
           const matches = findScripts(trees, definition);
           let mode = "uninstalled";
           let script = null;
@@ -13892,7 +13943,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
       } catch (error) {
         const message = "\u8BFB\u53D6\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u5931\u8D25\uFF1A" + String(error?.message || error).slice(0, 220);
-        for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+        for (const [key, definition] of Object.entries(definitions)) {
           states.set(key, { mode: "error", message });
         }
         lastError = message;
@@ -13905,7 +13956,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (typeof runtimeWindow2?.fetch === "function") return { fetcher: runtimeWindow2.fetch.bind(runtimeWindow2), window: runtimeWindow2 };
       return null;
     }
-    async function trySources(sources, validate) {
+    async function trySources(sources, validate, timeoutMs = 8e3) {
       const errors = [];
       for (let index = 0; index < sources.length; index++) {
         if (destroyed) throw new Error("TLE \u5DF2\u9500\u6BC1\uFF0C\u53D6\u6D88\u4E0B\u8F7D\u3002");
@@ -13917,11 +13968,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         controller = requestController;
         const setTimer = hostWindow2?.setTimeout?.bind(hostWindow2) || getRuntimeWindow()?.setTimeout?.bind(getRuntimeWindow());
         const clearTimer = hostWindow2?.clearTimeout?.bind(hostWindow2) || getRuntimeWindow()?.clearTimeout?.bind(getRuntimeWindow());
-        const timeout = setTimer ? setTimer(() => requestController?.abort?.(), 8e3) : null;
+        const timeout = setTimer ? setTimer(() => requestController?.abort?.(), timeoutMs) : null;
         try {
           const response = await context.fetcher(sourceRecord.url, {
             method: "GET",
-            redirect: "follow",
+            redirect: "error",
             cache: "no-store",
             credentials: "omit",
             ...requestController ? { signal: requestController.signal } : {}
@@ -13930,7 +13981,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const text = await response.text();
           if (text.length > 5e5) throw new Error("\u54CD\u5E94\u5185\u5BB9\u8D85\u8FC7 500 KB \u9650\u5236\u3002");
           const value = await validate(text, sourceRecord);
-          source = sourceRecord.label;
+          if (destroyed || requestController?.signal.aborted) throw new Error("\u4E0B\u8F7D\u5DF2\u53D6\u6D88\u3002");
+          if (!checking) source = sourceRecord.label;
           return value;
         } catch (error) {
           errors.push(sourceRecord.label + "\uFF1A" + String(error?.message || error));
@@ -13941,24 +13993,50 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       throw new Error("\u6240\u6709\u53EF\u4FE1\u955C\u50CF\u5747\u5931\u8D25\u3002" + errors.join("\uFF1B"));
     }
-    async function getManifestEntry(definition) {
-      const trustedSources = MANIFEST_SOURCES.filter((item) => isManifestUrlAllowed(item.url));
-      if (!trustedSources.length) throw new Error("\u6CA1\u6709\u53EF\u7528\u7684\u53EF\u4FE1\u6E05\u5355\u5730\u5740\u3002");
-      return trySources(trustedSources, async (text) => {
-        const manifest = JSON.parse(text);
-        const entry = manifest?.packages?.find((item) => item?.key === definition.key);
-        if (manifest?.schema !== 1 || !entry || entry.script_id !== definition.id || entry.filename !== definition.filename || String(entry.version) !== definition.version || entry.name !== definition.displayName || entry.independent !== true || entry.sha256 !== definition.sha256 || entry.size_bytes !== definition.sizeBytes || !Number.isInteger(entry.size_bytes) || entry.size_bytes < definition.minBytes || entry.size_bytes > definition.maxBytes || !Array.isArray(entry.sources) || entry.sources.length < 2 || entry.sources.some((item) => !item?.label || !isPackageUrlAllowed(item.url, definition))) {
-          throw new Error("\u529F\u80FD\u5305\u6E05\u5355\u4E0D\u5408\u6CD5\u6216\u5305\u542B\u975E\u53D7\u4FE1\u4EFB\u4E0B\u8F7D\u5730\u5740\u3002");
+    async function downloadCatalog(pin) {
+      return trySources(pinnedSources(pin.commit, "manifest.json"), async (text) => {
+        if (text.length > 32768 || await sha256(utf8Bytes(text, hostWindow2), hostWindow2) !== pin.digest) {
+          throw new Error("\u6E05\u5355 SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
         }
-        return entry;
-      });
+        return readCatalog(JSON.parse(text), definitions);
+      }, 3e3);
     }
-    async function getVerifiedPackage(definition) {
-      const entry = await getManifestEntry(definition);
-      return trySources(entry.sources, async (text) => {
+    function checkCatalog(force = false) {
+      if (checking) return checking;
+      if (busy || destroyed || checked && !force) return refresh();
+      checked = true;
+      checking = (async () => {
+        try {
+          const pin = await trySources(
+            [{ label: "GitHub Actions", url: approvalsUrl }],
+            (text) => approvalFrom(JSON.parse(text)),
+            3500
+          );
+          if (pin.run < release.run || pin.run === release.run && pin.commit !== release.commit) {
+            throw new Error("\u6536\u5230\u8FC7\u671F\u7684\u53EF\u9009\u811A\u672C\u53D1\u884C\u8BB0\u5F55\u3002");
+          }
+          if (pin.commit !== release.commit) {
+            const next = await downloadCatalog(pin);
+            if (destroyed) return;
+            definitions = next;
+            release = pin;
+          }
+          catalogError = "";
+        } catch {
+          catalogError = "\u672A\u80FD\u6838\u5B9E\u65B0\u7248\uFF0C\u4FDD\u7559\u5F53\u524D\u6240\u793A\u7248\u672C\u3002";
+        } finally {
+          checking = null;
+        }
+        return refresh();
+      })();
+      return checking;
+    }
+    async function getVerifiedPackage(policy) {
+      const definition = policy.sources ? policy : (await downloadCatalog(release))[policy.key];
+      return trySources(definition.sources, async (text) => {
         const bytes = utf8Bytes(text, hostWindow2);
-        if (bytes.length !== entry.size_bytes) throw new Error("\u6587\u4EF6\u5B57\u8282\u957F\u5EA6\u4E0E\u6E05\u5355\u4E0D\u7B26\u3002");
-        if (await sha256(bytes, hostWindow2) !== entry.sha256) throw new Error("SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
+        if (bytes.length !== definition.sizeBytes) throw new Error("\u6587\u4EF6\u5B57\u8282\u957F\u5EA6\u4E0E\u6E05\u5355\u4E0D\u7B26\u3002");
+        if (await sha256(bytes, hostWindow2) !== definition.sha256) throw new Error("SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
         const file = JSON.parse(text);
         if (file.type !== "script" || file.id !== definition.id || file.name !== definition.scriptName || typeof file.content !== "string" || file.content.length < 100 || !file.button || !file.data || !file.export_with) {
           throw new Error("\u4E0B\u8F7D\u5185\u5BB9\u4E0D\u662F\u6E05\u5355\u6307\u5B9A\u7684\u539F\u7248\u9152\u9986\u52A9\u624B\u811A\u672C\u3002");
@@ -13968,11 +14046,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     async function perform(key, action) {
       if (destroyed) return { ok: false, message: "\u53EF\u9009\u529F\u80FD\u5305\u7BA1\u7406\u5668\u5DF2\u9500\u6BC1\u3002" };
-      const definition = PACKAGE_DEFINITIONS[String(key || "")];
+      const definition = Object.prototype.hasOwnProperty.call(definitions, key) && definitions[key];
       if (!definition || !["install", "enable", "disable", "remove"].includes(action)) {
         return { ok: false, message: "\u672A\u77E5\u7684\u53EF\u9009\u529F\u80FD\u5305\u6216\u64CD\u4F5C\u3002" };
       }
-      if (busy) return { ok: false, message: "\u53E6\u4E00\u4E2A\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u6B63\u5728\u6267\u884C\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" };
+      if (busy || checking && action === "install") return { ok: false, message: "\u53E6\u4E00\u4E2A\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u6B63\u5728\u6267\u884C\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" };
       const bridge = getBridge();
       if (!bridge) return { ok: false, message: describeState("unavailable", definition) };
       if (action === "remove") {
@@ -14046,7 +14124,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       controller = null;
       return true;
     }
-    return Object.freeze({ getStatus, refresh, perform, destroy });
+    return Object.freeze({ getStatus, refresh, checkCatalog, perform, destroy });
   }
 
   // runtime/core/host-compatibility.js
@@ -17586,7 +17664,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const version2 = String(value || "").trim();
     return VERSION_PATTERN2.test(version2) ? version2 : null;
   }
-  function compareVersions2(left, right) {
+  function compareVersions3(left, right) {
     const a = String(left || "").split(/[+-]/, 1)[0].split(".").map((value) => Number(value) || 0);
     const b = String(right || "").split(/[+-]/, 1)[0].split(".").map((value) => Number(value) || 0);
     for (let index = 0; index < 3; index += 1) {
@@ -17652,7 +17730,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         loader?.api?.version || loaderInfo.loaderVersion || loaderInfo.version
       );
       const remoteCoreVersion = loader?.channel === "test" ? normalizeVersion(testCandidate?.version) : normalizeVersion(loaderInfo.availableVersion);
-      const updateAvailable = loader?.channel === "test" ? Boolean(remoteCoreVersion && coreVersion && compareVersions2(remoteCoreVersion, coreVersion) > 0) : loader?.channel === "stable" && loaderInfo.updateAvailable === true;
+      const updateAvailable = loader?.channel === "test" ? Boolean(remoteCoreVersion && coreVersion && compareVersions3(remoteCoreVersion, coreVersion) > 0) : loader?.channel === "stable" && loaderInfo.updateAvailable === true;
       const autoUpdateSupported = Boolean(loader?.channel === "stable" && typeof loader.api.setAutoUpdateEnabled === "function");
       const autoUpdateEnabled = autoUpdateSupported ? loaderInfo.autoUpdateEnabled !== false : null;
       const autoRestoreAuthorized = loader?.channel === "stable" ? loaderInfo.autoRestoreAuthorized === true : loader?.channel === "test" && loaderInfo.autoRestoreAuthorized === true;
@@ -19689,14 +19767,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
 
   // runtime/core/package-evidence.js
   var idPattern = /^[a-z][a-z0-9.-]{0,95}$/;
-  var versionPattern = /^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i;
+  var versionPattern2 = /^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i;
   var shaPattern = /^[a-f0-9]{64}$/;
   var valid = (value, pattern2) => typeof value === "string" && pattern2.test(value) ? value : null;
   var routeName = (value) => ["raw", "jsdelivr", "fastly", "cache", "rollback", "direct", "unavailable"].includes(value) ? value : null;
   function identity(record) {
     return {
       id: valid(record.id, idPattern),
-      version: valid(record.version, versionPattern),
+      version: valid(record.version, versionPattern2),
       sourceCommit: valid(record.source_commit, /^[a-f0-9]{40}$/),
       expectedSha256: valid(record.sha256, shaPattern)
     };
@@ -19748,9 +19826,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/package-channel.js
-  var REPOSITORY2 = "jerinmiss620-web/Tavern-Layout-Engine";
-  var RAW = "https://raw.githubusercontent.com/" + REPOSITORY2 + "/main/";
-  var TEST_RAW = "https://raw.githubusercontent.com/" + REPOSITORY2 + "/integration/phase-3.6.3-scroll-bottom-20261130/";
+  var REPOSITORY = "jerinmiss620-web/Tavern-Layout-Engine";
+  var RAW = "https://raw.githubusercontent.com/" + REPOSITORY + "/main/";
+  var TEST_RAW = "https://raw.githubusercontent.com/" + REPOSITORY + "/integration/phase-3.6.3-scroll-bottom-20261130/";
   var PACKAGE_MANIFEST_URLS = Object.freeze({
     stable: RAW + "runtime/packages/latest.json",
     test: TEST_RAW + "channels/test-runtime-packages.json"
@@ -19762,7 +19840,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const token = "_tle=" + encodeURIComponent(String(cacheBuster));
     const appendToken = (url) => url + (url.includes("?") ? "&" : "?") + token;
     if (channel === "stable" && manifestUrl === PACKAGE_MANIFEST_URLS.stable) {
-      const path = REPOSITORY2 + "@main/runtime/packages/latest.json";
+      const path = REPOSITORY + "@main/runtime/packages/latest.json";
       return Object.freeze([
         appendToken("https://cdn.jsdelivr.net/gh/" + path),
         appendToken("https://fastly.jsdelivr.net/gh/" + path),
@@ -19808,7 +19886,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   function versionParts(value) {
     return String(value).split(/[+-]/, 1)[0].split(".").map(Number);
   }
-  function compareVersions3(left, right) {
+  function compareVersions4(left, right) {
     const a = versionParts(left), b = versionParts(right);
     for (let index = 0; index < 3; index++) {
       const av = Number.isFinite(a[index]) ? a[index] : 0;
@@ -19835,8 +19913,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   function sourceRoutes(sourceUrl) {
     const match = String(sourceUrl).match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([a-f0-9]{40})\/(.+)$/);
     if (!match) throw new Error("Package source_url \u5FC5\u987B\u662F\u56FA\u5B9A commit \u7684 raw GitHub \u5730\u5740\u3002");
-    const [, owner, repo, commit, path] = match;
-    const immutable = owner + "/" + repo + "@" + commit + "/" + path;
+    const [, owner, repo2, commit, path] = match;
+    const immutable = owner + "/" + repo2 + "@" + commit + "/" + path;
     return [
       "https://cdn.jsdelivr.net/gh/" + immutable,
       "https://fastly.jsdelivr.net/gh/" + immutable,
@@ -20755,7 +20833,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const current = core.getStatus(record.id);
           const enabled = state?.enabled ?? record.enabled_by_default;
           const installedVersion = current?.version || state?.activeVersion;
-          if (internalOptions.fromRemote === true && installedVersion && compareVersions3(record.version, installedVersion) < 0) {
+          if (internalOptions.fromRemote === true && installedVersion && compareVersions4(record.version, installedVersion) < 0) {
             evidence.attempt(record, "stale", internalOptions.route);
             unchanged.push({ id: record.id, version: installedVersion, enabled });
             continue;
