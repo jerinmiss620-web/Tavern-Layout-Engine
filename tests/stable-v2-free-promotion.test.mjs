@@ -321,12 +321,38 @@ test('package byte and metadata mismatches fail before signing', () => {
   assert.throws(() => verifyPackageSourceBytes(feed, () => Buffer.from(paritySource + ' ')), /byte length mismatch/);
   assert.throws(() => verifyPackageSourceBytes(feed, () => Buffer.from('x'.repeat(paritySource.length))), /SHA-256 mismatch/);
 });
-test('actual release package set agrees with source catalog and immutable local bytes', () => {
+test('actual release bytes stay pinned and unpublished package advances cannot be signed', async () => {
   const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
   const catalog = read('runtime/packages.json');
   const stable = read('runtime/packages/latest.json');
   const testFeed = read('channels/test-runtime-packages.json');
-  const selected = selectStablePackageFeed(catalog, stable, testFeed);
+  const core = catalog.packages.find(item => item.id === 'core').version;
+  const newer = (left, right) => {
+    assert.match(left, /^\d+\.\d+\.\d+$/);
+    const a = left.split('.').map(Number), b = right.split('.').map(Number);
+    return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) > 0;
+  };
+  // A development Core can be ahead of both channels. Verify each advance
+  // against its real entry and require the signing gate to reject that tree.
+  const releaseContract = structuredClone(catalog);
+  if (newer(core, stable.version) && newer(core, testFeed.version)) {
+    const published = new Map(stable.packages.map(pkg => [pkg.id, pkg]));
+    for (const item of releaseContract.packages) {
+      const old = published.get(item.id);
+      if (!old || old.version === item.version) continue;
+      assert.ok(newer(item.version, old.version), 'development downgrade: ' + item.id);
+      const { definition } = await import(new URL('../' + item.entry, import.meta.url));
+      assert.equal(definition.id, item.id);
+      assert.equal(definition.version, item.version);
+      // Change only the version in the test copy. All other contract fields
+      // must still agree with the published packages, including permissions.
+      item.version = old.version;
+    }
+    if (JSON.stringify(releaseContract) !== JSON.stringify(catalog)) {
+      assert.throws(() => selectStablePackageFeed(catalog, stable, testFeed), /catalog mismatch: .* \/ version/);
+    }
+  }
+  const selected = selectStablePackageFeed(releaseContract, stable, testFeed);
   assert.equal(verifyPackageSourceBytes(selected), true);
   if (testFeed.version === catalog.packages.find(item => item.id === 'core').version) {
     assert.deepEqual(selected.packages.map(p => [p.id,p.version,p.sha256]), testFeed.packages.map(p => [p.id,p.version,p.sha256]));

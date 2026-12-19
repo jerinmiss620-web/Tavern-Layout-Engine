@@ -49,3 +49,20 @@
 4. 引擎首次进入扩展页或手动刷新时，匿名读取指定仓库的成功工作流记录，再按固定提交及清单摘要校验各脚本。信任边界为 GitHub API 和本仓库 main 的发布权限。它与 Loader 2 签名整包相互独立。API 受限或校验失败时本次会话保留上次可信版本，重新启动时以 Core 固定快照为基线。点击安装才请求脚本正文。
 
 后续同一身份的正常脚本升版无需改动 Core、Loader、Bootstrap 或 Runtime 清单。仅调整基础信任范围、增删脚本或变更管理行为时需要重新评估 Core。禁止把移动分支或 CDN 中的清单单独作为安装授权。
+
+## 预设方案接口 v1
+
+接口按现有 resource-catalog 的模块身份分配。引擎设置和信息站不依赖原生工具栏是否展开。旧 Core 或旧功能包仍可使用原生按钮和事件。原生预设选择器、宿主上下文和弹窗能力仍由预设配套调用。
+
+| 调用方 | 可用接口 | 生命周期 |
+| --- | --- | --- |
+| preset.companion | registerPresetSchemeManager 注册打开、名称、列表和应用操作 | 同一时间只允许一个提供方，注销或停用后旧引用失效 |
+| information-station | getPresetSchemeManager、subscribePresetSchemes | 闲置时仅读取上一次应用的方案名称，收到变更后清理对应缓存 |
+| session.companion | notifyPresetSchemeChange | 切换预设时发出变更通知，保持已有记录和原生开关行为 |
+| 引擎设置 | openPresetSchemeManager | 直接打开已注册的管理页，未注册时兼容旧包 |
+
+正常改动只跑对应模块专项测试。修改接口、缓存或生命周期时，还要运行下列交叉测试，并由 CI 执行共享 Core 回归。
+
+```sh
+node --test tests/runtime/core/preset-scheme-service.test.mjs tests/runtime/information-station/preset-scheme.test.mjs tests/information-station-preset-scheme-read-cache.test.mjs
+```
