@@ -754,6 +754,11 @@ test('remote stale manifests cannot downgrade an installed package', async () =>
   try {
     const report = await h.core.updatePackages();
     assert.equal(h.core.getStatus('demo').version, '1.0.5');
+    const evidence = h.core.diagnostics.collectReport().core.packageEvidence;
+    assert.equal(evidence.packages[0].verifiedSha256, newer.sha256);
+    assert.equal(evidence.attempts[0].stage, 'stale');
+    assert.equal(evidence.attempts[0].version, older.version);
+    assert.equal(evidence.route, 'raw');
     assert.equal(report.updated.length, 0);
   } finally { await h.core.destroy(); h.win.close(); }
 });

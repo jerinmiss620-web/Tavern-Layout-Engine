@@ -2,29 +2,29 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## 单包开发与恢复流程 · #121 第一轮
+## 体检报告中的功能包来源与失败阶段 · #121
 
-- 分支 rebuild/issue-121-v3-efficiency
-- 记录的源码提交 fd9de17424d0a68cbc922e24d954504a1340e23b
-- 阶段 engineering-review · complete
-- 更新时间 2026-12-19T22:38:06.611Z
-- PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/275
-- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50548602617
+- 分支 rebuild/issue-121-package-evidence
+- 记录的源码提交 5c578ee141dbf53ed0d028c594675b4980a8ae2d
+- 阶段 source-and-bundles · in-progress
+- 更新时间 2026-12-19T22:43:22.069Z
+- PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276
+- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50549290514
 
 ## 完成记录
 
-- 统一 v3 测试和发布范围，修复世界书布局分类。
-- 分离历史 UI 和现行清单校验，补齐正式版更新说明。
-- Stable 单包预检、原始字节校验及混发拒绝测试通过。
-- 正式版发行回归通过。完整运行时测试发现一项依赖通道先后顺序的测试数据问题，修复随 PR 提交。
+- #275 工程效率整改已合并。
+- 完成 Test 来源、回退与失败阶段记录，Stable 读取已验证整包。
+- 本地诊断专项测试和 15 个真实 Test 文件的模拟激活核对通过。
+- GitHub Actions 已生成两个开发用 Core 文件。
 
 ## 待处理
 
-- 跟踪 #275 最新提交的完整 CI，后续进度以 #121 为准。
+- 核对 #276 最终检查和后续 Test 集成状态。
 
 ## 下一步
 
-查看 #275 合并状态及 #121 最新进度，避免重做已通过的检查。
+核对 #276 的最新提交和 CI。按实际发布指令纳入后续 Core 更新。
 
 <!-- TLE checkpoint archive -->
 

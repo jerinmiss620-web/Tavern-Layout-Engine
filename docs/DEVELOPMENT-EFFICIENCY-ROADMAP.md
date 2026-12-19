@@ -29,3 +29,12 @@
 以 [#121](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/121) 最新状态、任务分支、PR 和准确提交对应的 CI 为准。已合并任务不从旧分支恢复。任务分支使用 `npm run checkpoint -- resume` 检查记录、祖先关系和待推送状态。保存检查点时 WORK-STATE.json 同步生成人类可读摘要，旧摘要保留为历史。
 
 已验证案例为 [整理侠 1.0.61](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/49040237140)。下一次真实单包更新记录改动文件、测试范围、构建次数、耗时、发布前后版本、来源提交与远程验证结果。按风险复用已有 ST 和 TT 证据，区分自动化与实机。后续优先完善包来源诊断和预设方案服务边界，按实际修改频率决定是否继续拆分。
+
+## 读取更新诊断
+
+在「引擎体检仪」复制报告，查看 `core.packageEvidence`。
+
+- `signed-bundle` 表示 Loader 2 已校验的整包。对照 revision、sourceCommit 和 verifiedSha256，再检查 status。未注册或停用的包不能据此认定已运行。
+- `runtime-feed` 表示使用独立功能包清单。顶层 route 是清单线路，包记录的 route 说明已验证源码来自哪个下载源、缓存或回退。没有刷新清单时不编造远程修订号。packages 只显示与当前注册版本吻合的记录。
+- attempts 记录未采用的候选。stale 表示旧版本被拒绝，integrity 表示校验失败，activation 表示加载或启用失败。还可能出现下载、缓存、状态写入或恢复失败。出现回退时以当前注册状态和实际版本为准。
+- 报告不保存脚本正文、请求参数或新的异常原文。卸载后清理内存记录。诊断不会额外下载功能包。
