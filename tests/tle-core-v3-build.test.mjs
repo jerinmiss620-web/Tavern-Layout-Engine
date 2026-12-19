@@ -27,7 +27,7 @@ assert.equal(
 );
 const built = await buildCoreV3({ version: workingCoreVersion });
 assert.equal(built.version, workingCoreVersion);
-assert.equal(built.requiredPackageIds.length, 14);
+assert.equal(built.requiredPackageIds.length, 15);
 assert.deepEqual(
   built.requiredPackageIds,
   runtimeManifest.packages

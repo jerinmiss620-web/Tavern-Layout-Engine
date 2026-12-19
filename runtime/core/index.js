@@ -833,6 +833,7 @@ export function createTLECoreRuntime(options = {}) {
   const diagnostics = createEngineDiagnosticsService({
     hostWindow,
     hostDocument,
+    scriptWindow: options.scriptWindow || null,
     storage,
     performanceSampler,
     startupTrace: options.startupTrace || null,

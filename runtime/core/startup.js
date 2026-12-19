@@ -3,7 +3,7 @@ import { createTLEPerformanceSampler } from './performance-sampler.js';
 
 // These user-selected enhancements are not required for the Core layout to start.
 // Package manifests still verify every distributed artifact.
-export const isOptionalGroupingPackage = id => id === 'regex.grouping' || id === 'preset.grouping';
+export const isOptionalGroupingPackage = id => id === 'regex.grouping' || id === 'preset.grouping' || id === 'world-info.layout';
 
 const TEST_STARTUP_SAMPLE_KEY = 'tle.test.startupPerformanceSampleOnce';
 

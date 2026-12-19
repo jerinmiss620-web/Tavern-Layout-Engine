@@ -15,8 +15,491 @@ const STYLE_FIELDS = [
   'filter', 'backdropFilter', 'perspective', 'contain', 'willChange',
 ];
 
+const EXTENSION_LIST_LIMIT = 120;
+const SCRIPT_LIST_LIMIT = 120;
+const SCRIPT_SCOPES = ['global', 'preset', 'character'];
+const THIRD_PARTY_ASSET_RE = /(?:^|\/)scripts\/extensions\/third-party\/([^/?#]+)\/([^?#]*)/i;
+const THIRD_PARTY_CODE_OR_STYLE_RE = /\.(?:js|mjs|css|wasm)$/i;
+const DISCOVER_TIMEOUT_MS = 2500;
+
 function safeLabel(value, limit = 160) {
   return String(value ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, limit);
+}
+
+function sanitizeExtensionName(raw) {
+  const text = safeLabel(raw, 120);
+  if (!text || /[:?#\\]/.test(text) || /^https?:\/\//i.test(text)) return null;
+  let decoded = text;
+  if (text.includes('%')) {
+    try { decoded = decodeURIComponent(text); } catch { decoded = text; }
+    decoded = safeLabel(decoded, 120);
+    if (!decoded || /[:?#\\]/.test(decoded)) return null;
+  }
+  const hasThirdPartyPrefix = /^\/?third-party\//i.test(decoded);
+  const name = decoded.replace(/^\/?(?:third-party\/)?/i, '').trim();
+  if (!name || name === '.' || name === '..' || name.includes('/')) return null;
+  return { raw: decoded, name: safeLabel(name, 80), hasThirdPartyPrefix };
+}
+
+async function discoverHostExtensionsAsync(hostWindow, stApi) {
+  if (!stApi || typeof hostWindow?.fetch !== 'function') return null;
+  let timer = null;
+  const controller = typeof hostWindow.AbortController === 'function' ? new hostWindow.AbortController() : null;
+  try {
+    if (controller && typeof hostWindow.setTimeout === 'function') {
+      timer = hostWindow.setTimeout(() => {
+        try { controller.abort(); } catch {}
+      }, DISCOVER_TIMEOUT_MS);
+    }
+    const fetchOptions = controller ? { signal: controller.signal, credentials: 'same-origin' } : { credentials: 'same-origin' };
+    const response = await hostWindow.fetch('/api/extensions/discover', fetchOptions);
+    if (!response?.ok || typeof response.json !== 'function') return null;
+    const payload = await response.json();
+    return Array.isArray(payload) ? payload : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer !== null) {
+      try { hostWindow.clearTimeout?.(timer); } catch {}
+    }
+  }
+}
+
+function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, discoveredExtensions = null) {
+  const extensionSettings = diagnosticSafe(() => context?.extensionSettings || context?.extension_settings || null, null);
+  const extensionTypes = diagnosticSafe(
+    () => context?.extensionTypes || context?.extension_types || hostWindow?.extension_types || null,
+    null
+  );
+  const disabledCamel = diagnosticSafe(
+    () => (Array.isArray(extensionSettings?.disabledExtensions) ? extensionSettings.disabledExtensions : null),
+    null
+  );
+  const disabledSnake = diagnosticSafe(
+    () => (Array.isArray(extensionSettings?.disabled_extensions) ? extensionSettings.disabled_extensions : null),
+    null
+  );
+  const rawDisabledList = (disabledCamel || disabledSnake)
+    ? [...(disabledCamel || []), ...(disabledSnake || [])]
+    : null;
+
+  const disabledEntries = [];
+  const disabledSet = new Set();
+  if (rawDisabledList) {
+    for (const item of rawDisabledList) {
+      const parsed = sanitizeExtensionName(item);
+      if (!parsed) continue;
+      const key = parsed.name.toLowerCase();
+      if (!disabledSet.has(key)) {
+        disabledSet.add(key);
+        disabledEntries.push(parsed);
+      }
+    }
+  }
+
+  const sources = new Set();
+  if (disabledCamel) sources.add('extensionSettings.disabledExtensions');
+  if (disabledSnake) sources.add('extensionSettings.disabled_extensions');
+  if (extensionTypes && typeof extensionTypes === 'object') sources.add('extensionTypes');
+
+  const candidates = new Map();
+  function addCandidate(rawName, sourceTag, hints = {}) {
+    const parsed = sanitizeExtensionName(rawName);
+    if (!parsed) return;
+    if (sourceTag) sources.add(sourceTag);
+    const key = parsed.name.toLowerCase();
+    const prev = candidates.get(key) || {
+      name: parsed.name,
+      hasThirdPartyPrefix: false,
+      explicitType: null,
+      explicitDisabled: null,
+      fromThirdPartyAsset: false,
+      installedOnHost: false,
+    };
+    const rawType = extensionTypes && typeof extensionTypes === 'object'
+      ? (extensionTypes[parsed.raw] || extensionTypes[parsed.name] || extensionTypes['third-party/' + parsed.name] || null)
+      : null;
+    candidates.set(key, {
+      name: prev.name,
+      hasThirdPartyPrefix: prev.hasThirdPartyPrefix || parsed.hasThirdPartyPrefix || Boolean(hints.hasThirdPartyPrefix),
+      explicitType: hints.explicitType || prev.explicitType || (typeof rawType === 'string' ? safeLabel(rawType, 40) : null),
+      explicitDisabled: typeof hints.explicitDisabled === 'boolean' ? hints.explicitDisabled : prev.explicitDisabled,
+      fromThirdPartyAsset: prev.fromThirdPartyAsset || Boolean(hints.fromThirdPartyAsset),
+      installedOnHost: prev.installedOnHost || hints.installedOnHost !== false,
+    });
+  }
+
+  if (Array.isArray(discoveredExtensions)) {
+    for (const item of discoveredExtensions) {
+      if (typeof item === 'string') {
+        addCandidate(item, 'api:/api/extensions/discover');
+      } else if (item && typeof item === 'object' && item.name) {
+        addCandidate(item.name, 'api:/api/extensions/discover', {
+          explicitType: typeof item.type === 'string' ? safeLabel(item.type, 40) : null,
+        });
+      }
+    }
+  }
+
+  const rawExtensionNames = diagnosticSafe(() => {
+    if (Array.isArray(context?.extensionNames)) return { list: context.extensionNames, source: 'context.extensionNames' };
+    if (Array.isArray(stApi?.extensionNames)) return { list: stApi.extensionNames, source: 'SillyTavern.extensionNames' };
+    return null;
+  }, null);
+  if (rawExtensionNames) {
+    for (const item of rawExtensionNames.list) addCandidate(item, rawExtensionNames.source);
+  }
+
+  const rawThirdPartyNames = diagnosticSafe(
+    () => (Array.isArray(context?.thirdPartyExtensionNames) ? context.thirdPartyExtensionNames : null),
+    null
+  );
+  if (rawThirdPartyNames) {
+    for (const item of rawThirdPartyNames) {
+      addCandidate(item, 'context.thirdPartyExtensionNames', { explicitType: 'third-party' });
+    }
+  }
+
+  const rawExtensionDescriptors = diagnosticSafe(() => context?.extensions || stApi?.extensions || null, null);
+  if (Array.isArray(rawExtensionDescriptors)) {
+    for (const item of rawExtensionDescriptors) {
+      if (typeof item === 'string') addCandidate(item, 'context.extensions');
+      else if (item && typeof item === 'object') {
+        addCandidate(item.name || item.id, 'context.extensions', {
+          explicitType: typeof item.type === 'string' ? safeLabel(item.type, 40) : null,
+          explicitDisabled: typeof item.disabled === 'boolean' ? item.disabled : (typeof item.enabled === 'boolean' ? !item.enabled : null),
+        });
+      }
+    }
+  } else if (rawExtensionDescriptors && typeof rawExtensionDescriptors === 'object') {
+    for (const [key, item] of Object.entries(rawExtensionDescriptors)) {
+      if (item && typeof item === 'object') {
+        addCandidate(item.name || key, 'context.extensions', {
+          explicitType: typeof item.type === 'string' ? safeLabel(item.type, 40) : null,
+          explicitDisabled: typeof item.disabled === 'boolean' ? item.disabled : (typeof item.enabled === 'boolean' ? !item.enabled : null),
+        });
+      } else {
+        addCandidate(key, 'context.extensions');
+      }
+    }
+  }
+
+  // Resource timing and DOM stylesheet/script tags reveal third-party ST extensions
+  // by folder segment only; full URLs and query strings are never retained.
+  // Manifest fetches happen for disabled extensions too, so only JS/CSS/WASM assets
+  // or explicit DOM/runtime flags indicate activation when disabledExtensions is absent.
+  const performanceEntries = diagnosticSafe(
+    () => (typeof hostWindow.performance?.getEntriesByType === 'function' ? hostWindow.performance.getEntriesByType('resource') : []),
+    []
+  );
+  for (const entry of performanceEntries) {
+    const match = String(entry?.name || '').match(THIRD_PARTY_ASSET_RE);
+    if (!match?.[1]) continue;
+    const tail = String(match[2] || '');
+    const isCodeOrStyle = THIRD_PARTY_CODE_OR_STYLE_RE.test(tail);
+    addCandidate(
+      'third-party/' + match[1],
+      isCodeOrStyle ? 'resource-timing:third-party' : 'resource-timing:third-party-manifest',
+      { fromThirdPartyAsset: true }
+    );
+  }
+
+  const domAssetNodes = diagnosticSafe(() => hostDocument.querySelectorAll('link[href], script[src]'), []);
+  for (const node of domAssetNodes) {
+    const ref = node.getAttribute?.('href') || node.getAttribute?.('src') || '';
+    const match = String(ref).match(THIRD_PARTY_ASSET_RE);
+    if (match?.[1]) {
+      addCandidate('third-party/' + match[1], 'dom-third-party-assets', { fromThirdPartyAsset: true });
+    }
+  }
+
+  const domExtNodes = diagnosticSafe(
+    () => hostDocument.querySelectorAll(
+      '#extensions_settings [data-extension-name], #extensions_settings2 [data-extension-name], ' +
+      '#rm_extensions_block [data-extension-name], #rm_extensions_block [data-name], .extension_block[data-name]'
+    ),
+    []
+  );
+  for (const node of domExtNodes) {
+    const extName = node.getAttribute?.('data-extension-name') || node.getAttribute?.('data-name');
+    if (!extName) continue;
+    const checkbox = diagnosticSafe(() => node.querySelector?.('.extension_toggle input[type="checkbox"], input.extension_enabled[type="checkbox"]'), null);
+    const explicitDisabled = diagnosticSafe(() => {
+      if (node.classList?.contains('checkbox_disabled') || node.querySelector?.('.checkbox_disabled, .extension_disabled')) return true;
+      if (checkbox && typeof checkbox.checked === 'boolean') return !checkbox.checked;
+      return null;
+    }, null);
+    addCandidate(extName, 'dom-extension-attrs', {
+      hasThirdPartyPrefix: /^\/|third-party\//i.test(extName),
+      explicitDisabled,
+    });
+  }
+
+  for (const disabledItem of disabledEntries) {
+    const key = disabledItem.name.toLowerCase();
+    if (!candidates.has(key)) {
+      addCandidate(disabledItem.raw, null, { explicitDisabled: true, installedOnHost: false });
+    } else {
+      const existing = candidates.get(key);
+      if (disabledItem.hasThirdPartyPrefix) existing.hasThirdPartyPrefix = true;
+      existing.explicitDisabled = true;
+    }
+  }
+
+  let hasThirdPartyClassificationSignal = Boolean(extensionTypes && typeof extensionTypes === 'object');
+  if (!hasThirdPartyClassificationSignal) {
+    for (const item of candidates.values()) {
+      if (item.hasThirdPartyPrefix || item.fromThirdPartyAsset || item.explicitType === 'third-party'
+        || item.explicitType === 'local' || item.explicitType === 'global') {
+        hasThirdPartyClassificationSignal = true;
+        break;
+      }
+    }
+  }
+
+  const manifestMap = new Map();
+  let anyManifestFound = false;
+  if (typeof context?.getExtensionManifest === 'function') {
+    for (const [key, item] of candidates.entries()) {
+      const manifest = diagnosticSafe(
+        () => context.getExtensionManifest('third-party/' + item.name) || context.getExtensionManifest(item.name),
+        null
+      );
+      if (manifest && typeof manifest === 'object') {
+        manifestMap.set(key, manifest);
+        anyManifestFound = true;
+      }
+    }
+  }
+
+  function formatExtensionLabel(item, manifest) {
+    if (manifest && typeof manifest === 'object') {
+      const displayName = safeLabel(manifest.display_name || manifest.name || '', 60);
+      const version = safeLabel(manifest.version || '', 24);
+      let label = item.name;
+      if (displayName && displayName.toLowerCase() !== item.name.toLowerCase()) {
+        label = displayName + ' (' + item.name + ')';
+      } else if (displayName) {
+        label = displayName;
+      }
+      if (version) label += ' v' + version;
+      return label;
+    }
+    return item.name;
+  }
+
+  const canDetectStaleDisabled = Array.isArray(discoveredExtensions) || anyManifestFound || domExtNodes.length > 0;
+  const enabled = [];
+  const disabled = [];
+  const staleDisabledEntries = [];
+  let builtInSystemCount = 0;
+
+  for (const [key, item] of candidates.entries()) {
+    const manifest = manifestMap.get(key) || null;
+    const typeLower = String(item.explicitType || '').toLowerCase();
+    const isThirdParty = item.hasThirdPartyPrefix
+      || item.fromThirdPartyAsset
+      || typeLower === 'local'
+      || typeLower === 'global'
+      || typeLower === 'third-party'
+      || (typeLower !== 'system' && !hasThirdPartyClassificationSignal);
+
+    if (!isThirdParty) {
+      builtInSystemCount++;
+      continue;
+    }
+
+    const isDisabled = disabledSet.has(item.name.toLowerCase()) || item.explicitDisabled === true;
+    const isStaleDisabled = isDisabled && canDetectStaleDisabled && !item.installedOnHost && !manifest;
+    if (isStaleDisabled) {
+      staleDisabledEntries.push(item.name);
+      continue;
+    }
+
+    const label = formatExtensionLabel(item, manifest);
+    if (isDisabled) disabled.push(label);
+    else enabled.push(label);
+  }
+
+  const hasCatalogSource = [...sources].some(
+    src => src !== 'extensionSettings.disabledExtensions' && src !== 'extensionSettings.disabled_extensions' && src !== 'extensionTypes'
+  );
+  const status = hasCatalogSource
+    ? 'detected'
+    : (disabledEntries.length > 0 ? 'partial-disabled-only' : 'not-exposed-by-host');
+
+  return {
+    status,
+    classificationMode: hasThirdPartyClassificationSignal ? 'typed-or-third-party-prefixed' : 'untyped-extension-names',
+    enabledCount: enabled.length,
+    disabledCount: disabled.length,
+    totalCount: enabled.length + disabled.length,
+    builtInSystemCount,
+    staleDisabledCount: staleDisabledEntries.length,
+    truncated: enabled.length > EXTENSION_LIST_LIMIT || disabled.length > EXTENSION_LIST_LIMIT,
+    enabled: enabled.slice(0, EXTENSION_LIST_LIMIT),
+    disabled: disabled.slice(0, EXTENSION_LIST_LIMIT),
+    staleDisabledEntries: staleDisabledEntries.slice(0, EXTENSION_LIST_LIMIT),
+    sources: [...sources],
+  };
+}
+
+function resolveGetScriptTreesApi(options, hostWindow) {
+  if (typeof options?.getScriptTrees === 'function') {
+    return { read: options.getScriptTrees, source: 'options.getScriptTrees' };
+  }
+  try {
+    if (typeof getScriptTrees === 'function') {
+      const owner = options?.scriptWindow || hostWindow || globalThis;
+      return { read: getScriptTrees.bind(owner), source: 'lexical:getScriptTrees' };
+    }
+  } catch {}
+  const runtimeWin = typeof window !== 'undefined' ? window : null;
+  const candidates = [
+    ['scriptWindow', options?.scriptWindow],
+    ['scriptWindow.TavernHelper', options?.scriptWindow?.TavernHelper],
+    ['hostWindow', hostWindow],
+    ['hostWindow.TavernHelper', hostWindow?.TavernHelper],
+    ['hostWindow.tavernHelper', hostWindow?.tavernHelper],
+    ['hostWindow.TAVERN_HELPER', hostWindow?.TAVERN_HELPER],
+    ['runtimeWindow', runtimeWin],
+    ['runtimeWindow.TavernHelper', runtimeWin?.TavernHelper],
+  ];
+  for (const [label, candidate] of candidates) {
+    try {
+      if (candidate && typeof candidate.getScriptTrees === 'function') {
+        return { read: candidate.getScriptTrees.bind(candidate), source: label + '.getScriptTrees' };
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function summarizeScriptTree(trees) {
+  const enabled = [];
+  const disabled = [];
+  let enabledCount = 0;
+  let disabledCount = 0;
+  let rawEnabledButBlockedCount = 0;
+  let folderCount = 0;
+  let disabledFolderCount = 0;
+
+  function visit(nodes, blockedByFolder, folderTrail) {
+    if (!Array.isArray(nodes)) return;
+    for (const node of nodes) {
+      if (!node || typeof node !== 'object') continue;
+      if (node.type === 'folder') {
+        folderCount++;
+        const folderDisabled = node.enabled !== true;
+        if (folderDisabled) disabledFolderCount++;
+        const folderName = safeLabel(node.name || '未命名分组', 60);
+        visit(node.scripts, blockedByFolder || folderDisabled, folderName ? [...folderTrail, folderName] : folderTrail);
+      } else if (node.type === 'script') {
+        const rawEnabled = node.enabled === true;
+        const effectiveEnabled = rawEnabled && !blockedByFolder;
+        const name = safeLabel(node.name || '未命名脚本', 100) || '未命名脚本';
+        if (effectiveEnabled) {
+          enabledCount++;
+          if (enabled.length < SCRIPT_LIST_LIMIT) enabled.push(name);
+        } else {
+          disabledCount++;
+          if (rawEnabled && blockedByFolder) rawEnabledButBlockedCount++;
+          if (disabled.length < SCRIPT_LIST_LIMIT) {
+            disabled.push(rawEnabled && blockedByFolder ? name + '（所在分组已停用）' : name);
+          }
+        }
+      }
+    }
+  }
+
+  visit(trees, false, []);
+  return {
+    status: 'ready',
+    totalCount: enabledCount + disabledCount,
+    enabledCount,
+    disabledCount,
+    rawEnabledButBlockedCount,
+    folderCount,
+    disabledFolderCount,
+    truncated: enabledCount > SCRIPT_LIST_LIMIT || disabledCount > SCRIPT_LIST_LIMIT,
+    enabled,
+    disabled,
+  };
+}
+
+function buildEmptyScriptScope(status, error = null) {
+  return {
+    status,
+    totalCount: 0,
+    enabledCount: 0,
+    disabledCount: 0,
+    rawEnabledButBlockedCount: 0,
+    folderCount: 0,
+    disabledFolderCount: 0,
+    truncated: false,
+    enabled: [],
+    disabled: [],
+    ...(error ? { error: safeLabel(error, 160) } : {}),
+  };
+}
+
+function finalizeTavernHelperScripts(api, scopeResults) {
+  if (!api) {
+    return {
+      status: 'unavailable',
+      apiSource: null,
+      scopes: {
+        global: buildEmptyScriptScope('unavailable'),
+        preset: buildEmptyScriptScope('unavailable'),
+        character: buildEmptyScriptScope('unavailable'),
+      },
+    };
+  }
+  const statuses = Object.values(scopeResults).map(item => item.status);
+  const status = statuses.includes('ready')
+    ? 'ready'
+    : (statuses.includes('async-pending') ? 'async-pending' : 'unavailable');
+  return {
+    status,
+    apiSource: api.source,
+    scopes: scopeResults,
+  };
+}
+
+function collectTavernHelperScriptsSync(options, hostWindow) {
+  const api = resolveGetScriptTreesApi(options, hostWindow);
+  if (!api) return finalizeTavernHelperScripts(null, {});
+  const scopes = {};
+  for (const scope of SCRIPT_SCOPES) {
+    try {
+      const result = api.read({ type: scope });
+      if (result && typeof result.then === 'function') {
+        result.catch(() => {});
+        scopes[scope] = buildEmptyScriptScope('async-pending', 'getScriptTrees returned a Promise; use async report');
+      } else if (Array.isArray(result)) {
+        scopes[scope] = summarizeScriptTree(result);
+      } else {
+        scopes[scope] = buildEmptyScriptScope('unavailable');
+      }
+    } catch (error) {
+      scopes[scope] = buildEmptyScriptScope('unavailable', error?.message || error || 'unavailable');
+    }
+  }
+  return finalizeTavernHelperScripts(api, scopes);
+}
+
+async function collectTavernHelperScriptsAsync(options, hostWindow) {
+  const api = resolveGetScriptTreesApi(options, hostWindow);
+  if (!api) return finalizeTavernHelperScripts(null, {});
+  const entries = await Promise.all(SCRIPT_SCOPES.map(async scope => {
+    try {
+      const result = await Promise.resolve(api.read({ type: scope }));
+      return [scope, Array.isArray(result) ? summarizeScriptTree(result) : buildEmptyScriptScope('unavailable')];
+    } catch (error) {
+      return [scope, buildEmptyScriptScope('unavailable', error?.message || error || 'unavailable')];
+    }
+  }));
+  return finalizeTavernHelperScripts(api, Object.fromEntries(entries));
 }
 
 function diagnosticSafe(fn, fallback = null) {
@@ -345,12 +828,27 @@ function collectSafeArea(hostWindow, hostDocument) {
   }
 }
 
-export function collectHostDiagnosticsSnapshot(options = {}) {
+function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null, prebuiltExtensions = null) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   if (!hostWindow || !hostDocument?.documentElement) {
     return {
       environment: { host: { name: 'unknown' }, status: 'host window/document unavailable' },
+      extensions: {
+        status: 'unavailable',
+        classificationMode: 'none',
+        enabledCount: 0,
+        disabledCount: 0,
+        totalCount: 0,
+        builtInSystemCount: 0,
+        staleDisabledCount: 0,
+        truncated: false,
+        enabled: [],
+        disabled: [],
+        staleDisabledEntries: [],
+        sources: [],
+      },
+      tavernHelperScripts: prebuiltScripts || finalizeTavernHelperScripts(null, {}),
       slashCommands: { status: 'unavailable' },
       moduleRuntime: { status: 'unavailable', modules: [] },
       engine: { lifecycle: { active: false, destroyed: true } },
@@ -396,6 +894,9 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
     null
   );
   const helperVersion = versionFrom([['TavernHelper', helperObject]]);
+  const helperScriptApi = resolveGetScriptTreesApi(options, hostWindow);
+  const extensions = prebuiltExtensions || collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi);
+  const tavernHelperScripts = prebuiltScripts || collectTavernHelperScriptsSync(options, hostWindow);
   const browser = parseBrowser(userAgent, clientHints);
   const osFromUA = parseOperatingSystem(userAgent, nav);
   const operatingSystem = clientHints.platform
@@ -789,6 +1290,7 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
           scriptType: 'Tavern Helper script (package type=script)',
           version: helperVersion,
           matchingGlobalNames: helperGlobals,
+          scriptTreeApiAvailable: Boolean(helperScriptApi),
         },
       },
       device: {
@@ -848,6 +1350,8 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
       theme: { activeTheme: null, themeSelectCatalogLabel: currentTheme, themeSelectPresent: Boolean(themeControl) },
       storage: { localStorageReadable: storageReadable, rawStorageCollected: false },
     },
+    extensions,
+    tavernHelperScripts,
     slashCommands,
     moduleRuntime: {
       source: 'Core API v3 public module status registry',
@@ -870,9 +1374,30 @@ export function collectHostDiagnosticsSnapshot(options = {}) {
       '键盘高度为 visualViewport 差值估算，不是直接读取操作系统输入法高度。',
       'Slash command 检测只检查执行接口，不执行任何斜杠命令。',
       '宿主、浏览器与 Helper 版本只在运行时明确公开时填写，不从文件名或 UA 猜测。',
+      '第三方扩展与酒馆助手脚本只采集扩展名、脚本名称、分组阻塞状态与启用统计，不读取脚本源码、配置值或完整 URL。',
       '视觉候选最多 180 个，最多扫描 3500 个 DOM 节点；复杂页面可能截断。',
       'FPS 未进行主动采样，避免诊断动作自身增加负载。',
       'DOM 诊断只采集元素标识、几何和计算样式，不读取聊天正文、输入值或任意 HTML。',
     ],
   };
+}
+
+export function collectHostDiagnosticsSnapshot(options = {}) {
+  return buildHostDiagnosticsSnapshot(options, null);
+}
+
+export async function collectHostDiagnosticsSnapshotAsync(options = {}) {
+  const hostWindow = options.hostWindow || null;
+  const hostDocument = options.hostDocument || hostWindow?.document || null;
+  if (!hostWindow || !hostDocument?.documentElement) {
+    return buildHostDiagnosticsSnapshot(options, null, null);
+  }
+  const context = diagnosticSafe(() => hostWindow.SillyTavern?.getContext?.(), null);
+  const stApi = diagnosticSafe(() => hostWindow.SillyTavern || null, null);
+  const [tavernHelperScripts, discoveredExtensions] = await Promise.all([
+    collectTavernHelperScriptsAsync(options, hostWindow),
+    discoverHostExtensionsAsync(hostWindow, stApi),
+  ]);
+  const prebuiltExtensions = collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, discoveredExtensions);
+  return buildHostDiagnosticsSnapshot(options, tavernHelperScripts, prebuiltExtensions);
 }

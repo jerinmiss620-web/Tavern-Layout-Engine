@@ -230,7 +230,7 @@ if (usesV3 && testCoreRoute === 'runtime-v3') {
   const requiredPackageIds = [
     'host.workspaces', 'navigation', 'information-station', 'organizer', 'preset.companion',
     'session.companion', 'session.floor', 'session.shortcuts', 'session.mask',
-    'gallery.home', 'chat.fade', 'chat.scroll-bottom', 'regex.grouping', 'preset.grouping',
+    'gallery.home', 'chat.fade', 'chat.scroll-bottom', 'regex.grouping', 'preset.grouping', 'world-info.layout',
   ];
   assert.deepEqual(JSON.parse(packageIdsMatch[1]), requiredPackageIds,
     'Development Core API v3 must require all migrated independent Runtime packages');

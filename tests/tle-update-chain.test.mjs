@@ -29,9 +29,9 @@ assert.ok(compareCoreVersion(feed.version, plan.core) >= 0,
 const publishedV2 = Boolean(hasStableV2Loader && header.version === feed.version);
 assert.equal(feed.channel, 'stable');
 assert.equal(feed.api_version, 3);
-assert.equal(feed.packages.length, 14);
+assert.equal(feed.packages.length, 15);
 assert.deepEqual(feed.packages.filter(item => !item.enabled_by_default).map(item => item.id),
-  ['regex.grouping', 'preset.grouping']);
+  ['regex.grouping', 'preset.grouping', 'world-info.layout']);
 assert.ok(feed.packages.some(item => item.id === 'preset.companion' && item.enabled_by_default));
 const pinned = new Map();
 for (const item of feed.packages) {
