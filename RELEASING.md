@@ -1,5 +1,7 @@
 # Core API v3 正式发布
 
+单功能包开发、选择性回归、同一 Core 下的签名整包晋升与中断恢复，见 [#121 v3 开发流程](docs/DEVELOPMENT-EFFICIENCY-ROADMAP.md)。设备验证遵循 [RELEASE-POLICY.md](RELEASE-POLICY.md)。
+
 发布以已核验的 Test Core 为基础。使用 Node 24 运行 `npm ci` 和 `node scripts/build-core.mjs --check`，确认 Core 与 Test 的 SHA-256、字节数相同。将不可变 Core、禁用的备用导入包和 Loader 分别放入正式版本目录。维护历史回滚文件与 Bootstrap 1.0.6 的原始字节。
 
 先提交产物，再以真实提交固定地址。同步检查 `release-plan.json`、`loader/latest.json`、`channels/stable.json` 和 `runtime/packages/latest.json`。正式功能包使用 stable 通道，逐包固定提交和校验值。使用 `npm test` 和 `node --test tests/runtime/*/*.test.mjs` 验证，所有正式清单随同一次 main 更新生效。发布后核对远程文件，并重放 `node tests/tle-update-chain.test.mjs --remote`。

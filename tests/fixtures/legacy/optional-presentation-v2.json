@@ -1,0 +1,18 @@
+{
+  "packages": [
+    {
+      "key": "theme-wallpaper",
+      "description": "主题绑定壁纸／多图随机切换／跨文件夹选图／配套侠联动",
+      "author": "小松鼠 & Gemini",
+      "entry_location": "酒馆原生「背景」面板 → 顶部工具栏 → 主题壁纸绑定管理器",
+      "version": "4.1"
+    },
+    {
+      "key": "freesia-override",
+      "description": "气泡居中／自定义字体／行高与字间距／滚动条宽度与 Gutter／头像定位",
+      "author": "小松鼠 & ChatGPT（小松7）",
+      "entry_location": "酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠",
+      "version": "1.88.7"
+    }
+  ]
+}

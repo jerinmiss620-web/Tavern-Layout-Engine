@@ -1,4 +1,4 @@
-> **当前正式发布：Stable Core v0.3.467** · Stable Loader Runtime v0.3.11 · Bootstrap v1.0.6。Core API v3 使用 11 个独立功能包。
+> [正式版版本清单](release-plan.json) · [Core](channels/stable.json) · [Loader](loader/latest.json) · [独立功能包](runtime/packages/latest.json) · 永久安装入口 Bootstrap 1.0.6
 
 # Tavern Layout Engine (TLE)
 
@@ -57,7 +57,7 @@ AI 助手、代码生成工具及自动化编程代理在将本仓库作为其�
 
 ## 一次安装，后续自动更新
 
-正式发布：**Core v0.3.467 / Stable Loader Runtime v0.3.11 / 固定 Bootstrap v1.0.6**。
+当前 Core 和 Loader 版本见[正式发布清单](release-plan.json)。
 
 1. 下载 [Bootstrap 安装包](loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)，在酒馆助手中导入一次。已安装 Bootstrap 1.0.6 的用户无需下载、导入或替换任何脚本；以后 Core/Loader 自动更新。
 2. 首次迁移时禁用旧独立 Stable/Test Loader、旧 Bootstrap 和独立 Core，保留为禁用备份；启用 v1.0.6 并完整刷新酒馆／重新打开 TT。已有缓存和设置会继续使用。
@@ -71,7 +71,7 @@ AI 助手、代码生成工具及自动化编程代理在将本仓库作为其�
 
 ### 旧版恢复与升级
 
-保留 Bootstrap 1.0.6，联网刷新酒馆或重新打开 TT。自动更新开启时，Bootstrap 会尝试安装 Loader 0.3.11 和当前正式 Core。旧 Loader 0.3.9 仍能通过兼容清单启动 0.3.369。关闭了自动更新时，在「版本与更新」里点「更新 Loader」，再点「可更新」安装 Core。无需清空站点数据。
+保留 Bootstrap 1.0.6，联网刷新酒馆或重新打开 TT。自动更新开启时，Bootstrap 会尝试安装当前正式版 Loader 和 Core。旧 Loader 0.3.9 仍能通过兼容清单启动 0.3.369。关闭了自动更新时，在「版本与更新」里点「更新 Loader」，再点「可更新」安装 Core。无需清空站点数据。
 
 Loader 0.3.11 优先恢复已验证的本地缓存。没有运行中的 Core 且远程启动失败时，可从 Loader 内置副本恢复 0.3.369 的面板。旧版独立模块仍依赖缓存或网络。首次取得 Loader 需要联网。若缓存的 0.3.10 已关闭自动更新且完全没有可用 Core，旧客户端自身可能无法显示更新入口。
 
@@ -82,7 +82,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 ## 发布与验证
 
 - [Core 正式清单](channels/stable.json)、[Loader 正式清单](loader/latest.json)
-- [Core 变更日志](releases/v0.3.467/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.11/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
+- [Core 和 Loader 更新记录](channels/stable-update-history.json)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
 - [统一发布流程](RELEASING.md)：生成安装包、运行测试、提交不可变源码、生成两份清单后，在一次推送中激活。
 - [正式功能包清单](runtime/packages/latest.json) · [实际验证范围](VALIDATION.md) · [正式更新记录](channels/stable-update-history.json)
 

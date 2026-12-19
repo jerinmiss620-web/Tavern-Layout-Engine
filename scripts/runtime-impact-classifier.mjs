@@ -1,20 +1,4 @@
-const PACKAGE_SCOPE = Object.freeze({
-  'host.workspaces': 'host-workspaces',
-  navigation: 'navigation',
-  'information-station': 'information-station',
-  organizer: 'organizer',
-  'session.floor': 'session-floor',
-  'session.companion': 'session-companion',
-  'preset.companion': 'preset-companion',
-  'regex.grouping': 'regex-grouping',
-  'preset.grouping': 'preset-grouping',
-  'world-info.layout': 'world-info-layout',
-  'session.shortcuts': 'session-shortcuts',
-  'session.mask': 'session-mask',
-  'gallery.home': 'gallery-home',
-  'chat.fade': 'chat-fade',
-  'chat.scroll-bottom': 'chat-scroll-bottom',
-});
+import { byId as PACKAGE_SCOPE, scopes as registry } from './runtime-scopes.mjs';
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -59,46 +43,16 @@ export function classifyPackageCatalogChange(previous, current) {
 }
 
 function moduleScopeForPath(file) {
-  const mappings = [
-    ['runtime/features/host-workspaces/', 'host-workspaces'],
-    ['runtime/features/organizer/', 'organizer'],
-    ['runtime/features/navigation/', 'navigation'],
-    ['runtime/features/information-station/', 'information-station'],
-    ['runtime/features/session-floor/', 'session-floor'],
-    ['runtime/features/session-companion/', 'session-companion'],
-    ['runtime/features/preset-companion/', 'preset-companion'],
-    ['runtime/features/regex-grouping/', 'regex-grouping'],
-    ['runtime/features/preset-grouping/', 'preset-grouping'],
-    ['runtime/features/session-mask/', 'session-mask'],
-    ['runtime/features/session-shortcuts/', 'session-shortcuts'],
-    ['runtime/features/gallery-home/', 'gallery-home'],
-    ['runtime/features/chat-fade/', 'chat-fade'],
-    ['runtime/features/chat-scroll-bottom/', 'chat-scroll-bottom'],
-    ['tests/runtime/host-workspaces/', 'host-workspaces'],
-    ['tests/runtime/loader/', 'loader'],
-    ['tests/runtime/organizer/', 'organizer'],
-    ['tests/runtime/navigation/', 'navigation'],
-    ['tests/runtime/information-station/', 'information-station'],
-    ['tests/runtime/session-floor/', 'session-floor'],
-    ['tests/runtime/session-companion/', 'session-companion'],
-    ['tests/runtime/preset-companion/', 'preset-companion'],
-    ['tests/runtime/regex-grouping/', 'regex-grouping'],
-    ['tests/runtime/preset-grouping/', 'preset-grouping'],
-    ['tests/runtime/session-mask/', 'session-mask'],
-    ['tests/runtime/session-shortcuts/', 'session-shortcuts'],
-    ['tests/runtime/gallery-home/', 'gallery-home'],
-    ['tests/runtime/chat-fade/', 'chat-fade'],
-    ['tests/runtime/chat-scroll-bottom/', 'chat-scroll-bottom'],
-    ['development/chat-fade/', 'chat-fade'],
-    ['development/chat-scroll-bottom/', 'chat-scroll-bottom'],
-    ['development/gallery-home/', 'gallery-home'],
-  ];
-  return mappings.find(([prefix]) => file.startsWith(prefix))?.[1] || null;
+  if (file.startsWith('tests/runtime/loader/')) return 'loader';
+  for (const [scope, item] of Object.entries(registry)) {
+    if (item.root && (file.startsWith(item.root + '/') || file.startsWith(item.tests + '/'))) return scope;
+  }
+  return null;
 }
 
 export function classifyRuntimeChanges(changedFiles, catalogChange = null) {
   const scopes = new Set();
-  let full = false;
+  let full = !changedFiles?.length;
   let core = false;
   for (const file of [...new Set(changedFiles || [])]) {
     if (file === 'runtime/packages.json') {
@@ -121,23 +75,8 @@ export function classifyRuntimeChanges(changedFiles, catalogChange = null) {
     if (file.startsWith('runtime/loader/') || file.startsWith('loader/')) {
       full = true; scopes.add('loader'); continue;
     }
-    if (file === 'runtime/core/host-adapter.js') {
-      full = true; scopes.add('host'); continue;
-    }
-    if (file.startsWith('runtime/features/') || file.startsWith('tests/runtime/organizer/') ||
-        file.startsWith('tests/runtime/navigation/') || file.startsWith('tests/runtime/information-station/') ||
-        file.startsWith('tests/runtime/session-floor/') || file.startsWith('tests/runtime/session-companion/') ||
-        file.startsWith('tests/runtime/preset-companion/') || file.startsWith('tests/runtime/regex-grouping/') ||
-        file.startsWith('tests/runtime/preset-grouping/') ||
-        file.startsWith('tests/runtime/session-mask/') || file.startsWith('tests/runtime/session-shortcuts/') ||
-        file.startsWith('tests/runtime/gallery-home/') || file.startsWith('tests/runtime/chat-fade/') ||
-        file.startsWith('tests/runtime/chat-scroll-bottom/') || file.startsWith('tests/runtime/host-workspaces/') ||
-        file.startsWith('tests/runtime/loader/')) {
-      const scope = moduleScopeForPath(file);
-      if (scope) scopes.add(scope);
-      else full = true;
-      continue;
-    }
+    const scope = moduleScopeForPath(file);
+    if (scope) { scopes.add(scope); continue; }
     if (file.startsWith('tests/runtime/core/') || file.startsWith('tests/runtime/host/') ||
         file.startsWith('tests/runtime/ui/')) {
       full = true;

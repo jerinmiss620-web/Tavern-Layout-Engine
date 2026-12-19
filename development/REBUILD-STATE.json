@@ -3,8 +3,8 @@
   "task_id": "issue-246-preset-entry-schemes-20261215",
   "task": "Issue #246 — unified preset schemes and one-time prompt-entry application",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "feat/diagnostics-extensions-scripts",
-  "base_commit": "861c80002aac6dbc6ec37b38e724e971a6650c3a",
+  "branch": "rebuild/issue-121-v3-efficiency",
+  "base_commit": "85ee7a1ffd382050c2971d19affc95967b79e38a",
   "phase": "host-acceptance",
   "status": "test-candidate-published-awaiting-host-acceptance",
   "bootstrap_contract": {
@@ -896,37 +896,34 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-19T09:54:20.051Z",
+  "updated_at": "2026-12-19T22:38:06.611Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-19T09:54:20.051Z",
+    "updated_at": "2026-12-19T22:38:06.611Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.531",
-    "task": "Test Core v0.3.531 release",
-    "branch": "feat/diagnostics-extensions-scripts",
-    "base_commit": "861c80002aac6dbc6ec37b38e724e971a6650c3a",
-    "recorded_at_commit": "710321de39479a8c1edc8970fc53fa37dc23f728",
-    "phase": "remote-verified",
+    "task_id": "issue-121-v3-efficiency",
+    "task": "单包开发与恢复流程 · #121 第一轮",
+    "branch": "rebuild/issue-121-v3-efficiency",
+    "base_commit": "85ee7a1ffd382050c2971d19affc95967b79e38a",
+    "recorded_at_commit": "fd9de17424d0a68cbc922e24d954504a1340e23b",
+    "phase": "engineering-review",
     "status": "complete",
-    "pr": null,
-    "ci": null,
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/275",
+    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50548602617",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "统一 v3 测试和发布范围，修复世界书布局分类。",
+      "分离历史 UI 和现行清单校验，补齐正式版更新说明。",
+      "Stable 单包预检、原始字节校验及混发拒绝测试通过。",
+      "正式版发行回归通过。完整运行时测试发现一项依赖通道先后顺序的测试数据问题，修复随 PR 提交。"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "跟踪 #275 最新提交的完整 CI，后续进度以 #121 为准。"
+    ],
+    "next_step": "查看 #275 合并状态及 #121 最新进度，避免重做已通过的检查。",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Bootstrap 1.0.6 保持不变。",
+      "无实际功能更新时不推进发布通道。"
     ]
   },
   "self_audit": {
