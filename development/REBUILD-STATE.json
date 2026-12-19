@@ -896,31 +896,31 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-19T22:43:22.069Z",
+  "updated_at": "2026-12-19T23:00:40.958Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-19T22:43:22.069Z",
+    "updated_at": "2026-12-19T23:00:40.958Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-121-package-evidence",
-    "task": "体检报告中的功能包来源与失败阶段 · #121",
+    "task": "可选脚本独立发行与体检来源 · #121",
     "branch": "rebuild/issue-121-package-evidence",
     "base_commit": "d68f2b7e16f90f7a48a1744e44491a597dbd7e83",
-    "recorded_at_commit": "5c578ee141dbf53ed0d028c594675b4980a8ae2d",
+    "recorded_at_commit": "48de37b6e4f79016cbc5ce219ae0a9762e561277",
     "phase": "source-and-bundles",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276",
-    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50549290514",
+    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50550808003",
     "completed": [
-      "#275 工程效率整改已合并。",
-      "完成 Test 来源、回退与失败阶段记录，Stable 读取已验证整包。",
-      "本地诊断专项测试和 15 个真实 Test 文件的模拟激活核对通过。",
-      "GitHub Actions 已生成两个开发用 Core 文件。"
+      "#275 已合并，#276 包来源诊断通过回归。",
+      "093dbeb 将可选脚本的版本发现、校验和展示分离，开发产物 48de37b 已同步。",
+      "GitHub 50550808003 核实 3 份脚本原件，50550808299 通过 448 项 Runtime 测试，50550807958 发行回归通过。"
     ],
     "pending": [
-      "核对 #276 最终检查和后续 Test 集成状态。"
+      "下一次实际可选脚本更新时核实主线发行记录。",
+      "核对预设方案服务边界和下一轮 Core 集成。"
     ],
-    "next_step": "核对 #276 的最新提交和 CI。按实际发布指令纳入后续 Core 更新。",
+    "next_step": "在 #276 接入预设方案服务，保留旧 Core 兼容路径。",
     "guardrails": [
       "开发候选 0.3.533 未发布。",
       "Bootstrap 1.0.6 保持不变。"

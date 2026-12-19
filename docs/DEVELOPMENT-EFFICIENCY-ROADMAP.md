@@ -38,3 +38,14 @@
 - `runtime-feed` 表示使用独立功能包清单。顶层 route 是清单线路，包记录的 route 说明已验证源码来自哪个下载源、缓存或回退。没有刷新清单时不编造远程修订号。packages 只显示与当前注册版本吻合的记录。
 - attempts 记录未采用的候选。stale 表示旧版本被拒绝，integrity 表示校验失败，activation 表示加载或启用失败。还可能出现下载、缓存、状态写入或恢复失败。出现回退时以当前注册状态和实际版本为准。
 - 报告不保存脚本正文、请求参数或新的异常原文。卸载后清理内存记录。诊断不会额外下载功能包。
+
+## 可选脚本独立更新
+
+适用于已集成本方案的 Core。旧 Core 仍只认原来固定的版本。三款脚本继续由酒馆助手独立管理，已有脚本不会被 TLE 自动替换。
+
+1. 将新脚本按原目录和文件名规范提交，保留已发布的不可变文件。先取得该提交完整 SHA。脚本 ID、名称前缀和大小上限由 Core 固定。
+2. 在干净工作区运行 `node scripts/optional-catalog.mjs --prepare <key> <version> <commit>`。只改 optional-modules/manifest.json 目标项，输出清单的发行标记。使用 `node scripts/optional-catalog.mjs --check` 复核 Git 原件、本地字节和 SHA-256。
+3. 获授权发布时，进入 main 的最终提交第一行须完整使用输出的 `optional-v1 <清单 SHA-256>`。合并时勿追加 PR 编号。核对 Verify optional script catalog 的 main push 检查，失败或仅有 PR 验证的版本不会被选中。若标记有误，修正清单并通过正式检查后再确认分发。
+4. 引擎首次进入扩展页或手动刷新时，匿名读取指定仓库的成功工作流记录，再按固定提交及清单摘要校验各脚本。信任边界为 GitHub API 和本仓库 main 的发布权限。它与 Loader 2 签名整包相互独立。API 受限或校验失败时本次会话保留上次可信版本，重新启动时以 Core 固定快照为基线。点击安装才请求脚本正文。
+
+后续同一身份的正常脚本升版无需改动 Core、Loader、Bootstrap 或 Runtime 清单。仅调整基础信任范围、增删脚本或变更管理行为时需要重新评估 Core。禁止把移动分支或 CDN 中的清单单独作为安装授权。

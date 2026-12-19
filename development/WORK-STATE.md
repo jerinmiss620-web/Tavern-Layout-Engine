@@ -2,29 +2,29 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## 体检报告中的功能包来源与失败阶段 · #121
+## 可选脚本独立发行与体检来源 · #121
 
 - 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 5c578ee141dbf53ed0d028c594675b4980a8ae2d
+- 记录的源码提交 48de37b6e4f79016cbc5ce219ae0a9762e561277
 - 阶段 source-and-bundles · in-progress
-- 更新时间 2026-12-19T22:43:22.069Z
+- 更新时间 2026-12-19T23:00:40.958Z
 - PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276
-- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50549290514
+- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50550808003
 
 ## 完成记录
 
-- #275 工程效率整改已合并。
-- 完成 Test 来源、回退与失败阶段记录，Stable 读取已验证整包。
-- 本地诊断专项测试和 15 个真实 Test 文件的模拟激活核对通过。
-- GitHub Actions 已生成两个开发用 Core 文件。
+- #275 已合并，#276 包来源诊断通过回归。
+- 093dbeb 将可选脚本的版本发现、校验和展示分离，开发产物 48de37b 已同步。
+- GitHub 50550808003 核实 3 份脚本原件，50550808299 通过 448 项 Runtime 测试，50550807958 发行回归通过。
 
 ## 待处理
 
-- 核对 #276 最终检查和后续 Test 集成状态。
+- 下一次实际可选脚本更新时核实主线发行记录。
+- 核对预设方案服务边界和下一轮 Core 集成。
 
 ## 下一步
 
-核对 #276 的最新提交和 CI。按实际发布指令纳入后续 Core 更新。
+在 #276 接入预设方案服务，保留旧 Core 兼容路径。
 
 <!-- TLE checkpoint archive -->
 
