@@ -896,31 +896,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-19T23:00:40.958Z",
+  "updated_at": "2026-12-19T23:06:17.571Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-19T23:00:40.958Z",
+    "updated_at": "2026-12-19T23:06:17.571Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-121-package-evidence",
-    "task": "可选脚本独立发行与体检来源 · #121",
+    "task": "预设方案接口、可选脚本与功能包来源 · #121",
     "branch": "rebuild/issue-121-package-evidence",
     "base_commit": "d68f2b7e16f90f7a48a1744e44491a597dbd7e83",
-    "recorded_at_commit": "48de37b6e4f79016cbc5ce219ae0a9762e561277",
+    "recorded_at_commit": "b45ca1cb5db1145fab63ef1acb2553cfa710533c",
     "phase": "source-and-bundles",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276",
-    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50550808003",
+    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50551633003",
     "completed": [
-      "#275 已合并，#276 包来源诊断通过回归。",
-      "093dbeb 将可选脚本的版本发现、校验和展示分离，开发产物 48de37b 已同步。",
-      "GitHub 50550808003 核实 3 份脚本原件，50550808299 通过 448 项 Runtime 测试，50550807958 发行回归通过。"
+      "#275 已合并。#276 的功能包来源诊断和可选脚本独立发行已通过首轮回归。",
+      "21503f3 接入预设方案服务 v1，01b5b05 同步两个开发产物。旧入口和移除原生按钮后的集成用例均已通过。",
+      "9058d98 补齐缓存失效、订阅释放和临时 Git 升版演练。b45ca1c 分别核对候选和正式包，并断言签名拒绝未发行的版本。",
+      "本地 11 项专项测试及正式包 15 份不可变原件检查通过。GitHub 结果以 PR 最新提交对应的检查为准。"
     ],
     "pending": [
-      "下一次实际可选脚本更新时核实主线发行记录。",
-      "核对预设方案服务边界和下一轮 Core 集成。"
+      "核实 #276 最新 CI 及后续 Test 集成。",
+      "在下一次真实可选脚本与 Runtime 单包更新时记录远程取回和宿主证据。"
     ],
-    "next_step": "在 #276 接入预设方案服务，保留旧 Core 兼容路径。",
+    "next_step": "核对 #276 最新提交和 CI，在下一轮 Core 集成时一并纳入信息站 1.0.43、预设配套 1.0.29、配套侠 1.0.18。",
     "guardrails": [
       "开发候选 0.3.533 未发布。",
       "Bootstrap 1.0.6 保持不变。"

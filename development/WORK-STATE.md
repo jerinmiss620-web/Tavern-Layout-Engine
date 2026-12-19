@@ -2,29 +2,30 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## 可选脚本独立发行与体检来源 · #121
+## 预设方案接口、可选脚本与功能包来源 · #121
 
 - 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 48de37b6e4f79016cbc5ce219ae0a9762e561277
+- 记录的源码提交 b45ca1cb5db1145fab63ef1acb2553cfa710533c
 - 阶段 source-and-bundles · in-progress
-- 更新时间 2026-12-19T23:00:40.958Z
+- 更新时间 2026-12-19T23:06:17.571Z
 - PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276
-- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50550808003
+- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50551633003
 
 ## 完成记录
 
-- #275 已合并，#276 包来源诊断通过回归。
-- 093dbeb 将可选脚本的版本发现、校验和展示分离，开发产物 48de37b 已同步。
-- GitHub 50550808003 核实 3 份脚本原件，50550808299 通过 448 项 Runtime 测试，50550807958 发行回归通过。
+- #275 已合并。#276 的功能包来源诊断和可选脚本独立发行已通过首轮回归。
+- 21503f3 接入预设方案服务 v1，01b5b05 同步两个开发产物。旧入口和移除原生按钮后的集成用例均已通过。
+- 9058d98 补齐缓存失效、订阅释放和临时 Git 升版演练。b45ca1c 分别核对候选和正式包，并断言签名拒绝未发行的版本。
+- 本地 11 项专项测试及正式包 15 份不可变原件检查通过。GitHub 结果以 PR 最新提交对应的检查为准。
 
 ## 待处理
 
-- 下一次实际可选脚本更新时核实主线发行记录。
-- 核对预设方案服务边界和下一轮 Core 集成。
+- 核实 #276 最新 CI 及后续 Test 集成。
+- 在下一次真实可选脚本与 Runtime 单包更新时记录远程取回和宿主证据。
 
 ## 下一步
 
-在 #276 接入预设方案服务，保留旧 Core 兼容路径。
+核对 #276 最新提交和 CI，在下一轮 Core 集成时一并纳入信息站 1.0.43、预设配套 1.0.29、配套侠 1.0.18。
 
 <!-- TLE checkpoint archive -->
 
