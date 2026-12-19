@@ -1,5 +1,5 @@
 // TLE 世界书布局模块 · 改编自「小松鼠的世界书布局（纯净性能优化终版）」
-// 功能：移动端 Select2 搜索恢复 + 全局世界书分离标签 + 移动端顶栏分行 + PC单行/移动端2行条目与双抽屉
+// 功能：移动端 Select2 搜索恢复 + 全局世界书分离标签 + 移动端顶栏分行/防横向溢出 + PC单行/移动端2行条目与双抽屉
 export function startWorldInfoLayout(host, signal) {
     'use strict';
 
@@ -18,12 +18,23 @@ export function startWorldInfoLayout(host, signal) {
     // 1. 单一样式表：基础共用 | 全局标签 | 仅 PC (>=521px) | 仅移动端 (<=520px)
     // =========================================================================
     const cssText = `
-/* ── 1. 基础共用：细滚动条 + 顶栏基础 + 单行关键词 + 透明双抽屉 ──────────── */
+/* ── 1. 基础共用：细滚动条 + 防幽灵溢出 + 顶栏基础 + 单行关键词 + 透明双抽屉 ── */
 #WorldInfo::-webkit-scrollbar,
 #WorldInfo *::-webkit-scrollbar {
   width: 4px !important;
   height: 4px !important;
   background: transparent !important;
+}
+
+/* 防止原生隐藏的 Select2 <select> 被任何规则撑宽导致隐形横向溢出 */
+#WorldInfo select.select2-hidden-accessible {
+  width: 1px !important;
+  min-width: 0 !important;
+  max-width: 1px !important;
+  height: 1px !important;
+  left: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 #WorldInfo .world_entry_form.squirrel-wi-header .inline-drawer-header,
@@ -294,7 +305,7 @@ export function startWorldInfoLayout(host, signal) {
 
 #WorldInfo .squirrel-wi-drawer-body input[type="text"],
 #WorldInfo .squirrel-wi-drawer-body input[type="number"],
-#WorldInfo .squirrel-wi-drawer-body select {
+#WorldInfo .squirrel-wi-drawer-body select:not(.select2-hidden-accessible) {
   width: 100% !important;
   box-sizing: border-box !important;
 }
@@ -563,10 +574,26 @@ export function startWorldInfoLayout(host, signal) {
   #WorldInfo .squirrel-wi-pro-select2 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; width: 100% !important; }
 }
 
-/* ── 4. 仅移动端 (<= 520px)：顶栏分行 + 条目 2 行左展菜单 + 窄屏抽屉 ──────── */
+/* ── 4. 仅移动端 (<= 520px)：锁死横向晃动 + 顶栏分行 + 2 行条目 + 窄屏抽屉 ─ */
 @media screen and (max-width: 520px) {
+  /* 4.0 彻底锁死横向溢出与橡皮筋回弹 */
+  #top-settings-holder #WI-SP-button #WorldInfo.drawer-content.openDrawer,
   body #WorldInfo {
+    width: 100dvw !important;
     max-width: 100dvw !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none !important;
+    touch-action: pan-y !important;
+  }
+
+  #WorldInfo,
+  #WorldInfo * {
+    box-sizing: border-box !important;
+  }
+
+  #WorldInfo .drag-handle {
+    touch-action: none !important;
+    margin-right: unset !important;
   }
 
   #world_popup {
@@ -575,6 +602,33 @@ export function startWorldInfoLayout(host, signal) {
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+  }
+
+  #world_popup,
+  #world_popup > .flex-container,
+  #world_popup_entries_list,
+  #WorldInfo .world_entry,
+  #WorldInfo .world_entry_form > .inline-drawer,
+  #WorldInfo .squirrel-wi-drawer {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #WorldInfo .world_entry > .world_entry_form {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  #WorldInfo .select2-container {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #WorldInfo .select2-container .selection,
+  #WorldInfo .select2-container .select2-selection {
+    max-width: 100% !important;
+    overflow: hidden !important;
   }
 
   #WorldInfo .margin5 { margin: 0; }
@@ -602,7 +656,7 @@ export function startWorldInfoLayout(host, signal) {
     flex: 0 0 auto !important;
   }
 
-  #world_popup #world_editor_select,
+  #world_popup #world_editor_select:not(.select2-hidden-accessible),
   #world_popup #world_editor_select + .select2-container {
     order: 0 !important;
     flex: 1 1 0 !important;
@@ -624,7 +678,7 @@ export function startWorldInfoLayout(host, signal) {
     margin-left: auto !important;
   }
 
-  /* 4.2 条目工具栏：第 1 行「5 按钮 + 搜索撑满」，第 2 行保持原生顺序「排序 + 刷新 + 右对齐页码」 */
+  /* 4.2 条目工具栏：第 1 行「5 按钮 + 搜索撑满右侧」，第 2 行保持原生顺序「排序 + 刷新 + 右对齐页码」 */
   #world_popup > .flex-container:has(#world_info_search) {
     display: flex !important;
     flex-wrap: wrap !important;
@@ -640,7 +694,6 @@ export function startWorldInfoLayout(host, signal) {
     height: 0 !important;
   }
 
-  /* 第 1 行：搜索框紧跟 5 按钮占满右侧 */
   #world_popup #world_info_search {
     order: 0 !important;
     flex: 1 1 0 !important;
@@ -649,7 +702,6 @@ export function startWorldInfoLayout(host, signal) {
     margin: 0 !important;
   }
 
-  /* 第 2 行：保持原生 DOM 顺序（排序 → 紧贴刷新 → 页码右对齐） */
   #world_popup #world_info_sort_order {
     order: 2 !important;
     flex: 0 1 auto !important;
@@ -671,6 +723,7 @@ export function startWorldInfoLayout(host, signal) {
     flex: 1 1 auto !important;
     width: auto !important;
     min-width: 0 !important;
+    overflow: hidden !important;
     margin: 6px 0 0 0 !important;
   }
 
@@ -689,7 +742,7 @@ export function startWorldInfoLayout(host, signal) {
     margin: 0 !important;
   }
 
-  /* 移动端隐藏首尾页 « »，保证第 2 行不挤换行 */
+  /* 移动端隐藏首尾页 « »，确保第 2 行不挤换行 */
   #world_popup #world_info_pagination .paginationjs-first,
   #world_popup #world_info_pagination .paginationjs-last {
     display: none !important;
@@ -700,10 +753,28 @@ export function startWorldInfoLayout(host, signal) {
     max-width: 86px !important;
   }
 
+  .world_entry .inline-drawer-content { padding: 0 !important; }
+
+  #WI-SP-button #WorldInfo .alignitemscenter,
+  #WI-SP-button #WorldInfo .alignItemsCenter { padding: 0 1px 0 2px !important; }
+
+  .world_entry .world_entry_form div[name="entryKillSwitch"]::before { font-size: 18px !important; }
+
+  #top-settings-holder #WI-SP-button #world_popup .world_entry .inline-drawer-icon.fa-circle-chevron-up,
+  #top-settings-holder #WI-SP-button #world_popup .world_entry .inline-drawer-icon.fa-circle-chevron-down {
+    max-width: 24px !important;
+    max-height: 24px !important;
+    margin: 0 !important;
+    transform: unset !important;
+  }
+
+  .text_pole.keysecondarytextpole.mobile { height: auto !important; }
+
   /* 4.3 移动端条目顶栏 2 行 */
   #WorldInfo .world_entry_form.squirrel-wi-header .inline-drawer-header {
     position: relative;
-    max-width: calc(100vw - 18px) !important;
+    width: 100% !important;
+    max-width: 100% !important;
     margin: 3px auto !important;
     padding: 4px 2px !important;
     display: flex !important;
@@ -879,7 +950,7 @@ export function startWorldInfoLayout(host, signal) {
   #WorldInfo .squirrel-wi-drawer-body label.checkbox_label[for="__invisible"] { display: none !important; }
   #WorldInfo .squirrel-wi-drawer-body input[type="text"],
   #WorldInfo .squirrel-wi-drawer-body input[type="number"],
-  #WorldInfo .squirrel-wi-drawer-body select { font-size: 12px !important; }
+  #WorldInfo .squirrel-wi-drawer-body select:not(.select2-hidden-accessible) { font-size: 12px !important; }
 }
 `;
 
