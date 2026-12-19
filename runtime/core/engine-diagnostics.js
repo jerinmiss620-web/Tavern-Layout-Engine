@@ -322,6 +322,8 @@ export function createEngineDiagnosticsService(options = {}) {
   }
 
   function assembleReport(hostSnapshot, modules, sampleStatus) {
+    let packageEvidence = null;
+    try { packageEvidence = options.getPackageEvidence?.(modules) || null; } catch {}
     return {
       reportType: 'Tavern Layout Engine Diagnostics',
       reportVersion: 2,
@@ -331,6 +333,7 @@ export function createEngineDiagnosticsService(options = {}) {
         version: safeText(options.getCoreVersion?.() || 'unknown', 40),
         apiVersion: 3,
         modules,
+        packageEvidence,
       },
       ...hostSnapshot,
       diagnostics: {

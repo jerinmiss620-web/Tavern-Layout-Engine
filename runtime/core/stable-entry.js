@@ -1,3 +1,4 @@
+import { bundleEvidence } from './package-evidence.js';
 // Built only for the complete Stable distribution. The enclosing host script
 // supplies an isolated TLEPackages namespace and the original helper iframe.
 import { createTLECoreRuntime } from './index.js';
@@ -113,6 +114,7 @@ function createBundledUpdater(options) {
       return true;
     },
     update: async () => { throw new Error('请通过正式整包更新功能包'); },
+    getPackageEvidence: modules => bundleEvidence(manifest, modules),
     setEnabled: controls.setEnabled,
     destroy: () => {
       cancelOptionalStarts();

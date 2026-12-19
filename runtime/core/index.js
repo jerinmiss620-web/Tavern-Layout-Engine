@@ -839,6 +839,7 @@ export function createTLECoreRuntime(options = {}) {
     startupTrace: options.startupTrace || null,
     getCoreVersion: () => runtime?.version || options.version || null,
     getCoreStatus: getModuleStatus,
+    getPackageEvidence: modules => packageUpdater?.getPackageEvidence?.(modules),
     onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.(),
   });
   const updateManagement = createUpdateManagementService({
