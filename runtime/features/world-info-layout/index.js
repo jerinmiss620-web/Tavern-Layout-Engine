@@ -1,5 +1,5 @@
 // TLE 世界书布局模块 · 改编自「小松鼠的世界书布局（纯净性能优化终版）」
-// 功能：移动端 Select2 搜索恢复 + 全局世界书分离标签 + PC单行 / 移动端2行左展菜单与双抽屉
+// 功能：移动端 Select2 搜索恢复 + 全局世界书分离标签 + 移动端顶栏分行 + PC单行/移动端2行条目与双抽屉
 export function startWorldInfoLayout(host, signal) {
     'use strict';
 
@@ -360,7 +360,7 @@ export function startWorldInfoLayout(host, signal) {
   line-height: 1;
 }
 
-/* ── 2. 全局世界书分离标签（原版完整保留） ──────────────────────────────── */
+/* ── 2. 全局世界书分离标签（完整保留回退色） ────────────────────────────── */
 #WIMultiSelector .squirrel-wi-tags {
   display: flex;
   flex-wrap: wrap;
@@ -391,8 +391,10 @@ export function startWorldInfoLayout(host, signal) {
   box-sizing: border-box;
   line-height: 1.35;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeQuoteColor) 35%, var(--SmartThemeBorderColor));
+  border: 1px solid var(--SmartThemeBorderColor);
+  border-color: color-mix(in srgb, var(--SmartThemeQuoteColor) 35%, var(--SmartThemeBorderColor));
   border-radius: 6px;
+  background: var(--SmartThemeBlurTintColor);
   background: color-mix(in srgb, var(--SmartThemeQuoteColor) 16%, var(--SmartThemeBlurTintColor));
   color: var(--SmartThemeBodyColor);
 }
@@ -433,6 +435,7 @@ export function startWorldInfoLayout(host, signal) {
 
 #WIMultiSelector .squirrel-wi-tag-name:hover,
 #WIMultiSelector .squirrel-wi-tag-remove:hover {
+  background-color: var(--SmartThemeBlurTintColor);
   background-color: color-mix(in srgb, var(--SmartThemeQuoteColor) 12%, transparent);
 }
 
@@ -560,7 +563,7 @@ export function startWorldInfoLayout(host, signal) {
   #WorldInfo .squirrel-wi-pro-select2 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; width: 100% !important; }
 }
 
-/* ── 4. 仅移动端 (<= 520px)：2 行顶栏 + 第 1 行左展菜单 + 宽裕第 2 行 ────── */
+/* ── 4. 仅移动端 (<= 520px)：顶栏分行 + 条目 2 行左展菜单 + 窄屏抽屉 ──────── */
 @media screen and (max-width: 520px) {
   body #WorldInfo {
     max-width: 100dvw !important;
@@ -576,34 +579,128 @@ export function startWorldInfoLayout(host, signal) {
 
   #WorldInfo .margin5 { margin: 0; }
 
-  #world_editor_select,
-  #world_editor_select ~ .select2-container {
-    min-width: calc(100vw - 5.5em - 40px) !important;
-    max-width: calc(100vw - 5.5em - 20px) !important;
+  /* 4.1 书本栏：第 1 行「创建 + 或 + 自适应下拉框」，第 2 行「5 个书本按钮靠右对齐」 */
+  #world_popup > .flex-container:has(#world_editor_select) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    column-gap: 4px !important;
+    row-gap: 0 !important;
+    margin-bottom: 6px !important;
   }
 
-  .world_entry .inline-drawer-content { padding: 0 !important; }
+  #world_popup > .flex-container:has(#world_editor_select)::after {
+    content: "" !important;
+    order: 1 !important;
+    flex: 1 0 100% !important;
+    height: 0 !important;
+  }
 
-  #WI-SP-button #WorldInfo .alignitemscenter,
-  #WI-SP-button #WorldInfo .alignItemsCenter { padding: 0 1px 0 2px !important; }
+  #world_popup #world_create_button,
+  #world_popup #world_create_button + small {
+    order: 0 !important;
+    flex: 0 0 auto !important;
+  }
 
-  #WI-SP-button #WorldInfo .drag-handle { margin-right: unset !important; }
+  #world_popup #world_editor_select,
+  #world_popup #world_editor_select + .select2-container {
+    order: 0 !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
 
-  .world_entry .world_entry_form div[name="entryKillSwitch"]::before { font-size: 18px !important; }
+  #world_popup #world_import_button,
+  #world_popup #world_popup_export,
+  #world_popup #world_popup_name_button,
+  #world_popup #world_duplicate,
+  #world_popup #world_popup_delete {
+    order: 2 !important;
+    margin-top: 6px !important;
+  }
 
-  #top-settings-holder #WI-SP-button #world_popup .world_entry .inline-drawer-icon.fa-circle-chevron-up,
-  #top-settings-holder #WI-SP-button #world_popup .world_entry .inline-drawer-icon.fa-circle-chevron-down {
-    max-width: 24px !important;
-    max-height: 24px !important;
+  #world_popup #world_import_button {
+    margin-left: auto !important;
+  }
+
+  /* 4.2 条目工具栏：第 1 行「5 按钮 + 搜索撑满」，第 2 行保持原生顺序「排序 + 刷新 + 右对齐页码」 */
+  #world_popup > .flex-container:has(#world_info_search) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    column-gap: 4px !important;
+    row-gap: 0 !important;
+  }
+
+  #world_popup > .flex-container:has(#world_info_search)::after {
+    content: "" !important;
+    order: 1 !important;
+    flex: 1 0 100% !important;
+    height: 0 !important;
+  }
+
+  /* 第 1 行：搜索框紧跟 5 按钮占满右侧 */
+  #world_popup #world_info_search {
+    order: 0 !important;
+    flex: 1 1 0 !important;
+    min-width: 72px !important;
+    width: auto !important;
     margin: 0 !important;
-    transform: unset !important;
   }
 
-  .text_pole.keysecondarytextpole.mobile { height: auto !important; }
+  /* 第 2 行：保持原生 DOM 顺序（排序 → 紧贴刷新 → 页码右对齐） */
+  #world_popup #world_info_sort_order {
+    order: 2 !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    max-width: 108px !important;
+    min-width: 0 !important;
+    margin: 6px 0 0 0 !important;
+    font-size: 11.5px !important;
+  }
 
-  /* 移动端顶栏拆为干净 2 行：
-     第 1 行：展开 + 开关 + 标题 + 状态灯 + [⋮ 左展操作钮]
-     第 2 行：位置 + (深度) + 顺序 + 触发%（独享整行宽度，零挤压） */
+  #world_popup #world_refresh {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    margin: 6px 0 0 0 !important;
+  }
+
+  #world_popup #world_info_pagination {
+    order: 2 !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 6px 0 0 0 !important;
+  }
+
+  #world_popup #world_info_pagination .paginationjs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 3px !important;
+    width: 100% !important;
+  }
+
+  #world_popup #world_info_pagination .paginationjs-nav {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+
+  /* 移动端隐藏首尾页 « »，保证第 2 行不挤换行 */
+  #world_popup #world_info_pagination .paginationjs-first,
+  #world_popup #world_info_pagination .paginationjs-last {
+    display: none !important;
+  }
+
+  #world_popup #world_info_pagination .J-paginationjs-size-select {
+    font-size: 11.5px !important;
+    max-width: 86px !important;
+  }
+
+  /* 4.3 移动端条目顶栏 2 行 */
   #WorldInfo .world_entry_form.squirrel-wi-header .inline-drawer-header {
     position: relative;
     max-width: calc(100vw - 18px) !important;
@@ -705,7 +802,7 @@ export function startWorldInfoLayout(host, signal) {
     color: color-mix(in srgb, #e05a5a 85%, currentColor) !important;
   }
 
-  /* 第 2 行：无按钮干扰，位置下拉与(深度/顺序/触发%)舒展平铺 */
+  /* 第 2 行：位置下拉与(深度/顺序/触发%)舒展平铺 */
   #WorldInfo .world_entry_form.squirrel-wi-header .WIEnteryHeaderControls {
     order: 2;
     flex: 1 0 100% !important;
@@ -768,7 +865,7 @@ export function startWorldInfoLayout(host, signal) {
     margin: 0 !important;
   }
 
-  /* 移动端抽屉栅格 */
+  /* 4.4 移动端抽屉栅格 */
   #WorldInfo .squirrel-wi-drawer-sub { display: none; }
   #WorldInfo .squirrel-wi-filter-row { gap: 6px; }
   #WorldInfo .squirrel-wi-filter-row > .world_entry_form_control:first-child { flex: 0 0 88px; }
@@ -799,8 +896,10 @@ export function startWorldInfoLayout(host, signal) {
     const enhancedHeaders = new Map();
     const enhancedBodies = new Map();
     let entryObserver = null;
+    let drawerOpenObserver = null;
     let observedRoot = null;
     let openedActions = null;
+    let bootTimers = [];
     let stopped = false;
 
     function openWorldBookByName(bookName, jq) {
@@ -1348,11 +1447,21 @@ export function startWorldInfoLayout(host, signal) {
         root.querySelectorAll?.('.world_entry_edit').forEach(enhanceEntryBody);
     }
 
+    function ensureDrawerObserver() {
+        if (stopped || drawerOpenObserver) return;
+        const drawer = doc.getElementById('WorldInfo');
+        if (!drawer) return;
+        drawerOpenObserver = new host.MutationObserver(() => {
+            if (stopped) return;
+            if (drawer.classList.contains('openDrawer') && !drawer.hidden) ensure();
+        });
+        drawerOpenObserver.observe(drawer, { attributes: true, attributeFilter: ['class', 'hidden'] });
+    }
+
     function ensureEntryObserver() {
         if (stopped) return;
         const target = doc.getElementById('world_popup_entries_list') || doc.getElementById('WorldInfo');
         if (!target) return;
-        // 已挂载在同一容器时直接跳过，避免每次点击重复全量扫描
         if (observedRoot === target && entryObserver) return;
 
         entryObserver?.disconnect();
@@ -1381,7 +1490,12 @@ export function startWorldInfoLayout(host, signal) {
     // =========================================================================
     function ensure() {
         if (stopped) return;
-        ensureEntryObserver();
+        ensureDrawerObserver();
+        try {
+            ensureEntryObserver();
+        } catch (err) {
+            console.error('[小松鼠世界书] 条目布局初始化异常：', err);
+        }
 
         const jq = host.jQuery || host.$;
         if (typeof jq !== 'function' || typeof jq.fn?.select2 !== 'function') return;
@@ -1407,11 +1521,12 @@ export function startWorldInfoLayout(host, signal) {
     }
 
     function onWorldInfoInteraction(e) {
-        if (!e.target?.closest?.('#WI-SP-button, #WorldInfo')) return;
+        const el = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+        if (!el?.closest?.('#WI-SP-button, #WorldInfo')) return;
         ensure();
-        if (e.type === 'pointerdown' && e.button === 0 && e.target.closest('.select2-selection__clear')) {
+        if (e.type === 'pointerdown' && e.button === 0 && el.closest('.select2-selection__clear')) {
             const select = doc.getElementById('world_info');
-            if (select?.nextElementSibling?.contains(e.target)) tagBars.get(select)?.holdClear();
+            if (select?.nextElementSibling?.contains(el)) tagBars.get(select)?.holdClear();
         }
     }
 
@@ -1423,12 +1538,17 @@ export function startWorldInfoLayout(host, signal) {
     function cleanup() {
         if (stopped) return;
         stopped = true;
+        for (const id of bootTimers) host.clearTimeout(id);
+        bootTimers = [];
         closeActionTray();
+        drawerOpenObserver?.disconnect();
+        drawerOpenObserver = null;
         entryObserver?.disconnect();
         entryObserver = null;
         observedRoot = null;
 
-        doc.removeEventListener('DOMContentLoaded', ensure);
+        host.removeEventListener?.('load', ensure);
+        doc.removeEventListener('DOMContentLoaded', scheduleBootEnsure);
         doc.removeEventListener('pointerdown', onWorldInfoInteraction, true);
         doc.removeEventListener('focusin', onWorldInfoInteraction, true);
         doc.removeEventListener('click', onWorldInfoInteraction, true);
@@ -1445,16 +1565,23 @@ export function startWorldInfoLayout(host, signal) {
         if (host[KEY]?.cleanup === cleanup) delete host[KEY];
     }
 
+    function scheduleBootEnsure() {
+        ensure();
+        bootTimers.push(host.setTimeout(ensure, 600));
+        bootTimers.push(host.setTimeout(ensure, 1800));
+    }
+
     host[KEY] = { cleanup };
     host.addEventListener?.('pagehide', cleanup);
     signal?.addEventListener?.('abort', cleanup, { once: true });
+    host.addEventListener?.('load', ensure, { once: true });
     doc.addEventListener('pointerdown', onWorldInfoInteraction, true);
     doc.addEventListener('focusin', onWorldInfoInteraction, true);
     doc.addEventListener('click', onWorldInfoInteraction, true);
     doc.addEventListener('click', onDocClick, true);
 
-    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', ensure, { once: true });
-    else ensure();
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', scheduleBootEnsure, { once: true });
+    else scheduleBootEnsure();
     return cleanup;
 }
 
