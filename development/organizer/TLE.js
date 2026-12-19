@@ -3332,6 +3332,115 @@
     });
   }
 
+  // runtime/core/preset-scheme-service.js
+  function createPresetSchemeService(onError) {
+    let provider = null;
+    let closed = false;
+    const listeners = /* @__PURE__ */ new Set();
+    function notify() {
+      if (closed || !listeners.size) return false;
+      for (const fn of [...listeners]) {
+        try {
+          fn();
+        } catch (error) {
+          try {
+            onError?.(error, { type: "preset-scheme-display" });
+          } catch {
+          }
+        }
+      }
+      return true;
+    }
+    function open() {
+      if (!provider || closed) return false;
+      provider.open();
+      return true;
+    }
+    function bind(owner, assertActive) {
+      const cleanups = /* @__PURE__ */ new Set();
+      function track(cleanup) {
+        function release() {
+          if (!cleanups.delete(release)) return false;
+          cleanup();
+          return true;
+        }
+        cleanups.add(release);
+        return release;
+      }
+      const api = {};
+      if (owner === "preset.companion") {
+        api.hasPresetSchemeSubscriber = () => {
+          assertActive();
+          return listeners.size > 0;
+        };
+        api.registerPresetSchemeManager = (value) => {
+          assertActive();
+          if (closed || provider || !["open", "label", "read", "choose"].every((k) => typeof value?.[k] === "function")) {
+            throw new Error("\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u63A5\u53E3\u91CD\u590D\u6216\u4E0D\u5B8C\u6574\u3002");
+          }
+          provider = Object.freeze({ open: value.open, label: value.label, read: value.read, choose: value.choose });
+          const release = track(() => {
+            provider = null;
+            notify();
+          });
+          notify();
+          return release;
+        };
+      } else if (owner === "information-station") {
+        let last = null, view = null;
+        api.getPresetSchemeManager = () => {
+          assertActive();
+          if (closed || !provider) return null;
+          if (last === provider) return view;
+          const current = provider;
+          const wrap = (key) => (...args) => {
+            assertActive();
+            if (closed || provider !== current) throw new Error("\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u5165\u53E3\u5DF2\u5931\u6548\u3002");
+            return current[key](...args);
+          };
+          last = current;
+          view = Object.freeze({
+            version: 1,
+            open: wrap("open"),
+            label: wrap("label"),
+            read: wrap("read"),
+            choose: wrap("choose")
+          });
+          return view;
+        };
+        api.subscribePresetSchemes = (fn) => {
+          assertActive();
+          if (typeof fn !== "function") throw new Error("\u65E0\u6548\u7684\u65B9\u6848\u663E\u793A\u8BA2\u9605\u3002");
+          const listener = () => {
+            last = null;
+            view = null;
+            fn();
+          };
+          listeners.add(listener);
+          return track(() => {
+            listeners.delete(listener);
+            last = null;
+            view = null;
+          });
+        };
+      } else if (owner === "session.companion") {
+        api.notifyPresetSchemeChange = () => {
+          assertActive();
+          return notify();
+        };
+      }
+      if (Object.keys(api).length) api.presetSchemeServiceVersion = 1;
+      return { api, dispose() {
+        for (const release of [...cleanups]) release();
+      } };
+    }
+    return { bind, notify, open, destroy() {
+      closed = true;
+      provider = null;
+      listeners.clear();
+    } };
+  }
+
   // runtime/core/preset-reasoning.js
   var PRESET = "settings_preset_openai";
   var REASONING = "reasoning_select";
@@ -3741,7 +3850,9 @@
       }
       return lastPromptSchemes;
     }
+    const presetSchemes = createPresetSchemeService(options.onError);
     function notifyPromptSchemeDisplay() {
+      if (presetSchemes.notify()) return;
       const station = hostDocument2?.querySelector('[data-tle-owner="information-station"]');
       if (station) station.dispatchEvent(new hostWindow2.Event("tle-preset-scheme-change"));
     }
@@ -5376,6 +5487,7 @@
       return Object.freeze({ applied: true, id, value });
     }
     return Object.freeze({
+      openPresetSchemeManager: presetSchemes.open,
       createModuleView({ id, signal } = {}) {
         assertAlive();
         const ownerId = String(id || "").trim();
@@ -5387,6 +5499,7 @@
         let roleTransitionToken = null;
         const onAbort = () => {
           viewDestroyed = true;
+          schemes.dispose();
           if (ownerId === "session.companion" && roleTransitionToken !== null) {
             try {
               presetReasoningCoordinator?.cancelRoleTransition(roleTransitionToken);
@@ -5400,7 +5513,9 @@
         const assertActive = () => {
           if (destroyed || viewDestroyed || signal.aborted) throw fail4("\u6A21\u5757\u670D\u52A1\u5F15\u7528\u5DF2\u5931\u6548\uFF1A" + ownerId);
         };
+        const schemes = presetSchemes.bind(ownerId, assertActive);
         const view = Object.freeze({
+          ...schemes.api,
           list(id2, options2 = {}) {
             assertActive();
             return quickCatalog(String(id2 || ""), { ...options2, signal });
@@ -5710,6 +5825,7 @@
           destroy() {
             if (viewDestroyed) return false;
             viewDestroyed = true;
+            schemes.dispose();
             signal.removeEventListener("abort", onAbort);
             return true;
           }
@@ -5720,6 +5836,7 @@
       destroy() {
         if (destroyed) return false;
         destroyed = true;
+        presetSchemes.destroy();
         try {
           presetReasoningCoordinator?.destroy();
         } catch {
@@ -11717,6 +11834,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     openPresetSchemeButton.type = "button";
     openPresetSchemeButton.dataset.tleOpenPresetSchemeManager = "true";
     openPresetSchemeButton.addEventListener("click", () => {
+      if (options.openPresetSchemeManager?.()) return;
       const entry = hostDocument2.querySelector("[data-tle-preset-scheme-entry]");
       if (!entry) {
         status.textContent = presetReasoningSetting.input.checked ? "\u9884\u8BBE\u65B9\u6848\u5165\u53E3\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BF7\u786E\u8BA4\u539F\u751F\u9884\u8BBE\u9762\u677F\u5DF2\u52A0\u8F7D\u3002" : "\u8BF7\u5148\u5F00\u542F\u300C\u9884\u8BBE\u63A8\u7406\u914D\u5957\u300D\uFF0C\u624D\u80FD\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u3002";
@@ -19095,6 +19213,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       quickUI,
       nativeFolds,
       optionalScripts,
+      openPresetSchemeManager: resourceCatalog.openPresetSchemeManager,
       hostCompatibility,
       diagnostics,
       performanceSampler,
