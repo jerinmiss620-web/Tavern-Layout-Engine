@@ -2,9 +2,9 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "api_version": 3,
-  "version": "0.3.531",
+  "version": "0.3.532",
   "channel": "stable",
-  "revision": 29,
+  "revision": 30,
   "packages": [
     {
       "id": "host.workspaces",

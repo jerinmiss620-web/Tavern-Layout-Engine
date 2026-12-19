@@ -42,27 +42,27 @@
       "entry_location": "酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠",
       "independent": true,
       "author": "小松鼠 & ChatGPT（小松7）",
-      "version": "1.88.7",
+      "version": "1.88.26",
       "script_id": "66c0243c-e963-48a3-a960-ed641bbb332e",
-      "filename": "freesia-override-v1.88.7.json",
-      "size_bytes": 234373,
-      "sha256": "42602b507ce4b7d789820576d310f1f817cec6605a48ae1a93fe69312c116554",
+      "filename": "freesia-override-v1.88.26.json",
+      "size_bytes": 343254,
+      "sha256": "78df58cb2d8c424f2cac3ec74b3323c9e6f3551e27117d64cee4d16920576c9a",
       "sources": [
         {
           "label": "GitHub Raw · 正式固定版本",
-          "url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9d48d95b115a45489093c564b77ae6b8b2bd0121/optional-modules/freesia-override/freesia-override-v1.88.7.json"
+          "url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/38b7da587aee6e6cd31c88f5c2d5683c9f9047ef/optional-modules/freesia-override/freesia-override-v1.88.26.json"
         },
         {
           "label": "jsDelivr",
-          "url": "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@9d48d95b115a45489093c564b77ae6b8b2bd0121/optional-modules/freesia-override/freesia-override-v1.88.7.json"
+          "url": "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@38b7da587aee6e6cd31c88f5c2d5683c9f9047ef/optional-modules/freesia-override/freesia-override-v1.88.26.json"
         },
         {
           "label": "Fastly jsDelivr",
-          "url": "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@9d48d95b115a45489093c564b77ae6b8b2bd0121/optional-modules/freesia-override/freesia-override-v1.88.7.json"
+          "url": "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@38b7da587aee6e6cd31c88f5c2d5683c9f9047ef/optional-modules/freesia-override/freesia-override-v1.88.26.json"
         },
         {
           "label": "TestingCF jsDelivr",
-          "url": "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@9d48d95b115a45489093c564b77ae6b8b2bd0121/optional-modules/freesia-override/freesia-override-v1.88.7.json"
+          "url": "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@38b7da587aee6e6cd31c88f5c2d5683c9f9047ef/optional-modules/freesia-override/freesia-override-v1.88.26.json"
         }
       ],
       "presentation_version": 1

@@ -1,11 +1,11 @@
 const OWNER = 'jerinmiss620-web';
 const REPOSITORY = 'Tavern-Layout-Engine';
-const MANIFEST_COMMIT = '72fe1f3a0f77231f9a421b2d8ea2ab0d9d39dfc3';
+const MANIFEST_COMMIT = '6209a337ad441921c37b8154d02f02b356ce51fc';
 const MANIFEST_SOURCES = Object.freeze([
-  { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
-  { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
-  { label: 'Fastly · 固定快照', url: 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
-  { label: 'TestingCF · 固定快照', url: 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json' },
+  { label: 'GitHub Raw · 固定快照', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
+  { label: 'jsDelivr · 固定快照', url: 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
+  { label: 'Fastly · 固定快照', url: 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
+  { label: 'TestingCF · 固定快照', url: 'https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' + MANIFEST_COMMIT + '/optional-modules/manifest.json' },
   { label: 'GitHub Raw · 正式清单', url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json' },
 ]);
 const PACKAGE_DEFINITIONS = Object.freeze({
@@ -32,13 +32,13 @@ const PACKAGE_DEFINITIONS = Object.freeze({
     key: 'freesia-override',
     id: '66c0243c-e963-48a3-a960-ed641bbb332e',
     displayName: 'Freesia 覆盖侠',
-    scriptName: 'Freesia 覆盖侠 v1.88.25',
-    version: '1.88.25',
+    scriptName: 'Freesia 覆盖侠 v1.88.26',
+    version: '1.88.26',
     folder: 'freesia-override',
-    filename: 'freesia-override-v1.88.25.json',
-    sourceCommit: 'c9cda58f0654528ef90162c32d82cd11dd7901de',
-    sizeBytes: 340714,
-    sha256: 'c719ef42a7697c59c20e137acb3bda3c5e9cce6f9c7f8b6232b41add35a06000',
+    filename: 'freesia-override-v1.88.26.json',
+    sourceCommit: '38b7da587aee6e6cd31c88f5c2d5683c9f9047ef',
+    sizeBytes: 343254,
+    sha256: '78df58cb2d8c424f2cac3ec74b3323c9e6f3551e27117d64cee4d16920576c9a',
     minBytes: 10000,
     maxBytes: 400000,
     summary: '气泡居中／自定义字体／行高与字间距／滚动条与头像定位',
@@ -166,8 +166,8 @@ function isManifestUrlAllowed(url) {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
     const rawMain = '/' + OWNER + '/' + REPOSITORY + '/refs/heads/main/optional-modules/manifest.json';
-    const rawPinned = '/' + OWNER + '/' + REPOSITORY + '/' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json';
-    const cdnPinned = '/gh/' + OWNER + '/' + REPOSITORY + '@' + MANIFEST_COMMIT + '/optional-modules/test-manifest.json';
+    const rawPinned = '/' + OWNER + '/' + REPOSITORY + '/' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
+    const cdnPinned = '/gh/' + OWNER + '/' + REPOSITORY + '@' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
     if (parsed.hostname === 'raw.githubusercontent.com') {
       return parsed.pathname === rawMain || parsed.pathname === rawPinned;
     }
