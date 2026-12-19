@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.531",
+      "title": "TLE",
+      "version": "0.3.531",
+      "published_at": "2026-12-19T09:53:44.619Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.530",
       "title": "TLE",
       "version": "0.3.530",
@@ -159,13 +166,6 @@
       "title": "TLE",
       "version": "0.3.512",
       "published_at": "2026-12-17T03:03:10.427Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.511",
-      "title": "TLE",
-      "version": "0.3.511",
-      "published_at": "2026-12-17T02:06:24.452Z",
       "items": []
     }
   ]
