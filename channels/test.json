@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.525",
+  "latest_version": "0.3.526",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.525",
-    "source_path": "test-releases/v0.3.525/TLE.js",
-    "source_commit": "31068d6ffdafc24dbc10965aa4d3a78e1805ae9d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/31068d6ffdafc24dbc10965aa4d3a78e1805ae9d/test-releases/v0.3.525/TLE.js",
-    "changelog_path": "test-releases/v0.3.525/CHANGELOG.md",
-    "sha256": "add7b3c4caac3f53b45330c256656ac58cdccc640c94ac652b5cdb6432926325",
-    "size_bytes": 1052288
+    "version": "0.3.526",
+    "source_path": "test-releases/v0.3.526/TLE.js",
+    "source_commit": "c26ecf64e84facfdcf6578c8e7f9f6be8dc7d419",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c26ecf64e84facfdcf6578c8e7f9f6be8dc7d419/test-releases/v0.3.526/TLE.js",
+    "changelog_path": "test-releases/v0.3.526/CHANGELOG.md",
+    "sha256": "6c9392872274b51dd753940b13d8443c8df1fd3d4733bd7e1911b7df9bd179d1",
+    "size_bytes": 1057628
   },
-  "status": "TEST Core v0.3.525 · # TLE Test Core v0.3.525 ## 用户可见更新 - 引擎体检仪诊断报告新增「第三方扩展（`extensions`）」清单与启用/停用统计，支持识别已启用、已停用及内置系统扩展，便",
+  "status": "TEST Core v0.3.526 · # TLE Test Core v0.3.526 ## 用户可见更新 - 修复引擎体检仪中「第三方扩展（`extensions`）」统计不准的问题：支持读取酒馆真实 `disabledExtensio",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "10900d21137132069be94708a66631aa53ebc134",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/10900d21137132069be94708a66631aa53ebc134/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "82daf47c4f13f6bbac38e2d00317210c8db2290d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/82daf47c4f13f6bbac38e2d00317210c8db2290d/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "10900d21137132069be94708a66631aa53ebc134",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/10900d21137132069be94708a66631aa53ebc134/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "82daf47c4f13f6bbac38e2d00317210c8db2290d",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/82daf47c4f13f6bbac38e2d00317210c8db2290d/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.525：# TLE Test Core v0.3.525 ## 用户可见更新 - 引擎体检仪诊断报告新增「第三方扩展（`extensions`）」清单与启用/停用统计，支持识别已启用、已停用及内置系统扩展，便于快速定位扩展冲突。 - 引擎体检仪诊断报告新增「酒馆助手脚本（`tavernHelperScripts`）」清单与状态统计，覆盖全局（`global`）、当前预设（`preset`）与当前角色卡（`character`）三个作用域，支持同步/异步脚本树与分组阻塞（所在分组已停用）标注。 ## 技术说明 - 仅采集扩展名称、脚本名称、分组阻塞与开关统计，不采集脚本源码、脚本数据、扩展隐私设置、完整 URL 或查询参数。 - 同步 `collectReport()` 保持兼容；通过异步 `collectReportAsync()` 在复制完整诊断报告时等待异步 `getScriptTrees` 结果。 - Stable Core 0. Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.526：# TLE Test Core v0.3.526 ## 用户可见更新 - 修复引擎体检仪中「第三方扩展（`extensions`）」统计不准的问题：支持读取酒馆真实 `disabledExtensions`（小驼峰）停用列表、调用 `/api/extensions/discover` 发现全部已安装第三方扩展、识别 `manifest` 展示名与版本号，并区分仅请求 `manifest.json` 的停用扩展与实际启用扩展。 - 引擎面板改为固定顶部标题与 6 个标签栏，仅让标签页下方的内容区域独立滚动，切换标签时自动回到顶部。 - 调整引擎面板 6 个标签页名称：`导航·信息`、`布局·分组`、`聊天增强`、`预设·扩展`、`兼容修复`、`更新·排查`。 ## 技术说明 - 仅采集扩展目录名/展示名/版本号及酒馆助手脚本名称/分组状态与开关统计，不采集脚本源码、配置详情或完整 URL。 - Stable Core 0.3.52 Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.524"
 }
