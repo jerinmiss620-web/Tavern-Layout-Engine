@@ -896,32 +896,31 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-19T08:30:55.186Z",
+  "updated_at": "2026-12-19T08:31:11.912Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-19T08:30:55.186Z",
+    "updated_at": "2026-12-19T08:31:11.912Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.528",
     "task": "Test Core v0.3.528 release",
     "branch": "feat/diagnostics-extensions-scripts",
     "base_commit": "861c80002aac6dbc6ec37b38e724e971a6650c3a",
-    "recorded_at_commit": "b07feae53c6305d081b0374004f5569f5cfcf3bc",
-    "phase": "compatibility-feed-pushed",
-    "status": "in-progress",
+    "recorded_at_commit": "3c5e2e1c5e1f23ccb335a6a2ec0840f19b6b199f",
+    "phase": "remote-verified",
+    "status": "complete",
     "pr": null,
     "ci": null,
     "completed": [
       "Candidate source and immutable artifact commit verified",
       "Full npm test passed",
       "Local Test channel verification passed",
-      "Compatibility feed pushed"
+      "Compatibility feed pushed",
+      "Remote SHA-256 and byte length verified",
+      "Remote Loader verification passed"
     ],
-    "pending": [
-      "Remote byte verification",
-      "Remote Loader verification"
-    ],
-    "next_step": "Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.",
+    "pending": [],
+    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
