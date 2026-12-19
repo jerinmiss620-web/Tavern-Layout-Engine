@@ -381,3 +381,48 @@ test('mobile debugger falls back to the host body and can be destroyed before re
   assert.equal(debuggerService.open(), null);
   dom.window.close();
 });
+
+test('debugger floating restore handle and modal clicks never leak to host drawer outside-click dismissal', () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><section id="WorldInfo" class="drawer-content openDrawer"></section></body></html>', {
+    url: 'https://tavern.test/',
+    pretendToBeVisual: true,
+    runScripts: 'outside-only',
+  });
+  const { window } = dom;
+  const worldInfoDrawer = window.document.getElementById('WorldInfo');
+  let hostClickReached = 0;
+  let hostPointerDownReached = 0;
+  window.document.addEventListener('click', event => {
+    if (!event.target?.closest?.('.openDrawer')) {
+      hostClickReached++;
+      worldInfoDrawer.classList.remove('openDrawer');
+      worldInfoDrawer.classList.add('closedDrawer');
+    }
+  });
+  window.document.addEventListener('pointerdown', event => {
+    if (!event.target?.closest?.('.openDrawer')) hostPointerDownReached++;
+  });
+
+  const service = createMobileDebugger({ hostWindow: window, hostDocument: window.document });
+  const dialog = service.open();
+  dialog.querySelector('[data-debug-action="minimize"]').click();
+  const handle = window.document.getElementById('tle-debugger-restore');
+  assert.ok(handle);
+
+  handle.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+  handle.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(hostClickReached, 0);
+  assert.equal(hostPointerDownReached, 0);
+  assert.equal(worldInfoDrawer.classList.contains('openDrawer'), true, 'clicking floating restore handle keeps open drawer visible');
+
+  const runBtn = dialog.querySelector('[data-debug-action="run"]');
+  runBtn.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+  runBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  dialog.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(hostClickReached, 0);
+  assert.equal(hostPointerDownReached, 0);
+  assert.equal(worldInfoDrawer.classList.contains('openDrawer'), true, 'clicking inside debugger dialog keeps open drawer visible');
+
+  service.destroy();
+  dom.window.close();
+});

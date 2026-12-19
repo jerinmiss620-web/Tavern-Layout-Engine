@@ -1,5 +1,17 @@
 const DEBUGGER_ID = 'tle-mobile-debugger';
 const RESTORE_BUTTON_ID = 'tle-debugger-restore';
+const DEBUGGER_ISOLATED_EVENTS = [
+  'pointerdown', 'pointerup', 'mousedown', 'mouseup',
+  'touchstart', 'touchend', 'click', 'dblclick', 'contextmenu',
+];
+
+function isolateHostPointerEvents(target) {
+  if (!target?.addEventListener) return;
+  const stop = event => event.stopPropagation();
+  for (const type of DEBUGGER_ISOLATED_EVENTS) {
+    target.addEventListener(type, stop);
+  }
+}
 
 function closeDialog(dialog) {
   if (!dialog) return;
@@ -244,6 +256,7 @@ export function createMobileDebugger(options = {}) {
       restore();
       if (snapshot) renderIncidentSnapshot(snapshot);
     });
+    isolateHostPointerEvents(button);
 
     const mount = getRestoreMount();
     mount.root.appendChild(button);
@@ -509,6 +522,7 @@ export function createMobileDebugger(options = {}) {
         }
       }
     });
+    isolateHostPointerEvents(panel);
 
     presentPanel();
     return panel;

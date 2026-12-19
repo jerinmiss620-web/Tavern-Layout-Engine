@@ -142,7 +142,8 @@ export function createQuickUIService(options = {}) {
       if (event.target === node) closePanelInternal();
     }, { signal: controller.signal });
     hostDocument.addEventListener('pointerdown', event => {
-      if (panel === current && !node.contains(event.target) && !trigger?.contains?.(event.target)) {
+      if (panel === current && !node.contains(event.target) && !trigger?.contains?.(event.target)
+        && !event.target?.closest?.('#tle-mobile-debugger, #tle-debugger-restore')) {
         closePanelInternal(false);
       }
     }, { capture: true, signal: controller.signal });

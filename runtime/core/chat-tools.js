@@ -1322,7 +1322,7 @@ export function createChatToolsUI(options = {}) {
   function onOutsidePointerDown(event) {
     if (panel.hidden) return;
     const target = event.target;
-    if (target?.closest?.('#' + PANEL_ID + ', #' + BUTTON_ID + ', #' + RETURN_BUTTON_ID)) return;
+    if (target?.closest?.('#' + PANEL_ID + ', #' + BUTTON_ID + ', #' + RETURN_BUTTON_ID + ', #tle-mobile-debugger, #tle-debugger-restore')) return;
     close(false);
   }
 

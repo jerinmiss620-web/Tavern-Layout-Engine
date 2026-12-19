@@ -777,7 +777,7 @@ export function createSessionShortcutsModule(context) {
     }
     if(profile.mode==='swipe'){installStyles();attachSwipe(button,targets);}
   }
-  function handleOutsidePointerDown(event){if(!rail||rail.dataset.persistent==='true')return;if(event.target?.closest?.('.tle-session-shortcuts-rail'))return;closeRail();}
+  function handleOutsidePointerDown(event){if(!rail||rail.dataset.persistent==='true')return;if(event.target?.closest?.('.tle-session-shortcuts-rail, #tle-mobile-debugger, #tle-debugger-restore'))return;closeRail();}
   function onEscape(event){if(event.key==='Escape'&&rail&&rail.dataset.persistent!=='true')closeRail();}
   function onChatChanged(){if(rail?.dataset.persistent!=='true')closeRail();clearClick();clearSuppression();cancelNavigation();if(foldManagerActive&&(foldPanelOpen||isExtensionsPanelOpen()))scheduleExtensionFoldState(null);helperMenuInstance?.refresh();}
   function onResize(){const mobile=isMobile();if(mobile!==lastMobile){lastMobile=mobile;clearClick();closeRail();syncPresentation();try{DOC.dispatchEvent(new WIN.Event(CONFIG_EVENT));}catch{}}}
