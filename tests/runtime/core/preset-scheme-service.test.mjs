@@ -73,3 +73,19 @@ test('ledger changes refresh the station once without a DOM lookup or a second s
   assert.equal(reads, 1);
   catalog.destroy();
 });
+
+test('failed or disposed station views cannot block a replacement subscriber', () => {
+  const { catalog, bind } = setup();
+  const first = bind('information-station').view;
+  const second = bind('information-station').view;
+  const session = bind('session.companion').view;
+  let calls = 0;
+  first.subscribePresetSchemes(() => { throw new Error('stale station'); });
+  second.subscribePresetSchemes(() => calls++);
+  assert.equal(session.notifyPresetSchemeChange(), true);
+  assert.equal(calls, 1);
+  first.destroy();
+  second.destroy();
+  assert.equal(session.notifyPresetSchemeChange(), false);
+  catalog.destroy();
+});

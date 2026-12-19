@@ -9,6 +9,7 @@ on:
       - 'optional-modules/**'
       - 'runtime/core/optional-*.js'
       - 'scripts/optional-catalog.mjs'
+      - 'tests/optional-catalog-release.test.mjs'
       - 'tests/runtime/core/optional-*.test.mjs'
       - '.github/workflows/tle-optional-catalog.yml'
 permissions:
@@ -25,6 +26,6 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/optional-catalog.mjs --check
-      - run: node --test tests/runtime/core/optional-catalog.test.mjs
+      - run: node --test tests/runtime/core/optional-catalog.test.mjs tests/optional-catalog-release.test.mjs
       - if: github.event_name == 'push'
         run: node scripts/optional-catalog.mjs --publish-check
