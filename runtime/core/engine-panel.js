@@ -516,7 +516,7 @@ export function createEnginePanelUI(options = {}) {
     override: {
       name: '🔤 Freesia 覆盖侠',
       summary: '气泡居中／自定义字体／行高与字间距／滚动条宽度与 Gutter／头像定位',
-      version: 'v1.88.25',
+      version: 'v1.88.26',
       author: '小松鼠 & ChatGPT（小松7）',
       entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠',
       intro: '独立的主题调校工具：可以边看聊天边调整布局和字体。不想修改主题 CSS，也能仅开启实时使用。',
