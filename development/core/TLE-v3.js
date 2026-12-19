@@ -1140,7 +1140,7 @@
   function createSessionPageRegistry(options = {}) {
     const pages = /* @__PURE__ */ new Map();
     const listeners = /* @__PURE__ */ new Set();
-    const idPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const idPattern2 = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
     const ownerPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
     const onError = typeof options.onError === "function" ? options.onError : () => {
     };
@@ -1203,7 +1203,7 @@
       const mount = input.mount === void 0 ? null : input.mount;
       const onActivate = input.onActivate === void 0 ? null : input.onActivate;
       const onDeactivate = input.onDeactivate === void 0 ? null : input.onDeactivate;
-      if (!idPattern.test(id)) throw fail8("\u65E0\u6548\u9875\u9762 ID\uFF1A" + id);
+      if (!idPattern2.test(id)) throw fail8("\u65E0\u6548\u9875\u9762 ID\uFF1A" + id);
       if (!label || label.length > 32) throw fail8("\u9875\u9762\u6807\u7B7E\u5FC5\u987B\u4E3A 1\u201332 \u4E2A\u5B57\u7B26\uFF1A" + id);
       if (!Number.isFinite(order)) throw fail8("\u9875\u9762\u987A\u5E8F\u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\uFF1A" + id);
       if (!legacy && typeof mount !== "function") throw fail8("\u6A21\u5757\u9875\u9762\u5FC5\u987B\u63D0\u4F9B mount(container)\uFF1A" + id);
@@ -1553,8 +1553,8 @@
         if (typeof hostAdapter?.getChatIdentity === "function") return hostAdapter.getChatIdentity();
         const snapshot = hostAdapter?.getChatSnapshot?.();
         if (!snapshot) return null;
-        const { chat, ...identity } = snapshot;
-        return Object.freeze(identity);
+        const { chat, ...identity2 } = snapshot;
+        return Object.freeze(identity2);
       } catch {
         return null;
       }
@@ -1597,16 +1597,16 @@
       };
     }
     function dispatchLifecycle(type) {
-      const identity = readIdentity2();
-      const currentChatId = String(identity?.currentChatId ?? "").trim();
-      const lastMessageId = Number.isSafeInteger(identity?.lastMessageId) ? identity.lastMessageId : -1;
+      const identity2 = readIdentity2();
+      const currentChatId = String(identity2?.currentChatId ?? "").trim();
+      const lastMessageId = Number.isSafeInteger(identity2?.lastMessageId) ? identity2.lastMessageId : -1;
       const hasActiveChat = Boolean(currentChatId) || lastMessageId >= 0;
       const event = Object.freeze({
         type,
-        chatKey: hasActiveChat ? identity?.chatKey || null : null,
-        ownerType: identity?.ownerType || null,
-        ownerId: identity?.ownerId || null,
-        currentChatId: identity?.currentChatId ?? "",
+        chatKey: hasActiveChat ? identity2?.chatKey || null : null,
+        ownerType: identity2?.ownerType || null,
+        ownerId: identity2?.ownerId || null,
+        currentChatId: identity2?.currentChatId ?? "",
         lastMessageId
       });
       for (const subscriber of [...lifecycleSubscribers]) {
@@ -3822,10 +3822,10 @@
       const option = eventOption || options2.find((item) => item.textContent.trim() === selectedName || item.value === selectedName) || select?.selectedOptions?.[0] || null;
       if (!selectedName && option && !String(option.value || "").trim()) return null;
       const label = eventName || String(option?.textContent || selectedName || "").trim();
-      const identity = label && label !== "\uFF08\u672A\u9009\u62E9\uFF09" ? label : selectedName;
-      if (!identity) return null;
-      const value = String(option?.value ?? selectedName ?? identity);
-      return { selectId: PRESET_SELECT_ID, value, selectValue: value, identity, label: identity, selected: true, disabled: false };
+      const identity2 = label && label !== "\uFF08\u672A\u9009\u62E9\uFF09" ? label : selectedName;
+      if (!identity2) return null;
+      const value = String(option?.value ?? selectedName ?? identity2);
+      return { selectId: PRESET_SELECT_ID, value, selectValue: value, identity: identity2, label: identity2, selected: true, disabled: false };
     }
     function readPresetBindings() {
       try {
@@ -4441,13 +4441,13 @@
       if (!select) return [];
       return [...select.options].filter((option) => !option.hidden && (id !== PRESET_SELECT_ID || Boolean(option.value) && Boolean(option.textContent.trim()))).map((option) => {
         const label = option.textContent.trim() || "\uFF08\u672A\u9009\u62E9\uFF09";
-        const identity = id === PRESET_SELECT_ID ? label : null;
+        const identity2 = id === PRESET_SELECT_ID ? label : null;
         return {
-          key: JSON.stringify([id, identity || option.value]),
+          key: JSON.stringify([id, identity2 || option.value]),
           value: option.value,
           selectId: id,
           label,
-          ...identity ? { identity, selectValue: option.value, legacyKey: JSON.stringify([id, option.value]) } : {},
+          ...identity2 ? { identity: identity2, selectValue: option.value, legacyKey: JSON.stringify([id, option.value]) } : {},
           section: section || option.parentElement?.label || "",
           selected: option.selected,
           disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
@@ -4844,8 +4844,8 @@
           const assigned = new Set(Object.values(map).filter((value) => typeof value === "string" && value));
           migrated.groupsByModule[item.id] = legacyGroups.filter((group) => assigned.has(group.id)).map((group) => ({ ...group }));
           for (const group of migrated.groupsByModule[item.id]) used.add(group.id);
-          const valid = new Set(migrated.groupsByModule[item.id].map((group) => group.id));
-          migrated.assignments[item.id] = Object.fromEntries(Object.entries(map).filter(([, value]) => valid.has(value)));
+          const valid2 = new Set(migrated.groupsByModule[item.id].map((group) => group.id));
+          migrated.assignments[item.id] = Object.fromEntries(Object.entries(map).filter(([, value]) => valid2.has(value)));
         }
         const orphaned = legacyGroups.filter((group) => !used.has(group.id));
         if (orphaned.length) {
@@ -7174,12 +7174,12 @@
       for (const entry of selected) {
         const avatar = String(entry?.avatar || "").trim();
         const chatName = String(entry?.chatName || "").replace(/\.jsonl$/i, "");
-        const identity = JSON.stringify([avatar, chatName]);
-        if (!avatar || !chatName || unique.has(identity)) {
+        const identity2 = JSON.stringify([avatar, chatName]);
+        if (!avatar || !chatName || unique.has(identity2)) {
           skipped++;
           continue;
         }
-        unique.add(identity);
+        unique.add(identity2);
         chosen.push(entry);
       }
       if (!chosen.length) return Object.freeze({
@@ -7904,7 +7904,7 @@
     popup.body.append(searchPanel, previewPanel);
     const entryFrom = (source, id) => ({ id, raw: messageText(source.chat[id]), name: String(source.chat[id]?.name || (source.chat[id]?.is_user ? "\u7528\u6237" : "\u89D2\u8272")) });
     const entry = (id) => entryFrom(snapshot, id);
-    const valid = (token) => !signal.aborted && activeTab === "search" && token === revision;
+    const valid2 = (token) => !signal.aborted && activeTab === "search" && token === revision;
     const validPreview = (token) => !signal.aborted && activeTab === "preview" && token === previewRevision;
     const pause = () => new Promise((resolve) => win.setTimeout(resolve, 0));
     function clearResults(message) {
@@ -7981,9 +7981,9 @@
           try {
             checkCurrent(hit.id);
             const [full] = await getRunner()({ kind: "full", entries: [entry(hit.id)] });
-            if (!valid(token) || !row.isConnected || serial !== expandRevision) return;
+            if (!valid2(token) || !row.isConnected || serial !== expandRevision) return;
             content.replaceChildren();
-            for (let at = 0; at < full.text.length && valid(token) && row.isConnected && serial === expandRevision; ) {
+            for (let at = 0; at < full.text.length && valid2(token) && row.isConnected && serial === expandRevision; ) {
               let end = Math.min(full.text.length, at + 8192);
               if (end < full.text.length && /[\uDC00-\uDFFF]/.test(full.text[end])) end++;
               if (needle && end < full.text.length) {
@@ -8001,13 +8001,13 @@
               if (at < full.text.length) await pause();
             }
           } catch (error) {
-            if (valid(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
+            if (valid2(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
           }
         }, actions);
         expand.hidden = !hit.truncated;
         expand.setAttribute("aria-expanded", "false");
         const go = btn("\u8DF3\u8F6C", async () => {
-          if (jumping || !valid(token)) return;
+          if (jumping || !valid2(token)) return;
           jumping = true;
           go.disabled = true;
           input.disabled = true;
@@ -8018,7 +8018,7 @@
             checkCurrent(hit.id);
             status.textContent = "\u6B63\u5728\u5B9A\u4F4D\u7B2C " + hit.id + " \u697C\u2026";
             const reply = await hostAdapter.executeSlashCommand("/chat-jump " + hit.id, expectedChatKey, { signal: jumpController.signal });
-            if (signal.aborted || !valid(token)) return;
+            if (signal.aborted || !valid2(token)) return;
             if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002");
             checkCurrent(hit.id);
             close();
@@ -8067,7 +8067,7 @@
         const processBatch = getRunner();
         status.textContent = "\u641C\u7D22\u4E2D\u2026 0 / " + snapshot.chat.length;
         const found = [];
-        for (let id = 0; id < snapshot.chat.length && valid(token); ) {
+        for (let id = 0; id < snapshot.chat.length && valid2(token); ) {
           const batch = [];
           let bytes = 0;
           while (id < snapshot.chat.length && batch.length < 20 && bytes < 5e5) {
@@ -8080,18 +8080,18 @@
           }
           if (batch.length) {
             const matches = await processBatch({ kind: "search", entries: batch, query });
-            if (!valid(token)) return;
+            if (!valid2(token)) return;
             found.push(...matches);
           }
           status.textContent = "\u641C\u7D22\u4E2D\u2026 " + id + " / " + snapshot.chat.length;
           await pause();
         }
-        if (!valid(token)) return;
+        if (!valid2(token)) return;
         hits = found;
         page = 0;
         render();
       } catch (error) {
-        if (valid(token)) status.textContent = error.message || "\u641C\u7D22\u5931\u8D25\u3002";
+        if (valid2(token)) status.textContent = error.message || "\u641C\u7D22\u5931\u8D25\u3002";
       } finally {
         if (token === revision) searchRunning = false;
       }
@@ -8905,12 +8905,12 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       if (!recent.list) return;
       const term = String(recent.search?.value || "").trim().toLocaleLowerCase();
       const context = hostAdapter?.getContext?.() || null;
-      const identity = getRecentIdentity(context);
+      const identity2 = getRecentIdentity(context);
       const rows = [...recent.list.querySelectorAll("[data-tle-recent-chat-item]")];
       let visible = 0;
       for (const row of rows) {
         const matchesSearch = !term || String(row.dataset.searchText || "").includes(term);
-        const matchesCurrent = !recent.onlyCurrent || (identity.groupId ? row.dataset.group === identity.groupId : Boolean(identity.avatar) && !row.dataset.group && row.dataset.avatar === identity.avatar);
+        const matchesCurrent = !recent.onlyCurrent || (identity2.groupId ? row.dataset.group === identity2.groupId : Boolean(identity2.avatar) && !row.dataset.group && row.dataset.avatar === identity2.avatar);
         const matches = matchesSearch && matchesCurrent;
         row.classList.toggle("hidden", !matches);
         if (matches) visible++;
@@ -8931,12 +8931,12 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
         if (recent.count) recent.count.textContent = "0 \u6761";
         return;
       }
-      const identity = getRecentIdentity(context);
+      const identity2 = getRecentIdentity(context);
       if (recent.filterButton) {
-        recent.filterButton.textContent = identity.groupId ? "\u5F53\u524D\u7FA4\u7EC4" : "\u5F53\u524D\u89D2\u8272";
-        recent.filterButton.disabled = !identity.groupId && !identity.avatar;
+        recent.filterButton.textContent = identity2.groupId ? "\u5F53\u524D\u7FA4\u7EC4" : "\u5F53\u524D\u89D2\u8272";
+        recent.filterButton.disabled = !identity2.groupId && !identity2.avatar;
       }
-      for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity));
+      for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity2));
       const empty = hostDocument2.createElement("div");
       empty.className = "noRecentChat";
       empty.dataset.tleRecentNoResults = "";
@@ -14450,9 +14450,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         owner = "tle-module";
         evidence = "verified-loader-registration";
       }
-      const identity = { id: "s" + (active.sourceIdentities.size + 1), source, owner, evidence, ...verified || {} };
-      active.sourceIdentities.set(key, identity);
-      return identity;
+      const identity2 = { id: "s" + (active.sourceIdentities.size + 1), source, owner, evidence, ...verified || {} };
+      active.sourceIdentities.set(key, identity2);
+      return identity2;
     }
     function sourcePosition(script, key) {
       const value = script?.[key];
@@ -14513,7 +14513,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const scripts = [];
       let attributed = 0, count = 0;
       for (const script of entry.scripts || []) {
-        const identity = identifySource(script?.sourceURL);
+        const identity2 = identifySource(script?.sourceURL);
         const fn = safeFunctionName(script?.sourceFunctionName);
         const position = sourcePosition(script, "sourceCharPosition");
         const line = sourcePosition(script, "sourceLineNumber");
@@ -14523,13 +14523,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const duration = Math.max(0, Number(script?.duration) || 0);
         const forced = Math.max(0, Number(script?.forcedStyleAndLayoutDuration) || 0);
         const pause = Math.max(0, Number(script?.pauseDuration) || 0);
-        const meta = { sourceId: identity.id, source: identity.source, owner: identity.owner, evidence: identity.evidence, ...identity.moduleId ? { moduleId: identity.moduleId, moduleVersion: identity.moduleVersion } : {} };
+        const meta = { sourceId: identity2.id, source: identity2.source, owner: identity2.owner, evidence: identity2.evidence, ...identity2.moduleId ? { moduleId: identity2.moduleId, moduleVersion: identity2.moduleVersion } : {} };
         const functionMeta = { ...meta, function: fn, sourceCharPosition: position, sourceLineNumber: line, sourceColumnNumber: column };
-        const functionKey = JSON.stringify([identity.id, fn, position, line, column]);
-        addRank(active.sourceRanks, identity.id, meta, duration, forced, pause, during);
-        addRank(active.ownerRanks, identity.owner, { owner: identity.owner }, duration, forced, pause, during);
+        const functionKey = JSON.stringify([identity2.id, fn, position, line, column]);
+        addRank(active.sourceRanks, identity2.id, meta, duration, forced, pause, during);
+        addRank(active.ownerRanks, identity2.owner, { owner: identity2.owner }, duration, forced, pause, during);
         addRank(active.functionRanks, functionKey, functionMeta, duration, forced, pause, during);
-        addRank(active.invokerRanks, JSON.stringify([identity.id, invokerType, invoker]), { ...meta, invokerType, invoker }, duration, forced, pause, during);
+        addRank(active.invokerRanks, JSON.stringify([identity2.id, invokerType, invoker]), { ...meta, invokerType, invoker }, duration, forced, pause, during);
         attributed += duration;
         count += 1;
         active.attributionScriptCount += 1;
@@ -17452,6 +17452,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       };
     }
     function assembleReport(hostSnapshot, modules, sampleStatus) {
+      let packageEvidence = null;
+      try {
+        packageEvidence = options.getPackageEvidence?.(modules) || null;
+      } catch {
+      }
       return {
         reportType: "Tavern Layout Engine Diagnostics",
         reportVersion: 2,
@@ -17460,7 +17465,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         core: {
           version: safeText(options.getCoreVersion?.() || "unknown", 40),
           apiVersion: 3,
-          modules
+          modules,
+          packageEvidence
         },
         ...hostSnapshot,
         diagnostics: {
@@ -18801,6 +18807,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       startupTrace: options.startupTrace || null,
       getCoreVersion: () => runtime?.version || options.version || null,
       getCoreStatus: getModuleStatus,
+      getPackageEvidence: (modules) => packageUpdater?.getPackageEvidence?.(modules),
       onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.()
     });
     const updateManagement = createUpdateManagementService({
@@ -19275,8 +19282,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       getChatSummary() {
         const context = adapter.getContext();
-        const identity = readChatIdentity(context);
-        if (!identity) return null;
+        const identity2 = readChatIdentity(context);
+        if (!identity2) return null;
         const chat = Array.isArray(context.chat) ? context.chat : [];
         const hiddenMessageIds = [];
         for (let index = 0; index < chat.length; index++) {
@@ -19286,15 +19293,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }
         }
         return Object.freeze({
-          ...identity,
+          ...identity2,
           messageCount: chat.length,
           hiddenMessageIds: Object.freeze(hiddenMessageIds)
         });
       },
       getChatSnapshot() {
         const context = adapter.getContext();
-        const identity = readChatIdentity(context);
-        if (!identity || !Array.isArray(context.chat)) return null;
+        const identity2 = readChatIdentity(context);
+        if (!identity2 || !Array.isArray(context.chat)) return null;
         const messages = context.chat.map((message) => {
           const extra2 = message?.extra && typeof message.extra === "object" ? message.extra : {};
           const genId = extra2.gen_id ?? message?.gen_id ?? "";
@@ -19312,7 +19319,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             extra: Object.freeze({ gen_id: genId, send_date: sendDate })
           });
         });
-        return Object.freeze({ ...identity, chat: Object.freeze(messages) });
+        return Object.freeze({ ...identity2, chat: Object.freeze(messages) });
       },
       getCurrentRole() {
         const context = adapter.getContext();
@@ -19680,6 +19687,66 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return createSillyTavernAdapter(hostWindow2, hostDocument2);
   }
 
+  // runtime/core/package-evidence.js
+  var idPattern = /^[a-z][a-z0-9.-]{0,95}$/;
+  var versionPattern = /^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i;
+  var shaPattern = /^[a-f0-9]{64}$/;
+  var valid = (value, pattern2) => typeof value === "string" && pattern2.test(value) ? value : null;
+  var routeName = (value) => ["raw", "jsdelivr", "fastly", "cache", "rollback", "direct", "unavailable"].includes(value) ? value : null;
+  function identity(record) {
+    return {
+      id: valid(record.id, idPattern),
+      version: valid(record.version, versionPattern),
+      sourceCommit: valid(record.source_commit, /^[a-f0-9]{40}$/),
+      expectedSha256: valid(record.sha256, shaPattern)
+    };
+  }
+  function createPackageEvidence(channel) {
+    const installed = /* @__PURE__ */ new Map();
+    const attempts = /* @__PURE__ */ new Map();
+    let latest = null;
+    function remember(map, entry) {
+      if (!entry.id) return;
+      map.delete(entry.id);
+      if (map.size >= 64) map.delete(map.keys().next().value);
+      map.set(entry.id, entry);
+    }
+    function attempt(record, stage, route, digest = null) {
+      remember(attempts, { ...identity(record), stage, route: routeName(route), actualSha256: valid(digest, shaPattern) });
+    }
+    function applied(record, route) {
+      remember(installed, { ...identity(record), route: routeName(route), verifiedSha256: valid(record.sha256, shaPattern) });
+      attempts.delete(record.id);
+    }
+    function manifest(record, route) {
+      latest = {
+        checkedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        route: routeName(route),
+        manifestVersion: record?.version ?? null,
+        revision: record?.revision ?? null
+      };
+    }
+    function snapshot(modules) {
+      const packages = [];
+      for (const item of modules) {
+        const pin = installed.get(item.id);
+        if (pin && pin.version === item.version) packages.push({ ...pin, status: item.status });
+      }
+      return {
+        channel,
+        delivery: "runtime-feed",
+        ...latest,
+        packages,
+        attempts: Array.from(attempts.values(), (item) => ({ ...item }))
+      };
+    }
+    return { attempt, applied, manifest, snapshot, settled: (id) => attempts.delete(id), clear() {
+      installed.clear();
+      attempts.clear();
+      latest = null;
+    } };
+  }
+
   // runtime/core/package-channel.js
   var REPOSITORY2 = "jerinmiss620-web/Tavern-Layout-Engine";
   var RAW = "https://raw.githubusercontent.com/" + REPOSITORY2 + "/main/";
@@ -20018,6 +20085,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     const channel = String(options.channel || "stable");
     if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error("Unsupported package update channel: " + channel);
+    const evidence = createPackageEvidence(channel);
     const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
     const expectedManifestVersion = String(options.coreVersion || "").trim();
     const fetcher = options.fetcher || hostWindow2?.fetch?.bind(hostWindow2);
@@ -20242,7 +20310,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       return { bytes, sha256: sha256Fallback2(bytes) };
     }
-    async function fetchSource(record, signal) {
+    async function fetchSource(record, signal, attempt = null) {
       if (typeof fetcher !== "function") throw new Error("Package \u6E90\u7801\u4E0B\u8F7D\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
       let lastError = null;
       const routes = sourceRoutes(record.source_url);
@@ -20253,11 +20321,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         assertSignal4(signal);
         const metadata = { packageId: record.id, version: record.version, source: "network", route };
         try {
+          if (attempt) {
+            attempt.route = route;
+            attempt.stage = "download";
+          }
           const response = await measureStartup("runtime.package.source-fetch", () => fetcher(url, { cache: "no-cache", signal }), metadata);
           if (!response?.ok) throw new Error("HTTP " + (response?.status ?? "unknown"));
           const source = await measureStartup("runtime.package.source-read", () => response.text(), metadata);
           const verified = await measureStartup("runtime.package.source-verify", () => hashSource(source), metadata);
+          if (attempt) {
+            attempt.stage = "integrity";
+            attempt.digest = verified.sha256;
+          }
           if (verified.bytes.byteLength !== record.size_bytes || verified.sha256 !== record.sha256) {
+            if (attempt) attempt.mismatch = { route, digest: verified.sha256 };
             throw new Error("Package \u6E90\u7801\u5927\u5C0F\u6216 SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
           }
           return source;
@@ -20266,6 +20343,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           lastError = error;
         }
       }
+      if (attempt?.mismatch) Object.assign(attempt, attempt.mismatch, { stage: "integrity" });
       throw new Error("Package \u6E90\u7801\u4E0B\u8F7D/\u6821\u9A8C\u5931\u8D25\uFF1A" + record.id + " \xB7 " + safeString(lastError?.message || lastError));
     }
     function resolveGlobal(globalName) {
@@ -20643,9 +20721,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               }), { packageId: state.id, version: version2, source: "indexeddb" });
               rolledBack.push({ id: state.id, from: state.activeVersion, to: version2 });
             } else restored.push({ id: state.id, version: version2 });
+            evidence.applied(record, version2 === state.activeVersion ? "cache" : "rollback");
             loaded = true;
             break;
           } catch (error) {
+            evidence.attempt(cached, "restore", "cache");
             lastError = error;
           }
         }
@@ -20664,6 +20744,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const signal = internalOptions.signal || null;
       const manifest = validateManifest(input);
       if (manifest.channel !== channel) throw new Error("Package manifest channel does not match this Loader channel.");
+      evidence.manifest(manifest, internalOptions.route || "direct");
       const task = (async () => {
         await measureStartup("package.update.cache-open", () => cache.open(), { source: "indexeddb" });
         const updated = [], unchanged = [], disabled = [], failed = [];
@@ -20675,14 +20756,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const enabled = state?.enabled ?? record.enabled_by_default;
           const installedVersion = current?.version || state?.activeVersion;
           if (internalOptions.fromRemote === true && installedVersion && compareVersions3(record.version, installedVersion) < 0) {
+            evidence.attempt(record, "stale", internalOptions.route);
             unchanged.push({ id: record.id, version: installedVersion, enabled });
             continue;
           }
           if (current?.version === record.version) {
+            const refresh = { stage: "activation", route: null };
             try {
               if (enabled && current.status !== "active") await core.start(record.id);
               else if (!enabled && current.status === "active") await core.stop(record.id);
               core.setEnabledState(record.id, enabled);
+              refresh.stage = "cache-read";
               let saved = await measureStartup("runtime.package.update.cache-read", () => cache.getModule(channel, record.id, record.version), metadata);
               if (saved) {
                 try {
@@ -20692,9 +20776,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
                 }
               }
               if (!saved) {
-                const source = await fetchSource(record, signal);
+                const source = await fetchSource(record, signal, refresh);
+                refresh.stage = "cache-write";
                 await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
               }
+              refresh.stage = "state-write";
               await measureStartup("runtime.package.update.state-write", () => cache.putState({
                 key: makeKey(channel, record.id, "state"),
                 channel,
@@ -20704,19 +20790,25 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
                 enabled,
                 updatedAt: state?.updatedAt || now()
               }), metadata);
+              evidence.settled(record.id);
               unchanged.push({ id: record.id, version: record.version, enabled });
             } catch (error) {
               if (error?.name === "AbortError") throw error;
+              evidence.attempt(record, refresh.stage, refresh.route, refresh.digest);
               failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
             }
             continue;
           }
+          const attempt = { stage: "download", route: null };
           let previousGlobal = resolveGlobal(record.global_name);
           let previousDefinition = previousGlobal?.definition || null;
           try {
-            const source = await fetchSource(record, signal);
+            const source = await fetchSource(record, signal, attempt);
+            attempt.stage = "cache-write";
             await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
+            attempt.stage = "activation";
             const result = await applyRecord(core, record, source, enabled, signal, "update");
+            attempt.stage = "state-write";
             const previousVersion = result.previousVersion || state?.activeVersion || null;
             const nextState = {
               key: makeKey(channel, record.id, "state"),
@@ -20744,10 +20836,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               }
               throw error;
             }
+            evidence.applied(record, attempt.route);
             if (enabled) updated.push({ id: record.id, version: record.version });
             else disabled.push({ id: record.id, version: record.version });
           } catch (error) {
             if (error?.name === "AbortError") throw error;
+            evidence.attempt(record, attempt.stage, attempt.route, attempt.digest);
             failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
           }
         }
@@ -20839,14 +20933,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }));
         assertSignal4(signal);
         assertAlive();
-        const valid = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
-        valid.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
-        if (!valid.length) {
+        const valid2 = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
+        valid2.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
+        if (!valid2.length) {
+          evidence.manifest(null, "unavailable");
           const errors = candidates.map((result) => result.reason);
           if (errors.length === 1) throw errors[0];
           throw new Error("Package manifest unavailable from all routes: " + errors.map((error) => safeString(error?.message || error, 360)).join("\uFF1B"));
         }
-        const selected = valid[0];
+        const selected = valid2[0];
         return update(core, selected.manifest, { fromRemote: true, signal, route: selected.route });
       })();
       remotePromise = task;
@@ -20876,6 +20971,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               enabled: false,
               updatedAt: now()
             });
+            evidence.applied(cached, "rollback");
             return true;
           }
         } catch {
@@ -20968,10 +21064,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         remoteController?.abort();
       } catch {
       }
+      evidence.clear();
       cache.close();
       return true;
     }
-    return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy });
+    return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy, getPackageEvidence: evidence.snapshot });
   }
 
   // runtime/core/startup-performance.js
@@ -21427,7 +21524,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.532";
+  var version = "0.3.533";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
