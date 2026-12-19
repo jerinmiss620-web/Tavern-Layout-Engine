@@ -1703,7 +1703,9 @@ export function createEnginePanelUI(options = {}) {
 
   async function copyDiagnosticsReport() {
     try {
-      const report = collectDiagnosticsSnapshot();
+      const report = typeof options.diagnostics?.collectReportAsync === 'function'
+        ? await options.diagnostics.collectReportAsync()
+        : collectDiagnosticsSnapshot();
       const reportText = JSON.stringify(report, null, 2);
       const copied = await copyDiagnosticsText(reportText, '诊断报告');
       if (copied) {

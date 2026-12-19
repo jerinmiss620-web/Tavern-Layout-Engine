@@ -1,4 +1,4 @@
-import { collectHostDiagnosticsSnapshot } from './host-diagnostics.js';
+import { collectHostDiagnosticsSnapshot, collectHostDiagnosticsSnapshotAsync } from './host-diagnostics.js';
 
 const STORAGE_KEY = 'tle.diagnosticMode';
 const ERROR_LIMIT = 30;
@@ -70,6 +70,7 @@ function safeModuleSnapshot(value) {
 export function createEngineDiagnosticsService(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
+  const scriptWindow = options.scriptWindow || null;
   let storage = options.storage || null;
   if (!storage && hostWindow) {
     try { storage = hostWindow.localStorage; } catch {}
@@ -298,23 +299,29 @@ export function createEngineDiagnosticsService(options = {}) {
     });
   }
 
-  function collectReport() {
+  function readReportInputs() {
     let modules = [];
     try { modules = safeModuleSnapshot(options.getCoreStatus?.()); } catch {}
     let sampleStatus = { active: false };
     try { sampleStatus = performanceSampler?.snapshot?.() || sampleStatus; } catch {}
-
-    const hostSnapshot = collectHostDiagnosticsSnapshot({
-      hostWindow,
-      hostDocument,
-      coreVersion: options.getCoreVersion?.() || 'unknown',
+    return {
       modules,
-      enabled,
-      started,
-      destroyed,
-      errorCount: errors.length,
-    });
+      sampleStatus,
+      snapshotOptions: {
+        hostWindow,
+        hostDocument,
+        scriptWindow,
+        coreVersion: options.getCoreVersion?.() || 'unknown',
+        modules,
+        enabled,
+        started,
+        destroyed,
+        errorCount: errors.length,
+      },
+    };
+  }
 
+  function assembleReport(hostSnapshot, modules, sampleStatus) {
     return {
       reportType: 'Tavern Layout Engine Diagnostics',
       reportVersion: 2,
@@ -339,6 +346,7 @@ export function createEngineDiagnosticsService(options = {}) {
           '设备与浏览器识别信息（UA/可用 Client Hints）、宿主类型与实际公开的版本字段',
           '屏幕、视口、安全区、焦点与键盘高度估算',
           'TLE Core 版本、功能包状态、导航/信息站/快切/聊天工具的可见运行状态',
+          '已安装的酒馆第三方扩展名称与启用状态，以及酒馆助手全局/预设/角色卡脚本名称与启用状态（不采集脚本源码或数据）',
           '关键 DOM 几何、计算样式、祖先层叠上下文与遮挡命中',
           '浏览器能力、可用的性能摘要及 Long Task 统计',
           '诊断模式开启后，本页面生命周期内最近 30 条脱敏 JS 错误',
@@ -346,7 +354,7 @@ export function createEngineDiagnosticsService(options = {}) {
           'TLE 启动阶段耗时与每个 Runtime 包的 init 耗时',
         ],
         excluded: [
-          '聊天正文、消息内容、角色卡、世界书正文、提示词',,
+          '聊天正文、消息内容、角色卡、世界书正文、提示词',
           'input/textarea 内容、表单值、API Key、访问令牌、Cookie、密码',
           'localStorage/sessionStorage 原始数据及任意 DOM 文本/HTML',
           '完整页面 URL、资源查询参数、片段、浏览器扩展 ID、本地文件完整路径',
@@ -354,6 +362,18 @@ export function createEngineDiagnosticsService(options = {}) {
         note: '设备型号、系统版本与宿主版本只在浏览器或宿主明确暴露时填写；UA 解析值会标注来源，不会从缺失信息推断。',
       },
     };
+  }
+
+  function collectReport() {
+    const { modules, sampleStatus, snapshotOptions } = readReportInputs();
+    const hostSnapshot = collectHostDiagnosticsSnapshot(snapshotOptions);
+    return assembleReport(hostSnapshot, modules, sampleStatus);
+  }
+
+  async function collectReportAsync() {
+    const { modules, sampleStatus, snapshotOptions } = readReportInputs();
+    const hostSnapshot = await collectHostDiagnosticsSnapshotAsync(snapshotOptions);
+    return assembleReport(hostSnapshot, modules, sampleStatus);
   }
 
   function recordCoreError(error, details = {}) {
@@ -378,5 +398,5 @@ export function createEngineDiagnosticsService(options = {}) {
     return true;
   }
 
-  return Object.freeze({ start, setEnabled, getStatus, getErrors, clearErrors, collectReport, recordCoreError, destroy });
+  return Object.freeze({ start, setEnabled, getStatus, getErrors, clearErrors, collectReport, collectReportAsync, recordCoreError, destroy });
 }
