@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -947,9 +948,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the original optional-package card exposes its More details action');
   assert.ok(wallpaperCard.querySelector('.tle-optional-card-header .tle-optional-heading-copy'));
   assert.ok(wallpaperCard.querySelector('.tle-optional-meta .tle-optional-version'));
-  assert.match(overrideCard.querySelector('.tle-optional-version').textContent, /v1\.88\.25/);
-  assert.ok(mobileEditCard, 'Engine Hub exposes Freesia Mobile Edit package controls');
-  assert.match(mobileEditCard.querySelector('.tle-optional-version').textContent, /v1\.3\.4/);
+  const optionalManifest = JSON.parse(readFileSync(new URL('../../../optional-modules/manifest.json', import.meta.url)));
+  for (const card of [wallpaperCard, overrideCard, mobileEditCard]) {
+    const pkg = optionalManifest.packages.find(item => item.key === card.dataset.tleOptionalCard);
+    assert.equal(card.querySelector('.tle-optional-version').textContent, '版本：v' + pkg.version + ' · 作者：' + pkg.author);
+  }
   assert.match(mobileEditCard.querySelector('.tle-optional-entry').textContent, /酒馆「扩展程序」面板 → Freesia 移动端编辑优化/);
   wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
   const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');

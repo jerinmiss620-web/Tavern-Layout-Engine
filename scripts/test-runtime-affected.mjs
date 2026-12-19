@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { classifyPackageCatalogChange, classifyRuntimeChanges } from './runtime-impact-classifier.mjs';
 
@@ -11,15 +11,16 @@ const beforeSha = process.env.TLE_BEFORE_SHA;
 const baseRef = baseBranch ? 'origin/' + baseBranch
   : beforeSha && !/^0+$/.test(beforeSha) ? beforeSha : 'HEAD^';
 const diffArgs = baseBranch
-  ? ['diff', '--name-only', baseRef + '...HEAD']
-  : ['diff', '--name-only', baseRef, 'HEAD'];
-let changed = git(diffArgs, true);
-if (changed === null) changed = git(['diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD']);
+  ? ['diff', '--no-renames', '--name-only', baseRef + '...HEAD']
+  : ['diff', '--no-renames', '--name-only', baseRef, 'HEAD'];
+// A missing baseline cannot prove that only the final commit matters.
+const changed = git(diffArgs, true) ?? '[unavailable-diff]';
 const changedFiles = changed.split('\n').map(value => value.trim()).filter(Boolean);
 let catalogChange = null;
 if (changedFiles.includes('runtime/packages.json')) {
   try {
-    const previous = JSON.parse(git(['show', baseRef + ':runtime/packages.json']));
+    const base = baseBranch ? git(['merge-base', baseRef, 'HEAD']) : baseRef;
+    const previous = JSON.parse(git(['show', base + ':runtime/packages.json']));
     const current = JSON.parse(git(['show', 'HEAD:runtime/packages.json']));
     catalogChange = classifyPackageCatalogChange(previous, current);
   } catch {
