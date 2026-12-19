@@ -52,7 +52,7 @@ function moduleScopeForPath(file) {
 
 export function classifyRuntimeChanges(changedFiles, catalogChange = null) {
   const scopes = new Set();
-  let full = false;
+  let full = !changedFiles?.length;
   let core = false;
   for (const file of [...new Set(changedFiles || [])]) {
     if (file === 'runtime/packages.json') {

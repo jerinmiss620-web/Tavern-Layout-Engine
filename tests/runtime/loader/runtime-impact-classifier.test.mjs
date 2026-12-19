@@ -125,3 +125,9 @@ test('each registered feature maps source, tests and version-only changes to one
   assert.equal(byId['world-info.layout'], 'world-info-layout');
   assert.throws(() => runtimeScopes({ packages: [...actual.packages, actual.packages.at(-1)] }), /Duplicate/);
 });
+
+test('an unavailable or empty diff cannot narrow the validation set', () => {
+  for (const paths of [[], ['[unavailable-diff]'], ['scripts/runtime-scopes.mjs']]) {
+    assert.deepEqual(classifyRuntimeChanges(paths), { full: true, core: false, scopes: ['all'] });
+  }
+});
