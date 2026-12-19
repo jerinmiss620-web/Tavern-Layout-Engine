@@ -232,3 +232,79 @@ test('Engine Diagnostics collects third-party extensions and sync/async TavernHe
   service.destroy();
   dom.window.close();
 });
+
+test('Engine Diagnostics discovers all installed SillyTavern third-party extensions and uses camelCase disabledExtensions + manifest display names', async () => {
+  const dom = new JSDOM(
+    '<!doctype html><html><head></head><body><div id="chat"></div></body></html>',
+    { url: 'https://tavern.test/', pretendToBeVisual: true, runScripts: 'outside-only' }
+  );
+  const { window } = dom;
+  const manifests = {
+    'third-party/ThemeInspector': { display_name: 'Freesia 诊断侠', version: '0.9.9-forensics.4' },
+    'third-party/Burnt-chicken-wings': { display_name: '焦香鸡翅', version: '3.0.9' },
+    'third-party/LittleWhiteBox': { display_name: 'LittleWhiteBox', version: '3.2.9' },
+    caption: { display_name: 'Image Captioning', version: '1.0.0' },
+  };
+  window.SillyTavern = {
+    getContext() {
+      return {
+        extensionSettings: {
+          disabledExtensions: ['third-party/Burnt-chicken-wings', 'third-party/LittleWhiteBox'],
+        },
+        getExtensionManifest(name) {
+          return manifests[name] || manifests['third-party/' + name] || null;
+        },
+      };
+    },
+  };
+  // Even if SillyTavern fetched manifest.json for a disabled extension (e.g. Burnt-chicken-wings),
+  // disabledExtensions must still classify it as disabled.
+  Object.defineProperty(window, 'performance', {
+    configurable: true,
+    value: {
+      getEntriesByType(type) {
+        if (type === 'resource') {
+          return [
+            { name: 'https://tavern.test/scripts/extensions/third-party/Burnt-chicken-wings/manifest.json' },
+            { name: 'https://tavern.test/scripts/extensions/third-party/ThemeInspector/index.js' },
+          ];
+        }
+        return [];
+      },
+    },
+  });
+  window.fetch = async url => {
+    assert.equal(url, '/api/extensions/discover');
+    return {
+      ok: true,
+      async json() {
+        return [
+          { name: 'caption', type: 'system' },
+          { name: 'third-party/ThemeInspector', type: 'local' },
+          { name: 'third-party/Burnt-chicken-wings', type: 'local' },
+          { name: 'third-party/LittleWhiteBox', type: 'local' },
+        ];
+      },
+    };
+  };
+
+  const service = createEngineDiagnosticsService({
+    hostWindow: window,
+    hostDocument: window.document,
+    getCoreVersion: () => '0.3.526',
+    getCoreStatus: () => [],
+  });
+  const asyncReport = await service.collectReportAsync();
+  assert.equal(asyncReport.extensions.status, 'detected');
+  assert.equal(asyncReport.extensions.enabledCount, 1);
+  assert.equal(asyncReport.extensions.disabledCount, 2);
+  assert.equal(asyncReport.extensions.builtInSystemCount, 1);
+  assert.deepEqual(asyncReport.extensions.enabled, ['Freesia 诊断侠 (ThemeInspector) v0.9.9-forensics.4']);
+  assert.deepEqual(asyncReport.extensions.disabled.slice().sort(), [
+    'LittleWhiteBox v3.2.9',
+    '焦香鸡翅 (Burnt-chicken-wings) v3.0.9',
+  ]);
+
+  service.destroy();
+  dom.window.close();
+});

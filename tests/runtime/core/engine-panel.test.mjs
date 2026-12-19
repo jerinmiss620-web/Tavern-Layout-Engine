@@ -698,12 +698,20 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engine.element.querySelector('footer.tle-author-credit'),
     'the Stable author-credit footer remains at the bottom of the control panel');
   const engineTabs = [...engine.element.querySelectorAll('[data-tle-engine-tab]')];
-  assert.deepEqual(engineTabs.map(tab => tab.textContent.trim()), ['导航信息', '页面布局', '聊天增强', '预设扩展', '兼容修复', '更新排查']);
+  assert.deepEqual(engineTabs.map(tab => tab.textContent.trim()), ['导航·信息', '布局·分组', '聊天增强', '预设·扩展', '兼容修复', '更新·排查']);
   assert.ok(engineTabs.every(tab => tab.classList.contains('menu_button') && tab.classList.contains('menu_button_icon')),
     'Engine Hub tabs inherit Tavern menu_button styling just like Organizer.');
   assert.match(engineStyle, /\.tle-engine-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
   assert.equal(engineTabs[0].getAttribute('aria-pressed'), 'true');
   assert.match(engineStyle, /\.tle-engine-tab\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--SmartThemeQuoteColor/);
+  const panelShell = engine.element.querySelector('.tle-engine-shell');
+  const panelTabs = engine.element.querySelector('[data-tle-engine-tabs]');
+  const panelScroll = engine.element.querySelector('[data-tle-engine-scroll]');
+  assert.ok(panelShell && panelTabs && panelScroll, 'Engine Hub separates fixed header/tabs from the scrollable body.');
+  assert.equal(panelShell.contains(engine.element.querySelector('.tle-header')), true);
+  assert.equal(panelScroll.contains(panelTabs), false, 'Tab bar must stay fixed outside the scrollable body.');
+  assert.equal(panelScroll.contains(engine.element.querySelector('[data-tle-setting="pc-hamburger"]').closest('.tle-section')), true);
+  assert.match(engineStyle, /#tle-control-panel \.tle-engine-scroll\s*\{[^}]*overflow-y:\s*auto;/);
   assert.equal(engine.element.querySelector('[data-tle-engine-tab-summary]'), null);
   assert.equal(engine.element.querySelector('[data-tle-setting="pc-hamburger"]').closest('.tle-section').hidden, false);
   assert.equal(engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('.tle-section').hidden, true);

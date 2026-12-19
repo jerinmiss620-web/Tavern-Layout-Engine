@@ -18,7 +18,9 @@ const STYLE_FIELDS = [
 const EXTENSION_LIST_LIMIT = 120;
 const SCRIPT_LIST_LIMIT = 120;
 const SCRIPT_SCOPES = ['global', 'preset', 'character'];
-const THIRD_PARTY_ASSET_RE = /(?:^|\/)scripts\/extensions\/third-party\/([^/?#]+)\//i;
+const THIRD_PARTY_ASSET_RE = /(?:^|\/)scripts\/extensions\/third-party\/([^/?#]+)\/([^?#]*)/i;
+const THIRD_PARTY_CODE_OR_STYLE_RE = /\.(?:js|mjs|css|wasm)$/i;
+const DISCOVER_TIMEOUT_MS = 2500;
 
 function safeLabel(value, limit = 160) {
   return String(value ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, limit);
@@ -33,22 +35,53 @@ function sanitizeExtensionName(raw) {
     decoded = safeLabel(decoded, 120);
     if (!decoded || /[:?#\\]/.test(decoded)) return null;
   }
-  const hasThirdPartyPrefix = /^third-party\//i.test(decoded);
-  const name = decoded.replace(/^third-party\//i, '').trim();
+  const hasThirdPartyPrefix = /^\/?third-party\//i.test(decoded);
+  const name = decoded.replace(/^\/?(?:third-party\/)?/i, '').trim();
   if (!name || name === '.' || name === '..' || name.includes('/')) return null;
   return { raw: decoded, name: safeLabel(name, 80), hasThirdPartyPrefix };
 }
 
-function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi) {
+async function discoverHostExtensionsAsync(hostWindow, stApi) {
+  if (!stApi || typeof hostWindow?.fetch !== 'function') return null;
+  let timer = null;
+  const controller = typeof hostWindow.AbortController === 'function' ? new hostWindow.AbortController() : null;
+  try {
+    if (controller && typeof hostWindow.setTimeout === 'function') {
+      timer = hostWindow.setTimeout(() => {
+        try { controller.abort(); } catch {}
+      }, DISCOVER_TIMEOUT_MS);
+    }
+    const fetchOptions = controller ? { signal: controller.signal, credentials: 'same-origin' } : { credentials: 'same-origin' };
+    const response = await hostWindow.fetch('/api/extensions/discover', fetchOptions);
+    if (!response?.ok || typeof response.json !== 'function') return null;
+    const payload = await response.json();
+    return Array.isArray(payload) ? payload : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer !== null) {
+      try { hostWindow.clearTimeout?.(timer); } catch {}
+    }
+  }
+}
+
+function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, discoveredExtensions = null) {
   const extensionSettings = diagnosticSafe(() => context?.extensionSettings || context?.extension_settings || null, null);
   const extensionTypes = diagnosticSafe(
     () => context?.extensionTypes || context?.extension_types || hostWindow?.extension_types || null,
     null
   );
-  const rawDisabledList = diagnosticSafe(
+  const disabledCamel = diagnosticSafe(
+    () => (Array.isArray(extensionSettings?.disabledExtensions) ? extensionSettings.disabledExtensions : null),
+    null
+  );
+  const disabledSnake = diagnosticSafe(
     () => (Array.isArray(extensionSettings?.disabled_extensions) ? extensionSettings.disabled_extensions : null),
     null
   );
+  const rawDisabledList = (disabledCamel || disabledSnake)
+    ? [...(disabledCamel || []), ...(disabledSnake || [])]
+    : null;
 
   const disabledEntries = [];
   const disabledSet = new Set();
@@ -65,7 +98,8 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi) {
   }
 
   const sources = new Set();
-  if (rawDisabledList) sources.add('extensionSettings.disabled_extensions');
+  if (disabledCamel) sources.add('extensionSettings.disabledExtensions');
+  if (disabledSnake) sources.add('extensionSettings.disabled_extensions');
   if (extensionTypes && typeof extensionTypes === 'object') sources.add('extensionTypes');
 
   const candidates = new Map();
@@ -91,6 +125,18 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi) {
       explicitDisabled: typeof hints.explicitDisabled === 'boolean' ? hints.explicitDisabled : prev.explicitDisabled,
       fromThirdPartyAsset: prev.fromThirdPartyAsset || Boolean(hints.fromThirdPartyAsset),
     });
+  }
+
+  if (Array.isArray(discoveredExtensions)) {
+    for (const item of discoveredExtensions) {
+      if (typeof item === 'string') {
+        addCandidate(item, 'api:/api/extensions/discover');
+      } else if (item && typeof item === 'object' && item.name) {
+        addCandidate(item.name, 'api:/api/extensions/discover', {
+          explicitType: typeof item.type === 'string' ? safeLabel(item.type, 40) : null,
+        });
+      }
+    }
   }
 
   const rawExtensionNames = diagnosticSafe(() => {
@@ -136,17 +182,24 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi) {
     }
   }
 
-  // Resource timing and DOM stylesheet/script tags reveal loaded third-party ST extensions
+  // Resource timing and DOM stylesheet/script tags reveal third-party ST extensions
   // by folder segment only; full URLs and query strings are never retained.
+  // Manifest fetches happen for disabled extensions too, so only JS/CSS/WASM assets
+  // or explicit DOM/runtime flags indicate activation when disabledExtensions is absent.
   const performanceEntries = diagnosticSafe(
     () => (typeof hostWindow.performance?.getEntriesByType === 'function' ? hostWindow.performance.getEntriesByType('resource') : []),
     []
   );
   for (const entry of performanceEntries) {
     const match = String(entry?.name || '').match(THIRD_PARTY_ASSET_RE);
-    if (match?.[1]) {
-      addCandidate('third-party/' + match[1], 'resource-timing:third-party', { fromThirdPartyAsset: true });
-    }
+    if (!match?.[1]) continue;
+    const tail = String(match[2] || '');
+    const isCodeOrStyle = THIRD_PARTY_CODE_OR_STYLE_RE.test(tail);
+    addCandidate(
+      'third-party/' + match[1],
+      isCodeOrStyle ? 'resource-timing:third-party' : 'resource-timing:third-party-manifest',
+      { fromThirdPartyAsset: true }
+    );
   }
 
   const domAssetNodes = diagnosticSafe(() => hostDocument.querySelectorAll('link[href], script[src]'), []);
@@ -167,7 +220,17 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi) {
   );
   for (const node of domExtNodes) {
     const extName = node.getAttribute?.('data-extension-name') || node.getAttribute?.('data-name');
-    if (extName) addCandidate(extName, 'dom-extension-attrs');
+    if (!extName) continue;
+    const checkbox = diagnosticSafe(() => node.querySelector?.('.extension_toggle input[type="checkbox"], input.extension_enabled[type="checkbox"]'), null);
+    const explicitDisabled = diagnosticSafe(() => {
+      if (node.classList?.contains('checkbox_disabled') || node.querySelector?.('.checkbox_disabled, .extension_disabled')) return true;
+      if (checkbox && typeof checkbox.checked === 'boolean') return !checkbox.checked;
+      return null;
+    }, null);
+    addCandidate(extName, 'dom-extension-attrs', {
+      hasThirdPartyPrefix: /^\/|third-party\//i.test(extName),
+      explicitDisabled,
+    });
   }
 
   for (const disabledItem of disabledEntries) {
@@ -184,11 +247,34 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi) {
   let hasThirdPartyClassificationSignal = Boolean(extensionTypes && typeof extensionTypes === 'object');
   if (!hasThirdPartyClassificationSignal) {
     for (const item of candidates.values()) {
-      if (item.hasThirdPartyPrefix || item.fromThirdPartyAsset || item.explicitType === 'third-party') {
+      if (item.hasThirdPartyPrefix || item.fromThirdPartyAsset || item.explicitType === 'third-party'
+        || item.explicitType === 'local' || item.explicitType === 'global') {
         hasThirdPartyClassificationSignal = true;
         break;
       }
     }
+  }
+
+  function formatExtensionLabel(item) {
+    if (typeof context?.getExtensionManifest === 'function') {
+      const manifest = diagnosticSafe(
+        () => context.getExtensionManifest('third-party/' + item.name) || context.getExtensionManifest(item.name),
+        null
+      );
+      if (manifest && typeof manifest === 'object') {
+        const displayName = safeLabel(manifest.display_name || manifest.name || '', 60);
+        const version = safeLabel(manifest.version || '', 24);
+        let label = item.name;
+        if (displayName && displayName.toLowerCase() !== item.name.toLowerCase()) {
+          label = displayName + ' (' + item.name + ')';
+        } else if (displayName) {
+          label = displayName;
+        }
+        if (version) label += ' v' + version;
+        return label;
+      }
+    }
+    return item.name;
   }
 
   const enabled = [];
@@ -210,11 +296,14 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi) {
     }
 
     const isDisabled = disabledSet.has(item.name.toLowerCase()) || item.explicitDisabled === true;
-    if (isDisabled) disabled.push(item.name);
-    else enabled.push(item.name);
+    const label = formatExtensionLabel(item);
+    if (isDisabled) disabled.push(label);
+    else enabled.push(label);
   }
 
-  const hasCatalogSource = [...sources].some(src => src !== 'extensionSettings.disabled_extensions' && src !== 'extensionTypes');
+  const hasCatalogSource = [...sources].some(
+    src => src !== 'extensionSettings.disabledExtensions' && src !== 'extensionSettings.disabled_extensions' && src !== 'extensionTypes'
+  );
   const status = hasCatalogSource
     ? 'detected'
     : (disabledEntries.length > 0 ? 'partial-disabled-only' : 'not-exposed-by-host');
@@ -717,7 +806,7 @@ function collectSafeArea(hostWindow, hostDocument) {
   }
 }
 
-function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null) {
+function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null, prebuiltExtensions = null) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   if (!hostWindow || !hostDocument?.documentElement) {
@@ -782,7 +871,7 @@ function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null) {
   );
   const helperVersion = versionFrom([['TavernHelper', helperObject]]);
   const helperScriptApi = resolveGetScriptTreesApi(options, hostWindow);
-  const extensions = collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi);
+  const extensions = prebuiltExtensions || collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi);
   const tavernHelperScripts = prebuiltScripts || collectTavernHelperScriptsSync(options, hostWindow);
   const browser = parseBrowser(userAgent, clientHints);
   const osFromUA = parseOperatingSystem(userAgent, nav);
@@ -1277,8 +1366,14 @@ export async function collectHostDiagnosticsSnapshotAsync(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   if (!hostWindow || !hostDocument?.documentElement) {
-    return buildHostDiagnosticsSnapshot(options, null);
+    return buildHostDiagnosticsSnapshot(options, null, null);
   }
-  const tavernHelperScripts = await collectTavernHelperScriptsAsync(options, hostWindow);
-  return buildHostDiagnosticsSnapshot(options, tavernHelperScripts);
+  const context = diagnosticSafe(() => hostWindow.SillyTavern?.getContext?.(), null);
+  const stApi = diagnosticSafe(() => hostWindow.SillyTavern || null, null);
+  const [tavernHelperScripts, discoveredExtensions] = await Promise.all([
+    collectTavernHelperScriptsAsync(options, hostWindow),
+    discoverHostExtensionsAsync(hostWindow, stApi),
+  ]);
+  const prebuiltExtensions = collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, discoveredExtensions);
+  return buildHostDiagnosticsSnapshot(options, tavernHelperScripts, prebuiltExtensions);
 }

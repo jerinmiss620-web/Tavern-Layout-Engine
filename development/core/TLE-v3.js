@@ -10569,7 +10569,7 @@ body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer
   min-height: 0 !important;
   max-height: none !important;
   margin: 0 !important;
-  overflow: auto !important;
+  overflow: hidden !important;
   padding: 14px !important;
   box-sizing: border-box !important;
   z-index: 3006 !important;
@@ -10584,13 +10584,31 @@ body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer
 body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-overlay) { z-index: 10020 !important; }
 
       #tle-control-panel > section { margin-block: 5px 10px; }
+      #tle-control-panel .tle-engine-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+      }
+      #tle-control-panel .tle-engine-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding-inline-end: 2px;
+      }
+      #tle-control-panel .tle-engine-scroll > section { margin-block: 5px 10px; }
       #tle-control-panel .tle-header {
         display: flex;
+        flex: 0 0 auto;
         flex-direction: column;
         align-items: flex-start;
         gap: 8px;
         justify-content: center;
-        margin-bottom: 14px;
+        margin-bottom: 10px;
       }
       #tle-control-panel .tle-title {
         margin: 0;
@@ -10935,7 +10953,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     dialog.popup:is([data-tle-native-popup], [data-tle-gallery-greetings], .freesia-gallery-description-editor-popup, [data-freesia-gallery-layout-attached="true"])::backdrop,
     dialog.popup:has([data-tle-native-popup])::backdrop { background: rgb(from var(--SmartThemeBlurTintColor) r g b / .5); }
   `;
-    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-control-panel > .tle-section[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; padding: 0; }\n#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; margin: 0; white-space: nowrap; }\n#tle-control-panel .tle-engine-tab[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); color: var(--SmartThemeQuoteColor, inherit); }\n#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n#tle-control-panel .tle-update-heading { margin-top: 6px; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
+    style.textContent += '\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n#tle-control-panel .tle-section[hidden] { display: none !important; }\n#tle-control-panel .tle-engine-tabs { display: grid; flex: 0 0 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; padding: 0; }\n#tle-control-panel .tle-engine-tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; margin: 0; white-space: nowrap; }\n#tle-control-panel .tle-engine-tab[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); color: var(--SmartThemeQuoteColor, inherit); }\n#tle-control-panel .tle-engine-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; background: #63ae84; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n#tle-control-panel .tle-engine-tab-dot[hidden] { display: none !important; }\n#tle-control-panel .tle-update-heading { margin-top: 6px; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] > .tle-quick-picker-surface { overflow: hidden; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px; text-align: left; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li { margin-block: 0 6px; overflow-wrap: anywhere; }\n#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p { margin: 0; overflow-wrap: anywhere; }\n';
     const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
@@ -11997,12 +12015,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const ENGINE_TABS = [
       {
         id: "navigation",
-        label: "\u5BFC\u822A\u4FE1\u606F",
+        label: "\u5BFC\u822A\xB7\u4FE1\u606F",
         sections: [navigationInteractionSection, navigationSection, informationSection]
       },
       {
         id: "layout",
-        label: "\u9875\u9762\u5E03\u5C40",
+        label: "\u5E03\u5C40\xB7\u5206\u7EC4",
         sections: [homeSection, foldSection, groupingSection, layoutSection]
       },
       {
@@ -12012,7 +12030,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       {
         id: "extensions",
-        label: "\u9884\u8BBE\u6269\u5C55",
+        label: "\u9884\u8BBE\xB7\u6269\u5C55",
         sections: [presetSection, optionalSection]
       },
       {
@@ -12022,10 +12040,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       {
         id: "system",
-        label: "\u66F4\u65B0\u6392\u67E5",
+        label: "\u66F4\u65B0\xB7\u6392\u67E5",
         sections: [updateSection, engineStateSection, diagnosticsSection]
       }
     ];
+    const panelShell = makeNode(hostDocument2, "div", "tle-engine-shell");
+    const panelScroll = makeNode(hostDocument2, "div", "tle-engine-scroll");
+    panelScroll.dataset.tleEngineScroll = "";
     const tabBar = makeNode(hostDocument2, "div", "tle-engine-tabs");
     tabBar.dataset.tleEngineTabs = "true";
     tabBar.setAttribute("role", "tablist");
@@ -12035,6 +12056,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     let activeTabId = "navigation";
     function setActiveTab(nextTabId) {
       const target = ENGINE_TABS.find((item) => item.id === nextTabId) || ENGINE_TABS[0];
+      const changed = activeTabId !== target.id;
       activeTabId = target.id;
       const visibleSections = new Set(target.sections);
       for (const tab of ENGINE_TABS) {
@@ -12049,6 +12071,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           section.hidden = !visibleSections.has(section);
         }
       }
+      if (changed) panelScroll.scrollTop = 0;
     }
     for (const tab of ENGINE_TABS) {
       const button = makeNode(hostDocument2, "button", "menu_button menu_button_icon tle-engine-tab", tab.label);
@@ -12069,9 +12092,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       tabBar.appendChild(button);
     }
     setActiveTab(activeTabId);
-    panel.append(
-      header,
-      tabBar,
+    panelScroll.append(
       navigationInteractionSection,
       navigationSection,
       informationSection,
@@ -12090,6 +12111,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       status,
       footer
     );
+    panelShell.append(header, tabBar, panelScroll);
+    panel.append(panelShell);
     let destroyed = false;
     let busy = false;
     let presetReasoningBusy = false;
@@ -15710,7 +15733,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var EXTENSION_LIST_LIMIT = 120;
   var SCRIPT_LIST_LIMIT = 120;
   var SCRIPT_SCOPES = ["global", "preset", "character"];
-  var THIRD_PARTY_ASSET_RE = /(?:^|\/)scripts\/extensions\/third-party\/([^/?#]+)\//i;
+  var THIRD_PARTY_ASSET_RE = /(?:^|\/)scripts\/extensions\/third-party\/([^/?#]+)\/([^?#]*)/i;
+  var THIRD_PARTY_CODE_OR_STYLE_RE = /\.(?:js|mjs|css|wasm)$/i;
+  var DISCOVER_TIMEOUT_MS = 2500;
   function safeLabel(value, limit = 160) {
     return String(value ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, limit);
   }
@@ -15727,21 +15752,55 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       decoded = safeLabel(decoded, 120);
       if (!decoded || /[:?#\\]/.test(decoded)) return null;
     }
-    const hasThirdPartyPrefix = /^third-party\//i.test(decoded);
-    const name = decoded.replace(/^third-party\//i, "").trim();
+    const hasThirdPartyPrefix = /^\/?third-party\//i.test(decoded);
+    const name = decoded.replace(/^\/?(?:third-party\/)?/i, "").trim();
     if (!name || name === "." || name === ".." || name.includes("/")) return null;
     return { raw: decoded, name: safeLabel(name, 80), hasThirdPartyPrefix };
   }
-  function collectExtensionsSnapshot(hostWindow2, hostDocument2, context, stApi) {
+  async function discoverHostExtensionsAsync(hostWindow2, stApi) {
+    if (!stApi || typeof hostWindow2?.fetch !== "function") return null;
+    let timer = null;
+    const controller = typeof hostWindow2.AbortController === "function" ? new hostWindow2.AbortController() : null;
+    try {
+      if (controller && typeof hostWindow2.setTimeout === "function") {
+        timer = hostWindow2.setTimeout(() => {
+          try {
+            controller.abort();
+          } catch {
+          }
+        }, DISCOVER_TIMEOUT_MS);
+      }
+      const fetchOptions = controller ? { signal: controller.signal, credentials: "same-origin" } : { credentials: "same-origin" };
+      const response = await hostWindow2.fetch("/api/extensions/discover", fetchOptions);
+      if (!response?.ok || typeof response.json !== "function") return null;
+      const payload = await response.json();
+      return Array.isArray(payload) ? payload : null;
+    } catch {
+      return null;
+    } finally {
+      if (timer !== null) {
+        try {
+          hostWindow2.clearTimeout?.(timer);
+        } catch {
+        }
+      }
+    }
+  }
+  function collectExtensionsSnapshot(hostWindow2, hostDocument2, context, stApi, discoveredExtensions = null) {
     const extensionSettings = diagnosticSafe(() => context?.extensionSettings || context?.extension_settings || null, null);
     const extensionTypes = diagnosticSafe(
       () => context?.extensionTypes || context?.extension_types || hostWindow2?.extension_types || null,
       null
     );
-    const rawDisabledList = diagnosticSafe(
+    const disabledCamel = diagnosticSafe(
+      () => Array.isArray(extensionSettings?.disabledExtensions) ? extensionSettings.disabledExtensions : null,
+      null
+    );
+    const disabledSnake = diagnosticSafe(
       () => Array.isArray(extensionSettings?.disabled_extensions) ? extensionSettings.disabled_extensions : null,
       null
     );
+    const rawDisabledList = disabledCamel || disabledSnake ? [...disabledCamel || [], ...disabledSnake || []] : null;
     const disabledEntries = [];
     const disabledSet = /* @__PURE__ */ new Set();
     if (rawDisabledList) {
@@ -15756,7 +15815,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     }
     const sources = /* @__PURE__ */ new Set();
-    if (rawDisabledList) sources.add("extensionSettings.disabled_extensions");
+    if (disabledCamel) sources.add("extensionSettings.disabledExtensions");
+    if (disabledSnake) sources.add("extensionSettings.disabled_extensions");
     if (extensionTypes && typeof extensionTypes === "object") sources.add("extensionTypes");
     const candidates = /* @__PURE__ */ new Map();
     function addCandidate(rawName, sourceTag, hints = {}) {
@@ -15779,6 +15839,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         explicitDisabled: typeof hints.explicitDisabled === "boolean" ? hints.explicitDisabled : prev.explicitDisabled,
         fromThirdPartyAsset: prev.fromThirdPartyAsset || Boolean(hints.fromThirdPartyAsset)
       });
+    }
+    if (Array.isArray(discoveredExtensions)) {
+      for (const item of discoveredExtensions) {
+        if (typeof item === "string") {
+          addCandidate(item, "api:/api/extensions/discover");
+        } else if (item && typeof item === "object" && item.name) {
+          addCandidate(item.name, "api:/api/extensions/discover", {
+            explicitType: typeof item.type === "string" ? safeLabel(item.type, 40) : null
+          });
+        }
+      }
     }
     const rawExtensionNames = diagnosticSafe(() => {
       if (Array.isArray(context?.extensionNames)) return { list: context.extensionNames, source: "context.extensionNames" };
@@ -15826,9 +15897,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     for (const entry of performanceEntries) {
       const match = String(entry?.name || "").match(THIRD_PARTY_ASSET_RE);
-      if (match?.[1]) {
-        addCandidate("third-party/" + match[1], "resource-timing:third-party", { fromThirdPartyAsset: true });
-      }
+      if (!match?.[1]) continue;
+      const tail = String(match[2] || "");
+      const isCodeOrStyle = THIRD_PARTY_CODE_OR_STYLE_RE.test(tail);
+      addCandidate(
+        "third-party/" + match[1],
+        isCodeOrStyle ? "resource-timing:third-party" : "resource-timing:third-party-manifest",
+        { fromThirdPartyAsset: true }
+      );
     }
     const domAssetNodes = diagnosticSafe(() => hostDocument2.querySelectorAll("link[href], script[src]"), []);
     for (const node of domAssetNodes) {
@@ -15846,7 +15922,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     for (const node of domExtNodes) {
       const extName = node.getAttribute?.("data-extension-name") || node.getAttribute?.("data-name");
-      if (extName) addCandidate(extName, "dom-extension-attrs");
+      if (!extName) continue;
+      const checkbox = diagnosticSafe(() => node.querySelector?.('.extension_toggle input[type="checkbox"], input.extension_enabled[type="checkbox"]'), null);
+      const explicitDisabled = diagnosticSafe(() => {
+        if (node.classList?.contains("checkbox_disabled") || node.querySelector?.(".checkbox_disabled, .extension_disabled")) return true;
+        if (checkbox && typeof checkbox.checked === "boolean") return !checkbox.checked;
+        return null;
+      }, null);
+      addCandidate(extName, "dom-extension-attrs", {
+        hasThirdPartyPrefix: /^\/|third-party\//i.test(extName),
+        explicitDisabled
+      });
     }
     for (const disabledItem of disabledEntries) {
       const key = disabledItem.name.toLowerCase();
@@ -15861,11 +15947,32 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     let hasThirdPartyClassificationSignal = Boolean(extensionTypes && typeof extensionTypes === "object");
     if (!hasThirdPartyClassificationSignal) {
       for (const item of candidates.values()) {
-        if (item.hasThirdPartyPrefix || item.fromThirdPartyAsset || item.explicitType === "third-party") {
+        if (item.hasThirdPartyPrefix || item.fromThirdPartyAsset || item.explicitType === "third-party" || item.explicitType === "local" || item.explicitType === "global") {
           hasThirdPartyClassificationSignal = true;
           break;
         }
       }
+    }
+    function formatExtensionLabel(item) {
+      if (typeof context?.getExtensionManifest === "function") {
+        const manifest = diagnosticSafe(
+          () => context.getExtensionManifest("third-party/" + item.name) || context.getExtensionManifest(item.name),
+          null
+        );
+        if (manifest && typeof manifest === "object") {
+          const displayName = safeLabel(manifest.display_name || manifest.name || "", 60);
+          const version2 = safeLabel(manifest.version || "", 24);
+          let label = item.name;
+          if (displayName && displayName.toLowerCase() !== item.name.toLowerCase()) {
+            label = displayName + " (" + item.name + ")";
+          } else if (displayName) {
+            label = displayName;
+          }
+          if (version2) label += " v" + version2;
+          return label;
+        }
+      }
+      return item.name;
     }
     const enabled = [];
     const disabled = [];
@@ -15878,10 +15985,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         continue;
       }
       const isDisabled = disabledSet.has(item.name.toLowerCase()) || item.explicitDisabled === true;
-      if (isDisabled) disabled.push(item.name);
-      else enabled.push(item.name);
+      const label = formatExtensionLabel(item);
+      if (isDisabled) disabled.push(label);
+      else enabled.push(label);
     }
-    const hasCatalogSource = [...sources].some((src) => src !== "extensionSettings.disabled_extensions" && src !== "extensionTypes");
+    const hasCatalogSource = [...sources].some(
+      (src) => src !== "extensionSettings.disabledExtensions" && src !== "extensionSettings.disabled_extensions" && src !== "extensionTypes"
+    );
     const status = hasCatalogSource ? "detected" : disabledEntries.length > 0 ? "partial-disabled-only" : "not-exposed-by-host";
     return {
       status,
@@ -16371,7 +16481,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     }
   }
-  function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null) {
+  function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null, prebuiltExtensions = null) {
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     if (!hostWindow2 || !hostDocument2?.documentElement) {
@@ -16436,7 +16546,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     const helperVersion = versionFrom([["TavernHelper", helperObject]]);
     const helperScriptApi = resolveGetScriptTreesApi(options, hostWindow2);
-    const extensions = collectExtensionsSnapshot(hostWindow2, hostDocument2, context, stApi);
+    const extensions = prebuiltExtensions || collectExtensionsSnapshot(hostWindow2, hostDocument2, context, stApi);
     const tavernHelperScripts = prebuiltScripts || collectTavernHelperScriptsSync(options, hostWindow2);
     const browser = parseBrowser(userAgent, clientHints);
     const osFromUA = parseOperatingSystem(userAgent, nav);
@@ -16954,10 +17064,16 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const hostWindow2 = options.hostWindow || null;
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     if (!hostWindow2 || !hostDocument2?.documentElement) {
-      return buildHostDiagnosticsSnapshot(options, null);
+      return buildHostDiagnosticsSnapshot(options, null, null);
     }
-    const tavernHelperScripts = await collectTavernHelperScriptsAsync(options, hostWindow2);
-    return buildHostDiagnosticsSnapshot(options, tavernHelperScripts);
+    const context = diagnosticSafe(() => hostWindow2.SillyTavern?.getContext?.(), null);
+    const stApi = diagnosticSafe(() => hostWindow2.SillyTavern || null, null);
+    const [tavernHelperScripts, discoveredExtensions] = await Promise.all([
+      collectTavernHelperScriptsAsync(options, hostWindow2),
+      discoverHostExtensionsAsync(hostWindow2, stApi)
+    ]);
+    const prebuiltExtensions = collectExtensionsSnapshot(hostWindow2, hostDocument2, context, stApi, discoveredExtensions);
+    return buildHostDiagnosticsSnapshot(options, tavernHelperScripts, prebuiltExtensions);
   }
 
   // runtime/core/engine-diagnostics.js
@@ -21264,7 +21380,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.525";
+  var version = "0.3.526";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
