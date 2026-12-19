@@ -114,6 +114,7 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, dis
       explicitType: null,
       explicitDisabled: null,
       fromThirdPartyAsset: false,
+      installedOnHost: false,
     };
     const rawType = extensionTypes && typeof extensionTypes === 'object'
       ? (extensionTypes[parsed.raw] || extensionTypes[parsed.name] || extensionTypes['third-party/' + parsed.name] || null)
@@ -124,6 +125,7 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, dis
       explicitType: hints.explicitType || prev.explicitType || (typeof rawType === 'string' ? safeLabel(rawType, 40) : null),
       explicitDisabled: typeof hints.explicitDisabled === 'boolean' ? hints.explicitDisabled : prev.explicitDisabled,
       fromThirdPartyAsset: prev.fromThirdPartyAsset || Boolean(hints.fromThirdPartyAsset),
+      installedOnHost: prev.installedOnHost || hints.installedOnHost !== false,
     });
   }
 
@@ -236,7 +238,7 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, dis
   for (const disabledItem of disabledEntries) {
     const key = disabledItem.name.toLowerCase();
     if (!candidates.has(key)) {
-      addCandidate(disabledItem.raw, null, { explicitDisabled: true });
+      addCandidate(disabledItem.raw, null, { explicitDisabled: true, installedOnHost: false });
     } else {
       const existing = candidates.get(key);
       if (disabledItem.hasThirdPartyPrefix) existing.hasThirdPartyPrefix = true;
@@ -255,33 +257,45 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, dis
     }
   }
 
-  function formatExtensionLabel(item) {
-    if (typeof context?.getExtensionManifest === 'function') {
+  const manifestMap = new Map();
+  let anyManifestFound = false;
+  if (typeof context?.getExtensionManifest === 'function') {
+    for (const [key, item] of candidates.entries()) {
       const manifest = diagnosticSafe(
         () => context.getExtensionManifest('third-party/' + item.name) || context.getExtensionManifest(item.name),
         null
       );
       if (manifest && typeof manifest === 'object') {
-        const displayName = safeLabel(manifest.display_name || manifest.name || '', 60);
-        const version = safeLabel(manifest.version || '', 24);
-        let label = item.name;
-        if (displayName && displayName.toLowerCase() !== item.name.toLowerCase()) {
-          label = displayName + ' (' + item.name + ')';
-        } else if (displayName) {
-          label = displayName;
-        }
-        if (version) label += ' v' + version;
-        return label;
+        manifestMap.set(key, manifest);
+        anyManifestFound = true;
       }
+    }
+  }
+
+  function formatExtensionLabel(item, manifest) {
+    if (manifest && typeof manifest === 'object') {
+      const displayName = safeLabel(manifest.display_name || manifest.name || '', 60);
+      const version = safeLabel(manifest.version || '', 24);
+      let label = item.name;
+      if (displayName && displayName.toLowerCase() !== item.name.toLowerCase()) {
+        label = displayName + ' (' + item.name + ')';
+      } else if (displayName) {
+        label = displayName;
+      }
+      if (version) label += ' v' + version;
+      return label;
     }
     return item.name;
   }
 
+  const canDetectStaleDisabled = Array.isArray(discoveredExtensions) || anyManifestFound || domExtNodes.length > 0;
   const enabled = [];
   const disabled = [];
+  const staleDisabledEntries = [];
   let builtInSystemCount = 0;
 
-  for (const item of candidates.values()) {
+  for (const [key, item] of candidates.entries()) {
+    const manifest = manifestMap.get(key) || null;
     const typeLower = String(item.explicitType || '').toLowerCase();
     const isThirdParty = item.hasThirdPartyPrefix
       || item.fromThirdPartyAsset
@@ -296,7 +310,13 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, dis
     }
 
     const isDisabled = disabledSet.has(item.name.toLowerCase()) || item.explicitDisabled === true;
-    const label = formatExtensionLabel(item);
+    const isStaleDisabled = isDisabled && canDetectStaleDisabled && !item.installedOnHost && !manifest;
+    if (isStaleDisabled) {
+      staleDisabledEntries.push(item.name);
+      continue;
+    }
+
+    const label = formatExtensionLabel(item, manifest);
     if (isDisabled) disabled.push(label);
     else enabled.push(label);
   }
@@ -315,9 +335,11 @@ function collectExtensionsSnapshot(hostWindow, hostDocument, context, stApi, dis
     disabledCount: disabled.length,
     totalCount: enabled.length + disabled.length,
     builtInSystemCount,
+    staleDisabledCount: staleDisabledEntries.length,
     truncated: enabled.length > EXTENSION_LIST_LIMIT || disabled.length > EXTENSION_LIST_LIMIT,
     enabled: enabled.slice(0, EXTENSION_LIST_LIMIT),
     disabled: disabled.slice(0, EXTENSION_LIST_LIMIT),
+    staleDisabledEntries: staleDisabledEntries.slice(0, EXTENSION_LIST_LIMIT),
     sources: [...sources],
   };
 }
@@ -819,9 +841,11 @@ function buildHostDiagnosticsSnapshot(options = {}, prebuiltScripts = null, preb
         disabledCount: 0,
         totalCount: 0,
         builtInSystemCount: 0,
+        staleDisabledCount: 0,
         truncated: false,
         enabled: [],
         disabled: [],
+        staleDisabledEntries: [],
         sources: [],
       },
       tavernHelperScripts: prebuiltScripts || finalizeTavernHelperScripts(null, {}),

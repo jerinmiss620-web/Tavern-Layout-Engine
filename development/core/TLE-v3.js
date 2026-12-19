@@ -15829,7 +15829,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         hasThirdPartyPrefix: false,
         explicitType: null,
         explicitDisabled: null,
-        fromThirdPartyAsset: false
+        fromThirdPartyAsset: false,
+        installedOnHost: false
       };
       const rawType = extensionTypes && typeof extensionTypes === "object" ? extensionTypes[parsed.raw] || extensionTypes[parsed.name] || extensionTypes["third-party/" + parsed.name] || null : null;
       candidates.set(key, {
@@ -15837,7 +15838,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         hasThirdPartyPrefix: prev.hasThirdPartyPrefix || parsed.hasThirdPartyPrefix || Boolean(hints.hasThirdPartyPrefix),
         explicitType: hints.explicitType || prev.explicitType || (typeof rawType === "string" ? safeLabel(rawType, 40) : null),
         explicitDisabled: typeof hints.explicitDisabled === "boolean" ? hints.explicitDisabled : prev.explicitDisabled,
-        fromThirdPartyAsset: prev.fromThirdPartyAsset || Boolean(hints.fromThirdPartyAsset)
+        fromThirdPartyAsset: prev.fromThirdPartyAsset || Boolean(hints.fromThirdPartyAsset),
+        installedOnHost: prev.installedOnHost || hints.installedOnHost !== false
       });
     }
     if (Array.isArray(discoveredExtensions)) {
@@ -15937,7 +15939,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     for (const disabledItem of disabledEntries) {
       const key = disabledItem.name.toLowerCase();
       if (!candidates.has(key)) {
-        addCandidate(disabledItem.raw, null, { explicitDisabled: true });
+        addCandidate(disabledItem.raw, null, { explicitDisabled: true, installedOnHost: false });
       } else {
         const existing = candidates.get(key);
         if (disabledItem.hasThirdPartyPrefix) existing.hasThirdPartyPrefix = true;
@@ -15953,31 +15955,42 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
       }
     }
-    function formatExtensionLabel(item) {
-      if (typeof context?.getExtensionManifest === "function") {
+    const manifestMap = /* @__PURE__ */ new Map();
+    let anyManifestFound = false;
+    if (typeof context?.getExtensionManifest === "function") {
+      for (const [key, item] of candidates.entries()) {
         const manifest = diagnosticSafe(
           () => context.getExtensionManifest("third-party/" + item.name) || context.getExtensionManifest(item.name),
           null
         );
         if (manifest && typeof manifest === "object") {
-          const displayName = safeLabel(manifest.display_name || manifest.name || "", 60);
-          const version2 = safeLabel(manifest.version || "", 24);
-          let label = item.name;
-          if (displayName && displayName.toLowerCase() !== item.name.toLowerCase()) {
-            label = displayName + " (" + item.name + ")";
-          } else if (displayName) {
-            label = displayName;
-          }
-          if (version2) label += " v" + version2;
-          return label;
+          manifestMap.set(key, manifest);
+          anyManifestFound = true;
         }
+      }
+    }
+    function formatExtensionLabel(item, manifest) {
+      if (manifest && typeof manifest === "object") {
+        const displayName = safeLabel(manifest.display_name || manifest.name || "", 60);
+        const version2 = safeLabel(manifest.version || "", 24);
+        let label = item.name;
+        if (displayName && displayName.toLowerCase() !== item.name.toLowerCase()) {
+          label = displayName + " (" + item.name + ")";
+        } else if (displayName) {
+          label = displayName;
+        }
+        if (version2) label += " v" + version2;
+        return label;
       }
       return item.name;
     }
+    const canDetectStaleDisabled = Array.isArray(discoveredExtensions) || anyManifestFound || domExtNodes.length > 0;
     const enabled = [];
     const disabled = [];
+    const staleDisabledEntries = [];
     let builtInSystemCount = 0;
-    for (const item of candidates.values()) {
+    for (const [key, item] of candidates.entries()) {
+      const manifest = manifestMap.get(key) || null;
       const typeLower = String(item.explicitType || "").toLowerCase();
       const isThirdParty = item.hasThirdPartyPrefix || item.fromThirdPartyAsset || typeLower === "local" || typeLower === "global" || typeLower === "third-party" || typeLower !== "system" && !hasThirdPartyClassificationSignal;
       if (!isThirdParty) {
@@ -15985,7 +15998,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         continue;
       }
       const isDisabled = disabledSet.has(item.name.toLowerCase()) || item.explicitDisabled === true;
-      const label = formatExtensionLabel(item);
+      const isStaleDisabled = isDisabled && canDetectStaleDisabled && !item.installedOnHost && !manifest;
+      if (isStaleDisabled) {
+        staleDisabledEntries.push(item.name);
+        continue;
+      }
+      const label = formatExtensionLabel(item, manifest);
       if (isDisabled) disabled.push(label);
       else enabled.push(label);
     }
@@ -16000,9 +16018,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       disabledCount: disabled.length,
       totalCount: enabled.length + disabled.length,
       builtInSystemCount,
+      staleDisabledCount: staleDisabledEntries.length,
       truncated: enabled.length > EXTENSION_LIST_LIMIT || disabled.length > EXTENSION_LIST_LIMIT,
       enabled: enabled.slice(0, EXTENSION_LIST_LIMIT),
       disabled: disabled.slice(0, EXTENSION_LIST_LIMIT),
+      staleDisabledEntries: staleDisabledEntries.slice(0, EXTENSION_LIST_LIMIT),
       sources: [...sources]
     };
   }
@@ -16494,9 +16514,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           disabledCount: 0,
           totalCount: 0,
           builtInSystemCount: 0,
+          staleDisabledCount: 0,
           truncated: false,
           enabled: [],
           disabled: [],
+          staleDisabledEntries: [],
           sources: []
         },
         tavernHelperScripts: prebuiltScripts || finalizeTavernHelperScripts(null, {}),
@@ -21380,7 +21402,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.526";
+  var version = "0.3.527";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

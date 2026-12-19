@@ -249,7 +249,11 @@ test('Engine Diagnostics discovers all installed SillyTavern third-party extensi
     getContext() {
       return {
         extensionSettings: {
-          disabledExtensions: ['third-party/Burnt-chicken-wings', 'third-party/LittleWhiteBox'],
+          disabledExtensions: [
+            'third-party/Burnt-chicken-wings',
+            'third-party/LittleWhiteBox',
+            'third-party/Already-Uninstalled-Legacy-Ext',
+          ],
         },
         getExtensionManifest(name) {
           return manifests[name] || manifests['third-party/' + name] || null;
@@ -298,7 +302,10 @@ test('Engine Diagnostics discovers all installed SillyTavern third-party extensi
   assert.equal(asyncReport.extensions.status, 'detected');
   assert.equal(asyncReport.extensions.enabledCount, 1);
   assert.equal(asyncReport.extensions.disabledCount, 2);
+  assert.equal(asyncReport.extensions.totalCount, 3);
   assert.equal(asyncReport.extensions.builtInSystemCount, 1);
+  assert.equal(asyncReport.extensions.staleDisabledCount, 1);
+  assert.deepEqual(asyncReport.extensions.staleDisabledEntries, ['Already-Uninstalled-Legacy-Ext']);
   assert.deepEqual(asyncReport.extensions.enabled, ['Freesia 诊断侠 (ThemeInspector) v0.9.9-forensics.4']);
   assert.deepEqual(asyncReport.extensions.disabled.slice().sort(), [
     'LittleWhiteBox v3.2.9',
