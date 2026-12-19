@@ -1,6 +1,6 @@
 (() => {
   // <define:__TLE_REQUIRED_PACKAGE_IDS__>
-  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "preset.companion", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom", "regex.grouping", "preset.grouping"];
+  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "preset.companion", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom", "regex.grouping", "preset.grouping", "world-info.layout"];
 
   // runtime/core/storage-migrations.js
   var ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -11514,12 +11514,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     groupingSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5217\u8868\u5206\u7EC4"));
     const groupingSettings = /* @__PURE__ */ new Map([
       ["regex-grouping-enabled", { id: "regex.grouping", name: "\u6B63\u5219\u5206\u7EC4", help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002" }],
-      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002" }]
+      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002" }],
+      ["world-info-layout-enabled", { id: "world-info.layout", name: "\u4E16\u754C\u4E66\u5E03\u5C40", help: "\u79FB\u52A8\u7AEF Select2 \u641C\u7D22\u6062\u590D\u3001\u5168\u5C40\u4E16\u754C\u4E66\u5206\u79BB\u6807\u7B7E\u3001PC \u5355\u884C / \u79FB\u52A8\u7AEF\u4E24\u884C\u5DE6\u5C55\u64CD\u4F5C\u6761\u4E0E\u53CC\u6298\u53E0\u62BD\u5C49\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u5982\u5DF2\u542F\u7528\u67CF\u5B9D\u7BB1\u7B49\u6269\u5C55\u7684\u4E16\u754C\u4E66\u5E03\u5C40\u4F18\u5316\uFF0C\u8BF7\u4FDD\u6301\u5173\u95ED\u4EE5\u514D\u51B2\u7A81\u3002" }]
     ]);
     for (const [key, item] of groupingSettings) {
+      if (key === "world-info-layout-enabled") continue;
       item.setting = makeSetting(key, item.name, "10px 0 0");
       groupingSection.append(item.setting.label, makeNode(hostDocument2, "p", "tle-muted", item.help));
     }
+    const worldInfoLayoutItem = groupingSettings.get("world-info-layout-enabled");
+    worldInfoLayoutItem.setting = makeSetting("world-info-layout-enabled", worldInfoLayoutItem.name, "10px 0 0");
+    layoutSection.append(worldInfoLayoutItem.setting.label, makeNode(hostDocument2, "p", "tle-muted", worldInfoLayoutItem.help));
     const presetSection = makeNode(hostDocument2, "section", "tle-section");
     presetSection.dataset.tleEngineSection = "preset-scheme";
     presetSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u9884\u8BBE\u65B9\u6848\u4E0E\u914D\u5957"));
@@ -12384,7 +12389,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       try {
         const result = await options.setPackageEnabled(item.id, enabled);
         if (result?.enabled !== enabled) throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
-        if (!destroyed) status.textContent = item.name + (enabled ? "\u5DF2\u542F\u7528\u3002" : "\u5DF2\u505C\u7528\uFF1B\u539F\u5206\u7EC4\u6570\u636E\u4FDD\u7559\u3002");
+        if (!destroyed) status.textContent = item.name + (enabled ? "\u5DF2\u542F\u7528\u3002" : "\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u6570\u636E\u4FDD\u7559\u3002");
       } catch (error) {
         if (!destroyed) status.textContent = item.name + "\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error);
       } finally {
@@ -21128,7 +21133,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/startup.js
-  var isOptionalGroupingPackage = (id) => id === "regex.grouping" || id === "preset.grouping";
+  var isOptionalGroupingPackage = (id) => id === "regex.grouping" || id === "preset.grouping" || id === "world-info.layout";
   var TEST_STARTUP_SAMPLE_KEY = "tle.test.startupPerformanceSampleOnce";
   function consumeTestStartupSampleRequest(hostWindow2) {
     try {
@@ -21402,7 +21407,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.527";
+  var version = "0.3.528";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
