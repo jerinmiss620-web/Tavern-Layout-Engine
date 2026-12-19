@@ -42,7 +42,7 @@ assert.deepEqual(built.requiredPackageIds, runtimeManifest.packages
   .filter(item => item.api_version === 3 && typeof item.globalName === 'string' && item.globalName)
   .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id))
   .map(item => item.id));
-for (const id of ['regex.grouping', 'preset.grouping']) {
+for (const id of ['regex.grouping', 'preset.grouping', 'world-info.layout']) {
   assert.ok(built.requiredPackageIds.includes(id), 'Optional grouping package must be present in the catalog: ' + id);
   assert.equal(runtimeManifest.packages.find(item => item.id === id)?.enabled_by_default, false);
 }

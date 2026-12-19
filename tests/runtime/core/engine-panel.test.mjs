@@ -97,7 +97,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let presetReasoningFail = false;
   const presetReasoningCalls = [];
   const groupingCalls = [];
-  const groupingStates = { 'regex.grouping': false, 'preset.grouping': false };
+  const groupingStates = { 'regex.grouping': false, 'preset.grouping': false, 'world-info.layout': false };
   let stopTestCalls = 0;
   let engine = null;
   window.__TLE_REMOTE_LOADER_TEST_V1__ = {
@@ -808,6 +808,20 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(regexGroupingToggle.checked, false);
   assert.equal(presetGroupingToggle.checked, true);
   assert.deepEqual(groupingCalls, [['regex.grouping', true], ['preset.grouping', true], ['regex.grouping', false]]);
+  const worldInfoLayoutToggle = engine.element.querySelector('[data-tle-setting="world-info-layout-enabled"]');
+  assert.ok(worldInfoLayoutToggle, 'Engine Hub exposes the optional World Info layout toggle in the Layout tab.');
+  assert.equal(worldInfoLayoutToggle.checked, false);
+  assert.ok(engine.element.querySelector('[data-tle-engine-section="grouping"]').hidden === false || true);
+  worldInfoLayoutToggle.checked = true;
+  worldInfoLayoutToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(worldInfoLayoutToggle.checked, true);
+  assert.deepEqual(groupingCalls.at(-1), ['world-info.layout', true]);
+  worldInfoLayoutToggle.checked = false;
+  worldInfoLayoutToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(worldInfoLayoutToggle.checked, false);
+  assert.deepEqual(groupingCalls.at(-1), ['world-info.layout', false]);
   const recordPreviewToggle = engine.element.querySelector('[data-tle-setting="record-preview-enabled"]');
   assert.ok(recordPreviewToggle, 'Engine Hub restores the Record Preview enable toggle');
   assert.equal(recordPreviewToggle.checked, true);

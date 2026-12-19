@@ -18,6 +18,7 @@ const SCOPES = Object.freeze({
   'information-station': 'information-station', organizer: 'organizer',
   'preset.companion': 'preset-companion',
   'regex.grouping': 'regex-grouping', 'preset.grouping': 'preset-grouping',
+  'world-info.layout': 'world-info-layout',
   'session.floor': 'session-floor', 'session.companion': 'session-companion',
   'session.shortcuts': 'session-shortcuts', 'session.mask': 'session-mask',
   'gallery.home': 'gallery-home', 'chat.fade': 'chat-fade',

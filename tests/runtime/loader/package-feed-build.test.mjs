@@ -32,6 +32,7 @@ const EXPECTED_FEATURE_PACKAGE_IDS = Object.freeze([
   'chat.scroll-bottom',
   'regex.grouping',
   'preset.grouping',
+  'world-info.layout',
 ]);
 const EXPECTED_FEATURE_PACKAGE_COUNT = EXPECTED_FEATURE_PACKAGE_IDS.length;
 

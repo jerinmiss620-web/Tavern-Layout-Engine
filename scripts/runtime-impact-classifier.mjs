@@ -8,6 +8,7 @@ const PACKAGE_SCOPE = Object.freeze({
   'preset.companion': 'preset-companion',
   'regex.grouping': 'regex-grouping',
   'preset.grouping': 'preset-grouping',
+  'world-info.layout': 'world-info-layout',
   'session.shortcuts': 'session-shortcuts',
   'session.mask': 'session-mask',
   'gallery.home': 'gallery-home',

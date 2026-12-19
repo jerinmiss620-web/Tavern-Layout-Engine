@@ -605,11 +605,16 @@ export function createEnginePanelUI(options = {}) {
   const groupingSettings = new Map([
     ['regex-grouping-enabled', { id: 'regex.grouping', name: '正则分组', help: '原生正则列表分组、搜索和批量管理；默认关闭。启用前请先停用原正则管理脚本。' }],
     ['preset-grouping-enabled', { id: 'preset.grouping', name: '预设分组', help: '自动识别提示词分组并折叠，不修改提示词数据；默认关闭。启用前请先停用其他会操作原生预设列表的分组、折叠或隐藏脚本，包括预设绑定脚本内置的同类功能；同时运行可能导致分组条目无法展开或隐藏。' }],
+    ['world-info-layout-enabled', { id: 'world-info.layout', name: '世界书布局', help: '移动端 Select2 搜索恢复、全局世界书分离标签、PC 单行 / 移动端两行左展操作条与双折叠抽屉；默认关闭。如已启用柏宝箱等扩展的世界书布局优化，请保持关闭以免冲突。' }],
   ]);
   for (const [key, item] of groupingSettings) {
+    if (key === 'world-info-layout-enabled') continue;
     item.setting = makeSetting(key, item.name, '10px 0 0');
     groupingSection.append(item.setting.label, makeNode(hostDocument, 'p', 'tle-muted', item.help));
   }
+  const worldInfoLayoutItem = groupingSettings.get('world-info-layout-enabled');
+  worldInfoLayoutItem.setting = makeSetting('world-info-layout-enabled', worldInfoLayoutItem.name, '10px 0 0');
+  layoutSection.append(worldInfoLayoutItem.setting.label, makeNode(hostDocument, 'p', 'tle-muted', worldInfoLayoutItem.help));
 
   const presetSection = makeNode(hostDocument, 'section', 'tle-section');
   presetSection.dataset.tleEngineSection = 'preset-scheme';
@@ -1470,7 +1475,7 @@ export function createEnginePanelUI(options = {}) {
     try {
       const result = await options.setPackageEnabled(item.id, enabled);
       if (result?.enabled !== enabled) throw new Error('功能包状态未能保存');
-      if (!destroyed) status.textContent = item.name + (enabled ? '已启用。' : '已停用；原分组数据保留。');
+      if (!destroyed) status.textContent = item.name + (enabled ? '已启用。' : '已停用；原有数据保留。');
     } catch (error) {
       if (!destroyed) status.textContent = item.name + '启停失败：' + (error?.message || error);
     } finally {

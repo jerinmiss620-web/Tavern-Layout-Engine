@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.527",
+      "version": "0.3.528",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -293,7 +293,24 @@
         "service:quick-ui"
       ],
       "order": 62
+    },
+    {
+      "id": "world-info.layout",
+      "version": "1.0.0",
+      "root": "runtime/features/world-info-layout",
+      "entry": "runtime/features/world-info-layout/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.worldInfoLayout",
+      "dependencies": [],
+      "name": "世界书布局",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": false,
+      "permissions": [
+        "service:quick-ui"
+      ],
+      "order": 63
     }
   ],
-  "version": "0.3.527"
+  "version": "0.3.528"
 }
