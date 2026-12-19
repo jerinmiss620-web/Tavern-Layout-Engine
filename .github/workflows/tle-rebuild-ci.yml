@@ -36,6 +36,10 @@ on:
       - 'scripts/test-runtime-scope.mjs'
       - 'scripts/test-runtime-affected.mjs'
       - 'scripts/runtime-impact-classifier.mjs'
+      - 'scripts/runtime-scopes.mjs'
+      - 'scripts/*runtime-package*.mjs'
+      - 'tests/tle-optional-presentation.test.mjs'
+      - 'tests/fixtures/legacy/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/tle-rebuild-ci.yml'
@@ -76,6 +80,10 @@ on:
       - 'scripts/test-runtime-scope.mjs'
       - 'scripts/test-runtime-affected.mjs'
       - 'scripts/runtime-impact-classifier.mjs'
+      - 'scripts/runtime-scopes.mjs'
+      - 'scripts/*runtime-package*.mjs'
+      - 'tests/tle-optional-presentation.test.mjs'
+      - 'tests/fixtures/legacy/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/tle-rebuild-ci.yml'
@@ -189,11 +197,16 @@ jobs:
           set -euo pipefail
           test -n "$BRANCH_NAME"
           test "$BRANCH_NAME" != "main"
+          # A new branch inherits main's last checkpoint until its first save.
+          # Only a byte-identical inherited record can be skipped.
+          if git diff --quiet origin/main...HEAD -- development/WORK-STATE.json development/REBUILD-STATE.json; then
+            echo "No branch checkpoint yet"
+            exit 0
+          fi
           git clone --no-tags --single-branch --branch "$BRANCH_NAME" "https://github.com/$REPOSITORY.git" "$RUNNER_TEMP/tle-resume-clone"
           git -C "$RUNNER_TEMP/tle-resume-clone" fetch --no-tags origin \
             +refs/heads/main:refs/remotes/origin/main \
-            +refs/heads/integration/phase-3.6.3-scroll-bottom-20261130:refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130 \
-            +refs/heads/rebuild/tle-runtime-20261206:refs/remotes/origin/rebuild/tle-runtime-20261206
+            +refs/heads/integration/phase-3.6.3-scroll-bottom-20261130:refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130
           node "$RUNNER_TEMP/tle-resume-clone/scripts/work-checkpoint.mjs" resume
       - name: Build and test affected runtime packages, including shared Core changes
         if: needs.detect-impact.outputs.scopes != ''

@@ -214,6 +214,9 @@ try {
   );
   assert.equal(legacyReplacement.status, 0, legacyReplacement.stderr);
   const replacedState = JSON.parse(readFileSync(join(repositoryPath, 'development/WORK-STATE.json'), 'utf8'));
+  const summary = () => readFileSync(join(repositoryPath, 'development/WORK-STATE.md'), 'utf8');
+  assert.ok(summary().includes(replacedState.next_step));
+  assert.ok(summary().includes(replacedState.recorded_at_commit));
   assert.equal(replacedState.task_id, 'checkpoint-integration');
   assert.equal(replacedState.base_commit, git(repositoryPath, 'rev-parse', 'origin/integration/phase-3.6.3-scroll-bottom-20261130'));
   assert.match(replacedState.recorded_at_commit, /^[a-f0-9]{40}$/i);
@@ -242,6 +245,8 @@ try {
   assert.equal(failedPushMirror.latest_checkpoint.phase, 'push-retry');
   assert.equal(failedPushMirror.latest_checkpoint.next_step, 'Retry the saved checkpoint push.');
 
+  assert.ok(summary().includes('Retry the saved checkpoint push.'));
+  assert.ok(!summary().includes(replacedState.next_step));
   const interrupted = invoke('resume');
   assert.equal(interrupted.status, 0, interrupted.stderr);
   const interruptedState = JSON.parse(interrupted.stdout);

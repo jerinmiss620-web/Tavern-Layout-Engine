@@ -5,7 +5,8 @@ import vm from 'node:vm';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const plan = JSON.parse(read('tests/fixtures/legacy/release-plan-v2.json'));
 const src = read('releases/v' + plan.core + '/TLE.js');
-const manifest = JSON.parse(read('optional-modules/manifest.json'));
+// v2 is an immutable reference. Its presentation and its data must stay paired.
+const manifest = JSON.parse(read('tests/fixtures/legacy/optional-presentation-v2.json'));
 const start = src.indexOf('  const OPTIONAL_DISPLAY = Object.freeze({');
 const end = src.indexOf('  function optionalOpenDetails(trigger)', start);
 assert.ok(start >= 0 && end > start, 'Each optional package must use the shared presentation schema');
@@ -53,3 +54,23 @@ for (const term of ['气泡', '自定义', '行高', '字间距', '首行缩进'
   assert.ok(blob.includes(term), '覆盖侠功能介绍遗漏：' + term);
 }
 console.log('TLE optional package presentation standard passed for ' + Object.keys(display).join(', '));
+
+// Validate the shipping v3 display against every current optional package.
+const panel = read('runtime/core/engine-panel.js');
+const literal = panel.match(/const OPTIONAL_DISPLAY = Object\.freeze\((\{[\s\S]*?\n  \})\);/);
+assert.ok(literal, 'Missing v3 optional display');
+const cards = vm.runInNewContext('(' + literal[1] + ')', {}, { timeout: 1000 });
+const packages = JSON.parse(read('optional-modules/manifest.json')).packages;
+const mapping = [...panel.matchAll(/\{ key: '([^']+)', kind: '(\w+)', details: OPTIONAL_DISPLAY\.(\w+) \}/g)];
+assert.deepEqual(mapping.map(m => m[1]).sort(), packages.map(p => p.key).sort());
+assert.deepEqual(mapping.map(m => m[2]).sort(), Object.keys(cards).sort());
+for (const [, key, kind, property] of mapping) {
+  assert.equal(kind, property);
+  const pkg = packages.find(item => item.key === key);
+  const card = cards[kind];
+  assert.equal(card.version, 'v' + pkg.version, key);
+  assert.equal(card.author, pkg.author, key);
+  assert.equal(card.entry, pkg.entry_location, key);
+  assert.equal(card.summary, pkg.description, key);
+}
+console.log('PASS v3 optional presentation:', packages.length);

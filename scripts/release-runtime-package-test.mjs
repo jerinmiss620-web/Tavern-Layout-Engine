@@ -13,17 +13,7 @@ import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-pub
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BRANCH = 'rebuild/tle-runtime-20261206';
 const RAW = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
-const SCOPES = Object.freeze({
-  'host.workspaces': 'host-workspaces', navigation: 'navigation',
-  'information-station': 'information-station', organizer: 'organizer',
-  'preset.companion': 'preset-companion',
-  'regex.grouping': 'regex-grouping', 'preset.grouping': 'preset-grouping',
-  'world-info.layout': 'world-info-layout',
-  'session.floor': 'session-floor', 'session.companion': 'session-companion',
-  'session.shortcuts': 'session-shortcuts', 'session.mask': 'session-mask',
-  'gallery.home': 'gallery-home', 'chat.fade': 'chat-fade',
-  'chat.scroll-bottom': 'chat-scroll-bottom',
-});
+import { byId as SCOPES } from './runtime-scopes.mjs';
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const json = path => JSON.parse(read(path));
 const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });

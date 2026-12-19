@@ -152,10 +152,6 @@ function assertProjectBranch() {
       ref: 'refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130',
     },
     {
-      name: 'rebuild/tle-runtime-20261206',
-      ref: 'refs/remotes/origin/rebuild/tle-runtime-20261206',
-    },
-    {
       name: 'main',
       ref: 'refs/remotes/origin/main',
     },
@@ -184,9 +180,36 @@ function readCheckpoint() {
   return validateWorkCheckpoint(JSON.parse(readFileSync(path, 'utf8')));
 }
 
+export const SUMMARY_PATH = 'development/WORK-STATE.md';
+const historyMarker = '<!-- TLE checkpoint archive -->';
+
+export function summarizeCheckpoint(checkpoint, previous = '') {
+  validateWorkCheckpoint(checkpoint);
+  const archive = previous.includes(historyMarker) ? previous.slice(previous.indexOf(historyMarker) + historyMarker.length) : previous;
+  const lines = [
+    '# TLE 工作进度', '',
+    '由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。', '',
+    '## ' + checkpoint.task, '',
+    '- 分支 ' + checkpoint.branch,
+    '- 记录的源码提交 ' + checkpoint.recorded_at_commit,
+    '- 阶段 ' + checkpoint.phase + ' · ' + checkpoint.status,
+    '- 更新时间 ' + checkpoint.updated_at,
+  ];
+  if (checkpoint.pr) lines.push('- PR ' + checkpoint.pr);
+  if (checkpoint.ci) lines.push('- CI ' + checkpoint.ci);
+  for (const [label, items] of [['完成记录', checkpoint.completed], ['待处理', checkpoint.pending]]) {
+    if (items.length) lines.push('', '## ' + label, '', ...items.map(item => '- ' + item));
+  }
+  lines.push('', '## 下一步', '', checkpoint.next_step, '', historyMarker);
+  return lines.join('\n') + (archive.trim() ? '\n\n' + archive.trim() + '\n' : '\n');
+}
+
 function writeCheckpoint(checkpoint) {
   const path = join(ROOT, CHECKPOINT_PATH);
   mkdirSync(dirname(path), { recursive: true });
+  const summary = join(ROOT, SUMMARY_PATH);
+  const previous = existsSync(summary) ? readFileSync(summary, 'utf8') : '';
+  writeFileSync(summary, summarizeCheckpoint(checkpoint, previous), 'utf8');
   writeFileSync(path, JSON.stringify(checkpoint, null, 2) + '\n', 'utf8');
 }
 
@@ -275,7 +298,7 @@ function save(options) {
     }
   }
   const taskId = nonEmpty(options.taskId, '--task-id');
-  if (old && old.branch !== branch && !options.replace) {
+  if (old && old.branch !== branch && old.status !== 'complete' && !options.replace) {
     throw new Error('An unfinished checkpoint belongs to branch "' + old.branch + '". Resume it there or pass --replace after deliberately switching branches.');
   }
   if (old && old.task_id !== taskId && old.status !== 'complete' && !options.replace) {
@@ -299,7 +322,7 @@ function save(options) {
   });
   writeCheckpoint(checkpoint);
   const rebuildMirrorWritten = writeRebuildCheckpointMirror(checkpoint);
-  git('add', CHECKPOINT_PATH, ...(rebuildMirrorWritten ? [REBUILD_CHECKPOINT_PATH] : []));
+  git('add', CHECKPOINT_PATH, SUMMARY_PATH, ...(rebuildMirrorWritten ? [REBUILD_CHECKPOINT_PATH] : []));
   const message = 'chore(checkpoint): ' + checkpoint.task_id + ' · ' + checkpoint.phase;
   git('commit', '-m', message);
   const checkpointCommit = git('rev-parse', 'HEAD');

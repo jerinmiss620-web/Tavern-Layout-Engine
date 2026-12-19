@@ -102,3 +102,26 @@ test('unpublished Loader candidates run the isolated Loader scope; published Loa
     full: true, core: false, scopes: ['all'],
   });
 });
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { byId, scopes, runtimeScopes } from '../../../scripts/runtime-scopes.mjs';
+
+test('each registered feature maps source, tests and version-only changes to one test/build scope', () => {
+  const actual = JSON.parse(readFileSync(new URL('../../../runtime/packages.json', import.meta.url)));
+  for (const item of actual.packages.filter(p => p.api_version === 3)) {
+    const scope = byId[item.id];
+    const expected = { full: false, core: false, scopes: [scope] };
+    assert.equal(scopes[scope].packageId, item.id);
+    const tests = scopes[scope].tests;
+    const files = readdirSync(new URL('../../../' + tests + '/', import.meta.url)).filter(f => f.endsWith('.test.mjs'));
+    assert.ok(files.length, item.id);
+    for (const path of [item.entry, ...files.map(f => tests + '/' + f)]) {
+      assert.deepEqual(classifyRuntimeChanges([path]), expected, path);
+    }
+    const updated = structuredClone(actual);
+    updated.packages.find(p => p.id === item.id).version = '98.99.100';
+    assert.deepEqual(classifyPackageCatalogChange(actual, updated), expected);
+  }
+  assert.equal(byId['world-info.layout'], 'world-info-layout');
+  assert.throws(() => runtimeScopes({ packages: [...actual.packages, actual.packages.at(-1)] }), /Duplicate/);
+});
