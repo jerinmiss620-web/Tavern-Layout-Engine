@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.528",
+  "latest_version": "0.3.529",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.528",
-    "source_path": "test-releases/v0.3.528/TLE.js",
-    "source_commit": "a0d6ccff458634155a3ea10aed7fc5b048266ae8",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a0d6ccff458634155a3ea10aed7fc5b048266ae8/test-releases/v0.3.528/TLE.js",
-    "changelog_path": "test-releases/v0.3.528/CHANGELOG.md",
-    "sha256": "582c4874f9dc148161597ee182c8eb18614e08cefe2028c5ea44f69969a965bd",
+    "version": "0.3.529",
+    "source_path": "test-releases/v0.3.529/TLE.js",
+    "source_commit": "7bbe67bb92344664b829c7c8b1f423e1ca58675d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7bbe67bb92344664b829c7c8b1f423e1ca58675d/test-releases/v0.3.529/TLE.js",
+    "changelog_path": "test-releases/v0.3.529/CHANGELOG.md",
+    "sha256": "b0e7d1915dfba1333cd481950ec7b1529b8843a297d28e7ac1e8375a9d4ac884",
     "size_bytes": 1059664
   },
-  "status": "TEST Core v0.3.528 · # TLE Test Core v0.3.528 ## 用户可见更新 - 新增 **「世界书布局（`world-info.layout`）」** 独立可选功能包（**默认关闭**），可在引擎面板 **",
+  "status": "TEST Core v0.3.529 · # TLE Test Core v0.3.529 ## 用户可见更新 - 同步更新 **「世界书布局（`world-info.layout@1.0.1`）」**： - 补充移动端顶部书本控制栏分行布局",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "670350268e320bb0b8d343d375a74e4e38d1b8ed",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/670350268e320bb0b8d343d375a74e4e38d1b8ed/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "ca0f57723dc2bd523344590978cded0869bda657",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ca0f57723dc2bd523344590978cded0869bda657/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "670350268e320bb0b8d343d375a74e4e38d1b8ed",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/670350268e320bb0b8d343d375a74e4e38d1b8ed/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "ca0f57723dc2bd523344590978cded0869bda657",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ca0f57723dc2bd523344590978cded0869bda657/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.528：# TLE Test Core v0.3.528 ## 用户可见更新 - 新增 **「世界书布局（`world-info.layout`）」** 独立可选功能包（**默认关闭**），可在引擎面板 **「布局·分组」→「布局模块」** 中随时开关，无需刷新即可无损切换与恢复原版 DOM： - 移动端恢复 `world_editor_select` / `world_info` 的 Select2 搜索功能； - 全局世界书采用分离式可点击标签栏，支持快速打开或取消全局启用； - 桌面端单行顶栏操作条，移动端拆分为两行并将编辑/复制/删除收拢至第一行右侧向左展开的 `⋮` 操作菜单； - 整理条目编辑区为「核心区 + 进阶触发 / 高级选项双折叠抽屉」并实时显示生效项数角标。 - 若检测到酒馆助手仍在运行原版独立「世界书布局」脚本，会提示先停用原脚本并避免冲突，不影响引擎其余模块正常启动。 ## 技术说明 - 以 Core API  Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.529：# TLE Test Core v0.3.529 ## 用户可见更新 - 同步更新 **「世界书布局（`world-info.layout@1.0.1`）」**： - 补充移动端顶部书本控制栏分行布局优化； - 为全局世界书分离标签补充 `--SmartThemeBorderColor` / `--SmartThemeBlurTintColor` 回退颜色，兼容不支持 `color-mix()` 的旧内核 WebView； - 新增 `#WorldInfo` 抽屉开关监听（`drawerOpenObserver`）及延迟初始化补偿定时（600ms / 1800ms），并在停用卸载时完整清理； - 修复点击文本框等非元素节点时的交互目标判断。 ## 技术说明 - `world-info.layout` 升级为 `1.0.1`（仍默认关闭）；Core API v3 独立功能包与无损卸载契约通过全套测试。 - Stable Core  Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.524"
 }
