@@ -6072,7 +6072,7 @@
         if (event.target === node) closePanelInternal();
       }, { signal: controller.signal });
       hostDocument2.addEventListener("pointerdown", (event) => {
-        if (panel === current && !node.contains(event.target) && !trigger?.contains?.(event.target)) {
+        if (panel === current && !node.contains(event.target) && !trigger?.contains?.(event.target) && !event.target?.closest?.("#tle-mobile-debugger, #tle-debugger-restore")) {
           closePanelInternal(false);
         }
       }, { capture: true, signal: controller.signal });
@@ -9585,7 +9585,7 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
     function onOutsidePointerDown(event) {
       if (panel.hidden) return;
       const target = event.target;
-      if (target?.closest?.("#" + PANEL_ID2 + ", #" + BUTTON_ID + ", #" + RETURN_BUTTON_ID)) return;
+      if (target?.closest?.("#" + PANEL_ID2 + ", #" + BUTTON_ID + ", #" + RETURN_BUTTON_ID + ", #tle-mobile-debugger, #tle-debugger-restore")) return;
       close(false);
     }
     function onEscape(event) {
@@ -9967,6 +9967,24 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
   // runtime/core/mobile-debugger.js
   var DEBUGGER_ID = "tle-mobile-debugger";
   var RESTORE_BUTTON_ID = "tle-debugger-restore";
+  var DEBUGGER_ISOLATED_EVENTS = [
+    "pointerdown",
+    "pointerup",
+    "mousedown",
+    "mouseup",
+    "touchstart",
+    "touchend",
+    "click",
+    "dblclick",
+    "contextmenu"
+  ];
+  function isolateHostPointerEvents(target) {
+    if (!target?.addEventListener) return;
+    const stop = (event) => event.stopPropagation();
+    for (const type of DEBUGGER_ISOLATED_EVENTS) {
+      target.addEventListener(type, stop);
+    }
+  }
   function closeDialog(dialog) {
     if (!dialog) return;
     if (typeof dialog.close === "function") {
@@ -10203,6 +10221,7 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
         restore();
         if (snapshot) renderIncidentSnapshot(snapshot);
       });
+      isolateHostPointerEvents(button);
       const mount = getRestoreMount();
       mount.root.appendChild(button);
       button.dataset.tleMount = mount.mode;
@@ -10464,6 +10483,7 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
           }
         }
       });
+      isolateHostPointerEvents(panel);
       presentPanel();
       return panel;
     }
@@ -21407,7 +21427,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.529";
+  var version = "0.3.530";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
