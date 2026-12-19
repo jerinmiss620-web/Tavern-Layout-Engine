@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.531",
+  "latest_version": "0.3.532",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.531",
-    "source_path": "releases/v0.3.531/TLE.js",
-    "source_commit": "d85239b2fe8020a78b458f0854e05e4a4ae22b6e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d85239b2fe8020a78b458f0854e05e4a4ae22b6e/releases/v0.3.531/TLE.js",
-    "changelog_path": "releases/v0.3.531/CHANGELOG.md",
-    "sha256": "728089ef9c89f3d96c1c2b59500f9ee128ce2ec7fd4db2b2b1af35bd6bb10b40",
-    "size_bytes": 1060303
+    "version": "0.3.532",
+    "source_path": "releases/v0.3.532/TLE.js",
+    "source_commit": "b396b938905404dd1a90bdf6c5e060dccc67133d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b396b938905404dd1a90bdf6c5e060dccc67133d/releases/v0.3.532/TLE.js",
+    "changelog_path": "releases/v0.3.532/CHANGELOG.md",
+    "sha256": "af71b2018283aebddea48101ab84d0ac8009762da3352a3cbd3344fa39baa848",
+    "size_bytes": 1060273
   },
-  "notes": "Core API v3 0.3.531 · TT ABI 1/2 base-host compatibility · Stable Loader signed candidate pending real-device acceptance."
+  "notes": "可选功能包「Freesia 覆盖侠」更新至 v1.88.26，修正没有临时预览、测算器未运行时切换主题仍弹出清理提示的问题。已安装旧版请在酒馆助手中手动更新。"
 }
