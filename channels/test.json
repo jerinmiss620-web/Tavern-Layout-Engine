@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.529",
+  "latest_version": "0.3.530",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.529",
-    "source_path": "test-releases/v0.3.529/TLE.js",
-    "source_commit": "7bbe67bb92344664b829c7c8b1f423e1ca58675d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7bbe67bb92344664b829c7c8b1f423e1ca58675d/test-releases/v0.3.529/TLE.js",
-    "changelog_path": "test-releases/v0.3.529/CHANGELOG.md",
-    "sha256": "b0e7d1915dfba1333cd481950ec7b1529b8843a297d28e7ac1e8375a9d4ac884",
-    "size_bytes": 1059664
+    "version": "0.3.530",
+    "source_path": "test-releases/v0.3.530/TLE.js",
+    "source_commit": "b1430f69436c0da439fbefe0f14039e52759ee49",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b1430f69436c0da439fbefe0f14039e52759ee49/test-releases/v0.3.530/TLE.js",
+    "changelog_path": "test-releases/v0.3.530/CHANGELOG.md",
+    "sha256": "06b076e792de86aeb8c6f75ecb00e5c00a1271153c9600a0aea629b82e527453",
+    "size_bytes": 1060303
   },
-  "status": "TEST Core v0.3.529 · # TLE Test Core v0.3.529 ## 用户可见更新 - 同步更新 **「世界书布局（`world-info.layout@1.0.1`）」**： - 补充移动端顶部书本控制栏分行布局",
+  "status": "TEST Core v0.3.530 · # TLE Test Core v0.3.530 ## 用户可见更新 - 修复 **TLE 移动端调试台（独立弹窗 `#tle-mobile-debugger` 及最小化悬浮入口 `#tle-debu",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "ca0f57723dc2bd523344590978cded0869bda657",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ca0f57723dc2bd523344590978cded0869bda657/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "7e2ec3750987dad4fe9875e9c489e9cd74f42fd3",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7e2ec3750987dad4fe9875e9c489e9cd74f42fd3/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "ca0f57723dc2bd523344590978cded0869bda657",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ca0f57723dc2bd523344590978cded0869bda657/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "7e2ec3750987dad4fe9875e9c489e9cd74f42fd3",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/7e2ec3750987dad4fe9875e9c489e9cd74f42fd3/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.529：# TLE Test Core v0.3.529 ## 用户可见更新 - 同步更新 **「世界书布局（`world-info.layout@1.0.1`）」**： - 补充移动端顶部书本控制栏分行布局优化； - 为全局世界书分离标签补充 `--SmartThemeBorderColor` / `--SmartThemeBlurTintColor` 回退颜色，兼容不支持 `color-mix()` 的旧内核 WebView； - 新增 `#WorldInfo` 抽屉开关监听（`drawerOpenObserver`）及延迟初始化补偿定时（600ms / 1800ms），并在停用卸载时完整清理； - 修复点击文本框等非元素节点时的交互目标判断。 ## 技术说明 - `world-info.layout` 升级为 `1.0.1`（仍默认关闭）；Core API v3 独立功能包与无损卸载契约通过全套测试。 - Stable Core  Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.530：# TLE Test Core v0.3.530 ## 用户可见更新 - 修复 **TLE 移动端调试台（独立弹窗 `#tle-mobile-debugger` 及最小化悬浮入口 `#tle-debugger-restore`）点击时会导致后方酒馆原生面板或 TLE 面板自动收起** 的问题： - 阻止调试台弹窗和悬浮恢复按钮内部的指针/鼠标/触摸/点击事件继续冒泡到宿主 `document`，避免触发酒馆和第三方脚本的空白处关闭抽屉逻辑； - 让 TLE 自身的捕获阶段面板收起监听（侧边移动遮罩、会话工具栏、快切弹窗、快捷条）忽略调试台及其悬浮入口。 ## 技术说明 - Core 升级至 `0.3.530`，`navigation` 升级至 `1.0.41`，`session.shortcuts` 升级至 `1.0.11`。 - Stable Core 0.3.524、Stable Loader 2.0.16 与永久 Boot Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.524"
 }
