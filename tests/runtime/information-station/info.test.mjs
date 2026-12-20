@@ -327,6 +327,9 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(currentGlobals(), 'Second Global', 'quick-switch preserves the other global selections');
     assert.equal(globalEditor.value, '2');
     assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-value').textContent, 'Alice World');
+    assert.equal(informationApi.providerControls.version, 1);
+    const scheme = informationApi.providerControls.items.find(item => item.id === 'preset-scheme');
+    assert.deepEqual(scheme, { id: 'preset-scheme', label: '预设方案', quick: false, jump: true });
     assert.equal(informationApi.getSettings().preset.visible, false);
     assert.equal(streamingModeRow.hidden, false,
       'the streaming mode remains the first Information Station row even when Current Preset is hidden');

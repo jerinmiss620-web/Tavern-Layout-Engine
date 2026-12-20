@@ -200,10 +200,23 @@ if (usesRuntimeV3()) {
   const maskEntrySource = readFileSync(new URL('../runtime/features/session-mask/entry.js', import.meta.url), 'utf8');
   assert.match(enginePanelSource, /const maskSetting = makeSetting\('mask-hero-enabled', '启用伪装侠'\)/,
     'Core API v3 restores the Stable 0.3.369 Mask Hero enable label in the Engine Panel.');
-  assert.match(enginePanelSource, /const maskStatus = options\.getModuleAPI\?\.\('session\.mask'\)\?\.getStatus\?\.\(\)/,
-    'The Engine Panel restores the Mask Hero toggle from the session.mask package status.');
-  assert.match(enginePanelSource, /else if \(key === 'mask-hero-enabled'\)[\s\S]*?writeLegacyBoolean\('tle\.maskHero\.enabled', enabled\)[\s\S]*?api\.setEnabled\(enabled\)/,
-    'The Mask Hero setting persists the legacy preference and delegates state to the package API.');
+  const { createFeatureSettings } = await import('../runtime/core/engine-feature-settings.js');
+  const calls = [];
+  const storage = new Map();
+  const mask = { dataset: { tleSetting: 'mask-hero-enabled' } };
+  const settings = createFeatureSettings({
+    hostWindow: { localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) } },
+    getModuleAPI(id) {
+      assert.equal(id, 'session.mask');
+      return { getStatus: () => ({ enabled: true }), setEnabled: value => calls.push(value) };
+    },
+  }, [mask]);
+  settings.refresh();
+  assert.equal(mask.checked, true);
+  mask.checked = false;
+  settings.change(mask);
+  assert.equal(storage.get('tle.maskHero.enabled'), 'false');
+  assert.deepEqual(calls, [false]);
   assert.match(maskEntrySource, /id: 'session\.mask'/);
   assert.match(maskEntrySource, /name: '伪装侠'/);
 } else {

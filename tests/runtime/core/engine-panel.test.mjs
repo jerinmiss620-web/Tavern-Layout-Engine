@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createSurfaceCoordinator } from '../../../runtime/core/index.js';
+import { providerControls } from '../../../runtime/features/information-station/providers.js';
+import { createCoreRuntime, createSurfaceCoordinator } from '../../../runtime/core/index.js';
 import { createUINavigationRegistry } from '../../../runtime/core/ui-registries.js';
 import { createEnginePanelUI } from '../../../runtime/core/engine-panel.js';
 import { createQuickUIService } from '../../../runtime/core/quick-ui.js';
@@ -790,6 +791,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   presetReasoningToggle.checked = false;
   presetReasoningToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(presetReasoningToggle.disabled, true);
+  assert.equal(engine.element.querySelector('[data-tle-setting="regex-grouping-enabled"]').disabled, true);
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(presetReasoningToggle.checked, false);
   assert.equal(presetReasoningToggle.disabled, false);
@@ -829,7 +831,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const worldInfoLayoutToggle = engine.element.querySelector('[data-tle-setting="world-info-layout-enabled"]');
   assert.ok(worldInfoLayoutToggle, 'Engine Hub exposes the optional World Info layout toggle in the Layout tab.');
   assert.equal(worldInfoLayoutToggle.checked, false);
-  assert.ok(engine.element.querySelector('[data-tle-engine-section="grouping"]').hidden === false || true);
+  assert.equal(worldInfoLayoutToggle.closest('.tle-section').querySelector('.standoutHeader').textContent, '布局模块');
+  assert.equal(regexGroupingToggle.closest('.tle-section').dataset.tleEngineSection, 'grouping');
   worldInfoLayoutToggle.checked = true;
   worldInfoLayoutToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
   await new Promise(resolve => window.setTimeout(resolve, 0));
@@ -893,10 +896,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   pauseCoreButton.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(corePauseState, 'paused');
+  assert.equal(presetReasoningToggle.disabled, true);
+  assert.equal(worldInfoLayoutToggle.disabled, true);
   assert.equal(resumeCoreButton.disabled, false);
   resumeCoreButton.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(corePauseState, 'running');
+  assert.equal(presetReasoningToggle.disabled, false);
+  assert.equal(worldInfoLayoutToggle.disabled, false);
   assert.equal(pauseCoreButton.disabled, false);
   window.confirm = () => false;
   emergencyRestoreButton.click();
@@ -1166,6 +1173,28 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const streamingShortcutToggle = engine.element.querySelector('[data-tle-info-stream-option="enabled"]');
   assert.ok(streamingShortcutToggle);
   assert.equal(streamingShortcutToggle.checked, true);
+  // Replace a legacy station with a provider from the package itself.
+  const stationApi = moduleApis['information-station'];
+  const extra = { id: 'example', label: '<b>示例</b>', quick: true, jump: false };
+  informationSettings.example = { visible: true, quick: true, jump: true };
+  stationApi.providerControls = { version: 1, items: [extra, ...providerControls.items] };
+  engine.refresh();
+  const extraRow = engine.element.querySelector('[data-tle-info-setting="example"]');
+  assert.equal(extraRow.firstElementChild.textContent, extra.label);
+  assert.equal(extraRow.querySelector('b'), null);
+  assert.equal(extraRow.previousElementSibling, streamingSettingRow);
+  const extraJump = extraRow.querySelector('[data-tle-info-option="jump"]');
+  assert.equal(extraJump.disabled, true);
+  assert.equal(extraJump.checked, false);
+  engine.refresh();
+  assert.equal(engine.element.querySelector('[data-tle-info-setting="example"]'), extraRow);
+  stationApi.providerControls = { version: 1, items: [extra, extra] };
+  engine.refresh();
+  assert.equal(extraRow.isConnected, false);
+  stationApi.providerControls = providerControls;
+  engine.refresh();
+  assert.deepEqual([...streamingSettingRow.parentElement.children].slice(1).map(node => node.dataset.tleInfoSetting),
+    expectedInformationRows.map(([id]) => id));
   informationAvailable = false;
   engine.refresh();
   assert.match(informationHint.textContent, /尚未就绪/);
@@ -1580,4 +1609,25 @@ test('legacy diagnostic preference is restored on start and the floating button 
   assert.deepEqual(actions, ['report']);
   restored.destroy();
   dom.window.close();
+});
+
+
+test('registration, failed replacement and subsequent removal of a package toggle follow the active definition', async () => {
+  const runtime = createCoreRuntime();
+  let starts = 0;
+  const spec = { version: 1, section: 'layout', label: '注册测试', help: '说明' };
+  const def = { id: 'demo', apiVersion: 3, version: '1.0.0', enabledByDefault: false,
+    engineToggle: spec, init() { starts++; } };
+  runtime.register(def);
+  spec.label = 'changed after registration';
+  assert.equal(runtime.getEngineToggle('demo').label, '注册测试');
+  assert.equal(starts, 0);
+  await runtime.start('demo');
+  await assert.rejects(runtime.replace('demo', { ...def, version: '1.0.1',
+    engineToggle: { ...spec, label: 'bad' }, init() { throw new Error('startup failed'); } }));
+  assert.equal(runtime.getEngineToggle('demo').label, '注册测试');
+  assert.equal(runtime.getStatus('demo').status, 'active');
+  await runtime.replace('demo', { ...def, version: '1.0.2', engineToggle: undefined });
+  assert.equal(runtime.getEngineToggle('demo'), null);
+  await runtime.destroy();
 });

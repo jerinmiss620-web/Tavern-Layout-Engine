@@ -1,3 +1,4 @@
+import { normalizeEngineToggle } from './engine-package-settings.js';
 import { createStorageMigrationRegistry } from './storage-migrations.js';
 import { createStorageInventoryService } from './storage-inventory.js';
 import { registerLegacySettingsMigrations } from './legacy-settings-migrations.js';
@@ -112,6 +113,7 @@ export function createCoreRuntime(options = {}) {
     if (typeof input.init !== 'function') throw makeError('功能包 ' + id + ' 缺少 init(context)。');
     return Object.freeze({
       id, name, version, settingsSchemaVersion,
+      engineToggle: normalizeEngineToggle(input.engineToggle),
       enabledByDefault: input.enabledByDefault === true,
       permissions: Object.freeze([...permissions]),
       init: input.init,
@@ -481,6 +483,7 @@ export function createCoreRuntime(options = {}) {
   }
 
   return Object.freeze({
+    getEngineToggle: id => modules.get(id)?.definition.engineToggle || null,
     version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, setEnabledState, getStatus, destroy,
   });
 }
@@ -1030,6 +1033,7 @@ export function createTLECoreRuntime(options = {}) {
     getCoreVersion: () => runtime.version,
     getApiVersion: () => runtime.apiVersion,
     getModuleStatus,
+    getEngineToggle: runtime.getEngineToggle,
     getModuleAPI: id => moduleApis.get(String(id || '')) || null,
     chatTools: chatToolsUI,
     quickUI,
