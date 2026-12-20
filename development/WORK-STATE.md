@@ -5,26 +5,26 @@
 ## Test Core v0.3.533 release
 
 - 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 a1fa71914528632856b67f23199aaf578c3c697b
-- 阶段 artifacts-pushed · in-progress
-- 更新时间 2026-12-20T10:35:50.276Z
+- 记录的源码提交 342f7344ebc39898346e0ece52d6874680153892
+- 阶段 manifest-pushed · in-progress
+- 更新时间 2026-12-20T10:35:52.583Z
 - CI GitHub Actions run 50614133100
 
 ## 完成记录
 
 - Core source built
-- 15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed
+- Immutable Test artifacts committed and pushed
+- Manifest pinned to the immutable source commit and pushed
 
 ## 待处理
 
-- Pinned Test manifest
 - Full regression
 - Compatibility feed
 - Remote byte verification
 
 ## 下一步
 
-Create and push the Test manifest pinned to the immutable artifact commit a1fa71914528632856b67f23199aaf578c3c697b.
+Run the full regression suite and local Test channel verifier.
 
 <!-- TLE checkpoint archive -->
 
