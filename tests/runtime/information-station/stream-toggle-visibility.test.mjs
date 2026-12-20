@@ -1,19 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
-import { JSDOM } from 'jsdom';
-
-const source = readFileSync(new URL('../../../runtime/features/information-station/index.js', import.meta.url), 'utf8');
-const settingsStart = source.indexOf('  const PROVIDERS = Object.freeze([');
-const settingsEnd = source.indexOf('  function selectedLabel(', settingsStart);
-const visibilityStart = source.indexOf('  function syncStreamingShortcutVisibility(', settingsEnd);
-const visibilityEnd = source.indexOf('\n  function render()', visibilityStart);
-
-assert.ok(settingsStart >= 0 && settingsEnd > settingsStart,
-  'Information Station settings API must be present.');
-assert.ok(visibilityStart >= 0 && visibilityEnd > visibilityStart,
-  'Information Station must own visibility of its streaming mode row.');
+import { createProviderSettings } from '../../../runtime/features/information-station/providers.js';
 
 function createHarness(initialConfig = null, failSave = false) {
   let persistedConfig = null;
@@ -36,19 +23,14 @@ function createHarness(initialConfig = null, failSave = false) {
     getLegacyStorageItem() { return null; },
     setNativeStreamingEnabled() { nativeStreamingWrites++; },
   };
-  const sandbox = {
-    context,
-    host,
+  const api = createProviderSettings({
+    context, host,
     closeQuickPicker() { closeQuickPickerCalls++; },
+    invalidateProviderValues() {},
     render() { renderCalls++; },
-  };
-  const extracted = source.slice(settingsStart, settingsEnd)
-    + '\n'
-    + source.slice(visibilityStart, visibilityEnd)
-    + '\nglobalThis.__api = { getSettings, setStreamingShortcutEnabled, syncStreamingShortcutVisibility, providerSettings };';
-  vm.runInNewContext(extracted, sandbox);
+  });
   return {
-    api: sandbox.__api,
+    api,
     errors,
     get persistedConfig() { return persistedConfig; },
     get renderCalls() { return renderCalls; },
@@ -59,11 +41,7 @@ function createHarness(initialConfig = null, failSave = false) {
 
 test('Information Station streaming setting controls only its independent mode-row visibility', () => {
   const harness = createHarness();
-  const dom = new JSDOM('<!doctype html><html><body></body></html>');
-  const { document } = dom.window;
-  const stationRow = document.createElement('div');
-  stationRow.className = 'tle-info-item tle-info-streaming-mode';
-  document.body.appendChild(stationRow);
+  const stationRow = { hidden: false };
 
   assert.equal(harness.api.getSettings().streamingShortcut.enabled, true,
     'the mode row visibility preference defaults to enabled');
@@ -99,6 +77,22 @@ test('Information Station streaming setting controls only its independent mode-r
   assert.equal(failed.api.getSettings().streamingShortcut.enabled, true,
     'a failed settings write rolls back the in-memory preference');
   assert.equal(failed.errors[0]?.metadata?.action, 'information.settings.streaming-shortcut');
+});
 
-  dom.window.close();
+
+test('provider settings reject unsupported actions and restore the previous value after a failed write', () => {
+  const harness = createHarness();
+  assert.equal(harness.api.setProviderSetting('preset-scheme', 'quick', true), false);
+  assert.equal(harness.api.setProviderSetting('character-world-book', 'quick', true), false);
+  assert.equal(harness.api.setProviderSetting('missing', 'visible', false), false);
+  assert.equal(harness.persistedConfig, null);
+  assert.equal(harness.api.setProviderSetting('preset', 'visible', false), true);
+  assert.equal(harness.persistedConfig.preset.visible, false);
+  assert.equal(harness.closeQuickPickerCalls, 1);
+  assert.equal(harness.renderCalls, 1);
+  const failed = createHarness(harness.persistedConfig, true);
+  assert.equal(failed.api.setProviderSetting('preset', 'visible', true), false);
+  assert.equal(failed.api.getSettings().preset.visible, false);
+  assert.equal(failed.renderCalls, 0);
+  assert.equal(failed.errors[0].metadata.action, 'information.settings.write');
 });

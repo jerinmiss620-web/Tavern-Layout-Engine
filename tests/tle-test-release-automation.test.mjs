@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { assertApprovedTestReleaseBase, assertCandidateVersion, buildTestManifest, createTestInstallerInfo, findRecoverableArtifactCommit, isArtifactReleaseCheckpoint, listTestArtifactVersions, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
+import { assertApprovedTestReleaseBase, assertCandidateVersion, assertRecoverableRuntimeArtifacts, buildTestManifest, createTestInstallerInfo, findRecoverableArtifactCommit, isArtifactReleaseCheckpoint, listTestArtifactVersions, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 const channelVerifier = readFileSync(
   new URL('../loader/verify-test-channel.mjs', import.meta.url),
@@ -121,6 +121,20 @@ assert.equal(isArtifactReleaseCheckpoint({ task_id: 'other-task', phase: 'artifa
 assert.equal(parseArtifactCommitMessage('release(test): stage Core v0.3.372 artifacts'), '0.3.372');
 assert.equal(parseArtifactCommitMessage('chore(checkpoint): test-release-v0.3.372 · artifacts-pushed'), null);
 
+const catalog = JSON.parse(readFileSync(new URL('../runtime/packages.json', import.meta.url), 'utf8'));
+const features = catalog.packages.filter(item => item.api_version === 3 && item.globalName);
+const paths = new Set(features.map(({ id, version }) => `runtime/packages/${id}/v${version}/${id}.js`));
+assert.equal(assertRecoverableRuntimeArtifacts(catalog, paths), features.length);
+// A changed catalog must work without updating a release-script count. An older
+// version of a newly required package cannot satisfy the new checkpoint.
+const extra = { ...features[0], id: 'recovery.fixture', version: '1.0.1', globalName: 'TLEPackages.RecoveryFixture' };
+const expanded = { ...catalog, packages: [...catalog.packages, extra] };
+paths.add('runtime/packages/recovery.fixture/v1.0.0/recovery.fixture.js');
+assert.throws(() => assertRecoverableRuntimeArtifacts(expanded, paths), /missing Runtime package recovery\.fixture@1\.0\.1/);
+paths.add('runtime/packages/recovery.fixture/v1.0.1/recovery.fixture.js');
+assert.equal(assertRecoverableRuntimeArtifacts(expanded, paths), features.length + 1);
+assert.throws(() => assertRecoverableRuntimeArtifacts({ ...catalog, packages: [] }, paths), /No independently managed/);
+
 const previousArtifact = { sha: 'a'.repeat(40), version: '0.3.421' };
 const candidateArtifact = { sha: 'b'.repeat(40), version: '0.3.422' };
 const sourceCandidateCheckpoint = {
@@ -221,6 +235,10 @@ assert.equal(shouldResumeTestRelease({
 
 const installer = createTestInstallerInfo('0.3.372', notes, '0.3.369');
 assert.equal(installer.name, 'TLE 0.3.372 Test Core');
+const stableLoader = JSON.parse(readFileSync(new URL('../loader/latest.json', import.meta.url), 'utf8'));
+for (const message of [next.notes, installer.info]) {
+  assert.ok(message.includes('Stable Loader ' + stableLoader.latest_version));
+}
 for (const section of ['简介', '使用方式', '注意事项', '作者']) assert.ok(installer.info.includes(section));
 assert.match(installer.info, /\n\n/);
 assert.doesNotMatch(installer.info, /\\\\n/);

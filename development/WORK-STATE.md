@@ -2,29 +2,28 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## 单包开发与恢复流程 · #121 第一轮
+## Test Core v0.3.533 release
 
-- 分支 rebuild/issue-121-v3-efficiency
-- 记录的源码提交 fd9de17424d0a68cbc922e24d954504a1340e23b
-- 阶段 engineering-review · complete
-- 更新时间 2026-12-19T22:38:06.611Z
-- PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/275
-- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50548602617
+- 分支 rebuild/issue-121-package-evidence
+- 记录的源码提交 cedb35389521b218c06fc900b6688eecba733581
+- 阶段 remote-verified · complete
+- 更新时间 2026-12-20T10:37:01.712Z
+- CI GitHub Actions run 50614133100
 
 ## 完成记录
 
-- 统一 v3 测试和发布范围，修复世界书布局分类。
-- 分离历史 UI 和现行清单校验，补齐正式版更新说明。
-- Stable 单包预检、原始字节校验及混发拒绝测试通过。
-- 正式版发行回归通过。完整运行时测试发现一项依赖通道先后顺序的测试数据问题，修复随 PR 提交。
-
-## 待处理
-
-- 跟踪 #275 最新提交的完整 CI，后续进度以 #121 为准。
+- Core source built
+- Immutable Test artifacts committed and pushed
+- Pinned Test manifest committed and pushed
+- Full npm test passed
+- Local Test channel verification passed
+- Compatibility feed pushed
+- Remote SHA-256 and byte length verified
+- Remote Loader verification passed
 
 ## 下一步
 
-查看 #275 合并状态及 #121 最新进度，避免重做已通过的检查。
+Open or update the feature PR; do not promote Stable until required host acceptance is complete.
 
 <!-- TLE checkpoint archive -->
 

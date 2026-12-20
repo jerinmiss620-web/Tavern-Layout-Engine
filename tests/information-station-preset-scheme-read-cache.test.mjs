@@ -13,5 +13,7 @@ test('preset scheme label reads are deduplicated by bridge identity and active p
 });
 
 test('explicit preset-scheme changes invalidate the retained read state', () => {
-  assert.match(source, /station\.addEventListener\('tle-preset-scheme-change', \(\) => \{\s*schemeReadState = null;\s*providerReadCache\.delete\('preset-scheme'\);/);
+  assert.match(source, /resourceCatalog\.subscribePresetSchemes\(onSchemeChange\)/);
+  assert.match(source, /station\.addEventListener\('tle-preset-scheme-change', onSchemeChange,/);
+  assert.match(source, /function onSchemeChange\(\) \{\s*schemeReadState = null;\s*providerReadCache\.delete\('preset-scheme'\);/);
 });

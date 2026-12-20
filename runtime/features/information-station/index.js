@@ -1,3 +1,5 @@
+import { PROVIDERS, providerControls, createProviderSettings } from './providers.js';
+
 const STYLE_ID = 'tle-information-station-style';
 const PERSISTENT_DRAWER_OWNERS = new Set(['organizer', 'engine-hub']);
 
@@ -190,101 +192,10 @@ export function createInformationStationModule(context) {
 
   const unregisterSurface = surfaces.register('information-station', station);
   const unregisterProviders = [];
-  const PROVIDERS = Object.freeze([
-    { id: 'preset', key: 'preset', label: '预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
-    { id: 'preset-scheme', key: 'presetScheme', label: '预设方案', order: 15, panelId: 'preset', catalogId: 'preset-scheme', quick: false, jump: true },
-    { id: 'reasoning', key: 'reasoning', label: '推理格式', order: 20, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
-    { id: 'api', key: 'api', label: '模型', order: 30, panelId: 'api', catalogId: 'api', quick: true, jump: true },
-    { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
-    { id: 'theme', key: 'theme', label: 'UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
-    { id: 'character', key: 'character', label: '角色', order: 60, panelId: 'character', catalogId: 'character', quick: true, jump: true },
-    { id: 'character-world-book', key: 'characterWorldBook', label: '角色世界书', order: 70, panelId: 'characterWorldBook', catalogId: null, quick: false, jump: true },
-  ]);
-  const providerById = new Map(PROVIDERS.map(item => [item.id, item]));
-  function normalizeSettings(raw) {
-    const result = Object.create(null);
-    for (const provider of PROVIDERS) {
-      const saved = raw && typeof raw === 'object'
-        ? (raw[provider.key] ?? (provider.id === 'preset-scheme' ? raw.preset : null))
-        : null;
-      result[provider.key] = saved && typeof saved === 'object'
-        ? {
-          visible: saved.visible !== false,
-          jump: provider.jump && saved.jump !== false,
-          quick: provider.quick && saved.quick === true,
-        }
-        : { visible: true, jump: provider.jump, quick: provider.quick };
-    }
-    result.streamingShortcutEnabled = raw?.streamingShortcutEnabled !== false;
-    return result;
-  }
-  function readLegacySettings() {
-    try {
-      const raw = host.getLegacyStorageItem('tle.sidebarInfo.v1');
-      return raw ? JSON.parse(raw) : null;
-    } catch (error) {
-      context.reportError(error, { action: 'information.settings.legacy-read' });
-      return null;
-    }
-  }
-  const migratedSettings = context.settings.get('config', null);
-  const providerSettings = normalizeSettings(
-    migratedSettings && typeof migratedSettings === 'object' ? migratedSettings : readLegacySettings(),
-  );
-  function getSettings() {
-    const result = Object.fromEntries(PROVIDERS.map(provider => [
-      provider.id, Object.freeze({ ...providerSettings[provider.key] }),
-    ]));
-    result.streamingShortcut = Object.freeze({ enabled: providerSettings.streamingShortcutEnabled });
-    return Object.freeze(result);
-  }
-  function getRenderSettings(id) {
-    const provider = providerById.get(String(id || ''));
-    return provider
-      ? providerSettings[provider.key]
-      : { visible: true, quick: false, jump: true };
-  }
-  function persistSettings() {
-    context.settings.set('config', providerSettings);
-  }
-  function setProviderSetting(id, key, value) {
-    const provider = providerById.get(String(id || ''));
-    if (!provider || !['visible', 'quick', 'jump'].includes(String(key || ''))
-      || typeof value !== 'boolean') return false;
-    if (key === 'quick' && !provider.quick) return false;
-    if (key === 'jump' && !provider.jump) return false;
-    const previous = providerSettings[provider.key][key];
-    providerSettings[provider.key][key] = value;
-    try {
-      persistSettings();
-      closeQuickPicker(false);
-      invalidateProviderValues();
-      render();
-      return true;
-    } catch (error) {
-      providerSettings[provider.key][key] = previous;
-      context.reportError(error, { action: 'information.settings.write', item: provider.id, setting: key });
-      return false;
-    }
-  }
-  function setStreamingShortcutEnabled(value) {
-    if (typeof value !== 'boolean') return false;
-    const previous = providerSettings.streamingShortcutEnabled;
-    if (previous === value) return true;
-    providerSettings.streamingShortcutEnabled = value;
-    try {
-      persistSettings();
-    } catch (error) {
-      providerSettings.streamingShortcutEnabled = previous;
-      context.reportError(error, { action: 'information.settings.streaming-shortcut' });
-      return false;
-    }
-    try { render(); }
-    catch (error) {
-      context.reportError(error, { action: 'information.settings.streaming-shortcut.render' });
-    }
-    return true;
-  }
+  const {
+    providerById, getSettings, getRenderSettings, setProviderSetting, setStreamingShortcutEnabled,
+    syncStreamingShortcutVisibility, isStreamingShortcutEnabled,
+  } = createProviderSettings({ context, host, closeQuickPicker, invalidateProviderValues, render });
   function selectedLabel(selectorList) {
     for (const selector of selectorList) {
       const nodes = doc.querySelectorAll(selector);
@@ -357,9 +268,12 @@ export function createInformationStationModule(context) {
     ]) || '未读取';
   }
   const schemeButton = () => doc.querySelector('[data-tle-preset-scheme-entry]');
+  const schemeService = resourceCatalog.presetSchemeServiceVersion === 1;
+  const getSchemeManager = () => (schemeService && resourceCatalog.getPresetSchemeManager()) ||
+    schemeButton()?.tlePresetSchemes;
   let schemeReadState = null;
   function readScheme() {
-    const bridge = schemeButton()?.tlePresetSchemes;
+    const bridge = getSchemeManager();
     if (!bridge?.label) {
       schemeReadState = null;
       return '预设配套未就绪';
@@ -456,6 +370,8 @@ export function createInformationStationModule(context) {
     const routeId = 'information.' + id;
     const unregisterRoute = uiRouter.register(routeId, () => {
       if (id === 'preset-scheme') {
+        const manager = getSchemeManager();
+        if (manager?.open) { manager.open(); return true; }
         const entry = schemeButton();
         if (!entry) return false;
         entry.click();
@@ -566,7 +482,7 @@ export function createInformationStationModule(context) {
       const mount = mountCatalogOnLoad;
       mountCatalogOnLoad = false;
       if (id === 'preset-scheme') {
-        const bridge = schemeButton()?.tlePresetSchemes;
+        const bridge = getSchemeManager();
         if (!bridge) throw new Error('请先启用或更新预设配套。');
         return (await bridge.read(readPreset())).entries;
       }
@@ -711,7 +627,7 @@ export function createInformationStationModule(context) {
         }
         if (id === 'preset-scheme') {
           if (!quickUI.isCurrentPanel(current) || item.presetName !== candidate.presetName) return;
-          await schemeButton().tlePresetSchemes.choose(item.presetName, key);
+          await getSchemeManager().choose(item.presetName, key);
         } else await resourceCatalog.apply(provider.catalogId, candidate);
         if (!quickUI.isCurrentPanel(current)) return;
         if (provider.catalogId === 'api' || provider.catalogId === 'worldInfo') {
@@ -829,12 +745,6 @@ export function createInformationStationModule(context) {
     return true;
   }
 
-  function syncStreamingShortcutVisibility(row) {
-    if (row && row.hidden !== !providerSettings.streamingShortcutEnabled) {
-      row.hidden = !providerSettings.streamingShortcutEnabled;
-    }
-  }
-
   function render() {
     // Synchronous layout/settings renders consume the same pending snapshot.
     // Do not run the already queued render again on the next animation frame.
@@ -859,7 +769,7 @@ export function createInformationStationModule(context) {
       .filter(item => !providerById.has(item.id) || visibleBuiltInIds.has(item.id))
       .map(item => item.id);
     const snapshot = uiInfo.snapshot({ ids: snapshotIds });
-    const hidden = snapshot.length === 0 && !providerSettings.streamingShortcutEnabled;
+    const hidden = snapshot.length === 0 && !isStreamingShortcutEnabled();
     if (station.hidden !== hidden) station.hidden = hidden;
     const ariaHidden = String(hidden);
     if (station.getAttribute('aria-hidden') !== ariaHidden) station.setAttribute('aria-hidden', ariaHidden);
@@ -969,11 +879,14 @@ export function createInformationStationModule(context) {
     }
     scheduleRender();
   });
-  station.addEventListener('tle-preset-scheme-change', () => {
+  function onSchemeChange() {
     schemeReadState = null;
     providerReadCache.delete('preset-scheme');
     scheduleRender();
-  }, { signal: context.signal });
+  }
+  const unsubscribeSchemes = schemeService ? resourceCatalog.subscribePresetSchemes(onSchemeChange) : null;
+  // Legacy packages may still signal through the station during a rolling update.
+  station.addEventListener('tle-preset-scheme-change', onSchemeChange, { signal: context.signal });
   const unsubscribeNavigation = uiNavigation.subscribe(event => {
     if (event?.type !== 'mode') return;
     providerReadCache.delete('preset-scheme');
@@ -1040,7 +953,7 @@ export function createInformationStationModule(context) {
     invalidateProviderValues();
     render();
   }
-  const api = Object.freeze({ getSettings, setProviderSetting, setStreamingShortcutEnabled, refresh });
+  const api = Object.freeze({ getSettings, setProviderSetting, setStreamingShortcutEnabled, refresh, providerControls });
   function dispose() {
     // Core invalidates service views and closes Quick UI through the module AbortSignal.
     observer?.disconnect();
@@ -1054,6 +967,7 @@ export function createInformationStationModule(context) {
     for (const unregister of unregisterProviders.reverse()) {
       try { unregister(); } catch {}
     }
+    unsubscribeSchemes?.();
     unsubscribeSurfaceChanges();
     unsubscribeNavigation();
     unsubscribeInfo();

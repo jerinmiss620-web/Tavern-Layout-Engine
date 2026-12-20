@@ -1,3 +1,7 @@
+import { createFeatureSettings } from './engine-feature-settings.js';
+import { createInformationSettings } from './engine-information-settings.js';
+import { createPackageSettings } from './engine-package-settings.js';
+import { optionalDefinitions, optionalDetails } from './optional-presentation.js';
 import { createMobileDebugger } from './mobile-debugger.js';
 
 const STYLE_ID = 'tle-engine-panel-style';
@@ -274,40 +278,6 @@ export function createEnginePanelUI(options = {}) {
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-section');
   const informationSettings = makeNode(hostDocument, 'div', 'tle-info-settings');
-  const informationSettingRows = new Map();
-  const informationProviders = [
-    ['preset', '预设', true],
-    ['preset-scheme', '预设方案', false],
-    ['reasoning', '推理格式', true],
-    ['api', '模型', true],
-    ['world-info', '全局世界书', true],
-    ['theme', 'UI 主题', true],
-    ['character', '角色', true],
-    ['character-world-book', '角色世界书', false],
-  ];
-  const informationQuickIds = new Set(informationProviders.filter(([, , supportsQuick]) => supportsQuick).map(([id]) => id));
-  for (const [id, labelText, supportsQuick] of informationProviders) {
-    const row = makeNode(hostDocument, 'div', 'tle-info-setting');
-    row.dataset.tleInfoSetting = id;
-    row.appendChild(makeNode(hostDocument, 'span', '', labelText));
-    const rowControls = {};
-    for (const [key, caption] of [['visible', '显示'], ['quick', '快切'], ['jump', '跳转']]) {
-      const label = makeNode(hostDocument, 'label', '');
-      const input = hostDocument.createElement('input');
-      input.type = 'checkbox';
-      input.dataset.tleInfoId = id;
-      input.dataset.tleInfoOption = key;
-      if (key === 'quick' && !supportsQuick) {
-        input.disabled = true;
-        input.title = id === 'preset-scheme' ? '预设方案直通方案管理，无需额外快切' : '角色世界书仅支持跳转';
-      }
-      label.append(input, makeNode(hostDocument, 'small', '', caption));
-      row.appendChild(label);
-      rowControls[key] = input;
-    }
-    informationSettings.appendChild(row);
-    informationSettingRows.set(id, rowControls);
-  }
   const streamingShortcutRow = makeNode(hostDocument, 'div', 'tle-info-setting');
   streamingShortcutRow.dataset.tleInfoStreamingSetting = '';
   streamingShortcutRow.appendChild(makeNode(hostDocument, 'span', '', '流式传输'));
@@ -317,7 +287,10 @@ export function createEnginePanelUI(options = {}) {
   streamingShortcutInput.dataset.tleInfoStreamOption = 'enabled';
   streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument, 'small', '', '启用'));
   streamingShortcutRow.appendChild(streamingShortcutLabel);
-  informationSettings.prepend(streamingShortcutRow);
+  informationSettings.appendChild(streamingShortcutRow);
+  const informationRows = createInformationSettings(hostDocument, informationSettings);
+  const initialStation = options.getModuleAPI?.('information-station');
+  informationRows.refresh(initialStation, initialStation?.getSettings?.());
   const informationHint = makeNode(hostDocument, 'p', 'tle-muted',
     '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。预设方案直通方案管理，角色世界书仅支持跳转。「流式传输」只控制信息站快捷入口的显示，不改变酒馆原生流式状态。');
   informationHint.dataset.tleInfoHint = '';
@@ -477,159 +450,32 @@ export function createEnginePanelUI(options = {}) {
   characterLayoutRow.appendChild(characterLayoutStatus);
   layoutSection.append(presetLayoutRow, characterLayoutRow);
 
-  const OPTIONAL_DISPLAY = Object.freeze({
-    wallpaper: {
-      name: '🎨 主题绑定壁纸',
-      summary: '主题绑定壁纸／多图随机切换／跨文件夹选图／配套侠联动',
-      version: 'v4.1',
-      author: '小松鼠 & Gemini',
-      entry: '酒馆原生「背景」面板 → 顶部工具栏 → 主题壁纸绑定管理器',
-      intro: '给不同 UI 主题保存各自的壁纸。切换主题时，从已绑定的原生图库图片中自动选择背景。',
-      features: [
-        { title: '主题壁纸绑定', items: [
-          '每个 UI 主题可以绑定一张或多张背景图片；切换到对应主题时，从已绑定图片中随机选择。',
-          '不需要为每位角色重复设置壁纸，图片来自酒馆原生背景图库。'
-        ]},
-        { title: '原生图库选图', items: [
-          '通过「看图多选」在原生图库勾选图片，支持跨文件夹继续挑选、批量追加与解绑。',
-          '管理面板提供主题搜索、重复图片过滤；选图时不会立即应用壁纸。'
-        ]},
-        { title: '配置保存与联动', items: [
-          '绑定信息保存到全局变量；脚本暂停或版本更新不会主动清空记录。',
-          '配套侠切换 UI 主题后，本脚本可让背景跟随对应主题变化。'
-        ]}
-      ],
-      steps: [
-        '在 TLE →「可选功能包」找到此脚本，点击「安装并启用」；已安装时只需启用。首次安装后刷新酒馆。',
-        '进入酒馆原生「背景」面板，点击顶部工具栏「🎨 主题壁纸绑定管理器」。',
-        '选择需要绑定壁纸的 UI 主题，也可使用搜索查找主题，然后点击「看图多选」。',
-        '在原生图库中勾选图片；可以更换文件夹继续选，勾选不代表立即更换当前背景。',
-        '点击底部「返回并追加」，回到管理面板后再点击「💾 保存设置」。',
-        '以后手动切换该 UI 主题，或让配套侠切换主题，已绑定的壁纸就会跟随。'
-      ],
-      notes: [
-        '需先在酒馆原生背景图库里准备可用图片；聊天独立背景锁定可能覆盖全局背景。',
-        '停用或卸载脚本不会主动删除原生图片和绑定信息；需要清除绑定请在原脚本中操作。',
-        'TLE 只管理此独立脚本的安装与启停；网络下载先经过来源、文件大小与 SHA-256 校验。'
-      ]
-    },
-    override: {
-      name: '🔤 Freesia 覆盖侠',
-      summary: '气泡居中／自定义字体／行高与字间距／滚动条宽度与 Gutter／头像定位',
-      version: 'v1.88.26',
-      author: '小松鼠 & ChatGPT（小松7）',
-      entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠',
-      intro: '独立的主题调校工具：可以边看聊天边调整布局和字体。不想修改主题 CSS，也能仅开启实时使用。',
-      features: [
-        { title: '气泡居中与留白测算', items: [
-          '通过滑块调整聊天消息正文的左右留白，观察气泡/正文的居中效果，并按需选择测算范围。',
-          '开启测算时，最多为当前可见的 3 条消息显示边界辅助线；退出测算后不持续绘制辅助线。'
-        ]},
-        { title: '自定义字体与字体库', items: [
-          '可切换现有字体预设、添加在线字体方案，也可上传 WOFF2、WOFF、TTF、OTF 字体本体。',
-          '支持字体预览、实时使用、方案管理与删除。本地上传字体保存到当前设备的 IndexedDB。'
-        ]},
-        { title: '正文排版与字体比例', items: [
-          '分别调节正文行高、文字字间距、段落首行缩进（跟随主题或 2em），支持实时预览与常驻使用。',
-          '字体比例直接联动酒馆「用户设置」里的原生数值，在 iPhone TT 已可调节；字体比例不写入主题 CSS。'
-        ]},
-        { title: '滚动条与头像定位', items: [
-          '调整聊天与全局滚动条宽度及 scrollbar-gutter 留位方式；聊天宽度、聊天 Gutter 和全局 Gutter 适配 PC 与 Android，全局宽度仅适配 PC，避免移动端其他面板被挤压。',
-          '分别调节 Char 与 User 头像的位置，便于适配不同主题排版。'
-        ]},
-        { title: '实时效果与 CSS 写入', items: [
-          '点击「实时预览」可暂时查看效果，按钮会变为「取消预览」；点击「实时使用」后可常驻，按钮会变为「取消使用」。',
-          '字体、排版、留白、滚动条、头像可分别管理实时效果；不写入 CSS 也能使用。',
-          '需要固化到主题时，再单独使用 CSS 写入及撤销功能；最小化面板后仍可观察聊天布局。'
-        ]}
-      ],
-      steps: [
-        '在 TLE →「可选功能包」中安装并启用覆盖侠；首次安装后刷新酒馆。',
-        '打开酒馆底栏扩展菜单（魔法棒），点击「Freesia 覆盖侠」。',
-        '在对应区域调整气泡留白、字体、行高、字间距、滚动条宽度或头像位置。',
-        '先点「实时预览」观察效果；要退出预览，点同一个按钮上的「取消预览」。',
-        '要让效果持续生效，点「实时使用」；不再需要时点「取消使用」。',
-        '如果是主题作者，再按需要使用独立的「写入主题 CSS」及撤销操作；字体比例始终通过酒馆原生设置同步。'
-      ],
-      notes: [
-        '覆盖侠是独立脚本，TLE 不提供它的调校界面；入口始终位于底栏扩展菜单。',
-        '本地字体只在当前浏览器或 TT 的本地库中保存，PC、Android 和 iPhone 不会自动互相同步。',
-        '停用/卸载不会主动清空已写入的主题 CSS 或已导入的字体文件。',
-        '部分字形数据异常的字体可能被浏览器拒绝解析；全局滚动条宽度仅作用于 PC，避免移动端内部面板被挤压；Android 的覆盖式滚动条不一定产生可见的 Gutter 留白。'
-      ]
-    },
-    mobileEdit: {
-      name: '📱 Freesia 移动端编辑优化',
-      summary: '先浏览后输入／悬浮编辑栏／准星定位／编辑框限高／正文与思维链适配',
-      version: 'v1.3.4',
-      author: '小松鼠 & Gemini 4',
-      entry: '酒馆「扩展程序」面板 → Freesia 移动端编辑优化',
-      intro: '专为手机和触屏平板优化的酒馆原生消息与思维链编辑增强工具；不搬运 DOM，完整继承当前主题样式，PC 桌面端自动休眠。',
-      features: [
-        { title: '先浏览后输入', items: [
-          '点击消息或思维链的小铅笔后拦截原生自动聚焦，不立即弹出输入法，并自动对齐消息头部到第 1 行；轻点编辑框文字后再唤起键盘。'
-        ]},
-        { title: '顶层悬浮编辑栏与准星定位', items: [
-          '聚焦打字时将原版编辑按钮单行固定在输入法正上方，零 DOM 搬运并保留主题原有按钮外观。',
-          '可在取消按钮左侧插入「定位编辑框」准星按钮，翻看前文后一键秒回当前编辑框且不收起输入法。'
-        ]},
-        { title: '编辑框限高与防遮挡', items: [
-          '分别限制浏览态（默认 55 dvh）与聚焦/输入法态（默认 35 dvh）最大高度，并自动贴合键盘上方可用视口空间，避免编辑框或底栏输入框被遮挡。'
-        ]},
-        { title: '正文与思维链全覆盖', items: [
-          '同时适配正文消息（.edit_textarea）与思维链（.reasoning_edit_textarea）编辑区及其操作按钮。'
-        ]},
-        { title: '悬浮栏外观与实时预览', items: [
-          '在扩展设置面板内可分别开关并自定义悬浮栏底色、边框、圆角、阴影及各自透明度，并提供实时预览条。'
-        ]}
-      ],
-      steps: [
-        '在 TLE →「可选功能包」找到此脚本，点击「安装并启用」；已安装时只需启用。首次安装后刷新酒馆。',
-        '打开酒馆「扩展程序」面板（方块图标），找到并展开「Freesia 移动端编辑优化」。',
-        '按需调整「先浏览后输入」、编辑框浏览态/输入法态最大高度，以及准星定位按钮开关。',
-        '在「悬浮按钮组外观」中调节底色、边框、圆角、阴影与透明度，并观察实时预览条效果。',
-        '在手机或触屏设备中点击消息或思维链小铅笔，即可先浏览再点击编辑，并用准星按钮随时快速定位。'
-      ],
-      notes: [
-        '本脚本入口仅位于酒馆「扩展程序」面板内，不在底栏扩展菜单（魔法棒）中。',
-        '仅在手机或触屏设备（支持软键盘/触控环境）生效；PC 桌面端处于待机状态，不影响桌面编辑行为。',
-        '设置保存在当前设备 localStorage 与酒馆扩展设置中；停用或卸载不会主动清除已保存配置。',
-        'TLE 只管理此独立脚本的安装与启停；网络下载先经过来源、文件大小与 SHA-256 校验。'
-      ]
-    }
-  });
+
 
   const groupingSection = makeNode(hostDocument, 'section', 'tle-section');
   groupingSection.dataset.tleEngineSection = 'grouping';
   groupingSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '列表分组'));
-  const groupingSettings = new Map([
-    ['regex-grouping-enabled', { id: 'regex.grouping', name: '正则分组', help: '原生正则列表分组、搜索和批量管理；默认关闭。启用前请先停用原正则管理脚本。' }],
-    ['preset-grouping-enabled', { id: 'preset.grouping', name: '预设分组', help: '自动识别提示词分组并折叠，不修改提示词数据；默认关闭。启用前请先停用其他会操作原生预设列表的分组、折叠或隐藏脚本，包括预设绑定脚本内置的同类功能；同时运行可能导致分组条目无法展开或隐藏。' }],
-    ['world-info-layout-enabled', { id: 'world-info.layout', name: '世界书布局', help: '移动端 Select2 搜索恢复、全局世界书分离标签、PC 单行 / 移动端两行左展操作条与双折叠抽屉；默认关闭。如已启用柏宝箱等扩展的世界书布局优化，请保持关闭以免冲突。' }],
-  ]);
-  for (const [key, item] of groupingSettings) {
-    if (key === 'world-info-layout-enabled') continue;
-    item.setting = makeSetting(key, item.name, '10px 0 0');
-    groupingSection.append(item.setting.label, makeNode(hostDocument, 'p', 'tle-muted', item.help));
-  }
-  const worldInfoLayoutItem = groupingSettings.get('world-info-layout-enabled');
-  worldInfoLayoutItem.setting = makeSetting('world-info-layout-enabled', worldInfoLayoutItem.name, '10px 0 0');
-  layoutSection.append(worldInfoLayoutItem.setting.label, makeNode(hostDocument, 'p', 'tle-muted', worldInfoLayoutItem.help));
 
   const presetSection = makeNode(hostDocument, 'section', 'tle-section');
   presetSection.dataset.tleEngineSection = 'preset-scheme';
   presetSection.appendChild(makeNode(hostDocument, 'div', 'standoutHeader', '预设方案与配套'));
-  const presetReasoningSetting = makeSetting('preset-reasoning-enabled', '预设推理配套', '10px 0 0');
-  const presetReasoningHint = makeNode(hostDocument, 'p', 'tle-muted',
-    '默认开启。为对话补全预设绑定推理格式，切换预设时自动应用，支持直接新建原生推理格式。关闭后停止自动应用并移除入口，保留已有格式及绑定。');
+  const packageSettings = createPackageSettings({
+    options,
+    sections: { grouping: groupingSection, layout: layoutSection, chat: chatSection, 'preset-scheme': presetSection },
+    makeSetting, makeHint: text => makeNode(hostDocument, 'p', 'tle-muted', text),
+    report: message => { status.textContent = message; },
+    renderModules,
+  });
   const presetActions = makeNode(hostDocument, 'div', 'tle-action-group');
   const openPresetSchemeButton = makeNode(hostDocument, 'button', 'menu_button tle-action', '打开预设方案管理');
   openPresetSchemeButton.type = 'button';
   openPresetSchemeButton.dataset.tleOpenPresetSchemeManager = 'true';
   openPresetSchemeButton.addEventListener('click', () => {
+    if (options.openPresetSchemeManager?.()) return;
+    // Older preset.companion versions only expose the native button.
     const entry = hostDocument.querySelector('[data-tle-preset-scheme-entry]');
     if (!entry) {
-      status.textContent = presetReasoningSetting.input.checked
+      status.textContent = packageSettings.isChecked('preset.companion')
         ? '预设方案入口尚未就绪，请确认原生预设面板已加载。'
         : '请先开启「预设推理配套」，才能打开预设方案管理。';
       return;
@@ -637,7 +483,7 @@ export function createEnginePanelUI(options = {}) {
     entry.click();
   });
   presetActions.appendChild(openPresetSchemeButton);
-  presetSection.append(presetReasoningSetting.label, presetReasoningHint, presetActions);
+  presetSection.appendChild(presetActions);
 
   const optionalSection = makeNode(hostDocument, 'section', 'tle-section');
   optionalSection.dataset.tleEngineSection = 'optional';
@@ -648,13 +494,8 @@ export function createEnginePanelUI(options = {}) {
   optionalSection.append(optionalHeading, optionalHint);
   const optionalList = makeNode(hostDocument, 'div', 'tle-optional-package-list');
   const optionalCards = new Map();
-  const optionalDefinitions = [
-    { key: 'theme-wallpaper', kind: 'wallpaper', details: OPTIONAL_DISPLAY.wallpaper },
-    { key: 'freesia-override', kind: 'override', details: OPTIONAL_DISPLAY.override },
-    { key: 'freesia-mobile-edit', kind: 'mobileEdit', details: OPTIONAL_DISPLAY.mobileEdit },
-  ];
   for (const definition of optionalDefinitions) {
-    const details = definition.details;
+    const details = optionalDetails(definition.key);
     const card = makeNode(hostDocument, 'article', 'tle-optional-card');
     card.dataset.tleOptionalCard = definition.key;
     card.dataset.tleOptionalKind = definition.kind;
@@ -676,7 +517,7 @@ export function createEnginePanelUI(options = {}) {
     cardHeader.append(copy, detailsButton);
     const meta = makeNode(hostDocument, 'div', 'tle-optional-meta');
     meta.append(
-      makeNode(hostDocument, 'small', 'tle-optional-version', '版本：' + details.version + ' · 作者：' + details.author),
+      makeNode(hostDocument, 'small', 'tle-optional-version', details.metadata),
       makeNode(hostDocument, 'small', 'tle-optional-entry', '入口：' + details.entry),
     );
     const statusNode = makeNode(hostDocument, 'p', 'tle-optional-status', '正在检查酒馆助手脚本库…');
@@ -702,17 +543,14 @@ export function createEnginePanelUI(options = {}) {
     }
     card.append(cardHeader, meta, statusNode, actionGroup);
     optionalList.appendChild(card);
-    optionalCards.set(definition.key, { card, statusNode, actionButtons, detailsButton });
+    optionalCards.set(definition.key, { card, statusNode, actionButtons, detailsButton,
+      summary: copy.querySelector('.tle-optional-summary'), metadata: meta.querySelector('.tle-optional-version'),
+      entry: meta.querySelector('.tle-optional-entry') });
   }
   optionalSection.appendChild(optionalList);
 
-  const OPTIONAL_KEY_TO_KIND = {
-    'theme-wallpaper': 'wallpaper',
-    'freesia-override': 'override',
-    'freesia-mobile-edit': 'mobileEdit',
-  };
   function openOptionalDetails(key, trigger) {
-    const details = OPTIONAL_DISPLAY[OPTIONAL_KEY_TO_KIND[key]];
+    const details = optionalDetails(key, options.optionalScripts?.getStatus?.()?.packages?.[key]);
     if (!details) return false;
     if (!quickUIView) {
       status.textContent = '功能说明弹窗暂不可用：Quick UI 服务尚未连接。';
@@ -722,7 +560,7 @@ export function createEnginePanelUI(options = {}) {
     const body = quickUIView.node('div', 'tle-optional-detail-content');
     body.append(
       quickUIView.node('p', '', details.intro),
-      quickUIView.node('p', 'tle-muted', '版本：' + details.version + ' · 作者：' + details.author),
+      quickUIView.node('p', 'tle-muted', details.metadata),
       quickUIView.node('p', 'tle-muted', '入口：' + details.entry),
       quickUIView.node('strong', 'tle-optional-detail-title', '主要功能'),
     );
@@ -1153,6 +991,7 @@ export function createEnginePanelUI(options = {}) {
     }
     button.addEventListener('click', () => {
       setActiveTab(tab.id);
+      if (tab.id === 'extensions') void refreshOptionalScripts('check');
     });
     tabButtons.set(tab.id, button);
     tabBar.appendChild(button);
@@ -1183,8 +1022,6 @@ export function createEnginePanelUI(options = {}) {
 
   let destroyed = false;
   let busy = false;
-  let presetReasoningBusy = false;
-  let groupingBusy = false;
   let lease = null;
   const unmount = uiRoot.mountToBody(panel);
   const unregisterSurface = surfaces.register('engine-hub', panel);
@@ -1349,6 +1186,7 @@ export function createEnginePanelUI(options = {}) {
   function renderModules() {
     const result = typeof options.getModuleStatus === 'function' ? options.getModuleStatus() : [];
     const list = Array.isArray(result) ? result : [];
+    packageSettings.refresh(list);
     moduleHealthSummary.textContent = list.length ? list.length + ' 个功能包' : '未读取';
     modules.replaceChildren();
     moduleHeader.hidden = !list.length;
@@ -1367,41 +1205,50 @@ export function createEnginePanelUI(options = {}) {
     }
   }
 
-  function readLegacyBoolean(key, fallback) {
-    try {
-      const value = hostWindow.localStorage.getItem(key);
-      return value === null ? fallback : value === 'true';
-    } catch { return fallback; }
-  }
-  function writeLegacyBoolean(key, value) {
-    try { hostWindow.localStorage.setItem(key, String(Boolean(value))); } catch {}
-  }
+  const featureSettings = createFeatureSettings(options, [
+    recordPreviewInput, pcHamburgerSetting.input, globalSearchSetting.input, edgeSwipeSetting.input,
+    chatToolsSetting.input, maskSetting.input, quickActionsSetting.input, scrollSetting.input,
+    fadeSetting.input, fadePaddingSetting.input,
+  ]);
   function refreshOptionalScriptUI() {
     const managerState = options.optionalScripts?.getStatus?.() || null;
     for (const [key, record] of optionalCards) {
       const packageState = managerState?.packages?.[key] || null;
       const mode = packageState?.mode || 'unavailable';
+      const details = optionalDetails(key, packageState);
+      record.metadata.textContent = details.metadata;
+      record.summary.textContent = details.summary;
+      record.entry.textContent = '入口：' + details.entry;
+      record.detailsButton.disabled = !!managerState?.checking;
       record.card.dataset.optionalMode = mode;
       record.statusNode.textContent = packageState?.message ||
         (managerState ? '脚本状态尚未读取。' : '可选功能包管理服务尚未就绪。');
+      if (managerState?.checking) record.statusNode.textContent += ' · 正在检查版本…';
+      else if (managerState?.catalogError) record.statusNode.textContent += ' · ' + managerState.catalogError;
       for (const [action, button] of record.actionButtons) {
         const visible = action === 'refresh' || action === 'install' && mode === 'uninstalled' ||
           action === 'enable' && mode === 'disabled' ||
           action === 'disable' && mode === 'enabled' ||
           action === 'remove' && (mode === 'enabled' || mode === 'disabled');
         button.hidden = !visible;
-        button.disabled = !managerState || managerState.busy || mode === 'unavailable' ||
+        button.disabled = !managerState || managerState.busy ||
+          (managerState.checking && (action === 'refresh' || action === 'install')) || mode === 'unavailable' ||
           mode === 'error' || mode === 'collision';
       }
     }
   }
 
-  async function refreshOptionalScripts() {
+  async function refreshOptionalScripts(request = 'local') {
     if (destroyed) return false;
     refreshOptionalScriptUI();
     if (typeof options.optionalScripts?.refresh !== 'function') return false;
     try {
-      await options.optionalScripts.refresh();
+      const pending = request !== 'local' && options.optionalScripts.checkCatalog
+        ? options.optionalScripts.checkCatalog(request === 'force')
+        : options.optionalScripts.refresh();
+      refreshOptionalScriptUI();
+      await pending;
+      if (destroyed) return false;
       refreshOptionalScriptUI();
       return true;
     } catch (error) {
@@ -1429,71 +1276,8 @@ export function createEnginePanelUI(options = {}) {
     }
   }
 
-  function refreshPresetReasoningSetting() {
-    const module = (options.getModuleStatus?.() || []).find(item => item.id === 'preset.companion');
-    presetReasoningSetting.input.checked = module?.enabled ?? module?.enabledByDefault ?? true;
-    presetReasoningSetting.input.disabled = presetReasoningBusy || !module ||
-      typeof options.setPackageEnabled !== 'function' || ['starting', 'stopping'].includes(module.status) ||
-      options.getCoreState?.()?.paused === true;
-  }
-  async function setPresetReasoningEnabled(enabled) {
-    if (presetReasoningBusy || destroyed) return;
-    presetReasoningBusy = true;
-    presetReasoningSetting.input.disabled = true;
-    try {
-      const result = await options.setPackageEnabled('preset.companion', enabled);
-      if (result?.enabled !== enabled) throw new Error('功能包状态未能保存');
-      if (!destroyed) status.textContent = enabled
-        ? '预设推理配套已启用。' : '预设推理配套已停用；原有格式和绑定保留。';
-    } catch (error) {
-      if (!destroyed) status.textContent = '预设推理配套启停失败：' + (error?.message || error);
-    } finally {
-      presetReasoningBusy = false;
-      if (!destroyed) {
-        refreshPresetReasoningSetting();
-        renderModules();
-      }
-    }
-  }
-
-  function refreshGroupingSettings() {
-    const modules = options.getModuleStatus?.() || [];
-    for (const item of groupingSettings.values()) {
-      const module = modules.find(value => value.id === item.id);
-      item.setting.input.checked = module?.enabled ?? module?.enabledByDefault ?? false;
-      item.setting.input.disabled = groupingBusy || !module ||
-        typeof options.setPackageEnabled !== 'function' ||
-        ['starting', 'stopping'].includes(module.status) ||
-        options.getCoreState?.()?.paused === true;
-    }
-  }
-
-  async function setGroupingEnabled(item, enabled) {
-    if (groupingBusy || destroyed) return;
-    groupingBusy = true;
-    refreshGroupingSettings();
-    try {
-      const result = await options.setPackageEnabled(item.id, enabled);
-      if (result?.enabled !== enabled) throw new Error('功能包状态未能保存');
-      if (!destroyed) status.textContent = item.name + (enabled ? '已启用。' : '已停用；原有数据保留。');
-    } catch (error) {
-      if (!destroyed) status.textContent = item.name + '启停失败：' + (error?.message || error);
-    } finally {
-      groupingBusy = false;
-      if (!destroyed) { refreshGroupingSettings(); renderModules(); }
-    }
-  }
-
   function refreshSettings() {
-    refreshPresetReasoningSetting();
-    refreshGroupingSettings();
-    const navigationState = options.getModuleAPI?.('navigation')?.getStatus?.();
-    pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === 'boolean'
-      ? navigationState.pcHamburgerEnabled : readLegacyBoolean('tle.pcHamburgerEnabled', false);
-    globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === 'boolean'
-      ? navigationState.globalSearchEnabled : readLegacyBoolean('tle.globalSearch.enabled', true);
-    edgeSwipeSetting.input.checked = typeof navigationState?.edgeSwipeEnabled === 'boolean'
-      ? navigationState.edgeSwipeEnabled : readLegacyBoolean('tle.navigation.edgeSwipe', false);
+    const navigationState = featureSettings.refresh();
     const width = Number(navigationState?.railWidth) || Number(hostWindow.localStorage.getItem('tle.sidebarInfo.navWidth')) || 260;
     navWidthInput.value = String(Math.min(420, Math.max(160, width)));
     navWidthOutput.textContent = navWidthInput.value + 'px';
@@ -1543,42 +1327,16 @@ export function createEnginePanelUI(options = {}) {
       : '';
     chatToolsStatus.textContent = chatToolsStatusText;
     chatToolsStatus.hidden = !chatToolsStatusText;
-    chatToolsSetting.input.checked = readLegacyBoolean('tle.chatTools.enabled', true);
-    maskSetting.input.checked = readLegacyBoolean('tle.maskHero.enabled', false);
-    quickActionsSetting.input.checked = readLegacyBoolean('tle.chatQuickActions.enabled', true);
-    scrollSetting.input.checked = readLegacyBoolean('tle.scrollBottom.enabled', true);
-    fadeSetting.input.checked = readLegacyBoolean('tle.chatFade.enabled', false);
-    fadePaddingSetting.input.checked = readLegacyBoolean('tle.chatFade.bottomPadding', true);
-    const maskStatus = options.getModuleAPI?.('session.mask')?.getStatus?.();
-    if (typeof maskStatus?.enabled === 'boolean') maskSetting.input.checked = maskStatus.enabled;
-    const fadeState = options.getModuleAPI?.('chat.fade')?.getStatus?.();
-    if (typeof fadeState?.enabled === 'boolean') fadeSetting.input.checked = fadeState.enabled;
-    if (typeof fadeState?.bottomPaddingEnabled === 'boolean') fadePaddingSetting.input.checked = fadeState.bottomPaddingEnabled;
-    const scrollState = options.getModuleAPI?.('chat.scroll-bottom')?.getStatus?.();
-    if (typeof scrollState?.enabled === 'boolean') scrollSetting.input.checked = scrollState.enabled;
-
     const informationApi = options.getModuleAPI?.('information-station');
     const informationState = informationApi?.getSettings?.() || null;
-    for (const [id, controls] of informationSettingRows) {
-      const setting = informationState?.[id];
-      const available = Boolean(informationApi && setting);
-      controls.visible.checked = setting?.visible !== false;
-      controls.quick.checked = setting?.quick === true;
-      controls.jump.checked = setting?.jump === true;
-      controls.visible.disabled = !available;
-      controls.quick.disabled = !available || !informationQuickIds.has(id);
-      controls.jump.disabled = !available;
-    }
+    informationRows.refresh(informationApi, informationState);
     streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
     streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== 'function';
     informationHint.textContent = informationApi
       ? '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。预设方案直通方案管理，角色世界书仅支持跳转。「流式传输」只控制信息站快捷入口的显示，不改变酒馆原生流式状态。'
       : '信息站功能包尚未就绪；启动后可读取并修改各项目设置。';
 
-    const galleryHomeApi = options.getModuleAPI?.('gallery.home');
-    recordPreviewInput.checked = readLegacyBoolean('tle.home.recordPreview.enabled', true);
-    recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== 'function';
-    recordPreviewHint.textContent = galleryHomeApi
+    recordPreviewHint.textContent = !recordPreviewInput.disabled
       ? '默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。'
       : '记录预览功能包尚未就绪；当前不能修改启停状态。';
 
@@ -1753,6 +1511,7 @@ export function createEnginePanelUI(options = {}) {
           ? await options.resumeCore?.()
           : false;
       if (destroyed) return false;
+      renderModules();
       refreshDiagnosticsUI();
       diagnosticsStatus.textContent = result === true
         ? (action === 'pause-core' ? '全部功能包已暂停；控制中心仍可用于恢复。' : 'Core 功能包已恢复。')
@@ -1857,6 +1616,7 @@ export function createEnginePanelUI(options = {}) {
     }
     const infoOption = event.target?.closest?.('[data-tle-info-option]');
     if (infoOption) {
+      if (!informationRows.accepts(infoOption)) return;
       const id = infoOption.dataset.tleInfoId;
       const key = infoOption.dataset.tleInfoOption;
       const api = options.getModuleAPI?.('information-station');
@@ -1897,93 +1657,9 @@ export function createEnginePanelUI(options = {}) {
     }
     const input = event.target?.closest?.('[data-tle-setting]');
     if (!input || input.type !== 'checkbox') return;
-    const enabled = Boolean(input.checked);
-    const key = input.dataset.tleSetting;
-    if (groupingSettings.has(key)) {
-      if (groupingBusy || typeof options.setPackageEnabled !== 'function') {
-        refreshGroupingSettings();
-        return;
-      }
-      void setGroupingEnabled(groupingSettings.get(key), enabled);
-      return;
-    }
-    if (key === 'preset-reasoning-enabled') {
-      if (presetReasoningBusy || typeof options.setPackageEnabled !== 'function') {
-        refreshPresetReasoningSetting();
-        return;
-      }
-      void setPresetReasoningEnabled(enabled);
-      return;
-    }
-    if (key === 'record-preview-enabled') {
-      const api = options.getModuleAPI?.('gallery.home');
-      if (typeof api?.setEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.home.recordPreview.enabled', true);
-        status.textContent = '记录预览功能包尚未就绪，设置未更改。';
-        return;
-      }
-      writeLegacyBoolean('tle.home.recordPreview.enabled', enabled);
-      api.setEnabled(enabled);
-      status.textContent = enabled ? '记录预览已启用。' : '记录预览已关闭；原有记录与聊天文件均保留。';
-      return;
-    }
-    if (key === 'pc-hamburger') {
-      const api = options.getModuleAPI?.('navigation');
-      if (typeof api?.setPcHamburgerEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.pcHamburgerEnabled', false);
-        status.textContent = '导航功能包尚未就绪，设置未更改。';
-        return;
-      }
-      api.setPcHamburgerEnabled(enabled);
-    } else if (key === 'global-search') {
-      const api = options.getModuleAPI?.('navigation');
-      if (typeof api?.setGlobalSearchEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.globalSearch.enabled', true);
-        status.textContent = '导航功能包尚未就绪，设置未更改。';
-        return;
-      }
-      api.setGlobalSearchEnabled(enabled);
-    } else if (key === 'nav-edge-swipe') {
-      const api = options.getModuleAPI?.('navigation');
-      if (typeof api?.setEdgeSwipeEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.navigation.edgeSwipe', false);
-        status.textContent = '导航功能包尚未就绪，设置未更改。';
-        return;
-      }
-      api.setEdgeSwipeEnabled(enabled);
-    } else if (key === 'chat-tools-enabled') {
-      writeLegacyBoolean('tle.chatTools.enabled', enabled);
-      options.chatTools?.setEnabled?.(enabled);
-      if (!enabled) {
-        writeLegacyBoolean('tle.maskHero.enabled', false);
-        maskSetting.input.checked = false;
-        options.getModuleAPI?.('session.mask')?.setEnabled?.(false);
-      }
-    } else if (key === 'mask-hero-enabled') {
-      if (enabled && !readLegacyBoolean('tle.chatTools.enabled', true)) {
-        input.checked = false;
-        status.textContent = '请先启用会话侠，再启用伪装侠。';
-        return;
-      }
-      const api = options.getModuleAPI?.('session.mask');
-      if (typeof api?.setEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.maskHero.enabled', false);
-        status.textContent = '伪装侠功能包尚未就绪，设置未更改。';
-        return;
-      }
-      writeLegacyBoolean('tle.maskHero.enabled', enabled);
-      api.setEnabled(enabled);
-    } else if (key === 'chat-quick-actions-enabled') {
-      writeLegacyBoolean('tle.chatQuickActions.enabled', enabled);
-      options.chatTools?.setQuickActionsEnabled?.(enabled);
-    } else if (key === 'scroll-bottom-enabled') {
-      writeLegacyBoolean('tle.scrollBottom.enabled', enabled);
-    } else if (key === 'chat-fade-enabled') {
-      writeLegacyBoolean('tle.chatFade.enabled', enabled);
-    } else if (key === 'chat-fade-bottom-padding') {
-      writeLegacyBoolean('tle.chatFade.bottomPadding', enabled);
-    }
-    status.textContent = '聊天功能设置已保存。';
+    if (packageSettings.handle(input)) return;
+    const message = featureSettings.change(input);
+    if (message) status.textContent = message;
   }
   function onPanelInput(event) {
     const compatibilityColor = event.target?.closest?.('[data-tle-compat-setting="panelBackgroundColor"], [data-tle-compat-setting="navTextColor"]');
@@ -2190,7 +1866,7 @@ export function createEnginePanelUI(options = {}) {
       if (action === 'details') {
         try { openOptionalDetails(key, optionalButton); }
         catch (error) { status.textContent = '功能说明打开失败：' + (error?.message || error); }
-      } else if (action === 'refresh') void refreshOptionalScripts();
+      } else if (action === 'refresh') void refreshOptionalScripts('force');
       else void performOptionalScriptAction(key, action);
       return;
     }
@@ -2215,6 +1891,7 @@ export function createEnginePanelUI(options = {}) {
     if (destroyed) return false;
     close();
     destroyed = true;
+    packageSettings.destroy();
     try { mobileDebugger.destroy(); } catch {}
     drawerObserver?.disconnect();
     panel.removeEventListener('click', onClick);
