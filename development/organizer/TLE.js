@@ -2,6 +2,138 @@
   // <define:__TLE_REQUIRED_PACKAGE_IDS__>
   var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "preset.companion", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom", "regex.grouping", "preset.grouping", "world-info.layout"];
 
+  // runtime/core/engine-package-settings.js
+  var slots = /* @__PURE__ */ new Set(["layout", "grouping", "chat", "preset-scheme"]);
+  function normalizeEngineToggle(value) {
+    if (value == null) return null;
+    if (value.version !== 1 || !slots.has(value.section) || typeof value.label !== "string" || !value.label.trim() || value.label.length > 80 || typeof value.help !== "string" || !value.help.trim() || value.help.length > 512 || Object.keys(value).some((key) => !["version", "section", "label", "help"].includes(key))) {
+      throw new Error("\u65E0\u6548\u7684\u529F\u80FD\u5305\u542F\u505C\u8BBE\u7F6E\u3002");
+    }
+    return Object.freeze({ version: 1, section: value.section, label: value.label, help: value.help });
+  }
+  var legacy = [
+    {
+      id: "regex.grouping",
+      key: "regex-grouping-enabled",
+      section: "grouping",
+      label: "\u6B63\u5219\u5206\u7EC4",
+      help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002"
+    },
+    {
+      id: "preset.grouping",
+      key: "preset-grouping-enabled",
+      section: "grouping",
+      label: "\u9884\u8BBE\u5206\u7EC4",
+      help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002"
+    },
+    {
+      id: "world-info.layout",
+      key: "world-info-layout-enabled",
+      section: "layout",
+      label: "\u4E16\u754C\u4E66\u5E03\u5C40",
+      help: "\u79FB\u52A8\u7AEF Select2 \u641C\u7D22\u6062\u590D\u3001\u5168\u5C40\u4E16\u754C\u4E66\u5206\u79BB\u6807\u7B7E\u3001PC \u5355\u884C / \u79FB\u52A8\u7AEF\u4E24\u884C\u5DE6\u5C55\u64CD\u4F5C\u6761\u4E0E\u53CC\u6298\u53E0\u62BD\u5C49\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u5982\u5DF2\u542F\u7528\u67CF\u5B9D\u7BB1\u7B49\u6269\u5C55\u7684\u4E16\u754C\u4E66\u5E03\u5C40\u4F18\u5316\uFF0C\u8BF7\u4FDD\u6301\u5173\u95ED\u4EE5\u514D\u51B2\u7A81\u3002"
+    },
+    {
+      id: "preset.companion",
+      key: "preset-reasoning-enabled",
+      section: "preset-scheme",
+      label: "\u9884\u8BBE\u63A8\u7406\u914D\u5957",
+      help: "\u9ED8\u8BA4\u5F00\u542F\u3002\u4E3A\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u7ED1\u5B9A\u63A8\u7406\u683C\u5F0F\uFF0C\u5207\u6362\u9884\u8BBE\u65F6\u81EA\u52A8\u5E94\u7528\uFF0C\u652F\u6301\u76F4\u63A5\u65B0\u5EFA\u539F\u751F\u63A8\u7406\u683C\u5F0F\u3002\u5173\u95ED\u540E\u505C\u6B62\u81EA\u52A8\u5E94\u7528\u5E76\u79FB\u9664\u5165\u53E3\uFF0C\u4FDD\u7559\u5DF2\u6709\u683C\u5F0F\u53CA\u7ED1\u5B9A\u3002",
+      fallback: true,
+      disabledText: "\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u683C\u5F0F\u548C\u7ED1\u5B9A\u4FDD\u7559\u3002"
+    }
+  ];
+  function createPackageSettings({ options, sections, makeSetting, makeHint, report: report2, renderModules }) {
+    const rows = /* @__PURE__ */ new Map();
+    let pending = false;
+    let disposed = false;
+    function mount(spec) {
+      const { label, input } = makeSetting(spec.key, spec.label, "10px 0 0");
+      const hint = makeHint(spec.help);
+      sections[spec.section].append(label, hint);
+      const row = { ...spec, node: label, input, hint };
+      rows.set(spec.id, row);
+      return row;
+    }
+    for (const spec of legacy) mount(spec);
+    function reconcile(modules) {
+      const next = new Map(legacy.map((spec) => [spec.id, spec]));
+      for (const { id } of modules) {
+        const toggle = options.getEngineToggle?.(id);
+        if (!toggle) continue;
+        const original = next.get(id);
+        next.set(id, { ...original, ...toggle, id, key: original?.key || "package:" + id });
+      }
+      for (const [id, row] of rows) {
+        if (row.section === next.get(id)?.section) continue;
+        row.node.remove();
+        row.hint.remove();
+        rows.delete(id);
+      }
+      for (const [id, spec] of next) {
+        const row = rows.get(id) || mount(spec);
+        if (row.label !== spec.label) {
+          row.label = spec.label;
+          row.node.lastElementChild.textContent = spec.label;
+        }
+        if (row.help !== spec.help) row.hint.textContent = row.help = spec.help;
+      }
+    }
+    function blocked() {
+      const core = options.getCoreState?.();
+      return pending || disposed || core?.paused || core?.destroyed || ["pausing", "paused", "resuming"].includes(core?.state) || typeof options.setPackageEnabled !== "function";
+    }
+    function refresh(modules) {
+      if (disposed) return;
+      reconcile(modules);
+      const statuses = new Map(modules.map((item) => [item.id, item]));
+      const unavailable = blocked();
+      for (const row of rows.values()) {
+        const item = statuses.get(row.id);
+        row.checked = item?.enabled ?? item?.enabledByDefault ?? row.fallback ?? false;
+        row.input.checked = row.checked;
+        row.input.disabled = unavailable || !item || ["starting", "stopping"].includes(item.status);
+      }
+    }
+    async function setEnabled(row, enabled) {
+      pending = true;
+      for (const item of rows.values()) item.input.disabled = true;
+      try {
+        const result = await options.setPackageEnabled(row.id, enabled);
+        if (result?.enabled !== enabled || result.id != null && result.id !== row.id) {
+          throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
+        }
+        if (!disposed) report2(row.label + (enabled ? "\u5DF2\u542F\u7528\u3002" : row.disabledText || "\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u6570\u636E\u4FDD\u7559\u3002"));
+      } catch (error) {
+        if (!disposed) report2(row.label + "\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error));
+      } finally {
+        pending = false;
+        if (!disposed) renderModules();
+      }
+    }
+    function handle(input) {
+      if (disposed) return false;
+      for (const row of rows.values()) {
+        if (input !== row.input) continue;
+        if (input.disabled || blocked()) input.checked = row.checked;
+        else void setEnabled(row, Boolean(input.checked));
+        return true;
+      }
+      return false;
+    }
+    return {
+      refresh,
+      handle,
+      isChecked(id) {
+        return rows.get(id)?.input.checked === true;
+      },
+      destroy() {
+        disposed = true;
+        rows.clear();
+      }
+    };
+  }
+
   // runtime/core/storage-migrations.js
   var ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
   var VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -1193,7 +1325,7 @@
         }
       }
     }
-    function normalize(input, ownerId, legacy) {
+    function normalize(input, ownerId, legacy2) {
       if (!input || typeof input !== "object" || Array.isArray(input)) {
         throw fail8("\u9875\u9762\u5B9A\u4E49\u5FC5\u987B\u662F\u5BF9\u8C61\u3002");
       }
@@ -1206,7 +1338,7 @@
       if (!idPattern2.test(id)) throw fail8("\u65E0\u6548\u9875\u9762 ID\uFF1A" + id);
       if (!label || label.length > 32) throw fail8("\u9875\u9762\u6807\u7B7E\u5FC5\u987B\u4E3A 1\u201332 \u4E2A\u5B57\u7B26\uFF1A" + id);
       if (!Number.isFinite(order)) throw fail8("\u9875\u9762\u987A\u5E8F\u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\uFF1A" + id);
-      if (!legacy && typeof mount !== "function") throw fail8("\u6A21\u5757\u9875\u9762\u5FC5\u987B\u63D0\u4F9B mount(container)\uFF1A" + id);
+      if (!legacy2 && typeof mount !== "function") throw fail8("\u6A21\u5757\u9875\u9762\u5FC5\u987B\u63D0\u4F9B mount(container)\uFF1A" + id);
       if (mount !== null && typeof mount !== "function") throw fail8("\u9875\u9762 mount \u5FC5\u987B\u662F\u51FD\u6570\uFF1A" + id);
       if (onActivate !== null && typeof onActivate !== "function") throw fail8("\u9875\u9762 onActivate \u5FC5\u987B\u662F\u51FD\u6570\uFF1A" + id);
       if (onDeactivate !== null && typeof onDeactivate !== "function") throw fail8("\u9875\u9762 onDeactivate \u5FC5\u987B\u662F\u51FD\u6570\uFF1A" + id);
@@ -1216,16 +1348,16 @@
         order,
         visible: input.visible !== false,
         ownerId,
-        legacy,
+        legacy: legacy2,
         mount,
         onActivate,
         onDeactivate
       };
     }
-    function registerInternal(input, ownerId, signal = null, legacy = false) {
+    function registerInternal(input, ownerId, signal = null, legacy2 = false) {
       assertAlive();
       if (signal) assertSignal4(signal);
-      const page = normalize(input, ownerId, legacy);
+      const page = normalize(input, ownerId, legacy2);
       if (pages.has(page.id)) throw fail8("\u9875\u9762 ID \u5DF2\u6CE8\u518C\uFF1A" + page.id);
       pages.set(page.id, page);
       let active = true;
@@ -4945,9 +5077,9 @@
       } catch {
       }
       try {
-        const legacy = JSON.parse(hostWindow2.localStorage.getItem(QUICK_GROUP_LEGACY_KEY) || "{}");
-        const legacyGroups = cleanGroupList(legacy.groups);
-        const legacyAssignments = legacy.assignments && typeof legacy.assignments === "object" ? legacy.assignments : {};
+        const legacy2 = JSON.parse(hostWindow2.localStorage.getItem(QUICK_GROUP_LEGACY_KEY) || "{}");
+        const legacyGroups = cleanGroupList(legacy2.groups);
+        const legacyAssignments = legacy2.assignments && typeof legacy2.assignments === "object" ? legacy2.assignments : {};
         const migrated = emptyGroups();
         const used = /* @__PURE__ */ new Set();
         for (const item of GROUP_MODULES) {
@@ -10081,6 +10213,205 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
     });
   }
 
+  // runtime/core/engine-feature-settings.js
+  var features = /* @__PURE__ */ new Map([
+    ["record-preview-enabled", {
+      owner: "gallery.home",
+      setter: "setEnabled",
+      name: "\u8BB0\u5F55\u9884\u89C8",
+      storage: "tle.home.recordPreview.enabled",
+      fallback: true
+    }],
+    ["pc-hamburger", {
+      owner: "navigation",
+      setter: "setPcHamburgerEnabled",
+      field: "pcHamburgerEnabled",
+      storage: "tle.pcHamburgerEnabled",
+      fallback: false
+    }],
+    ["global-search", {
+      owner: "navigation",
+      setter: "setGlobalSearchEnabled",
+      field: "globalSearchEnabled",
+      storage: "tle.globalSearch.enabled",
+      fallback: true
+    }],
+    ["nav-edge-swipe", {
+      owner: "navigation",
+      setter: "setEdgeSwipeEnabled",
+      field: "edgeSwipeEnabled",
+      storage: "tle.navigation.edgeSwipe",
+      fallback: false
+    }],
+    ["chat-tools-enabled", { owner: "chatTools", setter: "setEnabled", storage: "tle.chatTools.enabled", fallback: true }],
+    ["chat-quick-actions-enabled", {
+      owner: "chatTools",
+      setter: "setQuickActionsEnabled",
+      storage: "tle.chatQuickActions.enabled",
+      fallback: true
+    }],
+    ["mask-hero-enabled", {
+      owner: "session.mask",
+      setter: "setEnabled",
+      name: "\u4F2A\u88C5\u4FA0",
+      field: "enabled",
+      storage: "tle.maskHero.enabled",
+      fallback: false
+    }],
+    ["scroll-bottom-enabled", {
+      owner: "chat.scroll-bottom",
+      field: "enabled",
+      storage: "tle.scrollBottom.enabled",
+      fallback: true
+    }],
+    ["chat-fade-enabled", { owner: "chat.fade", field: "enabled", storage: "tle.chatFade.enabled", fallback: false }],
+    ["chat-fade-bottom-padding", {
+      owner: "chat.fade",
+      field: "bottomPaddingEnabled",
+      storage: "tle.chatFade.bottomPadding",
+      fallback: true
+    }]
+  ]);
+  function createFeatureSettings(options, controls) {
+    const inputs = new Map(controls.map((input) => [input.dataset.tleSetting, input]));
+    const apiFor = (owner) => owner === "chatTools" ? options.chatTools : options.getModuleAPI?.(owner);
+    function read(spec) {
+      try {
+        const value = options.hostWindow.localStorage.getItem(spec.storage);
+        return value == null ? spec.fallback : value === "true";
+      } catch {
+        return spec.fallback;
+      }
+    }
+    function write(spec, value) {
+      try {
+        options.hostWindow.localStorage.setItem(spec.storage, String(value));
+      } catch {
+      }
+    }
+    function refresh() {
+      const states = /* @__PURE__ */ new Map();
+      for (const [key, input] of inputs) {
+        const spec = features.get(key);
+        if (spec.field && !states.has(spec.owner)) states.set(spec.owner, apiFor(spec.owner)?.getStatus?.());
+        const value = states.get(spec.owner)?.[spec.field];
+        input.checked = typeof value === "boolean" ? value : read(spec);
+        if (key === "record-preview-enabled") input.disabled = typeof apiFor(spec.owner)?.setEnabled !== "function";
+      }
+      return states.get("navigation");
+    }
+    function change(input) {
+      const key = input.dataset.tleSetting;
+      const spec = features.get(key);
+      if (!spec || inputs.get(key) !== input) return null;
+      const enabled = Boolean(input.checked);
+      if (key === "mask-hero-enabled" && enabled && !read(features.get("chat-tools-enabled"))) {
+        input.checked = false;
+        return "\u8BF7\u5148\u542F\u7528\u4F1A\u8BDD\u4FA0\uFF0C\u518D\u542F\u7528\u4F2A\u88C5\u4FA0\u3002";
+      }
+      const api = spec.setter && apiFor(spec.owner);
+      if (spec.setter && spec.owner !== "chatTools" && typeof api?.[spec.setter] !== "function") {
+        input.checked = read(spec);
+        return (spec.name || "\u5BFC\u822A") + "\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+      }
+      if (spec.owner !== "navigation") write(spec, enabled);
+      if (spec.setter) api?.[spec.setter]?.(enabled);
+      if (key === "chat-tools-enabled" && !enabled) {
+        const mask = features.get("mask-hero-enabled");
+        write(mask, false);
+        inputs.get("mask-hero-enabled").checked = false;
+        apiFor(mask.owner)?.setEnabled?.(false);
+      }
+      if (key === "record-preview-enabled") {
+        return enabled ? "\u8BB0\u5F55\u9884\u89C8\u5DF2\u542F\u7528\u3002" : "\u8BB0\u5F55\u9884\u89C8\u5DF2\u5173\u95ED\uFF1B\u539F\u6709\u8BB0\u5F55\u4E0E\u804A\u5929\u6587\u4EF6\u5747\u4FDD\u7559\u3002";
+      }
+      return "\u804A\u5929\u529F\u80FD\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+    }
+    return { refresh, change };
+  }
+
+  // runtime/core/engine-information-settings.js
+  var legacyControls = [
+    ["preset", "\u9884\u8BBE", true],
+    ["preset-scheme", "\u9884\u8BBE\u65B9\u6848", false],
+    ["reasoning", "\u63A8\u7406\u683C\u5F0F", true],
+    ["api", "\u6A21\u578B", true],
+    ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
+    ["theme", "UI \u4E3B\u9898", true],
+    ["character", "\u89D2\u8272", true],
+    ["character-world-book", "\u89D2\u8272\u4E16\u754C\u4E66", false]
+  ].map(([id, label, quick]) => ({ id, label, quick, jump: true }));
+  function validItems(items) {
+    if (!Array.isArray(items) || !items.length || items.length > 64) return false;
+    const seen = /* @__PURE__ */ new Set();
+    for (const item of items) {
+      if (!item || typeof item.id !== "string" || !/^[a-z][a-z0-9.-]{0,95}$/.test(item.id) || seen.has(item.id) || typeof item.label !== "string" || !item.label.trim() || item.label.length > 80 || typeof item.quick !== "boolean" || typeof item.jump !== "boolean") return false;
+      seen.add(item.id);
+    }
+    return true;
+  }
+  function createInformationSettings(doc, parent) {
+    const rows = /* @__PURE__ */ new Map();
+    let current;
+    function render(items) {
+      const fragment = doc.createDocumentFragment();
+      for (const { id, label, quick, jump } of items) {
+        const node = doc.createElement("div");
+        node.className = "tle-info-setting";
+        node.dataset.tleInfoSetting = id;
+        const title = doc.createElement("span");
+        title.textContent = label;
+        node.appendChild(title);
+        const controls = {};
+        for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
+          const wrapper = doc.createElement("label");
+          const input = doc.createElement("input");
+          input.type = "checkbox";
+          input.dataset.tleInfoId = id;
+          input.dataset.tleInfoOption = key;
+          if (key === "quick" && !quick) {
+            input.title = id === "preset-scheme" ? "\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u65E0\u9700\u989D\u5916\u5FEB\u5207" : id === "character-world-book" ? "\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C" : "\u6B64\u9879\u4E0D\u652F\u6301\u5FEB\u5207";
+          }
+          const text = doc.createElement("small");
+          text.textContent = caption;
+          wrapper.append(input, text);
+          node.appendChild(wrapper);
+          controls[key] = input;
+        }
+        rows.set(id, { node, controls, quick, jump });
+        fragment.appendChild(node);
+      }
+      parent.appendChild(fragment);
+    }
+    function refresh(api, state) {
+      const schema = api?.providerControls;
+      const items = schema?.version === 1 ? schema.items : null;
+      let next = legacyControls;
+      if (!api && current) next = current;
+      else if (items && (items === current || validItems(items))) next = items;
+      if (current !== next) {
+        for (const row of rows.values()) row.node.remove();
+        rows.clear();
+        render(next);
+        current = next;
+      }
+      for (const [id, { controls, quick, jump }] of rows) {
+        const setting = state?.[id];
+        const available2 = !!setting && typeof api?.setProviderSetting === "function";
+        controls.visible.checked = setting?.visible !== false;
+        controls.quick.checked = quick && setting?.quick === true;
+        controls.jump.checked = jump && setting?.jump === true;
+        controls.visible.disabled = !available2;
+        controls.quick.disabled = !available2 || !quick;
+        controls.jump.disabled = !available2 || !jump;
+      }
+    }
+    function accepts(input) {
+      return !input.disabled && rows.get(input.dataset.tleInfoId)?.controls[input.dataset.tleInfoOption] === input;
+    }
+    return { refresh, accepts };
+  }
+
   // runtime/core/optional-catalog.js
   var repo = "jerinmiss620-web/Tavern-Layout-Engine";
   var workflow = "tle-optional-catalog.yml";
@@ -11561,40 +11892,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
     const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
-    const informationSettingRows = /* @__PURE__ */ new Map();
-    const informationProviders = [
-      ["preset", "\u9884\u8BBE", true],
-      ["preset-scheme", "\u9884\u8BBE\u65B9\u6848", false],
-      ["reasoning", "\u63A8\u7406\u683C\u5F0F", true],
-      ["api", "\u6A21\u578B", true],
-      ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
-      ["theme", "UI \u4E3B\u9898", true],
-      ["character", "\u89D2\u8272", true],
-      ["character-world-book", "\u89D2\u8272\u4E16\u754C\u4E66", false]
-    ];
-    const informationQuickIds = new Set(informationProviders.filter(([, , supportsQuick]) => supportsQuick).map(([id]) => id));
-    for (const [id, labelText, supportsQuick] of informationProviders) {
-      const row = makeNode(hostDocument2, "div", "tle-info-setting");
-      row.dataset.tleInfoSetting = id;
-      row.appendChild(makeNode(hostDocument2, "span", "", labelText));
-      const rowControls = {};
-      for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
-        const label = makeNode(hostDocument2, "label", "");
-        const input = hostDocument2.createElement("input");
-        input.type = "checkbox";
-        input.dataset.tleInfoId = id;
-        input.dataset.tleInfoOption = key;
-        if (key === "quick" && !supportsQuick) {
-          input.disabled = true;
-          input.title = id === "preset-scheme" ? "\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u65E0\u9700\u989D\u5916\u5FEB\u5207" : "\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
-        }
-        label.append(input, makeNode(hostDocument2, "small", "", caption));
-        row.appendChild(label);
-        rowControls[key] = input;
-      }
-      informationSettings.appendChild(row);
-      informationSettingRows.set(id, rowControls);
-    }
     const streamingShortcutRow = makeNode(hostDocument2, "div", "tle-info-setting");
     streamingShortcutRow.dataset.tleInfoStreamingSetting = "";
     streamingShortcutRow.appendChild(makeNode(hostDocument2, "span", "", "\u6D41\u5F0F\u4F20\u8F93"));
@@ -11604,7 +11901,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     streamingShortcutInput.dataset.tleInfoStreamOption = "enabled";
     streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument2, "small", "", "\u542F\u7528"));
     streamingShortcutRow.appendChild(streamingShortcutLabel);
-    informationSettings.prepend(streamingShortcutRow);
+    informationSettings.appendChild(streamingShortcutRow);
+    const informationRows = createInformationSettings(hostDocument2, informationSettings);
     const informationHint = makeNode(
       hostDocument2,
       "p",
@@ -11806,29 +12104,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const groupingSection = makeNode(hostDocument2, "section", "tle-section");
     groupingSection.dataset.tleEngineSection = "grouping";
     groupingSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5217\u8868\u5206\u7EC4"));
-    const groupingSettings = /* @__PURE__ */ new Map([
-      ["regex-grouping-enabled", { id: "regex.grouping", name: "\u6B63\u5219\u5206\u7EC4", help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002" }],
-      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002" }],
-      ["world-info-layout-enabled", { id: "world-info.layout", name: "\u4E16\u754C\u4E66\u5E03\u5C40", help: "\u79FB\u52A8\u7AEF Select2 \u641C\u7D22\u6062\u590D\u3001\u5168\u5C40\u4E16\u754C\u4E66\u5206\u79BB\u6807\u7B7E\u3001PC \u5355\u884C / \u79FB\u52A8\u7AEF\u4E24\u884C\u5DE6\u5C55\u64CD\u4F5C\u6761\u4E0E\u53CC\u6298\u53E0\u62BD\u5C49\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u5982\u5DF2\u542F\u7528\u67CF\u5B9D\u7BB1\u7B49\u6269\u5C55\u7684\u4E16\u754C\u4E66\u5E03\u5C40\u4F18\u5316\uFF0C\u8BF7\u4FDD\u6301\u5173\u95ED\u4EE5\u514D\u51B2\u7A81\u3002" }]
-    ]);
-    for (const [key, item] of groupingSettings) {
-      if (key === "world-info-layout-enabled") continue;
-      item.setting = makeSetting(key, item.name, "10px 0 0");
-      groupingSection.append(item.setting.label, makeNode(hostDocument2, "p", "tle-muted", item.help));
-    }
-    const worldInfoLayoutItem = groupingSettings.get("world-info-layout-enabled");
-    worldInfoLayoutItem.setting = makeSetting("world-info-layout-enabled", worldInfoLayoutItem.name, "10px 0 0");
-    layoutSection.append(worldInfoLayoutItem.setting.label, makeNode(hostDocument2, "p", "tle-muted", worldInfoLayoutItem.help));
     const presetSection = makeNode(hostDocument2, "section", "tle-section");
     presetSection.dataset.tleEngineSection = "preset-scheme";
     presetSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u9884\u8BBE\u65B9\u6848\u4E0E\u914D\u5957"));
-    const presetReasoningSetting = makeSetting("preset-reasoning-enabled", "\u9884\u8BBE\u63A8\u7406\u914D\u5957", "10px 0 0");
-    const presetReasoningHint = makeNode(
-      hostDocument2,
-      "p",
-      "tle-muted",
-      "\u9ED8\u8BA4\u5F00\u542F\u3002\u4E3A\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u7ED1\u5B9A\u63A8\u7406\u683C\u5F0F\uFF0C\u5207\u6362\u9884\u8BBE\u65F6\u81EA\u52A8\u5E94\u7528\uFF0C\u652F\u6301\u76F4\u63A5\u65B0\u5EFA\u539F\u751F\u63A8\u7406\u683C\u5F0F\u3002\u5173\u95ED\u540E\u505C\u6B62\u81EA\u52A8\u5E94\u7528\u5E76\u79FB\u9664\u5165\u53E3\uFF0C\u4FDD\u7559\u5DF2\u6709\u683C\u5F0F\u53CA\u7ED1\u5B9A\u3002"
-    );
+    const packageSettings = createPackageSettings({
+      options,
+      sections: { grouping: groupingSection, layout: layoutSection, chat: chatSection, "preset-scheme": presetSection },
+      makeSetting,
+      makeHint: (text) => makeNode(hostDocument2, "p", "tle-muted", text),
+      report: (message) => {
+        status.textContent = message;
+      },
+      renderModules
+    });
     const presetActions = makeNode(hostDocument2, "div", "tle-action-group");
     const openPresetSchemeButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406");
     openPresetSchemeButton.type = "button";
@@ -11837,13 +12125,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (options.openPresetSchemeManager?.()) return;
       const entry = hostDocument2.querySelector("[data-tle-preset-scheme-entry]");
       if (!entry) {
-        status.textContent = presetReasoningSetting.input.checked ? "\u9884\u8BBE\u65B9\u6848\u5165\u53E3\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BF7\u786E\u8BA4\u539F\u751F\u9884\u8BBE\u9762\u677F\u5DF2\u52A0\u8F7D\u3002" : "\u8BF7\u5148\u5F00\u542F\u300C\u9884\u8BBE\u63A8\u7406\u914D\u5957\u300D\uFF0C\u624D\u80FD\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u3002";
+        status.textContent = packageSettings.isChecked("preset.companion") ? "\u9884\u8BBE\u65B9\u6848\u5165\u53E3\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BF7\u786E\u8BA4\u539F\u751F\u9884\u8BBE\u9762\u677F\u5DF2\u52A0\u8F7D\u3002" : "\u8BF7\u5148\u5F00\u542F\u300C\u9884\u8BBE\u63A8\u7406\u914D\u5957\u300D\uFF0C\u624D\u80FD\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u3002";
         return;
       }
       entry.click();
     });
     presetActions.appendChild(openPresetSchemeButton);
-    presetSection.append(presetReasoningSetting.label, presetReasoningHint, presetActions);
+    presetSection.appendChild(presetActions);
     const optionalSection = makeNode(hostDocument2, "section", "tle-section");
     optionalSection.dataset.tleEngineSection = "optional";
     const optionalHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u53EF\u9009\u529F\u80FD\u5305");
@@ -12414,8 +12702,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     panel.append(panelShell);
     let destroyed = false;
     let busy = false;
-    let presetReasoningBusy = false;
-    let groupingBusy = false;
     let lease = null;
     const unmount = uiRoot.mountToBody(panel);
     const unregisterSurface = surfaces.register("engine-hub", panel);
@@ -12569,6 +12855,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function renderModules() {
       const result = typeof options.getModuleStatus === "function" ? options.getModuleStatus() : [];
       const list = Array.isArray(result) ? result : [];
+      packageSettings.refresh(list);
       moduleHealthSummary.textContent = list.length ? list.length + " \u4E2A\u529F\u80FD\u5305" : "\u672A\u8BFB\u53D6";
       modules.replaceChildren();
       moduleHeader.hidden = !list.length;
@@ -12586,20 +12873,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         modules.appendChild(row);
       }
     }
-    function readLegacyBoolean(key, fallback) {
-      try {
-        const value = hostWindow2.localStorage.getItem(key);
-        return value === null ? fallback : value === "true";
-      } catch {
-        return fallback;
-      }
-    }
-    function writeLegacyBoolean(key, value) {
-      try {
-        hostWindow2.localStorage.setItem(key, String(Boolean(value)));
-      } catch {
-      }
-    }
+    const featureSettings = createFeatureSettings(options, [
+      recordPreviewInput,
+      pcHamburgerSetting.input,
+      globalSearchSetting.input,
+      edgeSwipeSetting.input,
+      chatToolsSetting.input,
+      maskSetting.input,
+      quickActionsSetting.input,
+      scrollSetting.input,
+      fadeSetting.input,
+      fadePaddingSetting.input
+    ]);
     function refreshOptionalScriptUI() {
       const managerState = options.optionalScripts?.getStatus?.() || null;
       for (const [key, record] of optionalCards) {
@@ -12655,62 +12940,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return false;
       }
     }
-    function refreshPresetReasoningSetting() {
-      const module = (options.getModuleStatus?.() || []).find((item) => item.id === "preset.companion");
-      presetReasoningSetting.input.checked = module?.enabled ?? module?.enabledByDefault ?? true;
-      presetReasoningSetting.input.disabled = presetReasoningBusy || !module || typeof options.setPackageEnabled !== "function" || ["starting", "stopping"].includes(module.status) || options.getCoreState?.()?.paused === true;
-    }
-    async function setPresetReasoningEnabled(enabled) {
-      if (presetReasoningBusy || destroyed) return;
-      presetReasoningBusy = true;
-      presetReasoningSetting.input.disabled = true;
-      try {
-        const result = await options.setPackageEnabled("preset.companion", enabled);
-        if (result?.enabled !== enabled) throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
-        if (!destroyed) status.textContent = enabled ? "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u5DF2\u542F\u7528\u3002" : "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u683C\u5F0F\u548C\u7ED1\u5B9A\u4FDD\u7559\u3002";
-      } catch (error) {
-        if (!destroyed) status.textContent = "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error);
-      } finally {
-        presetReasoningBusy = false;
-        if (!destroyed) {
-          refreshPresetReasoningSetting();
-          renderModules();
-        }
-      }
-    }
-    function refreshGroupingSettings() {
-      const modules2 = options.getModuleStatus?.() || [];
-      for (const item of groupingSettings.values()) {
-        const module = modules2.find((value) => value.id === item.id);
-        item.setting.input.checked = module?.enabled ?? module?.enabledByDefault ?? false;
-        item.setting.input.disabled = groupingBusy || !module || typeof options.setPackageEnabled !== "function" || ["starting", "stopping"].includes(module.status) || options.getCoreState?.()?.paused === true;
-      }
-    }
-    async function setGroupingEnabled(item, enabled) {
-      if (groupingBusy || destroyed) return;
-      groupingBusy = true;
-      refreshGroupingSettings();
-      try {
-        const result = await options.setPackageEnabled(item.id, enabled);
-        if (result?.enabled !== enabled) throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
-        if (!destroyed) status.textContent = item.name + (enabled ? "\u5DF2\u542F\u7528\u3002" : "\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u6570\u636E\u4FDD\u7559\u3002");
-      } catch (error) {
-        if (!destroyed) status.textContent = item.name + "\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error);
-      } finally {
-        groupingBusy = false;
-        if (!destroyed) {
-          refreshGroupingSettings();
-          renderModules();
-        }
-      }
-    }
     function refreshSettings() {
-      refreshPresetReasoningSetting();
-      refreshGroupingSettings();
-      const navigationState = options.getModuleAPI?.("navigation")?.getStatus?.();
-      pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === "boolean" ? navigationState.pcHamburgerEnabled : readLegacyBoolean("tle.pcHamburgerEnabled", false);
-      globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === "boolean" ? navigationState.globalSearchEnabled : readLegacyBoolean("tle.globalSearch.enabled", true);
-      edgeSwipeSetting.input.checked = typeof navigationState?.edgeSwipeEnabled === "boolean" ? navigationState.edgeSwipeEnabled : readLegacyBoolean("tle.navigation.edgeSwipe", false);
+      const navigationState = featureSettings.refresh();
       const width = Number(navigationState?.railWidth) || Number(hostWindow2.localStorage.getItem("tle.sidebarInfo.navWidth")) || 260;
       navWidthInput.value = String(Math.min(420, Math.max(160, width)));
       navWidthOutput.textContent = navWidthInput.value + "px";
@@ -12752,38 +12983,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const chatToolsStatusText = chatToolsState?.enabled && chatToolsState.visible === false ? chatToolsVisibilityMessages[chatToolsReason] || (chatToolsReason.startsWith("surface-owner:") ? "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1A\u53E6\u4E00\u4E2A TLE \u5DE5\u4F5C\u533A\u6B63\u5728\u5360\u7528\u754C\u9762\u3002" : "\u5165\u53E3\u6682\u4E0D\u53EF\u89C1\uFF1B\u539F\u56E0\uFF1A" + (chatToolsReason || "\u5C1A\u672A\u53D6\u5F97\u8BCA\u65AD\u4FE1\u606F") + "\u3002") : "";
       chatToolsStatus.textContent = chatToolsStatusText;
       chatToolsStatus.hidden = !chatToolsStatusText;
-      chatToolsSetting.input.checked = readLegacyBoolean("tle.chatTools.enabled", true);
-      maskSetting.input.checked = readLegacyBoolean("tle.maskHero.enabled", false);
-      quickActionsSetting.input.checked = readLegacyBoolean("tle.chatQuickActions.enabled", true);
-      scrollSetting.input.checked = readLegacyBoolean("tle.scrollBottom.enabled", true);
-      fadeSetting.input.checked = readLegacyBoolean("tle.chatFade.enabled", false);
-      fadePaddingSetting.input.checked = readLegacyBoolean("tle.chatFade.bottomPadding", true);
-      const maskStatus = options.getModuleAPI?.("session.mask")?.getStatus?.();
-      if (typeof maskStatus?.enabled === "boolean") maskSetting.input.checked = maskStatus.enabled;
-      const fadeState = options.getModuleAPI?.("chat.fade")?.getStatus?.();
-      if (typeof fadeState?.enabled === "boolean") fadeSetting.input.checked = fadeState.enabled;
-      if (typeof fadeState?.bottomPaddingEnabled === "boolean") fadePaddingSetting.input.checked = fadeState.bottomPaddingEnabled;
-      const scrollState = options.getModuleAPI?.("chat.scroll-bottom")?.getStatus?.();
-      if (typeof scrollState?.enabled === "boolean") scrollSetting.input.checked = scrollState.enabled;
       const informationApi = options.getModuleAPI?.("information-station");
       const informationState = informationApi?.getSettings?.() || null;
-      for (const [id, controls] of informationSettingRows) {
-        const setting = informationState?.[id];
-        const available2 = Boolean(informationApi && setting);
-        controls.visible.checked = setting?.visible !== false;
-        controls.quick.checked = setting?.quick === true;
-        controls.jump.checked = setting?.jump === true;
-        controls.visible.disabled = !available2;
-        controls.quick.disabled = !available2 || !informationQuickIds.has(id);
-        controls.jump.disabled = !available2;
-      }
+      informationRows.refresh(informationApi, informationState);
       streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
       streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== "function";
       informationHint.textContent = informationApi ? "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u5165\u53E3\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
-      const galleryHomeApi = options.getModuleAPI?.("gallery.home");
-      recordPreviewInput.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
-      recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== "function";
-      recordPreviewHint.textContent = galleryHomeApi ? "\u9ED8\u8BA4\u5F00\u542F\u3002\u5F00\u542F\u540E\u9996\u9875\u663E\u793A\u300C\u8BB0\u5F55\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u9996\u9875\u53F3\u4E0A\u89D2\u7684\u5207\u6362\u56FE\u6807\uFF0C\u53EF\u5FEB\u901F\u8FD4\u56DE\u9152\u9986\u9ED8\u8BA4\u9996\u9875\uFF0C\u518D\u6B21\u70B9\u51FB\u5373\u53EF\u5207\u56DE\u300C\u8BB0\u5F55\u9884\u89C8\u300D\u3002\u5173\u95ED\u540E\u6062\u590D\u9152\u9986\u539F\u751F\u9996\u9875\u3002\u8BB0\u5F55\u9884\u89C8\u5934\u50CF\u7531 TLE \u72EC\u7ACB\u63A7\u5236\uFF1A\u7EDF\u4E00 2:3 \u6BD4\u4F8B\u300112px \u5706\u89D2\u3001\u65E0\u8FB9\u6846\u548C\u65E0\u9634\u5F71\uFF0C\u4E0D\u5F71\u54CD\u9152\u9986\u539F\u751F\u5934\u50CF\u3002" : "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u542F\u505C\u72B6\u6001\u3002";
+      recordPreviewHint.textContent = !recordPreviewInput.disabled ? "\u9ED8\u8BA4\u5F00\u542F\u3002\u5F00\u542F\u540E\u9996\u9875\u663E\u793A\u300C\u8BB0\u5F55\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u9996\u9875\u53F3\u4E0A\u89D2\u7684\u5207\u6362\u56FE\u6807\uFF0C\u53EF\u5FEB\u901F\u8FD4\u56DE\u9152\u9986\u9ED8\u8BA4\u9996\u9875\uFF0C\u518D\u6B21\u70B9\u51FB\u5373\u53EF\u5207\u56DE\u300C\u8BB0\u5F55\u9884\u89C8\u300D\u3002\u5173\u95ED\u540E\u6062\u590D\u9152\u9986\u539F\u751F\u9996\u9875\u3002\u8BB0\u5F55\u9884\u89C8\u5934\u50CF\u7531 TLE \u72EC\u7ACB\u63A7\u5236\uFF1A\u7EDF\u4E00 2:3 \u6BD4\u4F8B\u300112px \u5706\u89D2\u3001\u65E0\u8FB9\u6846\u548C\u65E0\u9634\u5F71\uFF0C\u4E0D\u5F71\u54CD\u9152\u9986\u539F\u751F\u5934\u50CF\u3002" : "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u542F\u505C\u72B6\u6001\u3002";
       const workspaceStatus = options.getModuleAPI?.("host.workspaces")?.getStatus?.() || null;
       presetLayoutStatus.textContent = !workspaceStatus ? "\u5DE5\u4F5C\u533A\u6A21\u5757\u672A\u5C31\u7EEA" : workspaceStatus.desktop === false ? "\u4EC5\u684C\u9762\u7AEF\u53EF\u7528" : workspaceStatus.presetApplied ? "\u5DF2\u5E94\u7528" : "\u7B49\u5F85\u9884\u8BBE\u9762\u677F";
       characterLayoutStatus.textContent = !workspaceStatus ? "\u5DE5\u4F5C\u533A\u6A21\u5757\u672A\u5C31\u7EEA" : workspaceStatus.desktop === false ? "\u4EC5\u684C\u9762\u7AEF\u53EF\u7528" : workspaceStatus.characterApplied ? "\u5DF2\u5E94\u7528" : "\u7B49\u5F85\u89D2\u8272\u9762\u677F";
@@ -12919,6 +13125,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       try {
         const result = action === "pause-core" ? await options.pauseCore?.() : action === "resume-core" ? await options.resumeCore?.() : false;
         if (destroyed) return false;
+        renderModules();
         refreshDiagnosticsUI();
         diagnosticsStatus.textContent = result === true ? action === "pause-core" ? "\u5168\u90E8\u529F\u80FD\u5305\u5DF2\u6682\u505C\uFF1B\u63A7\u5236\u4E2D\u5FC3\u4ECD\u53EF\u7528\u4E8E\u6062\u590D\u3002" : "Core \u529F\u80FD\u5305\u5DF2\u6062\u590D\u3002" : "Core \u5B89\u5168\u64CD\u4F5C\u672A\u80FD\u5B8C\u6574\u5B8C\u6210\uFF1B\u8BF7\u68C0\u67E5\u8BCA\u65AD\u62A5\u544A\u3002";
         return result === true;
@@ -12954,9 +13161,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const compatibilityInput = event.target?.closest?.("[data-tle-compat-setting]");
       if (compatibilityInput && compatibilityInput.type !== "range") {
-        const key2 = compatibilityInput.dataset.tleCompatSetting;
+        const key = compatibilityInput.dataset.tleCompatSetting;
         let value = compatibilityInput.type === "checkbox" ? Boolean(compatibilityInput.checked) : compatibilityInput.value;
-        if (key2 === "panelBackgroundColor" || key2 === "navTextColor") {
+        if (key === "panelBackgroundColor" || key === "navTextColor") {
           value = String(value || "").trim();
           if (!/^#[0-9a-f]{6}$/i.test(value)) {
             refreshSettings();
@@ -12965,7 +13172,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }
           value = value.toLowerCase();
         }
-        const saved = options.hostCompatibility?.setSetting?.(key2, value);
+        const saved = options.hostCompatibility?.setSetting?.(key, value);
         if (saved !== true) {
           refreshSettings();
           status.textContent = "\u5BBF\u4E3B\u517C\u5BB9\u6027\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4 Core \u5B58\u50A8\u53EF\u7528\u3002";
@@ -12989,8 +13196,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const foldOption = event.target?.closest?.("[data-tle-fold-option]");
       if (foldOption) {
-        const key2 = foldOption.dataset.tleFoldOption;
-        const saved = options.nativeFolds?.setOption?.(key2, Boolean(foldOption.checked));
+        const key = foldOption.dataset.tleFoldOption;
+        const saved = options.nativeFolds?.setOption?.(key, Boolean(foldOption.checked));
         if (saved !== true) {
           refreshSettings();
           status.textContent = "\u6298\u53E0\u4FA0\u533A\u57DF\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4 Core \u5B58\u50A8\u53EF\u7528\u3002";
@@ -13014,16 +13221,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const infoOption = event.target?.closest?.("[data-tle-info-option]");
       if (infoOption) {
+        if (!informationRows.accepts(infoOption)) return;
         const id = infoOption.dataset.tleInfoId;
-        const key2 = infoOption.dataset.tleInfoOption;
+        const key = infoOption.dataset.tleInfoOption;
         const api = options.getModuleAPI?.("information-station");
-        const result = api?.setProviderSetting?.(id, key2, Boolean(infoOption.checked));
+        const result = api?.setProviderSetting?.(id, key, Boolean(infoOption.checked));
         if (result !== true) {
           refreshSettings();
           status.textContent = "\u4FE1\u606F\u7AD9\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u6B63\u5728\u8FD0\u884C\u3002";
           return;
         }
-        status.textContent = "\u4FE1\u606F\u7AD9\u300C" + id + "\u300D\u7684" + ({ visible: "\u663E\u793A", quick: "\u5FEB\u5207", jump: "\u8DF3\u8F6C" }[key2] || key2) + "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+        status.textContent = "\u4FE1\u606F\u7AD9\u300C" + id + "\u300D\u7684" + ({ visible: "\u663E\u793A", quick: "\u5FEB\u5207", jump: "\u8DF3\u8F6C" }[key] || key) + "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
         return;
       }
       const defaultPage = event.target?.closest?.('[data-tle-setting="chat-tools-default-page"]');
@@ -13051,93 +13259,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const input = event.target?.closest?.("[data-tle-setting]");
       if (!input || input.type !== "checkbox") return;
-      const enabled = Boolean(input.checked);
-      const key = input.dataset.tleSetting;
-      if (groupingSettings.has(key)) {
-        if (groupingBusy || typeof options.setPackageEnabled !== "function") {
-          refreshGroupingSettings();
-          return;
-        }
-        void setGroupingEnabled(groupingSettings.get(key), enabled);
-        return;
-      }
-      if (key === "preset-reasoning-enabled") {
-        if (presetReasoningBusy || typeof options.setPackageEnabled !== "function") {
-          refreshPresetReasoningSetting();
-          return;
-        }
-        void setPresetReasoningEnabled(enabled);
-        return;
-      }
-      if (key === "record-preview-enabled") {
-        const api = options.getModuleAPI?.("gallery.home");
-        if (typeof api?.setEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
-          status.textContent = "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        writeLegacyBoolean("tle.home.recordPreview.enabled", enabled);
-        api.setEnabled(enabled);
-        status.textContent = enabled ? "\u8BB0\u5F55\u9884\u89C8\u5DF2\u542F\u7528\u3002" : "\u8BB0\u5F55\u9884\u89C8\u5DF2\u5173\u95ED\uFF1B\u539F\u6709\u8BB0\u5F55\u4E0E\u804A\u5929\u6587\u4EF6\u5747\u4FDD\u7559\u3002";
-        return;
-      }
-      if (key === "pc-hamburger") {
-        const api = options.getModuleAPI?.("navigation");
-        if (typeof api?.setPcHamburgerEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.pcHamburgerEnabled", false);
-          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        api.setPcHamburgerEnabled(enabled);
-      } else if (key === "global-search") {
-        const api = options.getModuleAPI?.("navigation");
-        if (typeof api?.setGlobalSearchEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.globalSearch.enabled", true);
-          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        api.setGlobalSearchEnabled(enabled);
-      } else if (key === "nav-edge-swipe") {
-        const api = options.getModuleAPI?.("navigation");
-        if (typeof api?.setEdgeSwipeEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.navigation.edgeSwipe", false);
-          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        api.setEdgeSwipeEnabled(enabled);
-      } else if (key === "chat-tools-enabled") {
-        writeLegacyBoolean("tle.chatTools.enabled", enabled);
-        options.chatTools?.setEnabled?.(enabled);
-        if (!enabled) {
-          writeLegacyBoolean("tle.maskHero.enabled", false);
-          maskSetting.input.checked = false;
-          options.getModuleAPI?.("session.mask")?.setEnabled?.(false);
-        }
-      } else if (key === "mask-hero-enabled") {
-        if (enabled && !readLegacyBoolean("tle.chatTools.enabled", true)) {
-          input.checked = false;
-          status.textContent = "\u8BF7\u5148\u542F\u7528\u4F1A\u8BDD\u4FA0\uFF0C\u518D\u542F\u7528\u4F2A\u88C5\u4FA0\u3002";
-          return;
-        }
-        const api = options.getModuleAPI?.("session.mask");
-        if (typeof api?.setEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.maskHero.enabled", false);
-          status.textContent = "\u4F2A\u88C5\u4FA0\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        writeLegacyBoolean("tle.maskHero.enabled", enabled);
-        api.setEnabled(enabled);
-      } else if (key === "chat-quick-actions-enabled") {
-        writeLegacyBoolean("tle.chatQuickActions.enabled", enabled);
-        options.chatTools?.setQuickActionsEnabled?.(enabled);
-      } else if (key === "scroll-bottom-enabled") {
-        writeLegacyBoolean("tle.scrollBottom.enabled", enabled);
-      } else if (key === "chat-fade-enabled") {
-        writeLegacyBoolean("tle.chatFade.enabled", enabled);
-      } else if (key === "chat-fade-bottom-padding") {
-        writeLegacyBoolean("tle.chatFade.bottomPadding", enabled);
-      }
-      status.textContent = "\u804A\u5929\u529F\u80FD\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+      if (packageSettings.handle(input)) return;
+      const message = featureSettings.change(input);
+      if (message) status.textContent = message;
     }
     function onPanelInput(event) {
       const compatibilityColor = event.target?.closest?.('[data-tle-compat-setting="panelBackgroundColor"], [data-tle-compat-setting="navTextColor"]');
@@ -13358,6 +13482,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (destroyed) return false;
       close();
       destroyed = true;
+      packageSettings.destroy();
       try {
         mobileDebugger.destroy();
       } catch {
@@ -18206,6 +18331,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         name,
         version: version2,
         settingsSchemaVersion,
+        engineToggle: normalizeEngineToggle(input.engineToggle),
         enabledByDefault: input.enabledByDefault === true,
         permissions: Object.freeze([...permissions]),
         init: input.init
@@ -18615,6 +18741,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return true;
     }
     return Object.freeze({
+      getEngineToggle: (id) => modules.get(id)?.definition.engineToggle || null,
       version: coreVersion,
       apiVersion,
       register,
@@ -18853,13 +18980,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     root.id = rootId;
     root.hidden = options.hidden === true;
     root.dataset.tleRuntimeRoot = "3";
-    const slots = /* @__PURE__ */ new Map();
+    const slots2 = /* @__PURE__ */ new Map();
     for (const name of ["navigation", "information-station", "workspace", "engine-hub", "overlay"]) {
       const slot = document.createElement("div");
       slot.dataset.tleSlot = name;
       slot.dataset.tleOwner = "core";
       root.appendChild(slot);
-      slots.set(name, slot);
+      slots2.set(name, slot);
     }
     document.body.appendChild(root);
     let destroyed = false;
@@ -18868,7 +18995,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     function getSlot(name) {
       assertAlive();
-      const slot = slots.get(String(name || ""));
+      const slot = slots2.get(String(name || ""));
       if (!slot) throw new Error("[TLE UI Root] \u672A\u77E5\u6302\u8F7D\u533A\u57DF\uFF1A" + name);
       return slot;
     }
@@ -18907,7 +19034,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function destroy() {
       if (destroyed) return true;
       destroyed = true;
-      slots.clear();
+      slots2.clear();
       root.remove();
       return true;
     }
@@ -19208,6 +19335,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       getCoreVersion: () => runtime.version,
       getApiVersion: () => runtime.apiVersion,
       getModuleStatus,
+      getEngineToggle: runtime.getEngineToggle,
       getModuleAPI: (id) => moduleApis.get(String(id || "")) || null,
       chatTools: chatToolsUI,
       quickUI,
