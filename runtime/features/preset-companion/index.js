@@ -1182,8 +1182,15 @@ export function createPresetCompanionModule(context) {
 
   const useService = resourceCatalog.presetSchemeServiceVersion === 1;
   let unregisterManager = null;
-  // A pre-service station may still be installed during a staged package update.
-  const legacyEntry = !useService || !resourceCatalog.hasPresetSchemeSubscriber();
+  // The station can be replaced or rolled back independently of this button.
+  // Expose the old interface only while a service subscriber is absent.
+  let legacyBridge = null;
+  function readLegacyBridge() {
+    if (destroyed || signal.aborted || (useService && resourceCatalog.hasPresetSchemeSubscriber())) return undefined;
+    return legacyBridge ??= Object.freeze({
+      label: schemeManager.label, read: schemeManager.read, choose: schemeManager.choose,
+    });
+  }
   const schemeManager = Object.freeze({
     open: () => { void openModal(); },
     label: name => resourceCatalog.getLastPromptEntryScheme?.(name)?.name || '尚未应用',
@@ -1191,7 +1198,8 @@ export function createPresetCompanionModule(context) {
     choose: (name, id) => applyAndVerify(id, name),
   });
   function notifyStation() {
-    if (!legacyEntry) return;
+    // During disposal the service lease is already revoked.
+    if (destroyed ? !legacyBridge : useService && resourceCatalog.hasPresetSchemeSubscriber()) return;
     const doc = entryButton?.ownerDocument;
     const station = doc?.querySelector('[data-tle-owner="information-station"]');
     station?.dispatchEvent(new doc.defaultView.Event('tle-preset-scheme-change'));
@@ -1209,10 +1217,7 @@ export function createPresetCompanionModule(context) {
     const button = quickUI.button('方案', () => { void openModal(); }, 'margin0 menu_button');
     button.type = 'button';
     button.dataset.tlePresetSchemeEntry = 'true';
-    // Compatibility for hosts without the catalog service.
-    if (legacyEntry) button.tlePresetSchemes = Object.freeze({
-      label: schemeManager.label, read: schemeManager.read, choose: schemeManager.choose,
-    });
+    Object.defineProperty(button, 'tlePresetSchemes', { configurable: true, get: readLegacyBridge });
     button.title = '管理预设推理格式与条目启用方案';
     button.setAttribute('aria-label', '方案');
     button.setAttribute('aria-haspopup', 'dialog');
@@ -1240,9 +1245,10 @@ export function createPresetCompanionModule(context) {
     entryButton?.setAttribute('aria-expanded', 'false');
     unregisterManager?.();
     unregisterManager = null;
-    if (entryButton && legacyEntry) delete entryButton.tlePresetSchemes;
+    if (entryButton) delete entryButton.tlePresetSchemes;
     entryButton?.remove();
     notifyStation();
+    legacyBridge = null;
     entryButton = null;
     try { deactivateBindings?.(); } catch {}
     deactivateBindings = null;

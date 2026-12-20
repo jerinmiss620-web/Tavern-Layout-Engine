@@ -671,6 +671,14 @@ export function createPackageUpdater(options = {}) {
       return { status, previousVersion: current?.version || null };
     } catch (error) {
       if (coreMutationStarted) {
+        // Core.replace already restarts the previous definition if init fails.
+        // Replacing it again would tear down a healthy instance a second time.
+        const restored = current?.status === 'active' && current.version !== record.version
+          ? core.getStatus(record.id) : null;
+        if (restored?.status === 'active' && restored.version === current.version) {
+          assignGlobal(record.global_name, previousGlobal);
+          throw error;
+        }
         if (current && previousDefinition) {
           try { await core.replace(record.id, previousDefinition); } catch {}
         } else {
