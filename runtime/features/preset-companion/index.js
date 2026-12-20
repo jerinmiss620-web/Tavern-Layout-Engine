@@ -1,3 +1,5 @@
+import { createPromptEntryReader, inheritancePreview } from './prompt-entries.js';
+
 // One compact entry point hosts both reasoning-format and prompt-entry scheme management.
 const ENTRY_SELECTOR = '[data-tle-preset-scheme-entry], [data-tle-preset-reasoning-entry]';
 
@@ -24,7 +26,6 @@ export function createPresetCompanionModule(context) {
   let renderSequence = 0;
   let destroyed = false;
   let utilsPromise = null;
-  let promptModulePromise = null;
   const activePopupClosers = new Set();
 
   function assertActive() {
@@ -125,71 +126,12 @@ export function createPresetCompanionModule(context) {
     return await utilsPromise;
   }
 
-
-  async function getPromptManager() {
-    assertActive();
-    if (!promptModulePromise) {
-      promptModulePromise = quickUI.importScript('/scripts/openai.js').catch(error => {
-        promptModulePromise = null;
-        throw error;
-      });
-    }
-    const module = await promptModulePromise;
-    await module?.getPresetApplicationPromise?.();
-    assertActive();
-    const manager = module?.promptManager;
-    const order = promptOrder(manager);
-    if (!manager || !Array.isArray(manager.serviceSettings?.prompts) || !Array.isArray(order)) {
-      throw new Error('原生对话补全条目管理器尚未就绪。请先加载目标预设后重试。');
-    }
-    return manager;
-  }
-
-  function promptOrder(manager) {
-    if (!manager) return null;
-    const strategy = manager.configuration?.promptOrder?.strategy || 'global';
-    if (strategy === 'global') {
-      const dummyId = manager.configuration?.promptOrder?.dummyId;
-      const promptOrders = manager.serviceSettings?.prompt_order;
-      const list = Array.isArray(promptOrders) ? promptOrders.find(item =>
-        dummyId != null && String(item?.character_id) === String(dummyId)) : null;
-      if (Array.isArray(list?.order)) return list.order;
-    }
-    try {
-      const order = manager.getPromptOrderForCharacter?.(manager.activeCharacter);
-      if (Array.isArray(order)) return order;
-    } catch {}
-    return null;
-  }
-
-  function promptCanToggle(manager, prompt) {
-    if (!prompt || !prompt.identifier) return false;
-    try {
-      if (typeof manager.isPromptToggleAllowed === 'function') return Boolean(manager.isPromptToggleAllowed(prompt));
-    } catch { return false; }
-    if (prompt.marker) return false;
-    const disabled = manager.configuration?.toggleDisabled;
-    return !(Array.isArray(disabled) ? disabled : []).includes(prompt.identifier);
-  }
-
-  function readPromptEntryStates(manager) {
-    const order = promptOrder(manager);
-    const prompts = manager?.serviceSettings?.prompts;
-    if (!Array.isArray(order) || !Array.isArray(prompts)) {
-      throw new Error('原生预设条目列表尚未就绪。');
-    }
-    const promptMap = new Map(prompts.filter(item => item?.identifier != null)
-      .map(item => [String(item.identifier), item]));
-    const states = Object.create(null);
-    for (const entry of order) {
-      if (entry?.identifier == null) continue;
-      const id = String(entry.identifier);
-      const prompt = promptMap.get(id);
-      if (prompt && promptCanToggle(manager, prompt)) states[id] = Boolean(entry.enabled);
-    }
-    if (!Object.keys(states).length) throw new Error('当前预设没有可记录的可切换条目。');
-    return states;
-  }
+  const promptEntries = createPromptEntryReader({
+    loadModule: () => quickUI.importScript('/scripts/openai.js'),
+    selectedName: () => nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
+      || quickUI.select('settings_preset_openai')?.selectedOptions?.[0]?.textContent,
+    assertActive,
+  });
 
   function countStates(states) {
     const values = Object.values(states);
@@ -268,24 +210,17 @@ export function createPresetCompanionModule(context) {
   }
 
   async function saveCurrentPromptScheme(state, preset, existing = null) {
-    const manager = await getPromptManager();
-    const actualName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
-      || promptSchemePresetName(preset)).trim();
-    if (actualName !== promptSchemePresetName(preset)) {
-      throw new Error('当前原生条目管理器加载的预设与选中的预设不一致，请刷新后重试。');
-    }
+    const actualName = promptSchemePresetName(preset);
+    await promptEntries.check(actualName);
+    if (modalState !== state) return null;
     const name = await promptSchemeNameDialog(
       state,
       existing ? '将当前条目开关覆盖到方案：' + existing.name : '保存当前预设的条目启用状态为新方案。',
       existing?.name || (actualName + ' 条目方案')
     );
     if (!name) return false;
-    const latestName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
-      || promptSchemePresetName(preset)).trim();
-    if (latestName !== promptSchemePresetName(preset)) {
-      throw new Error('保存期间当前预设发生变化，请重新读取后再保存。');
-    }
-    const states = readPromptEntryStates(await getPromptManager());
+    const { states } = await promptEntries.read(actualName);
+    if (modalState !== state || signal.aborted) return false;
     await resourceCatalog.savePromptEntryScheme({
       preset,
       name,
@@ -296,12 +231,9 @@ export function createPresetCompanionModule(context) {
   }
 
   async function saveCurrentPresetConfiguration(state, preset) {
-    const manager = await getPromptManager();
-    const actualName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
-      || promptSchemePresetName(preset)).trim();
-    if (actualName !== promptSchemePresetName(preset)) {
-      throw new Error('当前原生条目管理器加载的预设与选中的预设不一致，请刷新后重试。');
-    }
+    const actualName = promptSchemePresetName(preset);
+    await promptEntries.check(actualName);
+    if (modalState !== state) return null;
 
     const destination = await promptSchemeNameDialog(
       state,
@@ -312,13 +244,6 @@ export function createPresetCompanionModule(context) {
     if (!destination) return null;
     const { name, id } = destination;
 
-    const latestName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
-      || promptSchemePresetName(preset)).trim();
-    if (latestName !== promptSchemePresetName(preset)) {
-      throw new Error('保存期间当前预设发生变化，请重新读取后再保存。');
-    }
-
-    const states = readPromptEntryStates(manager);
     const formats = await resourceCatalog.list('reasoning', { mount: true });
     const reasoningSelect = quickUI.select('reasoning_select');
     const selectedValue = String(reasoningSelect?.value || '');
@@ -327,38 +252,18 @@ export function createPresetCompanionModule(context) {
       throw new Error('无法确认当前实际应用的推理格式，请先切换到有效格式后重试。');
     }
 
-    const finalName = String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
-      || promptSchemePresetName(preset)).trim();
-    if (finalName !== promptSchemePresetName(preset)
-      || String(quickUI.select('reasoning_select')?.value || '') !== selectedValue) {
+    const { states } = await promptEntries.read(actualName);
+    if (modalState !== state || signal.aborted) return null;
+    if (String(quickUI.select('reasoning_select')?.value || '') !== selectedValue) {
       throw new Error('保存期间当前预设或推理格式发生变化，请重新读取后再保存。');
     }
 
     return resourceCatalog.savePresetConfiguration({ preset, reasoning, name, states, id });
   }
 
-  function inheritancePreview(manager, source) {
-    const current = readPromptEntryStates(manager);
-    const order = promptOrder(manager);
-    const existing = new Set(order.filter(entry => entry?.identifier != null).map(entry => String(entry.identifier)));
-    const definitions = new Set(manager.serviceSettings.prompts.filter(prompt => prompt?.identifier != null).map(prompt => String(prompt.identifier)));
-    const states = { ...current };
-    let matched = 0, missing = 0, locked = 0, added = 0;
-    for (const [id, enabled] of Object.entries(source.states)) {
-      if (Object.hasOwn(current, id)) { states[id] = enabled; matched++; }
-      else if (existing.has(id) && definitions.has(id)) locked++;
-      else missing++;
-    }
-    for (const id of Object.keys(current)) if (!Object.hasOwn(source.states, id)) added++;
-    return { states, matched, missing, locked, added };
-  }
-
   async function inheritPromptScheme(state, preset, sources) {
     const targetName = promptSchemePresetName(preset);
-    const manager = await getPromptManager();
-    const activeName = () => String(nativeContext().getPresetManager('openai')?.getSelectedPresetName?.()
-      || quickUI.select('settings_preset_openai')?.selectedOptions?.[0]?.textContent || '').trim();
-    if (activeName() !== targetName) throw new Error('预设已切换，请刷新。');
+    const target = await promptEntries.read(targetName, '预设已切换，请刷新。');
     if (modalState !== state || signal.aborted) return false;
     const content = quickUI.node('div', '');
     const select = quickUI.node('select', 'text_pole');
@@ -378,7 +283,7 @@ export function createPresetCompanionModule(context) {
     const update = () => {
       const source = selection();
       if (!source) return;
-      shown = inheritancePreview(manager, source);
+      shown = inheritancePreview(target, source);
       name.value = source.name;
       preview.textContent = '精确匹配 ' + shown.matched + ' 项；缺失 ' + shown.missing
         + ' 项；锁定 ' + shown.locked + ' 项；新增 ' + shown.added + ' 项保留当前状态。'
@@ -398,12 +303,12 @@ export function createPresetCompanionModule(context) {
     const source = selection();
     if (!source || !shown?.matched) throw new Error('没有精确匹配的条目，未创建方案。');
     if (!name.value.trim()) throw new Error('方案名称不能为空。');
-    const finalManager = await getPromptManager();
-    if (activeName() !== targetName) throw new Error('预设已切换，请重新预览。');
+    const finalTarget = await promptEntries.read(targetName, '预设已切换，请重新预览。');
+    if (modalState !== state || signal.aborted) return false;
     const freshSource = resourceCatalog.getPromptEntrySchemes().find(item => item.id === source.id);
     if (!freshSource || JSON.stringify(freshSource.states) !== JSON.stringify(source.states)
       || freshSource.presetName !== source.presetName) throw new Error('来源方案已变化，请重新预览。');
-    const final = inheritancePreview(finalManager, freshSource);
+    const final = inheritancePreview(finalTarget, freshSource);
     if (JSON.stringify(final) !== JSON.stringify(shown)) throw new Error('目标条目状态已变化，请重新预览。');
     await resourceCatalog.savePromptEntryScheme({ preset, name: name.value.trim(), states: final.states });
     return true;

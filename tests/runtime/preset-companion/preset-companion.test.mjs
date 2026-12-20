@@ -279,6 +279,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     { identifier: 'entryA', enabled: true },
     { identifier: 'entryB', enabled: false },
   ];
+  let openaiModule;
   const quickUI = {
     node(tag, className = '', text = '') {
       const node = document.createElement(tag);
@@ -301,7 +302,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     },
     async importScript(path) {
       if (path === '/scripts/openai.js') {
-        return {
+        openaiModule = {
           promptManager: {
             configuration: { promptOrder: { strategy: 'global', dummyId: '1' }, toggleDisabled: [] },
             serviceSettings: {
@@ -313,6 +314,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
           },
           async getPresetApplicationPromise() {},
         };
+        return openaiModule;
       }
       assert.equal(path, '/scripts/utils.js');
       return {
@@ -819,6 +821,12 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   destination.value = 'scheme-1';
   destination.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(updatePopup.rootContent.querySelector('input').value, '日常聊天');
+  // Reloading the same preset while naming a scheme detaches the old manager.
+  // Its stale switches must never overwrite the replacement's current values.
+  const previousManager = openaiModule.promptManager;
+  openaiModule.promptManager = { ...previousManager };
+  previousManager.serviceSettings = structuredClone(previousManager.serviceSettings);
+  previousManager.serviceSettings.prompt_order[0].order[2].enabled = false;
   updatePopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
   await waitFor(() => presetConfigurationWrites.length === 2
     && promptSchemes.find(item => item.id === 'scheme-1')?.states.entryC === true,
