@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable-loader",
-  "latest_version": "2.0.18",
+  "latest_version": "2.0.19",
   "minimum_bootstrap_version": "1.0.6",
   "release": {
-    "version": "2.0.18",
-    "source_path": "loader/runtime/v2.0.18/TLE-Remote-Loader.js",
-    "source_commit": "b2601dfcfd737897d87d669f6dc0bf2ca7516cca",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b2601dfcfd737897d87d669f6dc0bf2ca7516cca/loader/runtime/v2.0.18/TLE-Remote-Loader.js",
-    "changelog_path": "loader/runtime/v2.0.18/CHANGELOG.md",
-    "sha256": "f9e3f5df8abe57ce63314885f54f5843b37ff692e115da6ffca3c17ce448f133",
-    "size_bytes": 399252
+    "version": "2.0.19",
+    "source_path": "loader/runtime/v2.0.19/TLE-Remote-Loader.js",
+    "source_commit": "9404d1d4ea21299e9da1ce8ade826b67fea1c29b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9404d1d4ea21299e9da1ce8ade826b67fea1c29b/loader/runtime/v2.0.19/TLE-Remote-Loader.js",
+    "changelog_path": "loader/runtime/v2.0.19/CHANGELOG.md",
+    "sha256": "4eb770af87c09664e724f691af5b43ec3833b58ab0722131ceae8cd219356840",
+    "size_bytes": 399386
   },
-  "notes": "随 Stable Core 0.3.532 发布覆盖侠 v1.88.26。原有 Bootstrap 1.0.6 无需重新导入。已安装旧版覆盖侠请在酒馆助手中手动更新。"
+  "notes": "Free GitHub distribution. Existing Bootstrap 1.0.6 users update this Loader automatically; no re-import or external object storage is required. Real-device no-proxy acceptance is tracked separately."
 }
