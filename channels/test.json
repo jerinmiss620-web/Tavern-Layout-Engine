@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.531",
+  "latest_version": "0.3.533",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.531",
-    "source_path": "test-releases/v0.3.531/TLE.js",
-    "source_commit": "5b6d2842d121fdd4676142c3693d2207304843e2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5b6d2842d121fdd4676142c3693d2207304843e2/test-releases/v0.3.531/TLE.js",
-    "changelog_path": "test-releases/v0.3.531/CHANGELOG.md",
-    "sha256": "728089ef9c89f3d96c1c2b59500f9ee128ce2ec7fd4db2b2b1af35bd6bb10b40",
-    "size_bytes": 1060303
+    "version": "0.3.533",
+    "source_path": "test-releases/v0.3.533/TLE.js",
+    "source_commit": "a1fa71914528632856b67f23199aaf578c3c697b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1fa71914528632856b67f23199aaf578c3c697b/test-releases/v0.3.533/TLE.js",
+    "changelog_path": "test-releases/v0.3.533/CHANGELOG.md",
+    "sha256": "6354a7b9fe691b080b5c4ed565f80a982aa6202ef338b5fd76b87686d80625f0",
+    "size_bytes": 1072411
   },
-  "status": "TEST Core v0.3.531 · # TLE Test Core v0.3.531 ## 用户可见更新 - **「世界书布局（`world-info.layout@1.0.2`）」**：同步双端优化终版，补充隐藏 `select.se",
+  "status": "TEST Core v0.3.533 · 优化预设方案管理、功能包更新与故障恢复。 ## 用户可见更新 - 信息站和引擎设置可以直接打开预设方案管理。信息站显示上次应用的方案，手动调整条目时不会反复应用。 - 修复功能包更新失败时可能重复回退",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "166041aa4dce1d9c53bc6f860b1129add0d051c6",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/166041aa4dce1d9c53bc6f860b1129add0d051c6/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "fcd1496cdf7e075623afdc2f88cb5fb7922a29d4",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fcd1496cdf7e075623afdc2f88cb5fb7922a29d4/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "166041aa4dce1d9c53bc6f860b1129add0d051c6",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/166041aa4dce1d9c53bc6f860b1129add0d051c6/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "fcd1496cdf7e075623afdc2f88cb5fb7922a29d4",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/fcd1496cdf7e075623afdc2f88cb5fb7922a29d4/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.531：# TLE Test Core v0.3.531 ## 用户可见更新 - **「世界书布局（`world-info.layout@1.0.2`）」**：同步双端优化终版，补充隐藏 `select.select2-hidden-accessible` 宽度隔离、移动端 `#WorldInfo` 及分页栏防横向溢出锁定，彻底消除窄屏左右晃动。 - **包含准备合入 Stable `0.3.531` 的全部本次变更**： - 引擎体检仪补充第三方扩展清单（区分已安装启用 / 已安装未启用 / 设置残留 `staleDisabledEntries`）与酒馆助手全局/预设/角色卡脚本统计； - 引擎面板固定顶部标题与 6 个标签页（`导航·信息`、`布局·分组`、`聊天增强`、`预设·扩展`、`兼容修复`、`更新·排查`），仅下方内容区域独立滚动； - 修复移动端调试台悬浮入口及弹窗点击误触发后方抽屉收起。 ## 技术说明 - Stabl Stable Core 0.3.524、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.524"
+  "notes": "Test Core v0.3.533：优化预设方案管理、功能包更新与故障恢复。 ## 用户可见更新 - 信息站和引擎设置可以直接打开预设方案管理。信息站显示上次应用的方案，手动调整条目时不会反复应用。 - 修复功能包更新失败时可能重复回退的问题。体检报告会分开显示当前运行的版本和更新失败的版本，方便排查下载、缓存与回退情况。 - 可选脚本的卡片和详情页统一显示已核验的版本。进入扩展页或手动刷新时检查更新，已有安装不会被自动覆盖。 ## 集成范围 本轮同步信息站 1.0.43、预设配套 1.0.29 和配套侠 1.0.18。沿用现有开关、已保存的方案及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.532、Stable Loader 2.0.18、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.532"
 }
