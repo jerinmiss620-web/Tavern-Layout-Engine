@@ -1,4 +1,4 @@
-import { PROVIDERS, providerControls, normalizeSettings } from './providers.js';
+import { PROVIDERS, providerControls, createProviderSettings } from './providers.js';
 
 const STYLE_ID = 'tle-information-station-style';
 const PERSISTENT_DRAWER_OWNERS = new Set(['organizer', 'engine-hub']);
@@ -192,74 +192,10 @@ export function createInformationStationModule(context) {
 
   const unregisterSurface = surfaces.register('information-station', station);
   const unregisterProviders = [];
-  const providerById = new Map(PROVIDERS.map(item => [item.id, item]));
-  function readLegacySettings() {
-    try {
-      const raw = host.getLegacyStorageItem('tle.sidebarInfo.v1');
-      return raw ? JSON.parse(raw) : null;
-    } catch (error) {
-      context.reportError(error, { action: 'information.settings.legacy-read' });
-      return null;
-    }
-  }
-  const migratedSettings = context.settings.get('config', null);
-  const providerSettings = normalizeSettings(
-    migratedSettings && typeof migratedSettings === 'object' ? migratedSettings : readLegacySettings(),
-  );
-  function getSettings() {
-    const result = Object.fromEntries(PROVIDERS.map(provider => [
-      provider.id, Object.freeze({ ...providerSettings[provider.key] }),
-    ]));
-    result.streamingShortcut = Object.freeze({ enabled: providerSettings.streamingShortcutEnabled });
-    return Object.freeze(result);
-  }
-  function getRenderSettings(id) {
-    const provider = providerById.get(String(id || ''));
-    return provider
-      ? providerSettings[provider.key]
-      : { visible: true, quick: false, jump: true };
-  }
-  function persistSettings() {
-    context.settings.set('config', providerSettings);
-  }
-  function setProviderSetting(id, key, value) {
-    const provider = providerById.get(String(id || ''));
-    if (!provider || !['visible', 'quick', 'jump'].includes(String(key || ''))
-      || typeof value !== 'boolean') return false;
-    if (key === 'quick' && !provider.quick) return false;
-    if (key === 'jump' && !provider.jump) return false;
-    const previous = providerSettings[provider.key][key];
-    providerSettings[provider.key][key] = value;
-    try {
-      persistSettings();
-      closeQuickPicker(false);
-      invalidateProviderValues();
-      render();
-      return true;
-    } catch (error) {
-      providerSettings[provider.key][key] = previous;
-      context.reportError(error, { action: 'information.settings.write', item: provider.id, setting: key });
-      return false;
-    }
-  }
-  function setStreamingShortcutEnabled(value) {
-    if (typeof value !== 'boolean') return false;
-    const previous = providerSettings.streamingShortcutEnabled;
-    if (previous === value) return true;
-    providerSettings.streamingShortcutEnabled = value;
-    try {
-      persistSettings();
-    } catch (error) {
-      providerSettings.streamingShortcutEnabled = previous;
-      context.reportError(error, { action: 'information.settings.streaming-shortcut' });
-      return false;
-    }
-    try { render(); }
-    catch (error) {
-      context.reportError(error, { action: 'information.settings.streaming-shortcut.render' });
-    }
-    return true;
-  }
+  const {
+    providerById, getSettings, getRenderSettings, setProviderSetting, setStreamingShortcutEnabled,
+    syncStreamingShortcutVisibility, isStreamingShortcutEnabled,
+  } = createProviderSettings({ context, host, closeQuickPicker, invalidateProviderValues, render });
   function selectedLabel(selectorList) {
     for (const selector of selectorList) {
       const nodes = doc.querySelectorAll(selector);
@@ -809,12 +745,6 @@ export function createInformationStationModule(context) {
     return true;
   }
 
-  function syncStreamingShortcutVisibility(row) {
-    if (row && row.hidden !== !providerSettings.streamingShortcutEnabled) {
-      row.hidden = !providerSettings.streamingShortcutEnabled;
-    }
-  }
-
   function render() {
     // Synchronous layout/settings renders consume the same pending snapshot.
     // Do not run the already queued render again on the next animation frame.
@@ -839,7 +769,7 @@ export function createInformationStationModule(context) {
       .filter(item => !providerById.has(item.id) || visibleBuiltInIds.has(item.id))
       .map(item => item.id);
     const snapshot = uiInfo.snapshot({ ids: snapshotIds });
-    const hidden = snapshot.length === 0 && !providerSettings.streamingShortcutEnabled;
+    const hidden = snapshot.length === 0 && !isStreamingShortcutEnabled();
     if (station.hidden !== hidden) station.hidden = hidden;
     const ariaHidden = String(hidden);
     if (station.getAttribute('aria-hidden') !== ariaHidden) station.setAttribute('aria-hidden', ariaHidden);
@@ -1023,7 +953,7 @@ export function createInformationStationModule(context) {
     invalidateProviderValues();
     render();
   }
-  const api = Object.freeze({ providerControls, getSettings, setProviderSetting, setStreamingShortcutEnabled, refresh });
+  const api = Object.freeze({ getSettings, setProviderSetting, setStreamingShortcutEnabled, refresh, providerControls });
   function dispose() {
     // Core invalidates service views and closes Quick UI through the module AbortSignal.
     observer?.disconnect();

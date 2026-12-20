@@ -66,3 +66,38 @@
 ```sh
 node --test tests/runtime/core/preset-scheme-service.test.mjs tests/runtime/information-station/preset-scheme.test.mjs tests/information-station-preset-scheme-read-cache.test.mjs
 ```
+
+## 引擎设置注册 · #276 开发候选
+
+### 增加或维护整包开关
+
+已接入的功能包在自己的 entry.js 的 definition 上声明 `engineToggle`。以下写法取自预设配套，帮助文字为缩略示例。
+
+```js
+engineToggle: Object.freeze({
+  version: 1,
+  section: 'preset-scheme',
+  label: '预设推理配套',
+  help: '为对话补全预设绑定推理格式。',
+}),
+```
+
+- 支持 layout、grouping、chat、preset-scheme 四个已有分区。label 限 80 字符，help 限 512 字符。只接受上述四个字段。渲染使用纯文本，不接受 HTML、脚本回调、目标包 ID 或任意存储键。
+- Core 从已注册定义读取开关，停用的包无需运行 init。操作目标就是该包，启停结果以更新器保存后的状态为准。启停进行中统一锁定整包开关，暂停后禁用，恢复后重新读取。替换失败沿用原定义。
+- 旧版正则分组、预设分组、世界书布局、预设配套保留原有键和说明作为兼容默认值。新增声明可覆盖本包展示信息。其他包撤销声明后，下次刷新移除对应控件。
+- 仅支持新契约的 Core 会读取新声明。向已有功能包增加整包开关时，仍要判断旧 Core 的用户是否需要同步入口。首次新增包、改权限或改变默认启用状态继续按共享变更处理。
+
+### 维护包内偏好和信息站
+
+导航、记录预览、聊天等 10 个内部开关由 engine-feature-settings.js 处理。保留原存储键与默认值，导航由自身 API 保存，回底侠和渐隐侠继续消费原有 change 事件，避免重复调用。包内偏好不通过整包更新器切换。
+
+信息站从自身 providers.js 导出有序列表，公开的 api.providerControls v1 只含 id、label、quick、jump。信息站可在包内调整顺序和可用操作。流式传输仍单列置顶，旧包使用兼容列表。普通刷新复用已挂载控件，替换列表时移除旧行。
+
+### 专项回归
+
+```sh
+npm run test:runtime -- preset.companion information-station
+node --test tests/runtime/core/engine-settings.test.mjs tests/runtime/core/engine-panel.test.mjs tests/information-station-preset-scheme-navigation.test.mjs
+```
+
+只改动预设配套或信息站时按实际包选择范围。首次接入及共享 Core 改动运行完整回归。模拟增加功能包、替换失败、旧面板兼容和暂停恢复均属于自动化验证，不能替代真实单包分发记录。

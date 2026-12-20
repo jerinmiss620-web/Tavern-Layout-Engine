@@ -15,7 +15,7 @@ export const providerControls = Object.freeze({
   items: Object.freeze(PROVIDERS.map(({ id, label, quick, jump }) => Object.freeze({ id, label, quick, jump }))),
 });
 
-export function normalizeSettings(raw) {
+function normalizeSettings(raw) {
   const result = Object.create(null);
   for (const provider of PROVIDERS) {
     const saved = raw && typeof raw === 'object'
@@ -31,4 +31,86 @@ export function normalizeSettings(raw) {
   }
   result.streamingShortcutEnabled = raw?.streamingShortcutEnabled !== false;
   return result;
+}
+
+export function createProviderSettings({ context, host, closeQuickPicker, invalidateProviderValues, render }) {
+  const providerById = new Map(PROVIDERS.map(item => [item.id, item]));
+  function readLegacySettings() {
+    try {
+      const raw = host.getLegacyStorageItem('tle.sidebarInfo.v1');
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      context.reportError(error, { action: 'information.settings.legacy-read' });
+      return null;
+    }
+  }
+  const migratedSettings = context.settings.get('config', null);
+  const providerSettings = normalizeSettings(
+    migratedSettings && typeof migratedSettings === 'object' ? migratedSettings : readLegacySettings(),
+  );
+  function getSettings() {
+    const result = Object.fromEntries(PROVIDERS.map(provider => [
+      provider.id, Object.freeze({ ...providerSettings[provider.key] }),
+    ]));
+    result.streamingShortcut = Object.freeze({ enabled: providerSettings.streamingShortcutEnabled });
+    return Object.freeze(result);
+  }
+  function getRenderSettings(id) {
+    const provider = providerById.get(String(id || ''));
+    return provider
+      ? providerSettings[provider.key]
+      : { visible: true, quick: false, jump: true };
+  }
+  function persistSettings() {
+    context.settings.set('config', providerSettings);
+  }
+  function setProviderSetting(id, key, value) {
+    const provider = providerById.get(String(id || ''));
+    if (!provider || !['visible', 'quick', 'jump'].includes(String(key || ''))
+      || typeof value !== 'boolean') return false;
+    if (key === 'quick' && !provider.quick) return false;
+    if (key === 'jump' && !provider.jump) return false;
+    const previous = providerSettings[provider.key][key];
+    providerSettings[provider.key][key] = value;
+    try {
+      persistSettings();
+      closeQuickPicker(false);
+      invalidateProviderValues();
+      render();
+      return true;
+    } catch (error) {
+      providerSettings[provider.key][key] = previous;
+      context.reportError(error, { action: 'information.settings.write', item: provider.id, setting: key });
+      return false;
+    }
+  }
+  function setStreamingShortcutEnabled(value) {
+    if (typeof value !== 'boolean') return false;
+    const previous = providerSettings.streamingShortcutEnabled;
+    if (previous === value) return true;
+    providerSettings.streamingShortcutEnabled = value;
+    try {
+      persistSettings();
+    } catch (error) {
+      providerSettings.streamingShortcutEnabled = previous;
+      context.reportError(error, { action: 'information.settings.streaming-shortcut' });
+      return false;
+    }
+    try { render(); }
+    catch (error) {
+      context.reportError(error, { action: 'information.settings.streaming-shortcut.render' });
+    }
+    return true;
+  }
+  function syncStreamingShortcutVisibility(row) {
+    if (row && row.hidden !== !providerSettings.streamingShortcutEnabled) {
+      row.hidden = !providerSettings.streamingShortcutEnabled;
+    }
+  }
+
+  return Object.freeze({
+    providerById, getSettings, getRenderSettings, setProviderSetting, setStreamingShortcutEnabled,
+    syncStreamingShortcutVisibility,
+    isStreamingShortcutEnabled: () => providerSettings.streamingShortcutEnabled,
+  });
 }

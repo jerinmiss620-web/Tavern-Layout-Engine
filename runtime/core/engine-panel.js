@@ -289,6 +289,8 @@ export function createEnginePanelUI(options = {}) {
   streamingShortcutRow.appendChild(streamingShortcutLabel);
   informationSettings.appendChild(streamingShortcutRow);
   const informationRows = createInformationSettings(hostDocument, informationSettings);
+  const initialStation = options.getModuleAPI?.('information-station');
+  informationRows.refresh(initialStation, initialStation?.getSettings?.());
   const informationHint = makeNode(hostDocument, 'p', 'tle-muted',
     '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。预设方案直通方案管理，角色世界书仅支持跳转。「流式传输」只控制信息站快捷入口的显示，不改变酒馆原生流式状态。');
   informationHint.dataset.tleInfoHint = '';

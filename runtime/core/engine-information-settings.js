@@ -64,9 +64,15 @@ export function createInformationSettings(doc, parent) {
     if (!api && current) next = current;
     else if (items && (items === current || validItems(items))) next = items;
     if (current !== next) {
-      for (const row of rows.values()) row.node.remove();
-      rows.clear();
-      render(next);
+      const sameRows = current?.length === next.length && current.every((old, index) => {
+        const item = next[index];
+        return old.id === item.id && old.label === item.label && old.quick === item.quick && old.jump === item.jump;
+      });
+      if (!sameRows) {
+        for (const row of rows.values()) row.node.remove();
+        rows.clear();
+        render(next);
+      }
       current = next;
     }
     for (const [id, { controls, quick, jump }] of rows) {
