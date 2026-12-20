@@ -32,7 +32,13 @@
 
 以 [#121](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/121) 最新状态、任务分支、PR 和准确提交对应的 CI 为准。已合并任务不从旧分支恢复。任务分支使用 `npm run checkpoint -- resume` 检查记录、祖先关系和待推送状态。保存检查点时 WORK-STATE.json 同步生成人类可读摘要，旧摘要保留为历史。
 
-已验证案例为 [整理侠 1.0.61](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/49040237140)。下一次真实单包更新记录改动文件、测试范围、构建次数、耗时、发布前后版本、来源提交与远程验证结果。按风险复用已有 ST 和 TT 证据，区分自动化与实机。包来源诊断、预设方案服务及三个协作包的拆分已进入 #276 候选。按实际修改频率决定后续拆分范围。
+已验证案例为 [整理侠 1.0.61](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/49040237140)。下一次真实单包更新记录改动文件、测试范围、构建次数、耗时、发布前后版本、来源提交与远程验证结果。按风险复用已有 ST 和 TT 证据，区分自动化与实机。按实际修改频率决定后续拆分范围。
+
+### 跨包集成与中断恢复
+
+改动共享 Core 服务并同时升级协作包时，走 Core Test 发行流程。若已推送产物但中断在首次记录进度之前，恢复时按构建器选出的功能包逐一检查原产物提交中的版本路径。清单增加或减少功能包时无需调整包数常量。某个版本缺失时先核对提交和清单，不能用其他版本或后来补入的文件替代。
+
+[0.3.533 发行记录](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50614133100) 对应 [#276](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276) 的包来源诊断、设置注册和预设方案服务。对比 [Test 0.3.531](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/34e2835ae7dcc65473648213ae91ba6d364cc320/channels/test-runtime-packages.json) 和 [Test 0.3.533](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/df8bdaeb94a7b6e80563022f266f966b7f0e97e8/channels/test-runtime-packages.json)，15 个包重新绑定到同一产物提交。仅信息站 1.0.43、预设配套 1.0.29、配套侠 1.0.18 的内容变化，另外 12 个包的摘要与长度保持一致。判断实际改动范围时应同时比较版本、摘要和字节数。该次结果用于跨包 Test 发行核验，单包独立发布、Stable 分发和实机验收分别记录。
 
 ## 读取更新诊断
 
@@ -71,7 +77,7 @@
 node --test tests/runtime/core/preset-scheme-service.test.mjs tests/runtime/information-station/preset-scheme.test.mjs tests/information-station-preset-scheme-read-cache.test.mjs
 ```
 
-## 引擎设置注册 · #276 开发候选
+## 引擎设置注册 · Test 0.3.533 起
 
 ### 增加或维护整包开关
 
