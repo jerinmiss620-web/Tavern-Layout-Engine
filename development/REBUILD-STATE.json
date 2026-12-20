@@ -896,34 +896,34 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-19T23:06:17.571Z",
+  "updated_at": "2026-12-20T03:40:05.870Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-19T23:06:17.571Z",
+    "updated_at": "2026-12-20T03:40:05.870Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-121-package-evidence",
-    "task": "预设方案接口、可选脚本与功能包来源 · #121",
+    "task": "引擎设置注册和信息站设置拆分 · #121",
     "branch": "rebuild/issue-121-package-evidence",
     "base_commit": "d68f2b7e16f90f7a48a1744e44491a597dbd7e83",
-    "recorded_at_commit": "b45ca1cb5db1145fab63ef1acb2553cfa710533c",
+    "recorded_at_commit": "b5f2eb3a96abb9c4cb0909dd745523e1211588f5",
     "phase": "source-and-bundles",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276",
-    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50551633003",
+    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50576515451",
     "completed": [
-      "#275 已合并。#276 的功能包来源诊断和可选脚本独立发行已通过首轮回归。",
-      "21503f3 接入预设方案服务 v1，01b5b05 同步两个开发产物。旧入口和移除原生按钮后的集成用例均已通过。",
-      "9058d98 补齐缓存失效、订阅释放和临时 Git 升版演练。b45ca1c 分别核对候选和正式包，并断言签名拒绝未发行的版本。",
-      "本地 11 项专项测试及正式包 15 份不可变原件检查通过。GitHub 结果以 PR 最新提交对应的检查为准。"
+      "#275 已合并。#276 已有来源诊断、可选脚本独立发行及预设方案服务。",
+      "162a9bf、ff59cd9、f8b2ce8 接入整包开关注册、10 项内部偏好和信息站 8 项控制。开发产物 b5f2eb3 已同步。",
+      "22 项本地检查通过。GitHub 50576515451 的 459 项 Runtime 测试、50576515474 的发行回归通过。",
+      "已将信息站两种入口的模拟验证加强为实际挂载和关闭预设管理弹窗，最终验证以最新 PR 检查为准。"
     ],
     "pending": [
-      "核实 #276 最新 CI 及后续 Test 集成。",
-      "在下一次真实可选脚本与 Runtime 单包更新时记录远程取回和宿主证据。"
+      "核对 #276 最新提交的 CI，在下一轮 Core 集成中纳入本候选。",
+      "记录下一次真实单包与可选脚本更新的远程核验和实际宿主结果。"
     ],
-    "next_step": "核对 #276 最新提交和 CI，在下一轮 Core 集成时一并纳入信息站 1.0.43、预设配套 1.0.29、配套侠 1.0.18。",
+    "next_step": "从 #276 的已验证提交继续。集成时保留当前 Core 0.3.533 候选及信息站 1.0.43、预设配套 1.0.29、配套侠 1.0.18，核实通道和加载结果。",
     "guardrails": [
-      "开发候选 0.3.533 未发布。",
+      "本次仅改开发候选，无 Test 或 Stable 发布。",
       "Bootstrap 1.0.6 保持不变。"
     ]
   },

@@ -18,7 +18,19 @@ for (const useService of [false, true]) test(
     configuration:{promptOrder:{strategy:'global',dummyId:1}},
     serviceSettings:{prompts:order, prompt_order:[{character_id:1,order}]},
   };
-  window.SillyTavern = {getContext:()=>({ Popup:class {}, POPUP_TYPE:{}, POPUP_RESULT:{}, getPresetManager:()=>null })};
+  class Popup {
+    constructor(content, type) {
+      this.content = content;
+      this.type = type;
+    }
+    show() {
+      if (this.type !== 1) throw new Error('unexpected popup type');
+      doc.body.appendChild(this.content);
+      return new Promise(resolve => { this.resolve = resolve; });
+    }
+    completeCancelled() { this.resolve(0); }
+  }
+  window.SillyTavern = {getContext:()=>({ Popup, POPUP_TYPE:{TEXT:1}, POPUP_RESULT:{}, getPresetManager:()=>null })};
   const scheme = {id:'test18',name:'test_18/24',presetName:'A',
     states:Object.fromEntries(order.map((item,i)=>[item.identifier,i<18]))};
   let calls=0, panel, labelReads=0, schemeReads=0, imports=0;
@@ -29,9 +41,8 @@ for (const useService of [false, true]) test(
   const stationView = view('information-station');
   const presetView = view('preset.companion');
   const sessionView = view('session.companion');
-  let opens = 0;
   const catalog = {
-    list:noWrite, getPresetBinding:noWrite, setPresetBinding:noWrite, applyCurrentPresetBinding:noWrite,
+    list:()=>[], getPresetBinding:noWrite, setPresetBinding:noWrite, applyCurrentPresetBinding:noWrite,
     activatePresetBindings:()=>()=>{}, savePromptEntryScheme:noWrite, savePresetConfiguration:noWrite,
     renamePromptEntryScheme:noWrite, deletePromptEntryScheme:noWrite, setPresetPromptEntryScheme:noWrite,
     getPresetPromptEntryScheme:()=>scheme,
@@ -79,11 +90,7 @@ for (const useService of [false, true]) test(
   if (useService) {
     services.set('resource-catalog', { ...stationView, ...catalog });
     station = createInformationStationModule(ctx);
-    services.set('resource-catalog', { ...presetView, ...catalog,
-      registerPresetSchemeManager(api) {
-        return presetView.registerPresetSchemeManager({ ...api, open: () => { opens++; } });
-      },
-    });
+    services.set('resource-catalog', { ...presetView, ...catalog });
     destroy = createPresetCompanionModule(ctx);
     const button = doc.querySelector('[data-tle-preset-scheme-entry]');
     assert.equal(button.tlePresetSchemes, undefined);
@@ -105,12 +112,20 @@ for (const useService of [false, true]) test(
   const schemeEntry = doc.querySelector('[data-tle-preset-scheme-entry]');
   const valueAction = row.querySelector('.tle-info-value-action');
   assert.equal(valueAction.disabled, false, 'Right-side preset-scheme value is clickable to expand target area.');
-  let entryClicks = 0;
-  schemeEntry?.addEventListener('click', () => { entryClicks++; });
-  valueAction.click();
-  assert.equal(useService ? opens : entryClicks, 1, 'Clicking the preset-scheme value opens Preset Scheme Manager directly.');
-  row.querySelector('.tle-info-title-action').click();
-  assert.equal(useService ? opens : entryClicks, 2, 'Clicking the preset-scheme title also opens Preset Scheme Manager.');
+  // Exercise the real open handler in both cases. Counting clicks alone can
+  // mask native popup failures, and a service stub would bypass the manager.
+  for (const selector of ['.tle-info-value-action', '.tle-info-title-action']) {
+    row.querySelector(selector).click();
+    await tick();
+    const popup = doc.querySelector('[data-tle-preset-scheme-manager]');
+    assert.ok(popup, selector + ' must mount the manager');
+    assert.equal(popup.querySelector('h3').textContent, '预设方案管理');
+    assert.equal(doc.querySelectorAll('[data-tle-preset-scheme-manager]').length, 1);
+    assert.equal(panel, null, 'no extra quick picker');
+    popup.querySelector('[data-tle-preset-scheme-close]').click();
+    await tick();
+    assert.equal(popup.isConnected, false);
+  }
   const bridge=useService ? stationView.getPresetSchemeManager() : schemeEntry.tlePresetSchemes;
   assert.equal((await bridge.read('A')).entries[0].selected,false);
   await bridge.choose('A','test18');
