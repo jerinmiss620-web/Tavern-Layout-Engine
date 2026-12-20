@@ -6,17 +6,18 @@ import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createIndependentRuntimeCandidate, buildIndependentRuntimeArtifact } from './prepare-runtime-package-release.mjs';
-import { isShortcutMenuUpgrade, COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, compareVersions, validateTestManifest, validateRuntimePackageManifest } from './sync-test-feed-compat.mjs';
+import { chooseRuntimePackageManifest, isShortcutMenuUpgrade, COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, compareVersions, validateTestManifest, validateRuntimePackageManifest } from './sync-test-feed-compat.mjs';
 import { verifyPinnedArtifacts } from './build-runtime-feed.mjs';
+import { byId as SCOPES } from './runtime-scopes.mjs';
+import { runScopeTests } from './test-runtime-scope.mjs';
 import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-publish.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BRANCH = 'rebuild/tle-runtime-20261206';
 const RAW = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
-import { byId as SCOPES } from './runtime-scopes.mjs';
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const json = path => JSON.parse(read(path));
-const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 12 * 1024 * 1024 });
 const git = (...args) => gitAt(ROOT, ...args);
 const sha = source => createHash('sha256').update(source, 'utf8').digest('hex');
 const pinned = (commit, path) => git('show', commit + ':' + path);
@@ -170,13 +171,53 @@ async function verifyRemote(core, candidate, packageId, expectedHistory = null) 
     'Published update history differs from the atomic release');
 }
 
+// A rerun checks out the branch by name. After an atomic push its tip is
+// the pin commit, not the triggering commit. Only replay verification for
+// that exact two-commit transaction. Never publish a later branch tip.
+async function verifyCompletedPush({ trigger, tip, compatHead, packageId, localFeed, remoteCore, remoteFeed }) {
+  const record = remoteFeed.packages.find(item => item.id === packageId);
+  assert.ok(record, 'Published target is missing');
+  const stage = record.source_commit;
+  const assertStep = (commit, parent, path, subject) => {
+    assert.equal(git('show', '-s', '--format=%P', commit).trim(), parent, 'Unexpected release ancestry');
+    assert.equal(git('show', '-s', '--format=%s', commit).trim(), subject, 'Unexpected release commit');
+    assert.equal(git('diff', '--name-only', parent, commit).trim(), path, 'Unexpected release files');
+  };
+  const label = packageId + '@' + record.version;
+  assertStep(stage, trigger, record.source_path, 'release(package): stage ' + label);
+  assertStep(tip, stage, RUNTIME_PACKAGE_FEED_PATH, 'release(package): pin ' + label + ' revision ' + remoteFeed.revision);
+  assert.deepEqual(localFeed, remoteFeed, 'Published feed has moved since the release');
+  assert.equal(git('show', '-s', '--format=%s', compatHead).trim(), 'release(package): publish ' + label);
+  const parent = compatHead + '^';
+  const paths = git('diff', '--name-only', parent, compatHead).trim().split('\n');
+  assert.ok(paths.includes(RUNTIME_PACKAGE_FEED_PATH) &&
+    paths.every(path => [RUNTIME_PACKAGE_FEED_PATH, TEST_HISTORY_PATH].includes(path)), 'Unexpected publication files');
+  assert.deepEqual(JSON.parse(pinned(parent, 'channels/test.json')), remoteCore, 'Publication changed Core or Loader');
+  const before = validateRuntimePackageManifest(JSON.parse(pinned(parent, RUNTIME_PACKAGE_FEED_PATH)));
+  assert.deepEqual(remoteFeed, {
+    ...before, revision: (before.revision ?? 0) + 1,
+    packages: before.packages.map(item => item.id === packageId ? record : item),
+  }, 'Unexpected changes outside the selected package');
+  assert.equal(chooseRuntimePackageManifest(before, remoteFeed), remoteFeed);
+  const prior = before.packages.find(item => item.id === packageId);
+  assert.ok(prior && compareVersions(record.version, prior.version) > 0, 'Target did not advance');
+  verifyPinnedArtifacts(remoteFeed, pinned);
+  const history = JSON.parse(pinned(compatHead, TEST_HISTORY_PATH));
+  assert.ok(history.releases.some(item => item.id === label), 'Missing publication history');
+  await verifyRemote(remoteCore, remoteFeed, packageId, history);
+  console.log('PASS resumed verification only · ' + label + ' · ' + stage + ' · no builds or pushes');
+}
+
 async function publish(packageId) {
+  const started = performance.now();
   const scope = releaseScope(packageId);
   const sourceBranch = git('branch', '--show-current').trim();
-  const issueBranch = assertIndependentReleaseSource(sourceBranch, git('log', '-1', '--format=%B'), packageId);
+  const originalHead = head();
+  const trigger = process.env.GITHUB_SHA || originalHead;
+  assert.match(trigger, /^[a-f0-9]{40}$/, 'Invalid triggering commit');
+  const issueBranch = assertIndependentReleaseSource(sourceBranch, git('log', '-1', '--format=%B', trigger), packageId);
   assert.equal(git('status', '--porcelain').trim(), '', 'Release requires a clean working tree');
   git('fetch', '--no-tags', 'origin', sourceBranch, COMPAT_BRANCH, 'main');
-  const originalHead = head();
   assert.equal(originalHead, git('rev-parse', ref(sourceBranch)).trim(), 'Checkout is not the latest remote source');
   const compatHead = git('rev-parse', ref(COMPAT_BRANCH)).trim();
   const localCore = json('channels/test.json');
@@ -195,6 +236,9 @@ async function publish(packageId) {
   // never replace a newer Core, Loader, or unrelated package entry.
   const remoteCore = validateTestManifest(JSON.parse(pinned(compatHead, 'channels/test.json')));
   const remoteFeed = validateRuntimePackageManifest(JSON.parse(pinned(compatHead, RUNTIME_PACKAGE_FEED_PATH)));
+  if (trigger !== originalHead) {
+    return verifyCompletedPush({ trigger, tip: originalHead, compatHead, packageId, localFeed, remoteCore, remoteFeed });
+  }
   assertIndependentReleaseBaseline({ localCore, remoteCore, localFeed, remoteFeed, catalog, packageId, stableCoreVersion, stableFeed });
   if (issueBranch) {
     const publishedTarget = remoteFeed.packages.find(item => item.id === packageId);
@@ -208,12 +252,19 @@ async function publish(packageId) {
   execFileSync(process.execPath, ['--test',
     'tests/runtime/loader/independent-runtime-release.test.mjs',
     'tests/runtime/loader/independent-runtime-transaction.test.mjs'], { cwd: ROOT, stdio: 'inherit' });
-  execFileSync(process.execPath, ['scripts/test-runtime-scope.mjs', scope], { cwd: ROOT, stdio: 'inherit' });
+  const tests = runScopeTests(scope, (_label, args, options) =>
+    execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit', ...options }));
   verifyPinnedArtifacts(remoteFeed, pinned);
   if (stableCoreVersion && catalog.version === stableCoreVersion) {
     verifyPinnedArtifacts(stableFeed, pinned, { channel: 'stable' });
   }
-  const artifact = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: false });
+  const builds = [];
+  const buildTarget = async write => {
+    const result = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write });
+    builds.push({ id: result.id, write, sha256: result.sha256 });
+    return result;
+  };
+  const artifact = await buildTarget(false);
   const existing = remoteFeed.packages.find(item => item.id === packageId);
   // A rerun after an atomic push but before successful HTTP verification is safe.
   if (existing.version === artifact.version) {
@@ -225,7 +276,7 @@ async function publish(packageId) {
   }
   // Validate all metadata before creating the artifact commit.
   createIndependentRuntimeCandidate({ current: remoteFeed, catalog, artifact, sourceCommit: originalHead, packageId, stableCoreVersion, stableFeed });
-  const written = await buildIndependentRuntimeArtifact({ catalog, packageId, root: ROOT, write: true });
+  const written = await buildTarget(true);
   assert.deepEqual(written, artifact, 'Build output changed during release');
   git('add', '--', artifact.path);
   git('commit', '-m', 'release(package): stage ' + packageId + '@' + artifact.version);
@@ -262,7 +313,15 @@ async function publish(packageId) {
     try { git('worktree', 'remove', '--force', worktree); } catch {}
     rmSync(temp, { recursive: true, force: true });
   }
+  console.log('Test package push awaiting verification ' + JSON.stringify({
+    packageId, scope, tests, builds, trigger, artifactCommit, sourceBranch,
+    core: remoteCore.latest_version, loader: remoteCore.loader_release.version,
+    from: existing.version, to: artifact.version, revision: candidate.revision,
+    sizeBytes: artifact.size_bytes, elapsedMs: Math.round(performance.now() - started),
+  }));
   await verifyRemote(remoteCore, candidate, packageId, publishedHistory);
+  console.log('PASS verified Core, Loader, feed, target bytes and history · ' +
+    Math.round(performance.now() - started) + ' ms total');
   console.log('PASS independent Test package ' + packageId + '@' + artifact.version +
     ' · Core ' + remoteCore.latest_version + ' unchanged · feed revision ' + candidate.revision);
 }

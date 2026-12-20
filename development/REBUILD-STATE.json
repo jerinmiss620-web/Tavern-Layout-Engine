@@ -896,25 +896,25 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-20T03:48:59.706Z",
+  "updated_at": "2026-12-20T04:11:08.426Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-20T03:48:59.706Z",
+    "updated_at": "2026-12-20T04:11:08.426Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-121-package-evidence",
-    "task": "预设配套与配套侠的条目状态拆分 · #121",
+    "task": "单包发布构建范围与中断恢复 · #121",
     "branch": "rebuild/issue-121-package-evidence",
     "base_commit": "d68f2b7e16f90f7a48a1744e44491a597dbd7e83",
-    "recorded_at_commit": "5bb6d39017ab8ab2bb7c22113a801cc2b784a2fa",
+    "recorded_at_commit": "d91697927c955bf9e93d257f3554612dc30e921a",
     "phase": "source-and-bundles",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276",
-    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50577346586",
+    "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50577549657",
     "completed": [
       "#275 已合并。#276 已有来源诊断、可选脚本独立发行、预设方案服务、整包开关和信息站设置拆分。d01900f 验证了弹窗两种入口。",
-      "5bb6d39 拆出预设快照与继承预览。保存时等待原生加载完成，核对预设并读取最新管理器。增量 50577343475 仅测预设配套，7 项通过。464 项 Runtime 测试和发行回归 50577346573 通过。",
-      "本次提交拆出配套侠条目应用、原始状态恢复和结果核验。遇到写入无效时阻止原生保存并尝试撤销本次修改。两个包的 10 项独立测试本地通过，合并前核对最新 PR CI。"
+      "5bb6d39 和 d916979 完成预设配套与配套侠的条目状态拆分。两次增量检查分别只构建目标包一次，各 7 项通过。d916979 的 469 项 Runtime 测试和发行回归通过。",
+      "本次提交移除发布任务中的非目标构建和重复预构建，保留一致性校验，增加推送后重跑时的只读恢复与临时 Git 仓库演练。结果见 #276 对应提交的 CI。"
     ],
     "pending": [
       "核对 #276 最新提交的 CI，在下一轮 Core 集成中纳入本候选。",
