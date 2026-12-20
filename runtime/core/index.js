@@ -483,7 +483,7 @@ export function createCoreRuntime(options = {}) {
   }
 
   return Object.freeze({
-    getEngineToggle: id => modules.get(id)?.definition.engineToggle || null,
+    getEngineToggle: id => destroyed ? null : modules.get(id)?.definition.engineToggle || null,
     version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, setEnabledState, getStatus, destroy,
   });
 }

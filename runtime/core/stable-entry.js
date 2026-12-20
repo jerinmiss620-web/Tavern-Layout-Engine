@@ -1,3 +1,4 @@
+import { normalizeEngineToggle } from './engine-package-settings.js';
 import { bundleEvidence } from './package-evidence.js';
 // Built only for the complete Stable distribution. The enclosing host script
 // supplies an isolated TLEPackages namespace and the original helper iframe.
@@ -26,6 +27,7 @@ const definitions = manifest.packages.map(item => {
       def.enabledByDefault !== item.enabled_by_default || !Array.isArray(def.permissions) ||
       JSON.stringify([...def.permissions].sort()) !== JSON.stringify([...item.permissions].sort()) ||
       'dependencies' in def || 'parentId' in def) throw new Error('功能包注册校验失败 · ' + item.id);
+  normalizeEngineToggle(def.engineToggle);
   return def;
 });
 

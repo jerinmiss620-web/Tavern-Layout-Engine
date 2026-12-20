@@ -1,9 +1,17 @@
+import { normalizeEngineToggle } from '../../../runtime/core/engine-package-settings.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
 assert.equal(definition.version, '1.0.29');
+
+test('the preset switch can be rendered before the disabled package is started', () => {
+  const toggle = normalizeEngineToggle(definition.engineToggle);
+  assert.equal(toggle.section, 'preset-scheme');
+  assert.equal(toggle.label, '预设推理配套');
+  assert.equal(definition.enabledByDefault, true);
+});
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
