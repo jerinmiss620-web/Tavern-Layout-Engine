@@ -6,7 +6,7 @@
   var slots = /* @__PURE__ */ new Set(["layout", "grouping", "chat", "preset-scheme"]);
   function normalizeEngineToggle(value) {
     if (value == null) return null;
-    if (value.version !== 1 || !slots.has(value.section) || typeof value.label !== "string" || !value.label.trim() || value.label.length > 80 || typeof value.help !== "string" || !value.help.trim() || value.help.length > 512 || Object.keys(value).some((key) => !["version", "section", "label", "help"].includes(key))) {
+    if (typeof value !== "object" || Array.isArray(value) || value.version !== 1 || !slots.has(value.section) || typeof value.label !== "string" || !value.label.trim() || value.label.length > 80 || typeof value.help !== "string" || !value.help.trim() || value.help.length > 512 || Object.keys(value).some((key) => !["version", "section", "label", "help"].includes(key))) {
       throw new Error("\u65E0\u6548\u7684\u529F\u80FD\u5305\u542F\u505C\u8BBE\u7F6E\u3002");
     }
     return Object.freeze({ version: 1, section: value.section, label: value.label, help: value.help });
@@ -51,6 +51,7 @@
       const { label, input } = makeSetting(spec.key, spec.label, "10px 0 0");
       const hint = makeHint(spec.help);
       sections[spec.section].append(label, hint);
+      input.disabled = true;
       const row = { ...spec, node: label, input, hint };
       rows.set(spec.id, row);
       return row;
@@ -76,7 +77,10 @@
           row.label = spec.label;
           row.node.lastElementChild.textContent = spec.label;
         }
-        if (row.help !== spec.help) row.hint.textContent = row.help = spec.help;
+        if (row.help !== spec.help) {
+          row.help = spec.help;
+          row.hint.textContent = spec.help;
+        }
       }
     }
     function blocked() {
@@ -18741,7 +18745,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return true;
     }
     return Object.freeze({
-      getEngineToggle: (id) => modules.get(id)?.definition.engineToggle || null,
+      getEngineToggle: (id) => destroyed ? null : modules.get(id)?.definition.engineToggle || null,
       version: coreVersion,
       apiVersion,
       register,
