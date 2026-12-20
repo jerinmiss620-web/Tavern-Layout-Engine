@@ -224,6 +224,15 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.ok(renderCount > 0);
   assert.equal(saveCount, 0, 'Applying a global-strategy role overlay must not save the overlay into the shared preset.');
 
+  // Even if the native toggle is reported as writable, an ignored write
+  // must block persistence and roll back earlier changes to the live overlay.
+  const originalEntry = order[1];
+  order[1] = { identifier: 'entryB', get enabled() { return true; }, set enabled(value) {} };
+  await assert.rejects(manager.saveServiceSettings(), { code: 'TLE_PROMPT_BASELINE_RESTORE_FAILED' });
+  assert.equal(saveCount, 0);
+  assert.deepEqual(order.map(item => item.enabled), [false, true]);
+  order[1] = originalEntry;
+
   const panel = dom.window.document.createElement('div');
   panel.id = 'tle-chat-tools-panel';
   panel.innerHTML = '<nav class="tle-chat-tools-tabs"></nav>';

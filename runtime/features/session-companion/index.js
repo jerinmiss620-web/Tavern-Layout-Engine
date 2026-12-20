@@ -1,3 +1,8 @@
+import {
+  applyPrompts, copyPromptStates, extendPromptBaseline, promptContextSignature, promptOrder,
+  resolveRolePromptState, restorePromptBaseline, snapshotPrompts, verifyAppliedPrompts,
+} from './prompt-state.js';
+
 // TLE Session Companion module — extracted without changing the v1 local data schema.
 const PAGE_ID = 'session.companion';
 const STYLE_ID = 'tle-session-companion-style';
@@ -270,75 +275,6 @@ export function createSessionCompanionModule(context) {
     if (field.id === 'model') return item.section === '模型';
     return true;
   }
-  function companionPromptMergeStateMaps(existing, current) {
-    const merged = Object.create(null);
-    for (const [id, enabled] of Object.entries(existing || {})) if (id) merged[id] = Boolean(enabled);
-    for (const [id, enabled] of Object.entries(current || {})) if (id) merged[id] = Boolean(enabled);
-    return merged;
-  }
-  function companionPromptExtendStateMap(existing, current) {
-    const extended = companionPromptMergeStateMaps(existing, {});
-    for (const [id, enabled] of Object.entries(current || {})) {
-      if (id && !Object.prototype.hasOwnProperty.call(extended, id)) extended[id] = Boolean(enabled);
-    }
-    return extended;
-  }
-  function companionPromptBuildIndex(order, prompts) {
-    const entries = Array.isArray(order) ? order : [];
-    const promptList = Array.isArray(prompts) ? prompts : [];
-    const byId = new Map();
-    const promptMap = new Map();
-    for (const entry of entries) {
-      if (entry?.identifier == null) continue;
-      const id = String(entry.identifier);
-      if (!byId.has(id)) byId.set(id, entry);
-    }
-    for (const prompt of promptList) {
-      if (prompt?.identifier == null) continue;
-      promptMap.set(String(prompt.identifier), prompt);
-    }
-    return { byId, promptMap };
-  }
-  function companionPromptApplyStateMap(order, states, promptMap, canToggle, indexedById = null) {
-    const entries = Array.isArray(order) ? order : [];
-    const byId = indexedById || companionPromptBuildIndex(entries, []).byId;
-    const result = { applied: [], changed: [], missing: [], locked: [], newEntries: [] };
-    for (const [id, enabled] of Object.entries(states || {})) {
-      const entry = byId.get(id);
-      const prompt = promptMap.get(id);
-      if (!entry || !prompt) { result.missing.push(id); continue; }
-      if (!canToggle(prompt)) { result.locked.push(id); continue; }
-      result.applied.push(id);
-      const next = Boolean(enabled);
-      if (Boolean(entry.enabled) !== next) { entry.enabled = next; result.changed.push(id); }
-    }
-    for (const entry of entries) {
-      if (entry?.identifier == null) continue;
-      const id = String(entry.identifier);
-      if (!Object.prototype.hasOwnProperty.call(states || {}, id) && promptMap.has(id) && canToggle(promptMap.get(id))) {
-        result.newEntries.push(id);
-      }
-    }
-    return result;
-  }
-  function companionPromptBaselineRestoreIssue(order, prompts, states, canToggle, indexed = null) {
-    const entries = Array.isArray(order) ? order : [];
-    const maps = indexed || companionPromptBuildIndex(entries, prompts);
-    const byId = maps.byId;
-    const promptMap = maps.promptMap;
-    const missing = [];
-    const locked = [];
-    for (const [id, enabled] of Object.entries(states || {})) {
-      const entry = byId.get(id);
-      const prompt = promptMap.get(id);
-      if (!entry || !prompt) {
-        missing.push(id);
-        continue;
-      }
-      if (!canToggle(prompt) && Boolean(entry.enabled) !== Boolean(enabled)) locked.push(id);
-    }
-    return { missing, locked };
-  }
   function companionPromptCurrentPresetName(context, manager) {
     try {
       const presetManager = context?.getPresetManager?.('openai');
@@ -353,75 +289,23 @@ export function createSessionCompanionModule(context) {
     const label = String(option?.textContent || '').trim();
     return label && label !== '—' ? label : '';
   }
-  function companionPromptOrder(manager) {
-    if (!manager) return null;
-    const strategy = manager.configuration?.promptOrder?.strategy || 'global';
-    if (strategy === 'global') {
-      const dummyId = manager.configuration?.promptOrder?.dummyId;
-      const promptOrders = manager.serviceSettings?.prompt_order;
-      const list = Array.isArray(promptOrders) ? promptOrders.find(item =>
-        dummyId != null && String(item?.character_id) === String(dummyId)) : null;
-      if (Array.isArray(list?.order)) return list.order;
-    }
-    try {
-      const order = manager.getPromptOrderForCharacter?.(manager.activeCharacter);
-      if (Array.isArray(order)) return order;
-    } catch {}
-    return null;
-  }
-  function companionPromptCanToggle(manager, prompt) {
-    if (!prompt || !prompt.identifier) return false;
-    try {
-      if (typeof manager.isPromptToggleAllowed === 'function') return Boolean(manager.isPromptToggleAllowed(prompt));
-    } catch { return false; }
-    if (prompt.marker) return false;
-    const disabled = manager.configuration?.toggleDisabled;
-    return !(Array.isArray(disabled) ? disabled : []).includes(prompt.identifier);
-  }
-  function companionPromptSnapshotFromManager(manager, presetName) {
-    const order = companionPromptOrder(manager);
-    const prompts = manager?.serviceSettings?.prompts;
-    if (!Array.isArray(order) || !Array.isArray(prompts) || !prompts.length) {
-      throw new Error('原生预设条目列表尚未就绪。请先在酒馆加载一个对话补全预设。');
-    }
-    const promptMap = new Map(prompts.filter(prompt => prompt?.identifier != null)
-      .map(prompt => [String(prompt.identifier), prompt]));
-    const states = Object.create(null);
-    for (const entry of order) {
-      if (entry?.identifier == null) continue;
-      const id = String(entry.identifier);
-      const prompt = promptMap.get(id);
-      if (!prompt || !companionPromptCanToggle(manager, prompt)) continue;
-      states[id] = Boolean(entry.enabled);
-    }
-    if (!Object.keys(states).length) throw new Error('当前预设没有可记录的可切换条目。');
-    return { presetName, states };
-  }
-  function companionPromptApplyToManager(manager, states, indexed = null) {
-    const order = companionPromptOrder(manager);
-    const prompts = manager?.serviceSettings?.prompts;
-    if (!Array.isArray(order) || !Array.isArray(prompts)) throw new Error('原生预设条目列表尚未就绪。');
-    const maps = indexed || companionPromptBuildIndex(order, prompts);
-    return companionPromptApplyStateMap(order, states, maps.promptMap,
-      prompt => companionPromptCanToggle(manager, prompt), maps.byId);
-  }
   function companionPromptStoreBaseline(presetName, states, extend = false) {
     if (!presetName) return false;
     const data = companionRead();
     const next = extend
-      ? companionPromptExtendStateMap(data.promptBaselines[presetName], states)
-      : companionPromptMergeStateMaps({}, states);
+      ? extendPromptBaseline(data.promptBaselines[presetName], states)
+      : copyPromptStates(states);
     if (JSON.stringify(data.promptBaselines[presetName] || {}) === JSON.stringify(next)) return true;
     data.promptBaselines[presetName] = next;
     return companionSave(data);
   }
   function companionPromptEnsureBaseline(manager, presetName) {
-    const current = companionPromptSnapshotFromManager(manager, presetName);
+    const current = snapshotPrompts(manager, presetName);
     const data = companionRead();
     const existing = data.promptBaselines[presetName];
     const baseline = existing && companionRuntime.promptOverlay?.presetName === presetName
-      ? companionPromptExtendStateMap(existing, current.states)
-      : companionPromptMergeStateMaps({}, current.states);
+      ? extendPromptBaseline(existing, current.states)
+      : copyPromptStates(current.states);
     if (JSON.stringify(existing || {}) !== JSON.stringify(baseline)) {
       data.promptBaselines[presetName] = baseline;
       if (!companionSave(data)) throw new Error('无法保存预设原始条目状态，已停止覆盖。');
@@ -429,40 +313,9 @@ export function createSessionCompanionModule(context) {
     return baseline;
   }
   function companionPromptRestoreBaseline(manager, presetName, fallbackBaseline = null, snapshot = null) {
-    const fail = message => {
-      const error = new Error(message);
-      error.code = 'TLE_PROMPT_BASELINE_RESTORE_FAILED';
-      return error;
-    };
-    let baseline = null;
+    let baseline;
     try { baseline = (snapshot || companionRead()).promptBaselines[presetName]; } catch {}
-    if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) baseline = fallbackBaseline;
-    if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) {
-      throw fail('找不到预设「' + (presetName || '未知') + '」的原始条目状态。');
-    }
-    const order = companionPromptOrder(manager);
-    const prompts = manager?.serviceSettings?.prompts;
-    if (!Array.isArray(order) || !Array.isArray(prompts)) {
-      throw fail('预设「' + (presetName || '未知') + '」的原始条目列表尚未就绪，无法安全恢复。');
-    }
-    const canToggle = prompt => companionPromptCanToggle(manager, prompt);
-    const index = companionPromptBuildIndex(order, prompts);
-    const issue = companionPromptBaselineRestoreIssue(order, prompts, baseline, canToggle, index);
-    if (issue.missing.length || issue.locked.length) {
-      const details = [];
-      if (issue.missing.length) details.push('找不到条目标识：' + issue.missing.slice(0, 8).join('、') + (issue.missing.length > 8 ? ' 等' : ''));
-      if (issue.locked.length) details.push('条目被锁定且当前状态与原始状态不同：' + issue.locked.slice(0, 8).join('、') + (issue.locked.length > 8 ? ' 等' : ''));
-      throw fail('预设「' + (presetName || '未知') + '」的原始条目状态无法完整恢复（' + details.join('；') + '）。为避免角色专属状态串用，已停止后续操作。');
-    }
-    const result = companionPromptApplyStateMap(order, baseline, index.promptMap, canToggle, index.byId);
-    const verify = companionPromptBaselineRestoreIssue(order, prompts, baseline, canToggle, index);
-    if (verify.missing.length || verify.locked.length) {
-      const details = [];
-      if (verify.missing.length) details.push('找不到条目标识：' + verify.missing.join('、'));
-      if (verify.locked.length) details.push('无法恢复的锁定条目标识：' + verify.locked.join('、'));
-      throw fail('预设「' + (presetName || '未知') + '」恢复后核验失败（' + details.join('；') + '）。为避免角色专属状态串用，已停止后续操作。');
-    }
-    return { baseline, result };
+    return restorePromptBaseline(manager, presetName, baseline, fallbackBaseline);
   }
 
   function companionPromptMarkActive(overlay) {
@@ -549,7 +402,7 @@ export function createSessionCompanionModule(context) {
         const currentPreset = companionPromptCurrentPresetName(host.getTavernContext?.() || {}, manager);
         if (currentRole?.key !== overlay.roleKey || currentPreset !== overlay.presetName) return;
         try {
-          companionPromptApplyToManager(manager, snapshot.states);
+          applyPrompts(manager, snapshot.states);
           manager.render?.(false);
         } catch (error) {
           companionNotice('warning', '原生保存已完成，但未能恢复当前条目界面状态：' + (error?.message || String(error)));
@@ -584,7 +437,7 @@ export function createSessionCompanionModule(context) {
       }
 
       let snapshot;
-      try { snapshot = companionPromptSnapshotFromManager(manager, presetName); }
+      try { snapshot = snapshotPrompts(manager, presetName); }
       catch (error) {
         if (!ownsOverlay) return original.apply(this, args);
         try { restoreBaseline(); }
@@ -673,7 +526,7 @@ export function createSessionCompanionModule(context) {
       const attempts = waitForReady ? 20 : 1;
       for (let i = 0; i < attempts && !signal.aborted; i++) {
         const manager = module?.promptManager;
-        const order = companionPromptOrder(manager);
+        const order = promptOrder(manager);
         if (manager && Array.isArray(manager.serviceSettings?.prompts) && Array.isArray(order) && order.length) {
           companionRuntime.promptManager = manager;
           if (companionRuntime.promptOverlay) companionInstallPromptSaveBridge(manager);
@@ -695,34 +548,10 @@ export function createSessionCompanionModule(context) {
       if (companionRuntime.promptManagerRequest === record) companionRuntime.promptManagerRequest = null;
     }
   }
-  function companionPromptContextSignature(manager, order = companionPromptOrder(manager)) {
-    const prompts = manager?.serviceSettings?.prompts;
-    if (!Array.isArray(order) || !Array.isArray(prompts)) return '';
-    const configuration = manager.configuration || {};
-    const promptOrder = configuration.promptOrder || {};
-    const toggleDisabled = Array.isArray(configuration.toggleDisabled)
-      ? configuration.toggleDisabled.map(id => String(id)).sort()
-      : [];
-    return JSON.stringify({
-      strategy: promptOrder.strategy || 'global',
-      dummyId: promptOrder.dummyId == null ? null : String(promptOrder.dummyId),
-      activeCharacter: manager.activeCharacter == null ? null : String(manager.activeCharacter),
-      toggleDisabled,
-      order: order.map(entry => [
-        entry?.identifier == null ? null : String(entry.identifier),
-        Boolean(entry?.enabled),
-      ]),
-      prompts: prompts.map(prompt => [
-        prompt?.identifier == null ? null : String(prompt.identifier),
-        Boolean(prompt?.marker),
-        companionPromptCanToggle(manager, prompt),
-      ]),
-    });
-  }
   async function companionPromptReadCurrentState() {
     const { manager, presetName } = await companionPromptManager(true);
     if (!presetName) throw new Error('无法识别当前加载的对话补全预设名称。');
-    return companionPromptSnapshotFromManager(manager, presetName);
+    return snapshotPrompts(manager, presetName);
   }
   async function companionPromptResetOverlay() {
     if (!companionRuntime.promptOverlay) return { changed: 0 };
@@ -828,35 +657,6 @@ export function createSessionCompanionModule(context) {
       + '」，与目标「' + targetPreset + '」不一致。');
   }
 
-  function companionPromptResolveRoleState(saved, scheme) {
-    const mode = saved?.mode || 'custom';
-    if (mode === 'shared') {
-      if (!scheme) throw new Error('角色配套引用的公共条目方案已不存在，请重新选择方案。');
-      return {
-        presetName: scheme.presetName,
-        states: companionPromptMergeStateMaps({}, scheme.states),
-        source: 'shared',
-        schemeId: scheme.id,
-        schemeName: scheme.name,
-      };
-    }
-    if (mode === 'followPreset') {
-      if (!scheme) return null;
-      return {
-        presetName: scheme.presetName,
-        states: companionPromptMergeStateMaps({}, scheme.states),
-        source: 'preset-default',
-        schemeId: scheme.id,
-        schemeName: scheme.name,
-      };
-    }
-    return {
-      presetName: String(saved?.presetName || '').trim(),
-      states: companionPromptMergeStateMaps({}, saved?.states),
-      source: 'custom',
-    };
-  }
-
   async function companionPromptPreflight(resolvedState, prepared = null) {
     if (!resolvedState?.presetName || !resolvedState?.states
       || !Object.keys(resolvedState.states).length) return null;
@@ -879,7 +679,7 @@ export function createSessionCompanionModule(context) {
         manager,
         presetName,
         strategy,
-        signature: isolate ? companionPromptContextSignature(manager) : null,
+        signature: isolate ? promptContextSignature(manager) : null,
         baselinePrepared: isolate,
       };
     } catch (error) {
@@ -903,8 +703,8 @@ export function createSessionCompanionModule(context) {
           const context = host.getTavernContext?.() || {};
           const presetName = companionPromptCurrentPresetName(context, manager);
           const strategy = manager.configuration?.promptOrder?.strategy || 'global';
-          const order = companionPromptOrder(manager);
-          const signature = prepared.baselinePrepared ? companionPromptContextSignature(manager, order) : null;
+          const order = promptOrder(manager);
+          const signature = prepared.baselinePrepared ? promptContextSignature(manager, order) : null;
           if (presetName === prepared.presetName && strategy === prepared.strategy
             && Array.isArray(order) && (!prepared.baselinePrepared || (signature && signature === prepared.signature))) {
             resolved = { manager, context, order, presetName, strategy };
@@ -932,7 +732,7 @@ export function createSessionCompanionModule(context) {
       companionPromptEnsureBaseline(manager, presetName);
       companionPromptRestoreBaseline(manager, presetName);
     }
-    const result = companionPromptApplyToManager(manager, resolvedState.states);
+    const result = applyPrompts(manager, resolvedState.states);
     // A custom baseline may already have changed the native order during
     // preflight; keep its required render. For other schemes, unchanged
     // switches need no native prompt-list reconstruction.
@@ -951,7 +751,7 @@ export function createSessionCompanionModule(context) {
       if (signal.aborted || companionCurrentRole()?.key !== role.key || companionPromptCurrentPresetName(host.getTavernContext?.() || {}, manager) !== presetName) {
         throw new Error('应用期间角色或预设已变化。');
       }
-      companionPromptVerifyApplied(manager, resolvedState.states, result);
+      verifyAppliedPrompts(manager, resolvedState.states, result);
       if (isolate) {
         companionRuntime.promptOverlay = overlay;
         companionInstallPromptSaveBridge(manager);
@@ -961,13 +761,6 @@ export function createSessionCompanionModule(context) {
         ? { id: resolvedState.schemeId, name: resolvedState.schemeName } : null);
     }
     return result;
-  }
-
-  function companionPromptVerifyApplied(manager, states, result) {
-    const byId = companionPromptBuildIndex(companionPromptOrder(manager), []).byId;
-    if (result.applied.some(id => !byId.has(id) || Boolean(byId.get(id).enabled) !== Boolean(states[id]))) {
-      throw new Error('原生条目应用后核验失败，请重新读取当前预设。');
-    }
   }
 
   async function companionPromptApplySharedScheme(schemeId, expectedName = null) {
@@ -985,14 +778,14 @@ export function createSessionCompanionModule(context) {
     }
     // A named scheme is a one-shot action. It must never take ownership of
     // future native saves or trigger a baseline restore when changing roles.
-    const result = companionPromptApplyToManager(manager, scheme.states);
+    const result = applyPrompts(manager, scheme.states);
     if (!result.applied.length) throw new Error('没有可应用的匹配条目，方案未应用。');
     if (result.changed.length) manager.render?.(false);
     if (strategy !== 'global' && result.changed.length && typeof manager.saveServiceSettings === 'function') {
       await manager.saveServiceSettings();
     }
     if (signal.aborted || companionCurrentRole()?.key !== role?.key || companionPromptCurrentPresetName(host.getTavernContext?.() || {}, manager) !== presetName) throw new Error('应用期间角色或预设已变化。');
-    companionPromptVerifyApplied(manager, scheme.states, result);
+    verifyAppliedPrompts(manager, scheme.states, result);
     const overlay = companionRuntime.promptOverlay;
     if (overlay) {
       companionRuntime.promptOverlay = null;
@@ -1069,7 +862,7 @@ export function createSessionCompanionModule(context) {
           fields.promptEntries = { byRole: { [role.key]: {
             mode: 'custom',
             presetName: catalogs.promptEntries.presetName,
-            states: companionPromptMergeStateMaps({}, catalogs.promptEntries.states),
+            states: copyPromptStates(catalogs.promptEntries.states),
           } } };
         }
         continue;
@@ -1523,13 +1316,13 @@ export function createSessionCompanionModule(context) {
       const savedRole = saved?.byRole?.[role?.key] || null;
       const initialMode = savedRole?.mode || 'custom';
       const initialSnapshot = initialMode === 'custom' && savedRole?.states
-        ? { presetName: savedRole.presetName, states: companionPromptMergeStateMaps({}, savedRole.states) }
+        ? { presetName: savedRole.presetName, states: copyPromptStates(savedRole.states) }
         : (capturePromptDefault ? catalogs.promptEntries : null);
       const promptState = {
         mode: initialMode,
         snapshot: initialSnapshot ? {
           presetName: initialSnapshot.presetName,
-          states: companionPromptMergeStateMaps({}, initialSnapshot.states),
+          states: copyPromptStates(initialSnapshot.states),
         } : null,
         schemeId: savedRole?.schemeId || '',
         targetPresetName: String(targetPresetName || savedRole?.presetName
@@ -1548,7 +1341,7 @@ export function createSessionCompanionModule(context) {
           const snapshot = await companionPromptReadCurrentState();
           promptState.snapshot = {
             presetName: snapshot.presetName,
-            states: companionPromptMergeStateMaps({}, snapshot.states),
+            states: copyPromptStates(snapshot.states),
           };
           promptState.mode = 'custom';
           promptState.schemeId = '';
@@ -1797,7 +1590,7 @@ export function createSessionCompanionModule(context) {
               baseByRole[role.key] = {
                 mode: 'custom',
                 presetName: snapshot.presetName,
-                states: companionPromptMergeStateMaps({}, snapshot.states),
+                states: copyPromptStates(snapshot.states),
               };
             } else if (mode === 'shared') {
               const scheme = resourceCatalog.getPromptEntryScheme(row.promptState?.schemeId);
@@ -2174,7 +1967,7 @@ export function createSessionCompanionModule(context) {
             const promptPresetResult = await companionEnsurePromptPreset(plan, role, savedPromptState, reasoningToken);
             presetReady = true;
             if (promptPresetResult.changed && !presetFieldApplied) finished++;
-            const resolvedState = companionPromptResolveRoleState(savedPromptState, promptPresetResult.scheme);
+            const resolvedState = resolveRolePromptState(savedPromptState, promptPresetResult.scheme);
             if (!resolvedState) continue;
             const promptPreflight = await companionPromptPreflight(resolvedState, promptPresetResult.prepared);
             if (signal.aborted || companionCurrentRole()?.key !== role.key

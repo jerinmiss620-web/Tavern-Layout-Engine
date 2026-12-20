@@ -2,21 +2,20 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## 引擎设置注册和信息站设置拆分 · #121
+## 预设配套与配套侠的条目状态拆分 · #121
 
 - 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 b5f2eb3a96abb9c4cb0909dd745523e1211588f5
+- 记录的源码提交 5bb6d39017ab8ab2bb7c22113a801cc2b784a2fa
 - 阶段 source-and-bundles · in-progress
-- 更新时间 2026-12-20T03:40:05.870Z
+- 更新时间 2026-12-20T03:48:59.706Z
 - PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276
-- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50576515451
+- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50577346586
 
 ## 完成记录
 
-- #275 已合并。#276 已有来源诊断、可选脚本独立发行及预设方案服务。
-- 162a9bf、ff59cd9、f8b2ce8 接入整包开关注册、10 项内部偏好和信息站 8 项控制。开发产物 b5f2eb3 已同步。
-- 22 项本地检查通过。GitHub 50576515451 的 459 项 Runtime 测试、50576515474 的发行回归通过。
-- 已将信息站两种入口的模拟验证加强为实际挂载和关闭预设管理弹窗，最终验证以最新 PR 检查为准。
+- #275 已合并。#276 已有来源诊断、可选脚本独立发行、预设方案服务、整包开关和信息站设置拆分。d01900f 验证了弹窗两种入口。
+- 5bb6d39 拆出预设快照与继承预览。保存时等待原生加载完成，核对预设并读取最新管理器。增量 50577343475 仅测预设配套，7 项通过。464 项 Runtime 测试和发行回归 50577346573 通过。
+- 本次提交拆出配套侠条目应用、原始状态恢复和结果核验。遇到写入无效时阻止原生保存并尝试撤销本次修改。两个包的 10 项独立测试本地通过，合并前核对最新 PR CI。
 
 ## 待处理
 
