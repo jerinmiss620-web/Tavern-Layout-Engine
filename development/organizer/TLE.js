@@ -10394,9 +10394,15 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       if (!api && current) next = current;
       else if (items && (items === current || validItems(items))) next = items;
       if (current !== next) {
-        for (const row of rows.values()) row.node.remove();
-        rows.clear();
-        render(next);
+        const sameRows = current?.length === next.length && current.every((old, index) => {
+          const item = next[index];
+          return old.id === item.id && old.label === item.label && old.quick === item.quick && old.jump === item.jump;
+        });
+        if (!sameRows) {
+          for (const row of rows.values()) row.node.remove();
+          rows.clear();
+          render(next);
+        }
         current = next;
       }
       for (const [id, { controls, quick, jump }] of rows) {
@@ -11907,6 +11913,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     streamingShortcutRow.appendChild(streamingShortcutLabel);
     informationSettings.appendChild(streamingShortcutRow);
     const informationRows = createInformationSettings(hostDocument2, informationSettings);
+    const initialStation = options.getModuleAPI?.("information-station");
+    informationRows.refresh(initialStation, initialStation?.getSettings?.());
     const informationHint = makeNode(
       hostDocument2,
       "p",
