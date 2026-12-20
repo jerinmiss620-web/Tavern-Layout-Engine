@@ -20901,6 +20901,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return { status, previousVersion: current?.version || null };
       } catch (error) {
         if (coreMutationStarted) {
+          const restored = current?.status === "active" && current.version !== record.version ? core.getStatus(record.id) : null;
+          if (restored?.status === "active" && restored.version === current.version) {
+            assignGlobal(record.global_name, previousGlobal);
+            throw error;
+          }
           if (current && previousDefinition) {
             try {
               await core.replace(record.id, previousDefinition);
