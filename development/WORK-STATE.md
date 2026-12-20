@@ -2,29 +2,29 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## Core 与三个预设相关包的联动、回退与离线恢复 · #121
+## Test Core v0.3.533 release
 
 - 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 7b60d568e5d0149311ea9cb33edd8bce4eda12d4
-- 阶段 source-and-bundles · in-progress
-- 更新时间 2026-12-20T04:33:49.522Z
-- PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276
-- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50581129501
+- 记录的源码提交 a1fa71914528632856b67f23199aaf578c3c697b
+- 阶段 artifacts-pushed · in-progress
+- 更新时间 2026-12-20T10:35:50.276Z
+- CI GitHub Actions run 50614133100
 
 ## 完成记录
 
-- #275 已合并。#276 已有来源诊断、可选脚本独立发行、预设方案服务、整包开关和信息站设置拆分。d01900f 验证了弹窗两种入口。
-- 5bb6d39、d916979 完成两个条目状态模块的拆分。7e7574c 完成单包发布精简和推送后只读重试，470 项 Runtime 测试通过。
-- eae91a4 修正重复回退和旧信息站读取方案的兼容问题。7b60d56 同步开发产物，发行回归通过。联动测试按信息站的下一帧渲染时机验证，最终结果见 #276 最新检查。
+- Core source built
+- 15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed
 
 ## 待处理
 
-- 核对 #276 最新提交的 CI，在下一轮 Core 集成中纳入本候选。
-- 记录下一次真实单包与可选脚本更新的远程核验和实际宿主结果。
+- Pinned Test manifest
+- Full regression
+- Compatibility feed
+- Remote byte verification
 
 ## 下一步
 
-从 #276 的已验证提交继续。集成时保留当前 Core 0.3.533 候选及信息站 1.0.43、预设配套 1.0.29、配套侠 1.0.18，核实通道和加载结果。
+Create and push the Test manifest pinned to the immutable artifact commit a1fa71914528632856b67f23199aaf578c3c697b.
 
 <!-- TLE checkpoint archive -->
 

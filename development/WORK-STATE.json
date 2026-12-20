@@ -1,28 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-20T04:33:49.522Z",
+  "updated_at": "2026-12-20T10:35:50.276Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "issue-121-package-evidence",
-  "task": "Core 与三个预设相关包的联动、回退与离线恢复 · #121",
+  "task_id": "test-release-v0.3.533",
+  "task": "Test Core v0.3.533 release",
   "branch": "rebuild/issue-121-package-evidence",
   "base_commit": "d68f2b7e16f90f7a48a1744e44491a597dbd7e83",
-  "recorded_at_commit": "7b60d568e5d0149311ea9cb33edd8bce4eda12d4",
-  "phase": "source-and-bundles",
+  "recorded_at_commit": "a1fa71914528632856b67f23199aaf578c3c697b",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276",
-  "ci": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50581129501",
+  "pr": null,
+  "ci": "GitHub Actions run 50614133100",
   "completed": [
-    "#275 已合并。#276 已有来源诊断、可选脚本独立发行、预设方案服务、整包开关和信息站设置拆分。d01900f 验证了弹窗两种入口。",
-    "5bb6d39、d916979 完成两个条目状态模块的拆分。7e7574c 完成单包发布精简和推送后只读重试，470 项 Runtime 测试通过。",
-    "eae91a4 修正重复回退和旧信息站读取方案的兼容问题。7b60d56 同步开发产物，发行回归通过。联动测试按信息站的下一帧渲染时机验证，最终结果见 #276 最新检查。"
+    "Core source built",
+    "15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "核对 #276 最新提交的 CI，在下一轮 Core 集成中纳入本候选。",
-    "记录下一次真实单包与可选脚本更新的远程核验和实际宿主结果。"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "从 #276 的已验证提交继续。集成时保留当前 Core 0.3.533 候选及信息站 1.0.43、预设配套 1.0.29、配套侠 1.0.18，核实通道和加载结果。",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit a1fa71914528632856b67f23199aaf578c3c697b.",
   "guardrails": [
-    "本次仅改开发候选，无 Test 或 Stable 发布。",
-    "Bootstrap 1.0.6 保持不变。"
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
