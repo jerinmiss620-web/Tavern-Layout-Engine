@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { approvalsUrl } from '../../../runtime/core/optional-catalog.js';
 import { JSDOM } from 'jsdom';
 import { createOptionalScriptManager } from '../../../runtime/core/optional-script-manager.js';
 
@@ -36,6 +38,16 @@ function createHarness(initialTrees = []) {
   };
   window.fetch = async url => {
     fetched.push(String(url));
+    if (url === approvalsUrl) {
+      const repo = { id: 1465265841, full_name: 'jerinmiss620-web/Tavern-Layout-Engine' };
+      const sha = 'a'.repeat(40);
+      return makeResponse(JSON.stringify({ workflow_runs: [{
+        repository: repo, head_repository: repo, event: 'push', head_branch: 'main', head_sha: sha,
+        path: '.github/workflows/tle-optional-catalog.yml', status: 'completed', conclusion: 'success',
+        head_commit: { id: sha, message: 'optional-v1 ' + createHash('sha256').update(manifestText).digest('hex') },
+        run_number: 1,
+      }] }));
+    }
     if (String(url).endsWith('/manifest.json')) return makeResponse(manifestText);
     if (String(url).endsWith(byKey['theme-wallpaper'].filename)) return makeResponse(wallpaperText);
     if (String(url).endsWith(byKey['freesia-override'].filename)) return makeResponse(overrideText);
@@ -76,6 +88,8 @@ test('wallpaper and Freesia Override install through the allowlisted manifest an
   const harness = createHarness();
   await harness.manager.refresh();
 
+  await harness.manager.checkCatalog();
+  assert.equal(harness.manager.getStatus().catalogError, '');
   const wallpaperInstall = await harness.manager.perform('theme-wallpaper', 'install');
   assert.equal(wallpaperInstall.ok, true, wallpaperInstall.message);
   let trees = harness.getTrees();
@@ -216,7 +230,7 @@ test('optional script manager reports unavailable when the TavernHelper script b
 
 test('old managed Override remains identified and a separately imported older script cannot be duplicated', async () => {
   const old = createHarness([{ type: 'script', id: '66c0243c-e963-48a3-a960-ed641bbb332e', name: 'Freesia 覆盖侠 v1.88.7', enabled: true }]);
-  const status = await old.manager.refresh();
+  const status = await old.manager.checkCatalog();
   assert.equal(status.packages['freesia-override'].version, overrideVersion);
   assert.equal(status.packages['freesia-override'].mode, 'enabled');
   assert.match(status.packages['freesia-override'].message, /已安装 v1\.88\.7/);
@@ -234,6 +248,7 @@ test('old managed Override remains identified and a separately imported older sc
 test('Freesia Mobile Edit installs via SHA-256 pin, cleans up on disable/remove, and guards against version collisions', async () => {
   const harness = createHarness();
   await harness.manager.refresh();
+  await harness.manager.checkCatalog();
   const install = await harness.manager.perform('freesia-mobile-edit', 'install');
   assert.equal(install.ok, true, install.message);
   let trees = harness.getTrees();

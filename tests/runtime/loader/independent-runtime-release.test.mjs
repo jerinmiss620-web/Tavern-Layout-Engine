@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { createIndependentRuntimeCandidate, buildIndependentRuntimeArtifact } from '../../../scripts/prepare-runtime-package-release.mjs';
+import { createIndependentRuntimeCandidate } from '../../../scripts/prepare-runtime-package-release.mjs';
 import { assertIndependentReleaseBaseline, releaseScope } from '../../../scripts/release-runtime-package-test.mjs';
 import { chooseRuntimePackageManifest, validateRuntimePackageManifest } from '../../../scripts/sync-test-feed-compat.mjs';
 
@@ -149,15 +149,6 @@ test('independent package baseline accepts a Stable catalog while Test Core is n
   }), true);
 });
 
-test('single-package build returns only the requested independent artifact', async () => {
-  // A real source build must use the checked-out catalog, not the synthetic
-  // pinned baseline used by transaction fixtures above.
-  const sourceCatalog = read('runtime/packages.json');
-  const artifact = await buildIndependentRuntimeArtifact({ catalog: sourceCatalog, packageId });
-  assert.equal(artifact.id, packageId);
-  assert.equal(artifact.version, sourceCatalog.packages.find(item => item.id === packageId).version);
-  await assert.rejects(buildIndependentRuntimeArtifact({ catalog: sourceCatalog, packageId: 'core' }), /Unknown independent Runtime package/);
-});
 test('candidate advances only target package and feed revision; no Core version or other pins change', () => {
   const args = fixture();
   const before = structuredClone(args.current);

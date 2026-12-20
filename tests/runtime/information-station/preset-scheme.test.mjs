@@ -1,3 +1,4 @@
+import { createResourceCatalogService } from '../../../runtime/core/resource-catalog.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -5,7 +6,8 @@ import { createUIInfoRegistry } from '../../../runtime/core/ui-registries.js';
 import { createInformationStationModule } from '../../../runtime/features/information-station/index.js';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 
-test('station reads only the last application record, never scans native switches when idle', async () => {
+for (const useService of [false, true]) test(
+  (useService ? 'service without toolbar' : 'legacy button') + ': station reads only the last application record, never scans native switches when idle', async () => {
   const { window } = new JSDOM(`<div id="top-settings-holder">
     <section id="openai_api-presets"><div class="standoutHeader"><div class="flex-container gap3px"></div></div>
     <select id="settings_preset_openai"><option>A</option><option>B</option></select></section></div>`);
@@ -16,14 +18,31 @@ test('station reads only the last application record, never scans native switche
     configuration:{promptOrder:{strategy:'global',dummyId:1}},
     serviceSettings:{prompts:order, prompt_order:[{character_id:1,order}]},
   };
-  window.SillyTavern = {getContext:()=>({ Popup:class {}, POPUP_TYPE:{}, POPUP_RESULT:{}, getPresetManager:()=>null })};
+  class Popup {
+    constructor(content, type) {
+      this.content = content;
+      this.type = type;
+    }
+    show() {
+      if (this.type !== 1) throw new Error('unexpected popup type');
+      doc.body.appendChild(this.content);
+      return new Promise(resolve => { this.resolve = resolve; });
+    }
+    completeCancelled() { this.resolve(0); }
+  }
+  window.SillyTavern = {getContext:()=>({ Popup, POPUP_TYPE:{TEXT:1}, POPUP_RESULT:{}, getPresetManager:()=>null })};
   const scheme = {id:'test18',name:'test_18/24',presetName:'A',
     states:Object.fromEntries(order.map((item,i)=>[item.identifier,i<18]))};
   let calls=0, panel, labelReads=0, schemeReads=0, imports=0;
   const history=new Map();
   const noWrite = () => { throw Error('unexpected write'); };
+  const core = createResourceCatalogService();
+  const view = id => core.createModuleView({ id, signal: abort.signal });
+  const stationView = view('information-station');
+  const presetView = view('preset.companion');
+  const sessionView = view('session.companion');
   const catalog = {
-    list:noWrite, getPresetBinding:noWrite, setPresetBinding:noWrite, applyCurrentPresetBinding:noWrite,
+    list:()=>[], getPresetBinding:noWrite, setPresetBinding:noWrite, applyCurrentPresetBinding:noWrite,
     activatePresetBindings:()=>()=>{}, savePromptEntryScheme:noWrite, savePresetConfiguration:noWrite,
     renamePromptEntryScheme:noWrite, deletePromptEntryScheme:noWrite, setPresetPromptEntryScheme:noWrite,
     getPresetPromptEntryScheme:()=>scheme,
@@ -34,7 +53,8 @@ test('station reads only the last application record, never scans native switche
       calls++;
       for (const item of order) item.enabled=scheme.states[item.identifier];
       history.set('A',scheme);
-      doc.querySelector('[data-tle-owner="information-station"]').dispatchEvent(new window.Event('tle-preset-scheme-change'));
+      if (useService) sessionView.notifyPresetSchemeChange();
+      else doc.querySelector('[data-tle-owner="information-station"]').dispatchEvent(new window.Event('tle-preset-scheme-change'));
       return {applied:order.map(item=>item.identifier)};
     },
   };
@@ -66,8 +86,20 @@ test('station reads only the last application record, never scans native switche
     'ui-surface':{register:()=>()=>{},getState:()=>({})},
   }));
   const ctx={signal:abort.signal,services,settings:{get:()=>null},reportError:err=>{throw err;}};
-  const destroy=createPresetCompanionModule(ctx);
-  const station=createInformationStationModule(ctx);
+  let station, destroy;
+  if (useService) {
+    services.set('resource-catalog', { ...stationView, ...catalog });
+    station = createInformationStationModule(ctx);
+    services.set('resource-catalog', { ...presetView, ...catalog });
+    destroy = createPresetCompanionModule(ctx);
+    const button = doc.querySelector('[data-tle-preset-scheme-entry]');
+    assert.equal(button.tlePresetSchemes, undefined);
+    button.remove();
+    station.api.refresh();
+  } else {
+    destroy = createPresetCompanionModule(ctx);
+    station = createInformationStationModule(ctx);
+  }
   const tick=()=>new Promise(resolve=>setTimeout(resolve,10));
   const row=doc.querySelector('[data-info-id="preset-scheme"]');
   assert.equal(row.previousElementSibling.dataset.infoId,'preset');
@@ -80,13 +112,21 @@ test('station reads only the last application record, never scans native switche
   const schemeEntry = doc.querySelector('[data-tle-preset-scheme-entry]');
   const valueAction = row.querySelector('.tle-info-value-action');
   assert.equal(valueAction.disabled, false, 'Right-side preset-scheme value is clickable to expand target area.');
-  let entryClicks = 0;
-  schemeEntry.addEventListener('click', () => { entryClicks++; });
-  valueAction.click();
-  assert.equal(entryClicks, 1, 'Clicking the preset-scheme value opens Preset Scheme Manager directly.');
-  row.querySelector('.tle-info-title-action').click();
-  assert.equal(entryClicks, 2, 'Clicking the preset-scheme title also opens Preset Scheme Manager.');
-  const bridge=schemeEntry.tlePresetSchemes;
+  // Exercise the real open handler in both cases. Counting clicks alone can
+  // mask native popup failures, and a service stub would bypass the manager.
+  for (const selector of ['.tle-info-value-action', '.tle-info-title-action']) {
+    row.querySelector(selector).click();
+    await tick();
+    const popup = doc.querySelector('[data-tle-preset-scheme-manager]');
+    assert.ok(popup, selector + ' must mount the manager');
+    assert.equal(popup.querySelector('h3').textContent, '预设方案管理');
+    assert.equal(doc.querySelectorAll('[data-tle-preset-scheme-manager]').length, 1);
+    assert.equal(panel, null, 'no extra quick picker');
+    popup.querySelector('[data-tle-preset-scheme-close]').click();
+    await tick();
+    assert.equal(popup.isConnected, false);
+  }
+  const bridge=useService ? stationView.getPresetSchemeManager() : schemeEntry.tlePresetSchemes;
   assert.equal((await bridge.read('A')).entries[0].selected,false);
   await bridge.choose('A','test18');
   await tick();
@@ -109,5 +149,5 @@ test('station reads only the last application record, never scans native switche
   assert.deepEqual((await bridge.read('B')).entries,[]);
   assert.equal(calls,1);
   ui.closePanel();
-  abort.abort();station.dispose();destroy();window.close();
+  abort.abort();station.dispose();destroy();core.destroy();window.close();
 });

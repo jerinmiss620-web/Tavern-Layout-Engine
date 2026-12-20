@@ -14,7 +14,7 @@ import {
   validateRuntimePackageManifest, validateTestManifest,
 } from './sync-test-feed-compat.mjs';
 import {
-  buildRuntimeArtifacts, createTestPackageManifest, verifyPinnedArtifacts,
+  buildRuntimeArtifacts, createTestPackageManifest, selectManagedPackages, verifyPinnedArtifacts,
 } from './build-runtime-feed.mjs';
 import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-publish.mjs';
 import { assertApprovedCheckpointBase } from './work-checkpoint.mjs';
@@ -174,7 +174,7 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
     release,
     status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
     notes: 'Test Core v' + version + '：' + summary
-      + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.9、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
+      + ' Stable Core ' + stableVersion + '、Stable Loader ' + json('loader/latest.json').latest_version + '、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。',
   };
 }
 
@@ -225,7 +225,7 @@ export function createTestInstallerInfo(version, notes, stableVersion) {
     info: '**简介：** TLE Test Core v' + version + '。' + summary
       + '\n\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
       + '\n\n**注意事项：** 推荐 Test Loader 0.3.14（最低兼容版本 0.3.11）；Stable Core ' + stableVersion
-      + '、Stable Loader 0.3.9 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
+      + '、Stable Loader ' + json('loader/latest.json').latest_version + ' 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
       + '\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
   };
 }
@@ -458,6 +458,21 @@ async function verifyRemoteFeed(manifest) {
   }
 }
 
+// The artifact push may succeed before the first checkpoint is recorded.
+// Check the original tree so later files cannot hide a partial artifact push.
+export function assertRecoverableRuntimeArtifacts(runtimeManifest, committedPaths) {
+  const packages = selectManagedPackages(runtimeManifest);
+  for (const { id, version } of packages) {
+    const path = `runtime/packages/${id}/v${version}/${id}.js`;
+    assert.ok(committedPaths.has(path), 'Artifact commit is missing Runtime package ' + id + '@' + version);
+  }
+  return packages.length;
+}
+
+function artifactCheckpointItems(count) {
+  return ['Core source built', count + ' immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'];
+}
+
 function recoverUncheckpointedArtifactCommit() {
   const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
   const existing = existsSync(checkpointPath) ? JSON.parse(readFileSync(checkpointPath, 'utf8')) : null;
@@ -478,17 +493,12 @@ function recoverUncheckpointedArtifactCommit() {
   const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';
   assert.ok(existsSync(join(ROOT, sourcePath)), 'Artifact commit message found but its Core source is missing.');
   assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact commit message found but its changelog is missing.');
-  const runtimeManifest = json('runtime/packages.json');
-  const featurePackages = runtimeManifest.packages.filter(item => item.api_version === 3 && item.globalName);
-  assert.equal(featurePackages.length, 12, 'Expected all twelve independent Runtime feature packages in the artifact commit.');
-  for (const item of featurePackages) {
-    const artifactPath = 'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js';
-    assert.ok(existsSync(join(ROOT, artifactPath)), 'Artifact commit is missing Runtime package ' + item.id);
-  }
+  const committedPaths = new Set(git('ls-tree', '-r', '--name-only', artifactEntry.sha, '--', 'runtime/packages').split('\n'));
+  const packageCount = assertRecoverableRuntimeArtifacts(json('runtime/packages.json'), committedPaths);
   const manifestSourceCommit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    artifactCheckpointItems(packageCount),
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to source commit ' + manifestSourceCommit +
       ', which contains immutable artifact commit ' + artifactEntry.sha + '.');
@@ -668,7 +678,7 @@ async function publish(version, notesPath) {
   const { source, notes, runtimeArtifacts } = await stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Twelve immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    artifactCheckpointItems(runtimeArtifacts.length),
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
   const manifest = await commitCandidateManifest(baseline, version, source, artifactCommit, notes, runtimeArtifacts);

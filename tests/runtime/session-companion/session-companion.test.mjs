@@ -224,6 +224,15 @@ test('role-specific preset entry state is isolated from the shared preset and re
   assert.ok(renderCount > 0);
   assert.equal(saveCount, 0, 'Applying a global-strategy role overlay must not save the overlay into the shared preset.');
 
+  // Even if the native toggle is reported as writable, an ignored write
+  // must block persistence and roll back earlier changes to the live overlay.
+  const originalEntry = order[1];
+  order[1] = { identifier: 'entryB', get enabled() { return true; }, set enabled(value) {} };
+  await assert.rejects(manager.saveServiceSettings(), { code: 'TLE_PROMPT_BASELINE_RESTORE_FAILED' });
+  assert.equal(saveCount, 0);
+  assert.deepEqual(order.map(item => item.enabled), [false, true]);
+  order[1] = originalEntry;
+
   const panel = dom.window.document.createElement('div');
   panel.id = 'tle-chat-tools-panel';
   panel.innerHTML = '<nav class="tle-chat-tools-tabs"></nav>';
@@ -374,7 +383,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.17');
+  assert.equal(sessionCompanion.version, '1.0.18');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -438,7 +447,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.17');
+  assert.equal(sessionCompanion.version, '1.0.18');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
   pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
     getActivePage: () => activePage,

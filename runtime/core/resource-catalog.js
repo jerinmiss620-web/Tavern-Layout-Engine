@@ -1,3 +1,4 @@
+import { createPresetSchemeService } from './preset-scheme-service.js';
 import { createTransitionCoordinator, normalizeBindings, renamePresetBinding, resourceIdentity, setBinding } from './preset-reasoning.js';
 
 const QUICK_GROUP_KEY = 'tle.quickGroups.v2';
@@ -116,7 +117,10 @@ export function createResourceCatalogService(options = {}) {
     } catch {}
     return lastPromptSchemes;
   }
+  const presetSchemes = createPresetSchemeService(options.onError);
   function notifyPromptSchemeDisplay() {
+    if (presetSchemes.notify()) return;
+    // Older information-station packages subscribe through their root element.
     const station = hostDocument?.querySelector('[data-tle-owner="information-station"]');
     if (station) station.dispatchEvent(new hostWindow.Event('tle-preset-scheme-change'));
   }
@@ -1746,6 +1750,7 @@ export function createResourceCatalogService(options = {}) {
   }
 
   return Object.freeze({
+    openPresetSchemeManager: presetSchemes.open,
     createModuleView({ id, signal } = {}) {
       assertAlive();
       const ownerId = String(id || '').trim();
@@ -1757,6 +1762,7 @@ export function createResourceCatalogService(options = {}) {
       let roleTransitionToken = null;
       const onAbort = () => {
         viewDestroyed = true;
+        schemes.dispose();
         if (ownerId === 'session.companion' && roleTransitionToken !== null) {
           try { presetReasoningCoordinator?.cancelRoleTransition(roleTransitionToken); } catch {}
           roleTransitionToken = null;
@@ -1767,7 +1773,9 @@ export function createResourceCatalogService(options = {}) {
       const assertActive = () => {
         if (destroyed || viewDestroyed || signal.aborted) throw fail('模块服务引用已失效：' + ownerId);
       };
+      const schemes = presetSchemes.bind(ownerId, assertActive);
       const view = Object.freeze({
+        ...schemes.api,
         list(id, options = {}) { assertActive(); return quickCatalog(String(id || ''), { ...options, signal }); },
         listForManagement(id) { assertActive(); return quickManagerCatalog(String(id || ''), { signal }); },
         readGlobalWorldInfoNames() { assertActive(); return readGlobalWorldInfoNames(); },
@@ -2017,6 +2025,7 @@ export function createResourceCatalogService(options = {}) {
         destroy() {
           if (viewDestroyed) return false;
           viewDestroyed = true;
+          schemes.dispose();
           signal.removeEventListener('abort', onAbort);
           return true;
         },
@@ -2027,6 +2036,7 @@ export function createResourceCatalogService(options = {}) {
     destroy() {
       if (destroyed) return false;
       destroyed = true;
+      presetSchemes.destroy();
       try { presetReasoningCoordinator?.destroy(); } catch {}
       try { presetEventCleanup?.(); } catch {}
       presetEventCleanup = null;

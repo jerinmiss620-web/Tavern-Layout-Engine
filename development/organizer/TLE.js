@@ -2,6 +2,142 @@
   // <define:__TLE_REQUIRED_PACKAGE_IDS__>
   var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "preset.companion", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom", "regex.grouping", "preset.grouping", "world-info.layout"];
 
+  // runtime/core/engine-package-settings.js
+  var slots = /* @__PURE__ */ new Set(["layout", "grouping", "chat", "preset-scheme"]);
+  function normalizeEngineToggle(value) {
+    if (value == null) return null;
+    if (typeof value !== "object" || Array.isArray(value) || value.version !== 1 || !slots.has(value.section) || typeof value.label !== "string" || !value.label.trim() || value.label.length > 80 || typeof value.help !== "string" || !value.help.trim() || value.help.length > 512 || Object.keys(value).some((key) => !["version", "section", "label", "help"].includes(key))) {
+      throw new Error("\u65E0\u6548\u7684\u529F\u80FD\u5305\u542F\u505C\u8BBE\u7F6E\u3002");
+    }
+    return Object.freeze({ version: 1, section: value.section, label: value.label, help: value.help });
+  }
+  var legacy = [
+    {
+      id: "regex.grouping",
+      key: "regex-grouping-enabled",
+      section: "grouping",
+      label: "\u6B63\u5219\u5206\u7EC4",
+      help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002"
+    },
+    {
+      id: "preset.grouping",
+      key: "preset-grouping-enabled",
+      section: "grouping",
+      label: "\u9884\u8BBE\u5206\u7EC4",
+      help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002"
+    },
+    {
+      id: "world-info.layout",
+      key: "world-info-layout-enabled",
+      section: "layout",
+      label: "\u4E16\u754C\u4E66\u5E03\u5C40",
+      help: "\u79FB\u52A8\u7AEF Select2 \u641C\u7D22\u6062\u590D\u3001\u5168\u5C40\u4E16\u754C\u4E66\u5206\u79BB\u6807\u7B7E\u3001PC \u5355\u884C / \u79FB\u52A8\u7AEF\u4E24\u884C\u5DE6\u5C55\u64CD\u4F5C\u6761\u4E0E\u53CC\u6298\u53E0\u62BD\u5C49\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u5982\u5DF2\u542F\u7528\u67CF\u5B9D\u7BB1\u7B49\u6269\u5C55\u7684\u4E16\u754C\u4E66\u5E03\u5C40\u4F18\u5316\uFF0C\u8BF7\u4FDD\u6301\u5173\u95ED\u4EE5\u514D\u51B2\u7A81\u3002"
+    },
+    {
+      id: "preset.companion",
+      key: "preset-reasoning-enabled",
+      section: "preset-scheme",
+      label: "\u9884\u8BBE\u63A8\u7406\u914D\u5957",
+      help: "\u9ED8\u8BA4\u5F00\u542F\u3002\u4E3A\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u7ED1\u5B9A\u63A8\u7406\u683C\u5F0F\uFF0C\u5207\u6362\u9884\u8BBE\u65F6\u81EA\u52A8\u5E94\u7528\uFF0C\u652F\u6301\u76F4\u63A5\u65B0\u5EFA\u539F\u751F\u63A8\u7406\u683C\u5F0F\u3002\u5173\u95ED\u540E\u505C\u6B62\u81EA\u52A8\u5E94\u7528\u5E76\u79FB\u9664\u5165\u53E3\uFF0C\u4FDD\u7559\u5DF2\u6709\u683C\u5F0F\u53CA\u7ED1\u5B9A\u3002",
+      fallback: true,
+      disabledText: "\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u683C\u5F0F\u548C\u7ED1\u5B9A\u4FDD\u7559\u3002"
+    }
+  ];
+  function createPackageSettings({ options, sections, makeSetting, makeHint, report: report2, renderModules }) {
+    const rows = /* @__PURE__ */ new Map();
+    let pending = false;
+    let disposed = false;
+    function mount(spec) {
+      const { label, input } = makeSetting(spec.key, spec.label, "10px 0 0");
+      const hint = makeHint(spec.help);
+      sections[spec.section].append(label, hint);
+      input.disabled = true;
+      const row = { ...spec, node: label, input, hint };
+      rows.set(spec.id, row);
+      return row;
+    }
+    for (const spec of legacy) mount(spec);
+    function reconcile(modules) {
+      const next = new Map(legacy.map((spec) => [spec.id, spec]));
+      for (const { id } of modules) {
+        const toggle = options.getEngineToggle?.(id);
+        if (!toggle) continue;
+        const original = next.get(id);
+        next.set(id, { ...original, ...toggle, id, key: original?.key || "package:" + id });
+      }
+      for (const [id, row] of rows) {
+        if (row.section === next.get(id)?.section) continue;
+        row.node.remove();
+        row.hint.remove();
+        rows.delete(id);
+      }
+      for (const [id, spec] of next) {
+        const row = rows.get(id) || mount(spec);
+        if (row.label !== spec.label) {
+          row.label = spec.label;
+          row.node.lastElementChild.textContent = spec.label;
+        }
+        if (row.help !== spec.help) {
+          row.help = spec.help;
+          row.hint.textContent = spec.help;
+        }
+      }
+    }
+    function blocked() {
+      const core = options.getCoreState?.();
+      return pending || disposed || core?.paused || core?.destroyed || ["pausing", "paused", "resuming"].includes(core?.state) || typeof options.setPackageEnabled !== "function";
+    }
+    function refresh(modules) {
+      if (disposed) return;
+      reconcile(modules);
+      const statuses = new Map(modules.map((item) => [item.id, item]));
+      const unavailable = blocked();
+      for (const row of rows.values()) {
+        const item = statuses.get(row.id);
+        row.checked = item?.enabled ?? item?.enabledByDefault ?? row.fallback ?? false;
+        row.input.checked = row.checked;
+        row.input.disabled = unavailable || !item || ["starting", "stopping"].includes(item.status);
+      }
+    }
+    async function setEnabled(row, enabled) {
+      pending = true;
+      for (const item of rows.values()) item.input.disabled = true;
+      try {
+        const result = await options.setPackageEnabled(row.id, enabled);
+        if (result?.enabled !== enabled || result.id != null && result.id !== row.id) {
+          throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
+        }
+        if (!disposed) report2(row.label + (enabled ? "\u5DF2\u542F\u7528\u3002" : row.disabledText || "\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u6570\u636E\u4FDD\u7559\u3002"));
+      } catch (error) {
+        if (!disposed) report2(row.label + "\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error));
+      } finally {
+        pending = false;
+        if (!disposed) renderModules();
+      }
+    }
+    function handle(input) {
+      if (disposed) return false;
+      for (const row of rows.values()) {
+        if (input !== row.input) continue;
+        if (input.disabled || blocked()) input.checked = row.checked;
+        else void setEnabled(row, Boolean(input.checked));
+        return true;
+      }
+      return false;
+    }
+    return {
+      refresh,
+      handle,
+      isChecked(id) {
+        return rows.get(id)?.input.checked === true;
+      },
+      destroy() {
+        disposed = true;
+        rows.clear();
+      }
+    };
+  }
+
   // runtime/core/storage-migrations.js
   var ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
   var VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -1140,7 +1276,7 @@
   function createSessionPageRegistry(options = {}) {
     const pages = /* @__PURE__ */ new Map();
     const listeners = /* @__PURE__ */ new Set();
-    const idPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const idPattern2 = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
     const ownerPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
     const onError = typeof options.onError === "function" ? options.onError : () => {
     };
@@ -1193,7 +1329,7 @@
         }
       }
     }
-    function normalize(input, ownerId, legacy) {
+    function normalize(input, ownerId, legacy2) {
       if (!input || typeof input !== "object" || Array.isArray(input)) {
         throw fail8("\u9875\u9762\u5B9A\u4E49\u5FC5\u987B\u662F\u5BF9\u8C61\u3002");
       }
@@ -1203,10 +1339,10 @@
       const mount = input.mount === void 0 ? null : input.mount;
       const onActivate = input.onActivate === void 0 ? null : input.onActivate;
       const onDeactivate = input.onDeactivate === void 0 ? null : input.onDeactivate;
-      if (!idPattern.test(id)) throw fail8("\u65E0\u6548\u9875\u9762 ID\uFF1A" + id);
+      if (!idPattern2.test(id)) throw fail8("\u65E0\u6548\u9875\u9762 ID\uFF1A" + id);
       if (!label || label.length > 32) throw fail8("\u9875\u9762\u6807\u7B7E\u5FC5\u987B\u4E3A 1\u201332 \u4E2A\u5B57\u7B26\uFF1A" + id);
       if (!Number.isFinite(order)) throw fail8("\u9875\u9762\u987A\u5E8F\u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\uFF1A" + id);
-      if (!legacy && typeof mount !== "function") throw fail8("\u6A21\u5757\u9875\u9762\u5FC5\u987B\u63D0\u4F9B mount(container)\uFF1A" + id);
+      if (!legacy2 && typeof mount !== "function") throw fail8("\u6A21\u5757\u9875\u9762\u5FC5\u987B\u63D0\u4F9B mount(container)\uFF1A" + id);
       if (mount !== null && typeof mount !== "function") throw fail8("\u9875\u9762 mount \u5FC5\u987B\u662F\u51FD\u6570\uFF1A" + id);
       if (onActivate !== null && typeof onActivate !== "function") throw fail8("\u9875\u9762 onActivate \u5FC5\u987B\u662F\u51FD\u6570\uFF1A" + id);
       if (onDeactivate !== null && typeof onDeactivate !== "function") throw fail8("\u9875\u9762 onDeactivate \u5FC5\u987B\u662F\u51FD\u6570\uFF1A" + id);
@@ -1216,16 +1352,16 @@
         order,
         visible: input.visible !== false,
         ownerId,
-        legacy,
+        legacy: legacy2,
         mount,
         onActivate,
         onDeactivate
       };
     }
-    function registerInternal(input, ownerId, signal = null, legacy = false) {
+    function registerInternal(input, ownerId, signal = null, legacy2 = false) {
       assertAlive();
       if (signal) assertSignal4(signal);
-      const page = normalize(input, ownerId, legacy);
+      const page = normalize(input, ownerId, legacy2);
       if (pages.has(page.id)) throw fail8("\u9875\u9762 ID \u5DF2\u6CE8\u518C\uFF1A" + page.id);
       pages.set(page.id, page);
       let active = true;
@@ -1553,8 +1689,8 @@
         if (typeof hostAdapter?.getChatIdentity === "function") return hostAdapter.getChatIdentity();
         const snapshot = hostAdapter?.getChatSnapshot?.();
         if (!snapshot) return null;
-        const { chat, ...identity } = snapshot;
-        return Object.freeze(identity);
+        const { chat, ...identity2 } = snapshot;
+        return Object.freeze(identity2);
       } catch {
         return null;
       }
@@ -1597,16 +1733,16 @@
       };
     }
     function dispatchLifecycle(type) {
-      const identity = readIdentity2();
-      const currentChatId = String(identity?.currentChatId ?? "").trim();
-      const lastMessageId = Number.isSafeInteger(identity?.lastMessageId) ? identity.lastMessageId : -1;
+      const identity2 = readIdentity2();
+      const currentChatId = String(identity2?.currentChatId ?? "").trim();
+      const lastMessageId = Number.isSafeInteger(identity2?.lastMessageId) ? identity2.lastMessageId : -1;
       const hasActiveChat = Boolean(currentChatId) || lastMessageId >= 0;
       const event = Object.freeze({
         type,
-        chatKey: hasActiveChat ? identity?.chatKey || null : null,
-        ownerType: identity?.ownerType || null,
-        ownerId: identity?.ownerId || null,
-        currentChatId: identity?.currentChatId ?? "",
+        chatKey: hasActiveChat ? identity2?.chatKey || null : null,
+        ownerType: identity2?.ownerType || null,
+        ownerId: identity2?.ownerId || null,
+        currentChatId: identity2?.currentChatId ?? "",
         lastMessageId
       });
       for (const subscriber of [...lifecycleSubscribers]) {
@@ -3332,6 +3468,115 @@
     });
   }
 
+  // runtime/core/preset-scheme-service.js
+  function createPresetSchemeService(onError) {
+    let provider = null;
+    let closed = false;
+    const listeners = /* @__PURE__ */ new Set();
+    function notify() {
+      if (closed || !listeners.size) return false;
+      for (const fn of [...listeners]) {
+        try {
+          fn();
+        } catch (error) {
+          try {
+            onError?.(error, { type: "preset-scheme-display" });
+          } catch {
+          }
+        }
+      }
+      return true;
+    }
+    function open() {
+      if (!provider || closed) return false;
+      provider.open();
+      return true;
+    }
+    function bind(owner, assertActive) {
+      const cleanups = /* @__PURE__ */ new Set();
+      function track(cleanup) {
+        function release() {
+          if (!cleanups.delete(release)) return false;
+          cleanup();
+          return true;
+        }
+        cleanups.add(release);
+        return release;
+      }
+      const api = {};
+      if (owner === "preset.companion") {
+        api.hasPresetSchemeSubscriber = () => {
+          assertActive();
+          return listeners.size > 0;
+        };
+        api.registerPresetSchemeManager = (value) => {
+          assertActive();
+          if (closed || provider || !["open", "label", "read", "choose"].every((k) => typeof value?.[k] === "function")) {
+            throw new Error("\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u63A5\u53E3\u91CD\u590D\u6216\u4E0D\u5B8C\u6574\u3002");
+          }
+          provider = Object.freeze({ open: value.open, label: value.label, read: value.read, choose: value.choose });
+          const release = track(() => {
+            provider = null;
+            notify();
+          });
+          notify();
+          return release;
+        };
+      } else if (owner === "information-station") {
+        let last = null, view = null;
+        api.getPresetSchemeManager = () => {
+          assertActive();
+          if (closed || !provider) return null;
+          if (last === provider) return view;
+          const current = provider;
+          const wrap = (key) => (...args) => {
+            assertActive();
+            if (closed || provider !== current) throw new Error("\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u5165\u53E3\u5DF2\u5931\u6548\u3002");
+            return current[key](...args);
+          };
+          last = current;
+          view = Object.freeze({
+            version: 1,
+            open: wrap("open"),
+            label: wrap("label"),
+            read: wrap("read"),
+            choose: wrap("choose")
+          });
+          return view;
+        };
+        api.subscribePresetSchemes = (fn) => {
+          assertActive();
+          if (typeof fn !== "function") throw new Error("\u65E0\u6548\u7684\u65B9\u6848\u663E\u793A\u8BA2\u9605\u3002");
+          const listener = () => {
+            last = null;
+            view = null;
+            fn();
+          };
+          listeners.add(listener);
+          return track(() => {
+            listeners.delete(listener);
+            last = null;
+            view = null;
+          });
+        };
+      } else if (owner === "session.companion") {
+        api.notifyPresetSchemeChange = () => {
+          assertActive();
+          return notify();
+        };
+      }
+      if (Object.keys(api).length) api.presetSchemeServiceVersion = 1;
+      return { api, dispose() {
+        for (const release of [...cleanups]) release();
+      } };
+    }
+    return { bind, notify, open, destroy() {
+      closed = true;
+      provider = null;
+      listeners.clear();
+    } };
+  }
+
   // runtime/core/preset-reasoning.js
   var PRESET = "settings_preset_openai";
   var REASONING = "reasoning_select";
@@ -3741,7 +3986,9 @@
       }
       return lastPromptSchemes;
     }
+    const presetSchemes = createPresetSchemeService(options.onError);
     function notifyPromptSchemeDisplay() {
+      if (presetSchemes.notify()) return;
       const station = hostDocument2?.querySelector('[data-tle-owner="information-station"]');
       if (station) station.dispatchEvent(new hostWindow2.Event("tle-preset-scheme-change"));
     }
@@ -3822,10 +4069,10 @@
       const option = eventOption || options2.find((item) => item.textContent.trim() === selectedName || item.value === selectedName) || select?.selectedOptions?.[0] || null;
       if (!selectedName && option && !String(option.value || "").trim()) return null;
       const label = eventName || String(option?.textContent || selectedName || "").trim();
-      const identity = label && label !== "\uFF08\u672A\u9009\u62E9\uFF09" ? label : selectedName;
-      if (!identity) return null;
-      const value = String(option?.value ?? selectedName ?? identity);
-      return { selectId: PRESET_SELECT_ID, value, selectValue: value, identity, label: identity, selected: true, disabled: false };
+      const identity2 = label && label !== "\uFF08\u672A\u9009\u62E9\uFF09" ? label : selectedName;
+      if (!identity2) return null;
+      const value = String(option?.value ?? selectedName ?? identity2);
+      return { selectId: PRESET_SELECT_ID, value, selectValue: value, identity: identity2, label: identity2, selected: true, disabled: false };
     }
     function readPresetBindings() {
       try {
@@ -4441,13 +4688,13 @@
       if (!select) return [];
       return [...select.options].filter((option) => !option.hidden && (id !== PRESET_SELECT_ID || Boolean(option.value) && Boolean(option.textContent.trim()))).map((option) => {
         const label = option.textContent.trim() || "\uFF08\u672A\u9009\u62E9\uFF09";
-        const identity = id === PRESET_SELECT_ID ? label : null;
+        const identity2 = id === PRESET_SELECT_ID ? label : null;
         return {
-          key: JSON.stringify([id, identity || option.value]),
+          key: JSON.stringify([id, identity2 || option.value]),
           value: option.value,
           selectId: id,
           label,
-          ...identity ? { identity, selectValue: option.value, legacyKey: JSON.stringify([id, option.value]) } : {},
+          ...identity2 ? { identity: identity2, selectValue: option.value, legacyKey: JSON.stringify([id, option.value]) } : {},
           section: section || option.parentElement?.label || "",
           selected: option.selected,
           disabled: select.disabled || option.disabled || option.parentElement?.disabled === true,
@@ -4834,9 +5081,9 @@
       } catch {
       }
       try {
-        const legacy = JSON.parse(hostWindow2.localStorage.getItem(QUICK_GROUP_LEGACY_KEY) || "{}");
-        const legacyGroups = cleanGroupList(legacy.groups);
-        const legacyAssignments = legacy.assignments && typeof legacy.assignments === "object" ? legacy.assignments : {};
+        const legacy2 = JSON.parse(hostWindow2.localStorage.getItem(QUICK_GROUP_LEGACY_KEY) || "{}");
+        const legacyGroups = cleanGroupList(legacy2.groups);
+        const legacyAssignments = legacy2.assignments && typeof legacy2.assignments === "object" ? legacy2.assignments : {};
         const migrated = emptyGroups();
         const used = /* @__PURE__ */ new Set();
         for (const item of GROUP_MODULES) {
@@ -4844,8 +5091,8 @@
           const assigned = new Set(Object.values(map).filter((value) => typeof value === "string" && value));
           migrated.groupsByModule[item.id] = legacyGroups.filter((group) => assigned.has(group.id)).map((group) => ({ ...group }));
           for (const group of migrated.groupsByModule[item.id]) used.add(group.id);
-          const valid = new Set(migrated.groupsByModule[item.id].map((group) => group.id));
-          migrated.assignments[item.id] = Object.fromEntries(Object.entries(map).filter(([, value]) => valid.has(value)));
+          const valid2 = new Set(migrated.groupsByModule[item.id].map((group) => group.id));
+          migrated.assignments[item.id] = Object.fromEntries(Object.entries(map).filter(([, value]) => valid2.has(value)));
         }
         const orphaned = legacyGroups.filter((group) => !used.has(group.id));
         if (orphaned.length) {
@@ -5376,6 +5623,7 @@
       return Object.freeze({ applied: true, id, value });
     }
     return Object.freeze({
+      openPresetSchemeManager: presetSchemes.open,
       createModuleView({ id, signal } = {}) {
         assertAlive();
         const ownerId = String(id || "").trim();
@@ -5387,6 +5635,7 @@
         let roleTransitionToken = null;
         const onAbort = () => {
           viewDestroyed = true;
+          schemes.dispose();
           if (ownerId === "session.companion" && roleTransitionToken !== null) {
             try {
               presetReasoningCoordinator?.cancelRoleTransition(roleTransitionToken);
@@ -5400,7 +5649,9 @@
         const assertActive = () => {
           if (destroyed || viewDestroyed || signal.aborted) throw fail4("\u6A21\u5757\u670D\u52A1\u5F15\u7528\u5DF2\u5931\u6548\uFF1A" + ownerId);
         };
+        const schemes = presetSchemes.bind(ownerId, assertActive);
         const view = Object.freeze({
+          ...schemes.api,
           list(id2, options2 = {}) {
             assertActive();
             return quickCatalog(String(id2 || ""), { ...options2, signal });
@@ -5710,6 +5961,7 @@
           destroy() {
             if (viewDestroyed) return false;
             viewDestroyed = true;
+            schemes.dispose();
             signal.removeEventListener("abort", onAbort);
             return true;
           }
@@ -5720,6 +5972,7 @@
       destroy() {
         if (destroyed) return false;
         destroyed = true;
+        presetSchemes.destroy();
         try {
           presetReasoningCoordinator?.destroy();
         } catch {
@@ -7174,12 +7427,12 @@
       for (const entry of selected) {
         const avatar = String(entry?.avatar || "").trim();
         const chatName = String(entry?.chatName || "").replace(/\.jsonl$/i, "");
-        const identity = JSON.stringify([avatar, chatName]);
-        if (!avatar || !chatName || unique.has(identity)) {
+        const identity2 = JSON.stringify([avatar, chatName]);
+        if (!avatar || !chatName || unique.has(identity2)) {
           skipped++;
           continue;
         }
-        unique.add(identity);
+        unique.add(identity2);
         chosen.push(entry);
       }
       if (!chosen.length) return Object.freeze({
@@ -7904,7 +8157,7 @@
     popup.body.append(searchPanel, previewPanel);
     const entryFrom = (source, id) => ({ id, raw: messageText(source.chat[id]), name: String(source.chat[id]?.name || (source.chat[id]?.is_user ? "\u7528\u6237" : "\u89D2\u8272")) });
     const entry = (id) => entryFrom(snapshot, id);
-    const valid = (token) => !signal.aborted && activeTab === "search" && token === revision;
+    const valid2 = (token) => !signal.aborted && activeTab === "search" && token === revision;
     const validPreview = (token) => !signal.aborted && activeTab === "preview" && token === previewRevision;
     const pause = () => new Promise((resolve) => win.setTimeout(resolve, 0));
     function clearResults(message) {
@@ -7981,9 +8234,9 @@
           try {
             checkCurrent(hit.id);
             const [full] = await getRunner()({ kind: "full", entries: [entry(hit.id)] });
-            if (!valid(token) || !row.isConnected || serial !== expandRevision) return;
+            if (!valid2(token) || !row.isConnected || serial !== expandRevision) return;
             content.replaceChildren();
-            for (let at = 0; at < full.text.length && valid(token) && row.isConnected && serial === expandRevision; ) {
+            for (let at = 0; at < full.text.length && valid2(token) && row.isConnected && serial === expandRevision; ) {
               let end = Math.min(full.text.length, at + 8192);
               if (end < full.text.length && /[\uDC00-\uDFFF]/.test(full.text[end])) end++;
               if (needle && end < full.text.length) {
@@ -8001,13 +8254,13 @@
               if (at < full.text.length) await pause();
             }
           } catch (error) {
-            if (valid(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
+            if (valid2(token) && row.isConnected && serial === expandRevision) content.textContent = error.message;
           }
         }, actions);
         expand.hidden = !hit.truncated;
         expand.setAttribute("aria-expanded", "false");
         const go = btn("\u8DF3\u8F6C", async () => {
-          if (jumping || !valid(token)) return;
+          if (jumping || !valid2(token)) return;
           jumping = true;
           go.disabled = true;
           input.disabled = true;
@@ -8018,7 +8271,7 @@
             checkCurrent(hit.id);
             status.textContent = "\u6B63\u5728\u5B9A\u4F4D\u7B2C " + hit.id + " \u697C\u2026";
             const reply = await hostAdapter.executeSlashCommand("/chat-jump " + hit.id, expectedChatKey, { signal: jumpController.signal });
-            if (signal.aborted || !valid(token)) return;
+            if (signal.aborted || !valid2(token)) return;
             if (reply?.isError || reply?.isAborted || reply?.isQuietlyAborted) throw new Error(reply.errorMessage || reply.abortReason || "\u697C\u5C42\u8DF3\u8F6C\u5931\u8D25\u3002");
             checkCurrent(hit.id);
             close();
@@ -8067,7 +8320,7 @@
         const processBatch = getRunner();
         status.textContent = "\u641C\u7D22\u4E2D\u2026 0 / " + snapshot.chat.length;
         const found = [];
-        for (let id = 0; id < snapshot.chat.length && valid(token); ) {
+        for (let id = 0; id < snapshot.chat.length && valid2(token); ) {
           const batch = [];
           let bytes = 0;
           while (id < snapshot.chat.length && batch.length < 20 && bytes < 5e5) {
@@ -8080,18 +8333,18 @@
           }
           if (batch.length) {
             const matches = await processBatch({ kind: "search", entries: batch, query });
-            if (!valid(token)) return;
+            if (!valid2(token)) return;
             found.push(...matches);
           }
           status.textContent = "\u641C\u7D22\u4E2D\u2026 " + id + " / " + snapshot.chat.length;
           await pause();
         }
-        if (!valid(token)) return;
+        if (!valid2(token)) return;
         hits = found;
         page = 0;
         render();
       } catch (error) {
-        if (valid(token)) status.textContent = error.message || "\u641C\u7D22\u5931\u8D25\u3002";
+        if (valid2(token)) status.textContent = error.message || "\u641C\u7D22\u5931\u8D25\u3002";
       } finally {
         if (token === revision) searchRunning = false;
       }
@@ -8905,12 +9158,12 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       if (!recent.list) return;
       const term = String(recent.search?.value || "").trim().toLocaleLowerCase();
       const context = hostAdapter?.getContext?.() || null;
-      const identity = getRecentIdentity(context);
+      const identity2 = getRecentIdentity(context);
       const rows = [...recent.list.querySelectorAll("[data-tle-recent-chat-item]")];
       let visible = 0;
       for (const row of rows) {
         const matchesSearch = !term || String(row.dataset.searchText || "").includes(term);
-        const matchesCurrent = !recent.onlyCurrent || (identity.groupId ? row.dataset.group === identity.groupId : Boolean(identity.avatar) && !row.dataset.group && row.dataset.avatar === identity.avatar);
+        const matchesCurrent = !recent.onlyCurrent || (identity2.groupId ? row.dataset.group === identity2.groupId : Boolean(identity2.avatar) && !row.dataset.group && row.dataset.avatar === identity2.avatar);
         const matches = matchesSearch && matchesCurrent;
         row.classList.toggle("hidden", !matches);
         if (matches) visible++;
@@ -8931,12 +9184,12 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
         if (recent.count) recent.count.textContent = "0 \u6761";
         return;
       }
-      const identity = getRecentIdentity(context);
+      const identity2 = getRecentIdentity(context);
       if (recent.filterButton) {
-        recent.filterButton.textContent = identity.groupId ? "\u5F53\u524D\u7FA4\u7EC4" : "\u5F53\u524D\u89D2\u8272";
-        recent.filterButton.disabled = !identity.groupId && !identity.avatar;
+        recent.filterButton.textContent = identity2.groupId ? "\u5F53\u524D\u7FA4\u7EC4" : "\u5F53\u524D\u89D2\u8272";
+        recent.filterButton.disabled = !identity2.groupId && !identity2.avatar;
       }
-      for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity));
+      for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity2));
       const empty = hostDocument2.createElement("div");
       empty.className = "noRecentChat";
       empty.dataset.tleRecentNoResults = "";
@@ -9962,6 +10215,489 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
         });
       }
     });
+  }
+
+  // runtime/core/engine-feature-settings.js
+  var features = /* @__PURE__ */ new Map([
+    ["record-preview-enabled", {
+      owner: "gallery.home",
+      setter: "setEnabled",
+      name: "\u8BB0\u5F55\u9884\u89C8",
+      storage: "tle.home.recordPreview.enabled",
+      fallback: true
+    }],
+    ["pc-hamburger", {
+      owner: "navigation",
+      setter: "setPcHamburgerEnabled",
+      field: "pcHamburgerEnabled",
+      storage: "tle.pcHamburgerEnabled",
+      fallback: false
+    }],
+    ["global-search", {
+      owner: "navigation",
+      setter: "setGlobalSearchEnabled",
+      field: "globalSearchEnabled",
+      storage: "tle.globalSearch.enabled",
+      fallback: true
+    }],
+    ["nav-edge-swipe", {
+      owner: "navigation",
+      setter: "setEdgeSwipeEnabled",
+      field: "edgeSwipeEnabled",
+      storage: "tle.navigation.edgeSwipe",
+      fallback: false
+    }],
+    ["chat-tools-enabled", { owner: "chatTools", setter: "setEnabled", storage: "tle.chatTools.enabled", fallback: true }],
+    ["chat-quick-actions-enabled", {
+      owner: "chatTools",
+      setter: "setQuickActionsEnabled",
+      storage: "tle.chatQuickActions.enabled",
+      fallback: true
+    }],
+    ["mask-hero-enabled", {
+      owner: "session.mask",
+      setter: "setEnabled",
+      name: "\u4F2A\u88C5\u4FA0",
+      field: "enabled",
+      storage: "tle.maskHero.enabled",
+      fallback: false
+    }],
+    ["scroll-bottom-enabled", {
+      owner: "chat.scroll-bottom",
+      field: "enabled",
+      storage: "tle.scrollBottom.enabled",
+      fallback: true
+    }],
+    ["chat-fade-enabled", { owner: "chat.fade", field: "enabled", storage: "tle.chatFade.enabled", fallback: false }],
+    ["chat-fade-bottom-padding", {
+      owner: "chat.fade",
+      field: "bottomPaddingEnabled",
+      storage: "tle.chatFade.bottomPadding",
+      fallback: true
+    }]
+  ]);
+  function createFeatureSettings(options, controls) {
+    const inputs = new Map(controls.map((input) => [input.dataset.tleSetting, input]));
+    const apiFor = (owner) => owner === "chatTools" ? options.chatTools : options.getModuleAPI?.(owner);
+    function read(spec) {
+      try {
+        const value = options.hostWindow.localStorage.getItem(spec.storage);
+        return value == null ? spec.fallback : value === "true";
+      } catch {
+        return spec.fallback;
+      }
+    }
+    function write(spec, value) {
+      try {
+        options.hostWindow.localStorage.setItem(spec.storage, String(value));
+      } catch {
+      }
+    }
+    function refresh() {
+      const states = /* @__PURE__ */ new Map();
+      for (const [key, input] of inputs) {
+        const spec = features.get(key);
+        if (spec.field && !states.has(spec.owner)) states.set(spec.owner, apiFor(spec.owner)?.getStatus?.());
+        const value = states.get(spec.owner)?.[spec.field];
+        input.checked = typeof value === "boolean" ? value : read(spec);
+        if (key === "record-preview-enabled") input.disabled = typeof apiFor(spec.owner)?.setEnabled !== "function";
+      }
+      return states.get("navigation");
+    }
+    function change(input) {
+      const key = input.dataset.tleSetting;
+      const spec = features.get(key);
+      if (!spec || inputs.get(key) !== input) return null;
+      const enabled = Boolean(input.checked);
+      if (key === "mask-hero-enabled" && enabled && !read(features.get("chat-tools-enabled"))) {
+        input.checked = false;
+        return "\u8BF7\u5148\u542F\u7528\u4F1A\u8BDD\u4FA0\uFF0C\u518D\u542F\u7528\u4F2A\u88C5\u4FA0\u3002";
+      }
+      const api = spec.setter && apiFor(spec.owner);
+      if (spec.setter && spec.owner !== "chatTools" && typeof api?.[spec.setter] !== "function") {
+        input.checked = read(spec);
+        return (spec.name || "\u5BFC\u822A") + "\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+      }
+      if (spec.owner !== "navigation") write(spec, enabled);
+      if (spec.setter) api?.[spec.setter]?.(enabled);
+      if (key === "chat-tools-enabled" && !enabled) {
+        const mask = features.get("mask-hero-enabled");
+        write(mask, false);
+        inputs.get("mask-hero-enabled").checked = false;
+        apiFor(mask.owner)?.setEnabled?.(false);
+      }
+      if (key === "record-preview-enabled") {
+        return enabled ? "\u8BB0\u5F55\u9884\u89C8\u5DF2\u542F\u7528\u3002" : "\u8BB0\u5F55\u9884\u89C8\u5DF2\u5173\u95ED\uFF1B\u539F\u6709\u8BB0\u5F55\u4E0E\u804A\u5929\u6587\u4EF6\u5747\u4FDD\u7559\u3002";
+      }
+      return "\u804A\u5929\u529F\u80FD\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+    }
+    return { refresh, change };
+  }
+
+  // runtime/core/engine-information-settings.js
+  var legacyControls = [
+    ["preset", "\u9884\u8BBE", true],
+    ["preset-scheme", "\u9884\u8BBE\u65B9\u6848", false],
+    ["reasoning", "\u63A8\u7406\u683C\u5F0F", true],
+    ["api", "\u6A21\u578B", true],
+    ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
+    ["theme", "UI \u4E3B\u9898", true],
+    ["character", "\u89D2\u8272", true],
+    ["character-world-book", "\u89D2\u8272\u4E16\u754C\u4E66", false]
+  ].map(([id, label, quick]) => ({ id, label, quick, jump: true }));
+  function validItems(items) {
+    if (!Array.isArray(items) || !items.length || items.length > 64) return false;
+    const seen = /* @__PURE__ */ new Set();
+    for (const item of items) {
+      if (!item || typeof item.id !== "string" || !/^[a-z][a-z0-9.-]{0,95}$/.test(item.id) || seen.has(item.id) || typeof item.label !== "string" || !item.label.trim() || item.label.length > 80 || typeof item.quick !== "boolean" || typeof item.jump !== "boolean") return false;
+      seen.add(item.id);
+    }
+    return true;
+  }
+  function createInformationSettings(doc, parent) {
+    const rows = /* @__PURE__ */ new Map();
+    let current;
+    function render(items) {
+      const fragment = doc.createDocumentFragment();
+      for (const { id, label, quick, jump } of items) {
+        const node = doc.createElement("div");
+        node.className = "tle-info-setting";
+        node.dataset.tleInfoSetting = id;
+        const title = doc.createElement("span");
+        title.textContent = label;
+        node.appendChild(title);
+        const controls = {};
+        for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
+          const wrapper = doc.createElement("label");
+          const input = doc.createElement("input");
+          input.type = "checkbox";
+          input.dataset.tleInfoId = id;
+          input.dataset.tleInfoOption = key;
+          if (key === "quick" && !quick) {
+            input.title = id === "preset-scheme" ? "\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u65E0\u9700\u989D\u5916\u5FEB\u5207" : id === "character-world-book" ? "\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C" : "\u6B64\u9879\u4E0D\u652F\u6301\u5FEB\u5207";
+          }
+          const text = doc.createElement("small");
+          text.textContent = caption;
+          wrapper.append(input, text);
+          node.appendChild(wrapper);
+          controls[key] = input;
+        }
+        rows.set(id, { node, controls, quick, jump });
+        fragment.appendChild(node);
+      }
+      parent.appendChild(fragment);
+    }
+    function refresh(api, state) {
+      const schema = api?.providerControls;
+      const items = schema?.version === 1 ? schema.items : null;
+      let next = legacyControls;
+      if (!api && current) next = current;
+      else if (items && (items === current || validItems(items))) next = items;
+      if (current !== next) {
+        const sameRows = current?.length === next.length && current.every((old, index) => {
+          const item = next[index];
+          return old.id === item.id && old.label === item.label && old.quick === item.quick && old.jump === item.jump;
+        });
+        if (!sameRows) {
+          for (const row of rows.values()) row.node.remove();
+          rows.clear();
+          render(next);
+        }
+        current = next;
+      }
+      for (const [id, { controls, quick, jump }] of rows) {
+        const setting = state?.[id];
+        const available2 = !!setting && typeof api?.setProviderSetting === "function";
+        controls.visible.checked = setting?.visible !== false;
+        controls.quick.checked = quick && setting?.quick === true;
+        controls.jump.checked = jump && setting?.jump === true;
+        controls.visible.disabled = !available2;
+        controls.quick.disabled = !available2 || !quick;
+        controls.jump.disabled = !available2 || !jump;
+      }
+    }
+    function accepts(input) {
+      return !input.disabled && rows.get(input.dataset.tleInfoId)?.controls[input.dataset.tleInfoOption] === input;
+    }
+    return { refresh, accepts };
+  }
+
+  // runtime/core/optional-catalog.js
+  var repo = "jerinmiss620-web/Tavern-Layout-Engine";
+  var workflow = "tle-optional-catalog.yml";
+  var approvalsUrl = "https://api.github.com/repos/" + repo + "/actions/workflows/" + workflow + "/runs?branch=main&event=push&status=success&per_page=1";
+  var baseline = Object.freeze({
+    commit: "6209a337ad441921c37b8154d02f02b356ce51fc",
+    digest: "92ffb48e306c9cbfb57b830a59260f22ce865be843c7af0a978310f19863cd6c",
+    run: 0
+  });
+  var commitPattern = /^[a-f0-9]{40}$/;
+  var digestPattern = /^[a-f0-9]{64}$/;
+  var versionPattern = /^(0|[1-9]\d{0,7})(?:\.(?:0|[1-9]\d{0,7})){1,3}$/;
+  function approvalFrom(response) {
+    const run = response?.workflow_runs?.[0];
+    if (response?.total_count === 0 && response.workflow_runs?.length === 0) return baseline;
+    const official = (value) => value?.id === 1465265841 && value.full_name === repo;
+    const digest = /^optional-v1 ([a-f0-9]{64})(?:\r?\n|$)/.exec(run?.head_commit?.message)?.[1];
+    if (!digest || !official(run.repository) || !official(run.head_repository) || run.path !== ".github/workflows/" + workflow || run.event !== "push" || run.head_branch !== "main" || run.status !== "completed" || run.conclusion !== "success" || !Number.isSafeInteger(run.run_number) || run.run_number < 1 || !commitPattern.test(run.head_sha) || run.head_commit.id !== run.head_sha) {
+      throw new Error("\u53EF\u9009\u811A\u672C\u53D1\u884C\u8BB0\u5F55\u65E0\u6548\u3002");
+    }
+    return { commit: run.head_sha, digest, run: run.run_number };
+  }
+  function pinnedSources(commit, path) {
+    if (!commitPattern.test(commit)) throw new Error("\u65E0\u6548\u7684\u6765\u6E90\u63D0\u4EA4\u3002");
+    const suffix = "/optional-modules/" + path;
+    return [
+      { label: "GitHub Raw", url: "https://raw.githubusercontent.com/" + repo + "/" + commit + suffix },
+      ...["cdn", "fastly", "testingcf"].map((host) => ({
+        label: host + " jsDelivr",
+        url: "https://" + host + ".jsdelivr.net/gh/" + repo + "@" + commit + suffix
+      }))
+    ];
+  }
+  function compareVersions2(next, old) {
+    if (typeof next !== "string" || !versionPattern.test(next)) throw new Error("\u7248\u672C\u53F7\u683C\u5F0F\u65E0\u6548\u3002");
+    const a = next.split(".").map(Number), b = old.split(".").map(Number);
+    for (let i = 0; i < 4; i++) {
+      const delta = (a[i] || 0) - (b[i] || 0);
+      if (delta) return delta;
+    }
+    return 0;
+  }
+  function readCatalog(manifest, previous = policies) {
+    const list = manifest?.packages;
+    if (manifest?.schema !== 1 || manifest.channel !== "stable" || !Array.isArray(list) || list.length !== Object.keys(policies).length) throw new Error("\u53EF\u9009\u811A\u672C\u6E05\u5355\u7ED3\u6784\u65E0\u6548\u3002");
+    const next = /* @__PURE__ */ Object.create(null);
+    for (const policy of Object.values(policies)) {
+      const key = policy.key;
+      const entry = list.find((item) => item?.key === key);
+      if (!entry || entry.script_id !== policy.id || entry.name !== policy.displayName || entry.independent !== true || entry.presentation_version !== 1 || !Number.isInteger(entry.size_bytes) || entry.size_bytes < policy.minBytes || entry.size_bytes > policy.maxBytes || typeof entry.sha256 !== "string" || !digestPattern.test(entry.sha256) || ![entry.author, entry.description, entry.entry_location].every((s) => typeof s === "string" && s.trim() && s.length <= 256) || !Array.isArray(entry.sources) || entry.sources.length < 2 || entry.sources.length > 4) {
+        throw new Error("\u53EF\u9009\u811A\u672C\u4FE1\u606F\u65E0\u6548\uFF1A" + key);
+      }
+      const old = previous[key];
+      const delta = compareVersions2(entry.version, old.version);
+      if (delta < 0 || !delta && (entry.version !== old.version || old.sha256 && (entry.sha256 !== old.sha256 || entry.size_bytes !== old.sizeBytes)) || delta > 0 && entry.sha256 === old.sha256) throw new Error("\u4E0D\u53EF\u964D\u7EA7\u3001\u66FF\u6362\u540C\u7248\u811A\u672C\u6216\u7A7A\u5347\u7248\uFF1A" + key);
+      const filename = key + "-v" + entry.version + ".json";
+      const commit = /[/@]([a-f0-9]{40})\/optional-modules\//.exec(entry.sources[0]?.url)?.[1];
+      const allowed = pinnedSources(commit, key + "/" + filename);
+      const urls = new Set(entry.sources.map((item) => item?.url));
+      const sources = allowed.filter((item) => urls.has(item.url));
+      if (entry.filename !== filename || sources.length !== entry.sources.length || !delta && old.sourceCommit && old.sourceCommit !== commit) throw new Error("\u6E05\u5355\u6765\u6E90\u4E0D\u53D7\u4FE1\u4EFB\uFF1A" + key);
+      next[key] = {
+        ...policy,
+        version: entry.version,
+        scriptName: policy.prefix + entry.version,
+        sha256: entry.sha256,
+        sizeBytes: entry.size_bytes,
+        sourceCommit: commit,
+        sources,
+        summary: entry.description,
+        entry: entry.entry_location,
+        author: entry.author
+      };
+    }
+    return next;
+  }
+  var policies = Object.freeze({
+    "theme-wallpaper": Object.freeze({
+      key: "theme-wallpaper",
+      id: "d354e7f5-1719-4942-a63d-71f6db16c059",
+      displayName: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
+      prefix: "\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A (\u7EC8\u6781\u5B58\u50A8\u7248) \xB7 \u539F\u751F\u56FE\u5E93\u591A\u9009 v",
+      version: "4.1",
+      sha256: "e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8",
+      sizeBytes: 42582,
+      sourceCommit: "0dce101ee37f53dbc1e324bb4f027ffba7908105",
+      minBytes: 1e3,
+      maxBytes: 2e5,
+      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300C\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\u300D\uFF1F\u4E0D\u4F1A\u5220\u9664\u539F\u751F\u56FE\u5E93\u56FE\u7247\uFF0C\u4E5F\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u4FDD\u5B58\u7684\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002",
+      cleanup(runtimeWindow2) {
+        try {
+          runtimeWindow2["theme-bg-binder"]?.cleanup?.();
+        } catch {
+        }
+      }
+    }),
+    "freesia-override": Object.freeze({
+      key: "freesia-override",
+      id: "66c0243c-e963-48a3-a960-ed641bbb332e",
+      displayName: "Freesia \u8986\u76D6\u4FA0",
+      prefix: "Freesia \u8986\u76D6\u4FA0 v",
+      version: "1.88.26",
+      sha256: "78df58cb2d8c424f2cac3ec74b3323c9e6f3551e27117d64cee4d16920576c9a",
+      sizeBytes: 343254,
+      sourceCommit: "38b7da587aee6e6cd31c88f5c2d5683c9f9047ef",
+      minBytes: 1e4,
+      maxBytes: 4e5,
+      removeConfirm: "\u786E\u8BA4\u5378\u8F7D Freesia \u8986\u76D6\u4FA0\uFF1F\u5DF2\u4FDD\u5B58\u7684\u5B57\u4F53\u3001\u4E3B\u9898 CSS \u548C\u5E03\u5C40\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
+      cleanup(runtimeWindow2) {
+        try {
+          runtimeWindow2.__FreesiaOverrideRuntime?.cleanup?.();
+        } catch {
+        }
+      }
+    }),
+    "freesia-mobile-edit": Object.freeze({
+      key: "freesia-mobile-edit",
+      id: "b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309",
+      displayName: "Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      prefix: "Freesia Mobile Edit \xB7 \u79FB\u52A8\u7AEF\u6D88\u606F\u7F16\u8F91\u4F18\u5316 v",
+      version: "1.3.4",
+      sha256: "99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01",
+      sizeBytes: 79909,
+      sourceCommit: "fa38822b855d3a3badc0241a5461d05dc8471846",
+      minBytes: 1e4,
+      maxBytes: 25e4,
+      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\uFF1F\u5DF2\u4FDD\u5B58\u7684\u7F16\u8F91\u680F\u5916\u89C2\u4E0E\u9AD8\u5EA6\u8BBE\u7F6E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
+      cleanup(runtimeWindow2, hostWin) {
+        try {
+          runtimeWindow2?.__freesiaMobileEditV1?.cleanup?.();
+        } catch {
+        }
+        try {
+          if (hostWin && hostWin !== runtimeWindow2) hostWin.__freesiaMobileEditV1?.cleanup?.();
+        } catch {
+        }
+      }
+    })
+  });
+
+  // runtime/core/optional-presentation.js
+  var OPTIONAL_DISPLAY = Object.freeze({
+    wallpaper: {
+      name: "\u{1F3A8} \u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
+      summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
+      author: "\u5C0F\u677E\u9F20 & Gemini",
+      entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
+      intro: "\u7ED9\u4E0D\u540C UI \u4E3B\u9898\u4FDD\u5B58\u5404\u81EA\u7684\u58C1\u7EB8\u3002\u5207\u6362\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u7684\u539F\u751F\u56FE\u5E93\u56FE\u7247\u4E2D\u81EA\u52A8\u9009\u62E9\u80CC\u666F\u3002",
+      features: [
+        { title: "\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A", items: [
+          "\u6BCF\u4E2A UI \u4E3B\u9898\u53EF\u4EE5\u7ED1\u5B9A\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u5230\u5BF9\u5E94\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u56FE\u7247\u4E2D\u968F\u673A\u9009\u62E9\u3002",
+          "\u4E0D\u9700\u8981\u4E3A\u6BCF\u4F4D\u89D2\u8272\u91CD\u590D\u8BBE\u7F6E\u58C1\u7EB8\uFF0C\u56FE\u7247\u6765\u81EA\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u3002"
+        ] },
+        { title: "\u539F\u751F\u56FE\u5E93\u9009\u56FE", items: [
+          "\u901A\u8FC7\u300C\u770B\u56FE\u591A\u9009\u300D\u5728\u539F\u751F\u56FE\u5E93\u52FE\u9009\u56FE\u7247\uFF0C\u652F\u6301\u8DE8\u6587\u4EF6\u5939\u7EE7\u7EED\u6311\u9009\u3001\u6279\u91CF\u8FFD\u52A0\u4E0E\u89E3\u7ED1\u3002",
+          "\u7BA1\u7406\u9762\u677F\u63D0\u4F9B\u4E3B\u9898\u641C\u7D22\u3001\u91CD\u590D\u56FE\u7247\u8FC7\u6EE4\uFF1B\u9009\u56FE\u65F6\u4E0D\u4F1A\u7ACB\u5373\u5E94\u7528\u58C1\u7EB8\u3002"
+        ] },
+        { title: "\u914D\u7F6E\u4FDD\u5B58\u4E0E\u8054\u52A8", items: [
+          "\u7ED1\u5B9A\u4FE1\u606F\u4FDD\u5B58\u5230\u5168\u5C40\u53D8\u91CF\uFF1B\u811A\u672C\u6682\u505C\u6216\u7248\u672C\u66F4\u65B0\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u8BB0\u5F55\u3002",
+          "\u914D\u5957\u4FA0\u5207\u6362 UI \u4E3B\u9898\u540E\uFF0C\u672C\u811A\u672C\u53EF\u8BA9\u80CC\u666F\u8DDF\u968F\u5BF9\u5E94\u4E3B\u9898\u53D8\u5316\u3002"
+        ] }
+      ],
+      steps: [
+        "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+        "\u8FDB\u5165\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F\uFF0C\u70B9\u51FB\u9876\u90E8\u5DE5\u5177\u680F\u300C\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668\u300D\u3002",
+        "\u9009\u62E9\u9700\u8981\u7ED1\u5B9A\u58C1\u7EB8\u7684 UI \u4E3B\u9898\uFF0C\u4E5F\u53EF\u4F7F\u7528\u641C\u7D22\u67E5\u627E\u4E3B\u9898\uFF0C\u7136\u540E\u70B9\u51FB\u300C\u770B\u56FE\u591A\u9009\u300D\u3002",
+        "\u5728\u539F\u751F\u56FE\u5E93\u4E2D\u52FE\u9009\u56FE\u7247\uFF1B\u53EF\u4EE5\u66F4\u6362\u6587\u4EF6\u5939\u7EE7\u7EED\u9009\uFF0C\u52FE\u9009\u4E0D\u4EE3\u8868\u7ACB\u5373\u66F4\u6362\u5F53\u524D\u80CC\u666F\u3002",
+        "\u70B9\u51FB\u5E95\u90E8\u300C\u8FD4\u56DE\u5E76\u8FFD\u52A0\u300D\uFF0C\u56DE\u5230\u7BA1\u7406\u9762\u677F\u540E\u518D\u70B9\u51FB\u300C\u{1F4BE} \u4FDD\u5B58\u8BBE\u7F6E\u300D\u3002",
+        "\u4EE5\u540E\u624B\u52A8\u5207\u6362\u8BE5 UI \u4E3B\u9898\uFF0C\u6216\u8BA9\u914D\u5957\u4FA0\u5207\u6362\u4E3B\u9898\uFF0C\u5DF2\u7ED1\u5B9A\u7684\u58C1\u7EB8\u5C31\u4F1A\u8DDF\u968F\u3002"
+      ],
+      notes: [
+        "\u9700\u5148\u5728\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u91CC\u51C6\u5907\u53EF\u7528\u56FE\u7247\uFF1B\u804A\u5929\u72EC\u7ACB\u80CC\u666F\u9501\u5B9A\u53EF\u80FD\u8986\u76D6\u5168\u5C40\u80CC\u666F\u3002",
+        "\u505C\u7528\u6216\u5378\u8F7D\u811A\u672C\u4E0D\u4F1A\u4E3B\u52A8\u5220\u9664\u539F\u751F\u56FE\u7247\u548C\u7ED1\u5B9A\u4FE1\u606F\uFF1B\u9700\u8981\u6E05\u9664\u7ED1\u5B9A\u8BF7\u5728\u539F\u811A\u672C\u4E2D\u64CD\u4F5C\u3002",
+        "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
+      ]
+    },
+    override: {
+      name: "\u{1F524} Freesia \u8986\u76D6\u4FA0",
+      summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4E0E Gutter\uFF0F\u5934\u50CF\u5B9A\u4F4D",
+      author: "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09",
+      entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
+      intro: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF1A\u53EF\u4EE5\u8FB9\u770B\u804A\u5929\u8FB9\u8C03\u6574\u5E03\u5C40\u548C\u5B57\u4F53\u3002\u4E0D\u60F3\u4FEE\u6539\u4E3B\u9898 CSS\uFF0C\u4E5F\u80FD\u4EC5\u5F00\u542F\u5B9E\u65F6\u4F7F\u7528\u3002",
+      features: [
+        { title: "\u6C14\u6CE1\u5C45\u4E2D\u4E0E\u7559\u767D\u6D4B\u7B97", items: [
+          "\u901A\u8FC7\u6ED1\u5757\u8C03\u6574\u804A\u5929\u6D88\u606F\u6B63\u6587\u7684\u5DE6\u53F3\u7559\u767D\uFF0C\u89C2\u5BDF\u6C14\u6CE1/\u6B63\u6587\u7684\u5C45\u4E2D\u6548\u679C\uFF0C\u5E76\u6309\u9700\u9009\u62E9\u6D4B\u7B97\u8303\u56F4\u3002",
+          "\u5F00\u542F\u6D4B\u7B97\u65F6\uFF0C\u6700\u591A\u4E3A\u5F53\u524D\u53EF\u89C1\u7684 3 \u6761\u6D88\u606F\u663E\u793A\u8FB9\u754C\u8F85\u52A9\u7EBF\uFF1B\u9000\u51FA\u6D4B\u7B97\u540E\u4E0D\u6301\u7EED\u7ED8\u5236\u8F85\u52A9\u7EBF\u3002"
+        ] },
+        { title: "\u81EA\u5B9A\u4E49\u5B57\u4F53\u4E0E\u5B57\u4F53\u5E93", items: [
+          "\u53EF\u5207\u6362\u73B0\u6709\u5B57\u4F53\u9884\u8BBE\u3001\u6DFB\u52A0\u5728\u7EBF\u5B57\u4F53\u65B9\u6848\uFF0C\u4E5F\u53EF\u4E0A\u4F20 WOFF2\u3001WOFF\u3001TTF\u3001OTF \u5B57\u4F53\u672C\u4F53\u3002",
+          "\u652F\u6301\u5B57\u4F53\u9884\u89C8\u3001\u5B9E\u65F6\u4F7F\u7528\u3001\u65B9\u6848\u7BA1\u7406\u4E0E\u5220\u9664\u3002\u672C\u5730\u4E0A\u4F20\u5B57\u4F53\u4FDD\u5B58\u5230\u5F53\u524D\u8BBE\u5907\u7684 IndexedDB\u3002"
+        ] },
+        { title: "\u6B63\u6587\u6392\u7248\u4E0E\u5B57\u4F53\u6BD4\u4F8B", items: [
+          "\u5206\u522B\u8C03\u8282\u6B63\u6587\u884C\u9AD8\u3001\u6587\u5B57\u5B57\u95F4\u8DDD\u3001\u6BB5\u843D\u9996\u884C\u7F29\u8FDB\uFF08\u8DDF\u968F\u4E3B\u9898\u6216 2em\uFF09\uFF0C\u652F\u6301\u5B9E\u65F6\u9884\u89C8\u4E0E\u5E38\u9A7B\u4F7F\u7528\u3002",
+          "\u5B57\u4F53\u6BD4\u4F8B\u76F4\u63A5\u8054\u52A8\u9152\u9986\u300C\u7528\u6237\u8BBE\u7F6E\u300D\u91CC\u7684\u539F\u751F\u6570\u503C\uFF0C\u5728 iPhone TT \u5DF2\u53EF\u8C03\u8282\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u4E0D\u5199\u5165\u4E3B\u9898 CSS\u3002"
+        ] },
+        { title: "\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D", items: [
+          "\u8C03\u6574\u804A\u5929\u4E0E\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u53CA scrollbar-gutter \u7559\u4F4D\u65B9\u5F0F\uFF1B\u804A\u5929\u5BBD\u5EA6\u3001\u804A\u5929 Gutter \u548C\u5168\u5C40 Gutter \u9002\u914D PC \u4E0E Android\uFF0C\u5168\u5C40\u5BBD\u5EA6\u4EC5\u9002\u914D PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5176\u4ED6\u9762\u677F\u88AB\u6324\u538B\u3002",
+          "\u5206\u522B\u8C03\u8282 Char \u4E0E User \u5934\u50CF\u7684\u4F4D\u7F6E\uFF0C\u4FBF\u4E8E\u9002\u914D\u4E0D\u540C\u4E3B\u9898\u6392\u7248\u3002"
+        ] },
+        { title: "\u5B9E\u65F6\u6548\u679C\u4E0E CSS \u5199\u5165", items: [
+          "\u70B9\u51FB\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u53EF\u6682\u65F6\u67E5\u770B\u6548\u679C\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\u540E\u53EF\u5E38\u9A7B\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
+          "\u5B57\u4F53\u3001\u6392\u7248\u3001\u7559\u767D\u3001\u6EDA\u52A8\u6761\u3001\u5934\u50CF\u53EF\u5206\u522B\u7BA1\u7406\u5B9E\u65F6\u6548\u679C\uFF1B\u4E0D\u5199\u5165 CSS \u4E5F\u80FD\u4F7F\u7528\u3002",
+          "\u9700\u8981\u56FA\u5316\u5230\u4E3B\u9898\u65F6\uFF0C\u518D\u5355\u72EC\u4F7F\u7528 CSS \u5199\u5165\u53CA\u64A4\u9500\u529F\u80FD\uFF1B\u6700\u5C0F\u5316\u9762\u677F\u540E\u4ECD\u53EF\u89C2\u5BDF\u804A\u5929\u5E03\u5C40\u3002"
+        ] }
+      ],
+      steps: [
+        "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u4E2D\u5B89\u88C5\u5E76\u542F\u7528\u8986\u76D6\u4FA0\uFF1B\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+        "\u6253\u5F00\u9152\u9986\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\uFF0C\u70B9\u51FB\u300CFreesia \u8986\u76D6\u4FA0\u300D\u3002",
+        "\u5728\u5BF9\u5E94\u533A\u57DF\u8C03\u6574\u6C14\u6CE1\u7559\u767D\u3001\u5B57\u4F53\u3001\u884C\u9AD8\u3001\u5B57\u95F4\u8DDD\u3001\u6EDA\u52A8\u6761\u5BBD\u5EA6\u6216\u5934\u50CF\u4F4D\u7F6E\u3002",
+        "\u5148\u70B9\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u89C2\u5BDF\u6548\u679C\uFF1B\u8981\u9000\u51FA\u9884\u89C8\uFF0C\u70B9\u540C\u4E00\u4E2A\u6309\u94AE\u4E0A\u7684\u300C\u53D6\u6D88\u9884\u89C8\u300D\u3002",
+        "\u8981\u8BA9\u6548\u679C\u6301\u7EED\u751F\u6548\uFF0C\u70B9\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\uFF1B\u4E0D\u518D\u9700\u8981\u65F6\u70B9\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
+        "\u5982\u679C\u662F\u4E3B\u9898\u4F5C\u8005\uFF0C\u518D\u6309\u9700\u8981\u4F7F\u7528\u72EC\u7ACB\u7684\u300C\u5199\u5165\u4E3B\u9898 CSS\u300D\u53CA\u64A4\u9500\u64CD\u4F5C\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u59CB\u7EC8\u901A\u8FC7\u9152\u9986\u539F\u751F\u8BBE\u7F6E\u540C\u6B65\u3002"
+      ],
+      notes: [
+        "\u8986\u76D6\u4FA0\u662F\u72EC\u7ACB\u811A\u672C\uFF0CTLE \u4E0D\u63D0\u4F9B\u5B83\u7684\u8C03\u6821\u754C\u9762\uFF1B\u5165\u53E3\u59CB\u7EC8\u4F4D\u4E8E\u5E95\u680F\u6269\u5C55\u83DC\u5355\u3002",
+        "\u672C\u5730\u5B57\u4F53\u53EA\u5728\u5F53\u524D\u6D4F\u89C8\u5668\u6216 TT \u7684\u672C\u5730\u5E93\u4E2D\u4FDD\u5B58\uFF0CPC\u3001Android \u548C iPhone \u4E0D\u4F1A\u81EA\u52A8\u4E92\u76F8\u540C\u6B65\u3002",
+        "\u505C\u7528/\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u5199\u5165\u7684\u4E3B\u9898 CSS \u6216\u5DF2\u5BFC\u5165\u7684\u5B57\u4F53\u6587\u4EF6\u3002",
+        "\u90E8\u5206\u5B57\u5F62\u6570\u636E\u5F02\u5E38\u7684\u5B57\u4F53\u53EF\u80FD\u88AB\u6D4F\u89C8\u5668\u62D2\u7EDD\u89E3\u6790\uFF1B\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4EC5\u4F5C\u7528\u4E8E PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5185\u90E8\u9762\u677F\u88AB\u6324\u538B\uFF1BAndroid \u7684\u8986\u76D6\u5F0F\u6EDA\u52A8\u6761\u4E0D\u4E00\u5B9A\u4EA7\u751F\u53EF\u89C1\u7684 Gutter \u7559\u767D\u3002"
+      ]
+    },
+    mobileEdit: {
+      name: "\u{1F4F1} Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
+      author: "\u5C0F\u677E\u9F20 & Gemini 4",
+      entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
+      intro: "\u4E13\u4E3A\u624B\u673A\u548C\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u7684\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u589E\u5F3A\u5DE5\u5177\uFF1B\u4E0D\u642C\u8FD0 DOM\uFF0C\u5B8C\u6574\u7EE7\u627F\u5F53\u524D\u4E3B\u9898\u6837\u5F0F\uFF0CPC \u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
+      features: [
+        { title: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165", items: [
+          "\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u7684\u5C0F\u94C5\u7B14\u540E\u62E6\u622A\u539F\u751F\u81EA\u52A8\u805A\u7126\uFF0C\u4E0D\u7ACB\u5373\u5F39\u51FA\u8F93\u5165\u6CD5\uFF0C\u5E76\u81EA\u52A8\u5BF9\u9F50\u6D88\u606F\u5934\u90E8\u5230\u7B2C 1 \u884C\uFF1B\u8F7B\u70B9\u7F16\u8F91\u6846\u6587\u5B57\u540E\u518D\u5524\u8D77\u952E\u76D8\u3002"
+        ] },
+        { title: "\u9876\u5C42\u60AC\u6D6E\u7F16\u8F91\u680F\u4E0E\u51C6\u661F\u5B9A\u4F4D", items: [
+          "\u805A\u7126\u6253\u5B57\u65F6\u5C06\u539F\u7248\u7F16\u8F91\u6309\u94AE\u5355\u884C\u56FA\u5B9A\u5728\u8F93\u5165\u6CD5\u6B63\u4E0A\u65B9\uFF0C\u96F6 DOM \u642C\u8FD0\u5E76\u4FDD\u7559\u4E3B\u9898\u539F\u6709\u6309\u94AE\u5916\u89C2\u3002",
+          "\u53EF\u5728\u53D6\u6D88\u6309\u94AE\u5DE6\u4FA7\u63D2\u5165\u300C\u5B9A\u4F4D\u7F16\u8F91\u6846\u300D\u51C6\u661F\u6309\u94AE\uFF0C\u7FFB\u770B\u524D\u6587\u540E\u4E00\u952E\u79D2\u56DE\u5F53\u524D\u7F16\u8F91\u6846\u4E14\u4E0D\u6536\u8D77\u8F93\u5165\u6CD5\u3002"
+        ] },
+        { title: "\u7F16\u8F91\u6846\u9650\u9AD8\u4E0E\u9632\u906E\u6321", items: [
+          "\u5206\u522B\u9650\u5236\u6D4F\u89C8\u6001\uFF08\u9ED8\u8BA4 55 dvh\uFF09\u4E0E\u805A\u7126/\u8F93\u5165\u6CD5\u6001\uFF08\u9ED8\u8BA4 35 dvh\uFF09\u6700\u5927\u9AD8\u5EA6\uFF0C\u5E76\u81EA\u52A8\u8D34\u5408\u952E\u76D8\u4E0A\u65B9\u53EF\u7528\u89C6\u53E3\u7A7A\u95F4\uFF0C\u907F\u514D\u7F16\u8F91\u6846\u6216\u5E95\u680F\u8F93\u5165\u6846\u88AB\u906E\u6321\u3002"
+        ] },
+        { title: "\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u5168\u8986\u76D6", items: [
+          "\u540C\u65F6\u9002\u914D\u6B63\u6587\u6D88\u606F\uFF08.edit_textarea\uFF09\u4E0E\u601D\u7EF4\u94FE\uFF08.reasoning_edit_textarea\uFF09\u7F16\u8F91\u533A\u53CA\u5176\u64CD\u4F5C\u6309\u94AE\u3002"
+        ] },
+        { title: "\u60AC\u6D6E\u680F\u5916\u89C2\u4E0E\u5B9E\u65F6\u9884\u89C8", items: [
+          "\u5728\u6269\u5C55\u8BBE\u7F6E\u9762\u677F\u5185\u53EF\u5206\u522B\u5F00\u5173\u5E76\u81EA\u5B9A\u4E49\u60AC\u6D6E\u680F\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u53CA\u5404\u81EA\u900F\u660E\u5EA6\uFF0C\u5E76\u63D0\u4F9B\u5B9E\u65F6\u9884\u89C8\u6761\u3002"
+        ] }
+      ],
+      steps: [
+        "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+        "\u6253\u5F00\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\uFF08\u65B9\u5757\u56FE\u6807\uFF09\uFF0C\u627E\u5230\u5E76\u5C55\u5F00\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\u3002",
+        "\u6309\u9700\u8C03\u6574\u300C\u5148\u6D4F\u89C8\u540E\u8F93\u5165\u300D\u3001\u7F16\u8F91\u6846\u6D4F\u89C8\u6001/\u8F93\u5165\u6CD5\u6001\u6700\u5927\u9AD8\u5EA6\uFF0C\u4EE5\u53CA\u51C6\u661F\u5B9A\u4F4D\u6309\u94AE\u5F00\u5173\u3002",
+        "\u5728\u300C\u60AC\u6D6E\u6309\u94AE\u7EC4\u5916\u89C2\u300D\u4E2D\u8C03\u8282\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u4E0E\u900F\u660E\u5EA6\uFF0C\u5E76\u89C2\u5BDF\u5B9E\u65F6\u9884\u89C8\u6761\u6548\u679C\u3002",
+        "\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\u4E2D\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u5C0F\u94C5\u7B14\uFF0C\u5373\u53EF\u5148\u6D4F\u89C8\u518D\u70B9\u51FB\u7F16\u8F91\uFF0C\u5E76\u7528\u51C6\u661F\u6309\u94AE\u968F\u65F6\u5FEB\u901F\u5B9A\u4F4D\u3002"
+      ],
+      notes: [
+        "\u672C\u811A\u672C\u5165\u53E3\u4EC5\u4F4D\u4E8E\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\u5185\uFF0C\u4E0D\u5728\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u4E2D\u3002",
+        "\u4EC5\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\uFF08\u652F\u6301\u8F6F\u952E\u76D8/\u89E6\u63A7\u73AF\u5883\uFF09\u751F\u6548\uFF1BPC \u684C\u9762\u7AEF\u5904\u4E8E\u5F85\u673A\u72B6\u6001\uFF0C\u4E0D\u5F71\u54CD\u684C\u9762\u7F16\u8F91\u884C\u4E3A\u3002",
+        "\u8BBE\u7F6E\u4FDD\u5B58\u5728\u5F53\u524D\u8BBE\u5907 localStorage \u4E0E\u9152\u9986\u6269\u5C55\u8BBE\u7F6E\u4E2D\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u5DF2\u4FDD\u5B58\u914D\u7F6E\u3002",
+        "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
+      ]
+    }
+  });
+  var optionalDefinitions = [
+    { key: "theme-wallpaper", kind: "wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
+    { key: "freesia-override", kind: "override", details: OPTIONAL_DISPLAY.override },
+    { key: "freesia-mobile-edit", kind: "mobileEdit", details: OPTIONAL_DISPLAY.mobileEdit }
+  ];
+  function optionalDetails(key, state) {
+    const card = optionalDefinitions.find((item) => item.key === key);
+    if (!card) return null;
+    const details = card.details;
+    const version2 = state?.version || policies[key].version;
+    const author = state?.author || details.author;
+    return {
+      ...details,
+      metadata: "\u7248\u672C\uFF1Av" + version2 + " \xB7 \u4F5C\u8005\uFF1A" + author,
+      summary: state?.summary || details.summary,
+      entry: state?.entry || details.entry
+    };
   }
 
   // runtime/core/mobile-debugger.js
@@ -11166,40 +11902,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
     const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
-    const informationSettingRows = /* @__PURE__ */ new Map();
-    const informationProviders = [
-      ["preset", "\u9884\u8BBE", true],
-      ["preset-scheme", "\u9884\u8BBE\u65B9\u6848", false],
-      ["reasoning", "\u63A8\u7406\u683C\u5F0F", true],
-      ["api", "\u6A21\u578B", true],
-      ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
-      ["theme", "UI \u4E3B\u9898", true],
-      ["character", "\u89D2\u8272", true],
-      ["character-world-book", "\u89D2\u8272\u4E16\u754C\u4E66", false]
-    ];
-    const informationQuickIds = new Set(informationProviders.filter(([, , supportsQuick]) => supportsQuick).map(([id]) => id));
-    for (const [id, labelText, supportsQuick] of informationProviders) {
-      const row = makeNode(hostDocument2, "div", "tle-info-setting");
-      row.dataset.tleInfoSetting = id;
-      row.appendChild(makeNode(hostDocument2, "span", "", labelText));
-      const rowControls = {};
-      for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
-        const label = makeNode(hostDocument2, "label", "");
-        const input = hostDocument2.createElement("input");
-        input.type = "checkbox";
-        input.dataset.tleInfoId = id;
-        input.dataset.tleInfoOption = key;
-        if (key === "quick" && !supportsQuick) {
-          input.disabled = true;
-          input.title = id === "preset-scheme" ? "\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u65E0\u9700\u989D\u5916\u5FEB\u5207" : "\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
-        }
-        label.append(input, makeNode(hostDocument2, "small", "", caption));
-        row.appendChild(label);
-        rowControls[key] = input;
-      }
-      informationSettings.appendChild(row);
-      informationSettingRows.set(id, rowControls);
-    }
     const streamingShortcutRow = makeNode(hostDocument2, "div", "tle-info-setting");
     streamingShortcutRow.dataset.tleInfoStreamingSetting = "";
     streamingShortcutRow.appendChild(makeNode(hostDocument2, "span", "", "\u6D41\u5F0F\u4F20\u8F93"));
@@ -11209,7 +11911,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     streamingShortcutInput.dataset.tleInfoStreamOption = "enabled";
     streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument2, "small", "", "\u542F\u7528"));
     streamingShortcutRow.appendChild(streamingShortcutLabel);
-    informationSettings.prepend(streamingShortcutRow);
+    informationSettings.appendChild(streamingShortcutRow);
+    const informationRows = createInformationSettings(hostDocument2, informationSettings);
+    const initialStation = options.getModuleAPI?.("information-station");
+    informationRows.refresh(initialStation, initialStation?.getSettings?.());
     const informationHint = makeNode(
       hostDocument2,
       "p",
@@ -11408,167 +12113,37 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     characterLayoutStatus.dataset.tleLayoutCharacterStatus = "";
     characterLayoutRow.appendChild(characterLayoutStatus);
     layoutSection.append(presetLayoutRow, characterLayoutRow);
-    const OPTIONAL_DISPLAY = Object.freeze({
-      wallpaper: {
-        name: "\u{1F3A8} \u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
-        summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
-        version: "v4.1",
-        author: "\u5C0F\u677E\u9F20 & Gemini",
-        entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
-        intro: "\u7ED9\u4E0D\u540C UI \u4E3B\u9898\u4FDD\u5B58\u5404\u81EA\u7684\u58C1\u7EB8\u3002\u5207\u6362\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u7684\u539F\u751F\u56FE\u5E93\u56FE\u7247\u4E2D\u81EA\u52A8\u9009\u62E9\u80CC\u666F\u3002",
-        features: [
-          { title: "\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A", items: [
-            "\u6BCF\u4E2A UI \u4E3B\u9898\u53EF\u4EE5\u7ED1\u5B9A\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u5230\u5BF9\u5E94\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u56FE\u7247\u4E2D\u968F\u673A\u9009\u62E9\u3002",
-            "\u4E0D\u9700\u8981\u4E3A\u6BCF\u4F4D\u89D2\u8272\u91CD\u590D\u8BBE\u7F6E\u58C1\u7EB8\uFF0C\u56FE\u7247\u6765\u81EA\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u3002"
-          ] },
-          { title: "\u539F\u751F\u56FE\u5E93\u9009\u56FE", items: [
-            "\u901A\u8FC7\u300C\u770B\u56FE\u591A\u9009\u300D\u5728\u539F\u751F\u56FE\u5E93\u52FE\u9009\u56FE\u7247\uFF0C\u652F\u6301\u8DE8\u6587\u4EF6\u5939\u7EE7\u7EED\u6311\u9009\u3001\u6279\u91CF\u8FFD\u52A0\u4E0E\u89E3\u7ED1\u3002",
-            "\u7BA1\u7406\u9762\u677F\u63D0\u4F9B\u4E3B\u9898\u641C\u7D22\u3001\u91CD\u590D\u56FE\u7247\u8FC7\u6EE4\uFF1B\u9009\u56FE\u65F6\u4E0D\u4F1A\u7ACB\u5373\u5E94\u7528\u58C1\u7EB8\u3002"
-          ] },
-          { title: "\u914D\u7F6E\u4FDD\u5B58\u4E0E\u8054\u52A8", items: [
-            "\u7ED1\u5B9A\u4FE1\u606F\u4FDD\u5B58\u5230\u5168\u5C40\u53D8\u91CF\uFF1B\u811A\u672C\u6682\u505C\u6216\u7248\u672C\u66F4\u65B0\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u8BB0\u5F55\u3002",
-            "\u914D\u5957\u4FA0\u5207\u6362 UI \u4E3B\u9898\u540E\uFF0C\u672C\u811A\u672C\u53EF\u8BA9\u80CC\u666F\u8DDF\u968F\u5BF9\u5E94\u4E3B\u9898\u53D8\u5316\u3002"
-          ] }
-        ],
-        steps: [
-          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
-          "\u8FDB\u5165\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F\uFF0C\u70B9\u51FB\u9876\u90E8\u5DE5\u5177\u680F\u300C\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668\u300D\u3002",
-          "\u9009\u62E9\u9700\u8981\u7ED1\u5B9A\u58C1\u7EB8\u7684 UI \u4E3B\u9898\uFF0C\u4E5F\u53EF\u4F7F\u7528\u641C\u7D22\u67E5\u627E\u4E3B\u9898\uFF0C\u7136\u540E\u70B9\u51FB\u300C\u770B\u56FE\u591A\u9009\u300D\u3002",
-          "\u5728\u539F\u751F\u56FE\u5E93\u4E2D\u52FE\u9009\u56FE\u7247\uFF1B\u53EF\u4EE5\u66F4\u6362\u6587\u4EF6\u5939\u7EE7\u7EED\u9009\uFF0C\u52FE\u9009\u4E0D\u4EE3\u8868\u7ACB\u5373\u66F4\u6362\u5F53\u524D\u80CC\u666F\u3002",
-          "\u70B9\u51FB\u5E95\u90E8\u300C\u8FD4\u56DE\u5E76\u8FFD\u52A0\u300D\uFF0C\u56DE\u5230\u7BA1\u7406\u9762\u677F\u540E\u518D\u70B9\u51FB\u300C\u{1F4BE} \u4FDD\u5B58\u8BBE\u7F6E\u300D\u3002",
-          "\u4EE5\u540E\u624B\u52A8\u5207\u6362\u8BE5 UI \u4E3B\u9898\uFF0C\u6216\u8BA9\u914D\u5957\u4FA0\u5207\u6362\u4E3B\u9898\uFF0C\u5DF2\u7ED1\u5B9A\u7684\u58C1\u7EB8\u5C31\u4F1A\u8DDF\u968F\u3002"
-        ],
-        notes: [
-          "\u9700\u5148\u5728\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u91CC\u51C6\u5907\u53EF\u7528\u56FE\u7247\uFF1B\u804A\u5929\u72EC\u7ACB\u80CC\u666F\u9501\u5B9A\u53EF\u80FD\u8986\u76D6\u5168\u5C40\u80CC\u666F\u3002",
-          "\u505C\u7528\u6216\u5378\u8F7D\u811A\u672C\u4E0D\u4F1A\u4E3B\u52A8\u5220\u9664\u539F\u751F\u56FE\u7247\u548C\u7ED1\u5B9A\u4FE1\u606F\uFF1B\u9700\u8981\u6E05\u9664\u7ED1\u5B9A\u8BF7\u5728\u539F\u811A\u672C\u4E2D\u64CD\u4F5C\u3002",
-          "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
-        ]
-      },
-      override: {
-        name: "\u{1F524} Freesia \u8986\u76D6\u4FA0",
-        summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4E0E Gutter\uFF0F\u5934\u50CF\u5B9A\u4F4D",
-        version: "v1.88.26",
-        author: "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09",
-        entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
-        intro: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF1A\u53EF\u4EE5\u8FB9\u770B\u804A\u5929\u8FB9\u8C03\u6574\u5E03\u5C40\u548C\u5B57\u4F53\u3002\u4E0D\u60F3\u4FEE\u6539\u4E3B\u9898 CSS\uFF0C\u4E5F\u80FD\u4EC5\u5F00\u542F\u5B9E\u65F6\u4F7F\u7528\u3002",
-        features: [
-          { title: "\u6C14\u6CE1\u5C45\u4E2D\u4E0E\u7559\u767D\u6D4B\u7B97", items: [
-            "\u901A\u8FC7\u6ED1\u5757\u8C03\u6574\u804A\u5929\u6D88\u606F\u6B63\u6587\u7684\u5DE6\u53F3\u7559\u767D\uFF0C\u89C2\u5BDF\u6C14\u6CE1/\u6B63\u6587\u7684\u5C45\u4E2D\u6548\u679C\uFF0C\u5E76\u6309\u9700\u9009\u62E9\u6D4B\u7B97\u8303\u56F4\u3002",
-            "\u5F00\u542F\u6D4B\u7B97\u65F6\uFF0C\u6700\u591A\u4E3A\u5F53\u524D\u53EF\u89C1\u7684 3 \u6761\u6D88\u606F\u663E\u793A\u8FB9\u754C\u8F85\u52A9\u7EBF\uFF1B\u9000\u51FA\u6D4B\u7B97\u540E\u4E0D\u6301\u7EED\u7ED8\u5236\u8F85\u52A9\u7EBF\u3002"
-          ] },
-          { title: "\u81EA\u5B9A\u4E49\u5B57\u4F53\u4E0E\u5B57\u4F53\u5E93", items: [
-            "\u53EF\u5207\u6362\u73B0\u6709\u5B57\u4F53\u9884\u8BBE\u3001\u6DFB\u52A0\u5728\u7EBF\u5B57\u4F53\u65B9\u6848\uFF0C\u4E5F\u53EF\u4E0A\u4F20 WOFF2\u3001WOFF\u3001TTF\u3001OTF \u5B57\u4F53\u672C\u4F53\u3002",
-            "\u652F\u6301\u5B57\u4F53\u9884\u89C8\u3001\u5B9E\u65F6\u4F7F\u7528\u3001\u65B9\u6848\u7BA1\u7406\u4E0E\u5220\u9664\u3002\u672C\u5730\u4E0A\u4F20\u5B57\u4F53\u4FDD\u5B58\u5230\u5F53\u524D\u8BBE\u5907\u7684 IndexedDB\u3002"
-          ] },
-          { title: "\u6B63\u6587\u6392\u7248\u4E0E\u5B57\u4F53\u6BD4\u4F8B", items: [
-            "\u5206\u522B\u8C03\u8282\u6B63\u6587\u884C\u9AD8\u3001\u6587\u5B57\u5B57\u95F4\u8DDD\u3001\u6BB5\u843D\u9996\u884C\u7F29\u8FDB\uFF08\u8DDF\u968F\u4E3B\u9898\u6216 2em\uFF09\uFF0C\u652F\u6301\u5B9E\u65F6\u9884\u89C8\u4E0E\u5E38\u9A7B\u4F7F\u7528\u3002",
-            "\u5B57\u4F53\u6BD4\u4F8B\u76F4\u63A5\u8054\u52A8\u9152\u9986\u300C\u7528\u6237\u8BBE\u7F6E\u300D\u91CC\u7684\u539F\u751F\u6570\u503C\uFF0C\u5728 iPhone TT \u5DF2\u53EF\u8C03\u8282\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u4E0D\u5199\u5165\u4E3B\u9898 CSS\u3002"
-          ] },
-          { title: "\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D", items: [
-            "\u8C03\u6574\u804A\u5929\u4E0E\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u53CA scrollbar-gutter \u7559\u4F4D\u65B9\u5F0F\uFF1B\u804A\u5929\u5BBD\u5EA6\u3001\u804A\u5929 Gutter \u548C\u5168\u5C40 Gutter \u9002\u914D PC \u4E0E Android\uFF0C\u5168\u5C40\u5BBD\u5EA6\u4EC5\u9002\u914D PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5176\u4ED6\u9762\u677F\u88AB\u6324\u538B\u3002",
-            "\u5206\u522B\u8C03\u8282 Char \u4E0E User \u5934\u50CF\u7684\u4F4D\u7F6E\uFF0C\u4FBF\u4E8E\u9002\u914D\u4E0D\u540C\u4E3B\u9898\u6392\u7248\u3002"
-          ] },
-          { title: "\u5B9E\u65F6\u6548\u679C\u4E0E CSS \u5199\u5165", items: [
-            "\u70B9\u51FB\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u53EF\u6682\u65F6\u67E5\u770B\u6548\u679C\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\u540E\u53EF\u5E38\u9A7B\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
-            "\u5B57\u4F53\u3001\u6392\u7248\u3001\u7559\u767D\u3001\u6EDA\u52A8\u6761\u3001\u5934\u50CF\u53EF\u5206\u522B\u7BA1\u7406\u5B9E\u65F6\u6548\u679C\uFF1B\u4E0D\u5199\u5165 CSS \u4E5F\u80FD\u4F7F\u7528\u3002",
-            "\u9700\u8981\u56FA\u5316\u5230\u4E3B\u9898\u65F6\uFF0C\u518D\u5355\u72EC\u4F7F\u7528 CSS \u5199\u5165\u53CA\u64A4\u9500\u529F\u80FD\uFF1B\u6700\u5C0F\u5316\u9762\u677F\u540E\u4ECD\u53EF\u89C2\u5BDF\u804A\u5929\u5E03\u5C40\u3002"
-          ] }
-        ],
-        steps: [
-          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u4E2D\u5B89\u88C5\u5E76\u542F\u7528\u8986\u76D6\u4FA0\uFF1B\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
-          "\u6253\u5F00\u9152\u9986\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\uFF0C\u70B9\u51FB\u300CFreesia \u8986\u76D6\u4FA0\u300D\u3002",
-          "\u5728\u5BF9\u5E94\u533A\u57DF\u8C03\u6574\u6C14\u6CE1\u7559\u767D\u3001\u5B57\u4F53\u3001\u884C\u9AD8\u3001\u5B57\u95F4\u8DDD\u3001\u6EDA\u52A8\u6761\u5BBD\u5EA6\u6216\u5934\u50CF\u4F4D\u7F6E\u3002",
-          "\u5148\u70B9\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u89C2\u5BDF\u6548\u679C\uFF1B\u8981\u9000\u51FA\u9884\u89C8\uFF0C\u70B9\u540C\u4E00\u4E2A\u6309\u94AE\u4E0A\u7684\u300C\u53D6\u6D88\u9884\u89C8\u300D\u3002",
-          "\u8981\u8BA9\u6548\u679C\u6301\u7EED\u751F\u6548\uFF0C\u70B9\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\uFF1B\u4E0D\u518D\u9700\u8981\u65F6\u70B9\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
-          "\u5982\u679C\u662F\u4E3B\u9898\u4F5C\u8005\uFF0C\u518D\u6309\u9700\u8981\u4F7F\u7528\u72EC\u7ACB\u7684\u300C\u5199\u5165\u4E3B\u9898 CSS\u300D\u53CA\u64A4\u9500\u64CD\u4F5C\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u59CB\u7EC8\u901A\u8FC7\u9152\u9986\u539F\u751F\u8BBE\u7F6E\u540C\u6B65\u3002"
-        ],
-        notes: [
-          "\u8986\u76D6\u4FA0\u662F\u72EC\u7ACB\u811A\u672C\uFF0CTLE \u4E0D\u63D0\u4F9B\u5B83\u7684\u8C03\u6821\u754C\u9762\uFF1B\u5165\u53E3\u59CB\u7EC8\u4F4D\u4E8E\u5E95\u680F\u6269\u5C55\u83DC\u5355\u3002",
-          "\u672C\u5730\u5B57\u4F53\u53EA\u5728\u5F53\u524D\u6D4F\u89C8\u5668\u6216 TT \u7684\u672C\u5730\u5E93\u4E2D\u4FDD\u5B58\uFF0CPC\u3001Android \u548C iPhone \u4E0D\u4F1A\u81EA\u52A8\u4E92\u76F8\u540C\u6B65\u3002",
-          "\u505C\u7528/\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u5199\u5165\u7684\u4E3B\u9898 CSS \u6216\u5DF2\u5BFC\u5165\u7684\u5B57\u4F53\u6587\u4EF6\u3002",
-          "\u90E8\u5206\u5B57\u5F62\u6570\u636E\u5F02\u5E38\u7684\u5B57\u4F53\u53EF\u80FD\u88AB\u6D4F\u89C8\u5668\u62D2\u7EDD\u89E3\u6790\uFF1B\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4EC5\u4F5C\u7528\u4E8E PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5185\u90E8\u9762\u677F\u88AB\u6324\u538B\uFF1BAndroid \u7684\u8986\u76D6\u5F0F\u6EDA\u52A8\u6761\u4E0D\u4E00\u5B9A\u4EA7\u751F\u53EF\u89C1\u7684 Gutter \u7559\u767D\u3002"
-        ]
-      },
-      mobileEdit: {
-        name: "\u{1F4F1} Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-        summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
-        version: "v1.3.4",
-        author: "\u5C0F\u677E\u9F20 & Gemini 4",
-        entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-        intro: "\u4E13\u4E3A\u624B\u673A\u548C\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u7684\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u589E\u5F3A\u5DE5\u5177\uFF1B\u4E0D\u642C\u8FD0 DOM\uFF0C\u5B8C\u6574\u7EE7\u627F\u5F53\u524D\u4E3B\u9898\u6837\u5F0F\uFF0CPC \u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
-        features: [
-          { title: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165", items: [
-            "\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u7684\u5C0F\u94C5\u7B14\u540E\u62E6\u622A\u539F\u751F\u81EA\u52A8\u805A\u7126\uFF0C\u4E0D\u7ACB\u5373\u5F39\u51FA\u8F93\u5165\u6CD5\uFF0C\u5E76\u81EA\u52A8\u5BF9\u9F50\u6D88\u606F\u5934\u90E8\u5230\u7B2C 1 \u884C\uFF1B\u8F7B\u70B9\u7F16\u8F91\u6846\u6587\u5B57\u540E\u518D\u5524\u8D77\u952E\u76D8\u3002"
-          ] },
-          { title: "\u9876\u5C42\u60AC\u6D6E\u7F16\u8F91\u680F\u4E0E\u51C6\u661F\u5B9A\u4F4D", items: [
-            "\u805A\u7126\u6253\u5B57\u65F6\u5C06\u539F\u7248\u7F16\u8F91\u6309\u94AE\u5355\u884C\u56FA\u5B9A\u5728\u8F93\u5165\u6CD5\u6B63\u4E0A\u65B9\uFF0C\u96F6 DOM \u642C\u8FD0\u5E76\u4FDD\u7559\u4E3B\u9898\u539F\u6709\u6309\u94AE\u5916\u89C2\u3002",
-            "\u53EF\u5728\u53D6\u6D88\u6309\u94AE\u5DE6\u4FA7\u63D2\u5165\u300C\u5B9A\u4F4D\u7F16\u8F91\u6846\u300D\u51C6\u661F\u6309\u94AE\uFF0C\u7FFB\u770B\u524D\u6587\u540E\u4E00\u952E\u79D2\u56DE\u5F53\u524D\u7F16\u8F91\u6846\u4E14\u4E0D\u6536\u8D77\u8F93\u5165\u6CD5\u3002"
-          ] },
-          { title: "\u7F16\u8F91\u6846\u9650\u9AD8\u4E0E\u9632\u906E\u6321", items: [
-            "\u5206\u522B\u9650\u5236\u6D4F\u89C8\u6001\uFF08\u9ED8\u8BA4 55 dvh\uFF09\u4E0E\u805A\u7126/\u8F93\u5165\u6CD5\u6001\uFF08\u9ED8\u8BA4 35 dvh\uFF09\u6700\u5927\u9AD8\u5EA6\uFF0C\u5E76\u81EA\u52A8\u8D34\u5408\u952E\u76D8\u4E0A\u65B9\u53EF\u7528\u89C6\u53E3\u7A7A\u95F4\uFF0C\u907F\u514D\u7F16\u8F91\u6846\u6216\u5E95\u680F\u8F93\u5165\u6846\u88AB\u906E\u6321\u3002"
-          ] },
-          { title: "\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u5168\u8986\u76D6", items: [
-            "\u540C\u65F6\u9002\u914D\u6B63\u6587\u6D88\u606F\uFF08.edit_textarea\uFF09\u4E0E\u601D\u7EF4\u94FE\uFF08.reasoning_edit_textarea\uFF09\u7F16\u8F91\u533A\u53CA\u5176\u64CD\u4F5C\u6309\u94AE\u3002"
-          ] },
-          { title: "\u60AC\u6D6E\u680F\u5916\u89C2\u4E0E\u5B9E\u65F6\u9884\u89C8", items: [
-            "\u5728\u6269\u5C55\u8BBE\u7F6E\u9762\u677F\u5185\u53EF\u5206\u522B\u5F00\u5173\u5E76\u81EA\u5B9A\u4E49\u60AC\u6D6E\u680F\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u53CA\u5404\u81EA\u900F\u660E\u5EA6\uFF0C\u5E76\u63D0\u4F9B\u5B9E\u65F6\u9884\u89C8\u6761\u3002"
-          ] }
-        ],
-        steps: [
-          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
-          "\u6253\u5F00\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\uFF08\u65B9\u5757\u56FE\u6807\uFF09\uFF0C\u627E\u5230\u5E76\u5C55\u5F00\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\u3002",
-          "\u6309\u9700\u8C03\u6574\u300C\u5148\u6D4F\u89C8\u540E\u8F93\u5165\u300D\u3001\u7F16\u8F91\u6846\u6D4F\u89C8\u6001/\u8F93\u5165\u6CD5\u6001\u6700\u5927\u9AD8\u5EA6\uFF0C\u4EE5\u53CA\u51C6\u661F\u5B9A\u4F4D\u6309\u94AE\u5F00\u5173\u3002",
-          "\u5728\u300C\u60AC\u6D6E\u6309\u94AE\u7EC4\u5916\u89C2\u300D\u4E2D\u8C03\u8282\u5E95\u8272\u3001\u8FB9\u6846\u3001\u5706\u89D2\u3001\u9634\u5F71\u4E0E\u900F\u660E\u5EA6\uFF0C\u5E76\u89C2\u5BDF\u5B9E\u65F6\u9884\u89C8\u6761\u6548\u679C\u3002",
-          "\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\u4E2D\u70B9\u51FB\u6D88\u606F\u6216\u601D\u7EF4\u94FE\u5C0F\u94C5\u7B14\uFF0C\u5373\u53EF\u5148\u6D4F\u89C8\u518D\u70B9\u51FB\u7F16\u8F91\uFF0C\u5E76\u7528\u51C6\u661F\u6309\u94AE\u968F\u65F6\u5FEB\u901F\u5B9A\u4F4D\u3002"
-        ],
-        notes: [
-          "\u672C\u811A\u672C\u5165\u53E3\u4EC5\u4F4D\u4E8E\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F\u5185\uFF0C\u4E0D\u5728\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u4E2D\u3002",
-          "\u4EC5\u5728\u624B\u673A\u6216\u89E6\u5C4F\u8BBE\u5907\uFF08\u652F\u6301\u8F6F\u952E\u76D8/\u89E6\u63A7\u73AF\u5883\uFF09\u751F\u6548\uFF1BPC \u684C\u9762\u7AEF\u5904\u4E8E\u5F85\u673A\u72B6\u6001\uFF0C\u4E0D\u5F71\u54CD\u684C\u9762\u7F16\u8F91\u884C\u4E3A\u3002",
-          "\u8BBE\u7F6E\u4FDD\u5B58\u5728\u5F53\u524D\u8BBE\u5907 localStorage \u4E0E\u9152\u9986\u6269\u5C55\u8BBE\u7F6E\u4E2D\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u5DF2\u4FDD\u5B58\u914D\u7F6E\u3002",
-          "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
-        ]
-      }
-    });
     const groupingSection = makeNode(hostDocument2, "section", "tle-section");
     groupingSection.dataset.tleEngineSection = "grouping";
     groupingSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u5217\u8868\u5206\u7EC4"));
-    const groupingSettings = /* @__PURE__ */ new Map([
-      ["regex-grouping-enabled", { id: "regex.grouping", name: "\u6B63\u5219\u5206\u7EC4", help: "\u539F\u751F\u6B63\u5219\u5217\u8868\u5206\u7EC4\u3001\u641C\u7D22\u548C\u6279\u91CF\u7BA1\u7406\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u539F\u6B63\u5219\u7BA1\u7406\u811A\u672C\u3002" }],
-      ["preset-grouping-enabled", { id: "preset.grouping", name: "\u9884\u8BBE\u5206\u7EC4", help: "\u81EA\u52A8\u8BC6\u522B\u63D0\u793A\u8BCD\u5206\u7EC4\u5E76\u6298\u53E0\uFF0C\u4E0D\u4FEE\u6539\u63D0\u793A\u8BCD\u6570\u636E\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u542F\u7528\u524D\u8BF7\u5148\u505C\u7528\u5176\u4ED6\u4F1A\u64CD\u4F5C\u539F\u751F\u9884\u8BBE\u5217\u8868\u7684\u5206\u7EC4\u3001\u6298\u53E0\u6216\u9690\u85CF\u811A\u672C\uFF0C\u5305\u62EC\u9884\u8BBE\u7ED1\u5B9A\u811A\u672C\u5185\u7F6E\u7684\u540C\u7C7B\u529F\u80FD\uFF1B\u540C\u65F6\u8FD0\u884C\u53EF\u80FD\u5BFC\u81F4\u5206\u7EC4\u6761\u76EE\u65E0\u6CD5\u5C55\u5F00\u6216\u9690\u85CF\u3002" }],
-      ["world-info-layout-enabled", { id: "world-info.layout", name: "\u4E16\u754C\u4E66\u5E03\u5C40", help: "\u79FB\u52A8\u7AEF Select2 \u641C\u7D22\u6062\u590D\u3001\u5168\u5C40\u4E16\u754C\u4E66\u5206\u79BB\u6807\u7B7E\u3001PC \u5355\u884C / \u79FB\u52A8\u7AEF\u4E24\u884C\u5DE6\u5C55\u64CD\u4F5C\u6761\u4E0E\u53CC\u6298\u53E0\u62BD\u5C49\uFF1B\u9ED8\u8BA4\u5173\u95ED\u3002\u5982\u5DF2\u542F\u7528\u67CF\u5B9D\u7BB1\u7B49\u6269\u5C55\u7684\u4E16\u754C\u4E66\u5E03\u5C40\u4F18\u5316\uFF0C\u8BF7\u4FDD\u6301\u5173\u95ED\u4EE5\u514D\u51B2\u7A81\u3002" }]
-    ]);
-    for (const [key, item] of groupingSettings) {
-      if (key === "world-info-layout-enabled") continue;
-      item.setting = makeSetting(key, item.name, "10px 0 0");
-      groupingSection.append(item.setting.label, makeNode(hostDocument2, "p", "tle-muted", item.help));
-    }
-    const worldInfoLayoutItem = groupingSettings.get("world-info-layout-enabled");
-    worldInfoLayoutItem.setting = makeSetting("world-info-layout-enabled", worldInfoLayoutItem.name, "10px 0 0");
-    layoutSection.append(worldInfoLayoutItem.setting.label, makeNode(hostDocument2, "p", "tle-muted", worldInfoLayoutItem.help));
     const presetSection = makeNode(hostDocument2, "section", "tle-section");
     presetSection.dataset.tleEngineSection = "preset-scheme";
     presetSection.appendChild(makeNode(hostDocument2, "div", "standoutHeader", "\u9884\u8BBE\u65B9\u6848\u4E0E\u914D\u5957"));
-    const presetReasoningSetting = makeSetting("preset-reasoning-enabled", "\u9884\u8BBE\u63A8\u7406\u914D\u5957", "10px 0 0");
-    const presetReasoningHint = makeNode(
-      hostDocument2,
-      "p",
-      "tle-muted",
-      "\u9ED8\u8BA4\u5F00\u542F\u3002\u4E3A\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE\u7ED1\u5B9A\u63A8\u7406\u683C\u5F0F\uFF0C\u5207\u6362\u9884\u8BBE\u65F6\u81EA\u52A8\u5E94\u7528\uFF0C\u652F\u6301\u76F4\u63A5\u65B0\u5EFA\u539F\u751F\u63A8\u7406\u683C\u5F0F\u3002\u5173\u95ED\u540E\u505C\u6B62\u81EA\u52A8\u5E94\u7528\u5E76\u79FB\u9664\u5165\u53E3\uFF0C\u4FDD\u7559\u5DF2\u6709\u683C\u5F0F\u53CA\u7ED1\u5B9A\u3002"
-    );
+    const packageSettings = createPackageSettings({
+      options,
+      sections: { grouping: groupingSection, layout: layoutSection, chat: chatSection, "preset-scheme": presetSection },
+      makeSetting,
+      makeHint: (text) => makeNode(hostDocument2, "p", "tle-muted", text),
+      report: (message) => {
+        status.textContent = message;
+      },
+      renderModules
+    });
     const presetActions = makeNode(hostDocument2, "div", "tle-action-group");
     const openPresetSchemeButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406");
     openPresetSchemeButton.type = "button";
     openPresetSchemeButton.dataset.tleOpenPresetSchemeManager = "true";
     openPresetSchemeButton.addEventListener("click", () => {
+      if (options.openPresetSchemeManager?.()) return;
       const entry = hostDocument2.querySelector("[data-tle-preset-scheme-entry]");
       if (!entry) {
-        status.textContent = presetReasoningSetting.input.checked ? "\u9884\u8BBE\u65B9\u6848\u5165\u53E3\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BF7\u786E\u8BA4\u539F\u751F\u9884\u8BBE\u9762\u677F\u5DF2\u52A0\u8F7D\u3002" : "\u8BF7\u5148\u5F00\u542F\u300C\u9884\u8BBE\u63A8\u7406\u914D\u5957\u300D\uFF0C\u624D\u80FD\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u3002";
+        status.textContent = packageSettings.isChecked("preset.companion") ? "\u9884\u8BBE\u65B9\u6848\u5165\u53E3\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BF7\u786E\u8BA4\u539F\u751F\u9884\u8BBE\u9762\u677F\u5DF2\u52A0\u8F7D\u3002" : "\u8BF7\u5148\u5F00\u542F\u300C\u9884\u8BBE\u63A8\u7406\u914D\u5957\u300D\uFF0C\u624D\u80FD\u6253\u5F00\u9884\u8BBE\u65B9\u6848\u7BA1\u7406\u3002";
         return;
       }
       entry.click();
     });
     presetActions.appendChild(openPresetSchemeButton);
-    presetSection.append(presetReasoningSetting.label, presetReasoningHint, presetActions);
+    presetSection.appendChild(presetActions);
     const optionalSection = makeNode(hostDocument2, "section", "tle-section");
     optionalSection.dataset.tleEngineSection = "optional";
     const optionalHeading = makeNode(hostDocument2, "div", "standoutHeader", "\u53EF\u9009\u529F\u80FD\u5305");
@@ -11582,13 +12157,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     optionalSection.append(optionalHeading, optionalHint);
     const optionalList = makeNode(hostDocument2, "div", "tle-optional-package-list");
     const optionalCards = /* @__PURE__ */ new Map();
-    const optionalDefinitions = [
-      { key: "theme-wallpaper", kind: "wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
-      { key: "freesia-override", kind: "override", details: OPTIONAL_DISPLAY.override },
-      { key: "freesia-mobile-edit", kind: "mobileEdit", details: OPTIONAL_DISPLAY.mobileEdit }
-    ];
     for (const definition of optionalDefinitions) {
-      const details = definition.details;
+      const details = optionalDetails(definition.key);
       const card = makeNode(hostDocument2, "article", "tle-optional-card");
       card.dataset.tleOptionalCard = definition.key;
       card.dataset.tleOptionalKind = definition.kind;
@@ -11610,7 +12180,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       cardHeader.append(copy, detailsButton);
       const meta = makeNode(hostDocument2, "div", "tle-optional-meta");
       meta.append(
-        makeNode(hostDocument2, "small", "tle-optional-version", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
+        makeNode(hostDocument2, "small", "tle-optional-version", details.metadata),
         makeNode(hostDocument2, "small", "tle-optional-entry", "\u5165\u53E3\uFF1A" + details.entry)
       );
       const statusNode = makeNode(hostDocument2, "p", "tle-optional-status", "\u6B63\u5728\u68C0\u67E5\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u2026");
@@ -11636,16 +12206,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       card.append(cardHeader, meta, statusNode, actionGroup);
       optionalList.appendChild(card);
-      optionalCards.set(definition.key, { card, statusNode, actionButtons, detailsButton });
+      optionalCards.set(definition.key, {
+        card,
+        statusNode,
+        actionButtons,
+        detailsButton,
+        summary: copy.querySelector(".tle-optional-summary"),
+        metadata: meta.querySelector(".tle-optional-version"),
+        entry: meta.querySelector(".tle-optional-entry")
+      });
     }
     optionalSection.appendChild(optionalList);
-    const OPTIONAL_KEY_TO_KIND = {
-      "theme-wallpaper": "wallpaper",
-      "freesia-override": "override",
-      "freesia-mobile-edit": "mobileEdit"
-    };
     function openOptionalDetails(key, trigger) {
-      const details = OPTIONAL_DISPLAY[OPTIONAL_KEY_TO_KIND[key]];
+      const details = optionalDetails(key, options.optionalScripts?.getStatus?.()?.packages?.[key]);
       if (!details) return false;
       if (!quickUIView) {
         status.textContent = "\u529F\u80FD\u8BF4\u660E\u5F39\u7A97\u6682\u4E0D\u53EF\u7528\uFF1AQuick UI \u670D\u52A1\u5C1A\u672A\u8FDE\u63A5\u3002";
@@ -11655,7 +12228,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const body = quickUIView.node("div", "tle-optional-detail-content");
       body.append(
         quickUIView.node("p", "", details.intro),
-        quickUIView.node("p", "tle-muted", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
+        quickUIView.node("p", "tle-muted", details.metadata),
         quickUIView.node("p", "tle-muted", "\u5165\u53E3\uFF1A" + details.entry),
         quickUIView.node("strong", "tle-optional-detail-title", "\u4E3B\u8981\u529F\u80FD")
       );
@@ -12112,6 +12685,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       button.addEventListener("click", () => {
         setActiveTab(tab.id);
+        if (tab.id === "extensions") void refreshOptionalScripts("check");
       });
       tabButtons.set(tab.id, button);
       tabBar.appendChild(button);
@@ -12140,8 +12714,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     panel.append(panelShell);
     let destroyed = false;
     let busy = false;
-    let presetReasoningBusy = false;
-    let groupingBusy = false;
     let lease = null;
     const unmount = uiRoot.mountToBody(panel);
     const unregisterSurface = surfaces.register("engine-hub", panel);
@@ -12295,6 +12867,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function renderModules() {
       const result = typeof options.getModuleStatus === "function" ? options.getModuleStatus() : [];
       const list = Array.isArray(result) ? result : [];
+      packageSettings.refresh(list);
       moduleHealthSummary.textContent = list.length ? list.length + " \u4E2A\u529F\u80FD\u5305" : "\u672A\u8BFB\u53D6";
       modules.replaceChildren();
       moduleHeader.hidden = !list.length;
@@ -12312,40 +12885,48 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         modules.appendChild(row);
       }
     }
-    function readLegacyBoolean(key, fallback) {
-      try {
-        const value = hostWindow2.localStorage.getItem(key);
-        return value === null ? fallback : value === "true";
-      } catch {
-        return fallback;
-      }
-    }
-    function writeLegacyBoolean(key, value) {
-      try {
-        hostWindow2.localStorage.setItem(key, String(Boolean(value)));
-      } catch {
-      }
-    }
+    const featureSettings = createFeatureSettings(options, [
+      recordPreviewInput,
+      pcHamburgerSetting.input,
+      globalSearchSetting.input,
+      edgeSwipeSetting.input,
+      chatToolsSetting.input,
+      maskSetting.input,
+      quickActionsSetting.input,
+      scrollSetting.input,
+      fadeSetting.input,
+      fadePaddingSetting.input
+    ]);
     function refreshOptionalScriptUI() {
       const managerState = options.optionalScripts?.getStatus?.() || null;
       for (const [key, record] of optionalCards) {
         const packageState = managerState?.packages?.[key] || null;
         const mode = packageState?.mode || "unavailable";
+        const details = optionalDetails(key, packageState);
+        record.metadata.textContent = details.metadata;
+        record.summary.textContent = details.summary;
+        record.entry.textContent = "\u5165\u53E3\uFF1A" + details.entry;
+        record.detailsButton.disabled = !!managerState?.checking;
         record.card.dataset.optionalMode = mode;
         record.statusNode.textContent = packageState?.message || (managerState ? "\u811A\u672C\u72B6\u6001\u5C1A\u672A\u8BFB\u53D6\u3002" : "\u53EF\u9009\u529F\u80FD\u5305\u7BA1\u7406\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002");
+        if (managerState?.checking) record.statusNode.textContent += " \xB7 \u6B63\u5728\u68C0\u67E5\u7248\u672C\u2026";
+        else if (managerState?.catalogError) record.statusNode.textContent += " \xB7 " + managerState.catalogError;
         for (const [action, button] of record.actionButtons) {
           const visible = action === "refresh" || action === "install" && mode === "uninstalled" || action === "enable" && mode === "disabled" || action === "disable" && mode === "enabled" || action === "remove" && (mode === "enabled" || mode === "disabled");
           button.hidden = !visible;
-          button.disabled = !managerState || managerState.busy || mode === "unavailable" || mode === "error" || mode === "collision";
+          button.disabled = !managerState || managerState.busy || managerState.checking && (action === "refresh" || action === "install") || mode === "unavailable" || mode === "error" || mode === "collision";
         }
       }
     }
-    async function refreshOptionalScripts() {
+    async function refreshOptionalScripts(request = "local") {
       if (destroyed) return false;
       refreshOptionalScriptUI();
       if (typeof options.optionalScripts?.refresh !== "function") return false;
       try {
-        await options.optionalScripts.refresh();
+        const pending = request !== "local" && options.optionalScripts.checkCatalog ? options.optionalScripts.checkCatalog(request === "force") : options.optionalScripts.refresh();
+        refreshOptionalScriptUI();
+        await pending;
+        if (destroyed) return false;
         refreshOptionalScriptUI();
         return true;
       } catch (error) {
@@ -12371,62 +12952,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return false;
       }
     }
-    function refreshPresetReasoningSetting() {
-      const module = (options.getModuleStatus?.() || []).find((item) => item.id === "preset.companion");
-      presetReasoningSetting.input.checked = module?.enabled ?? module?.enabledByDefault ?? true;
-      presetReasoningSetting.input.disabled = presetReasoningBusy || !module || typeof options.setPackageEnabled !== "function" || ["starting", "stopping"].includes(module.status) || options.getCoreState?.()?.paused === true;
-    }
-    async function setPresetReasoningEnabled(enabled) {
-      if (presetReasoningBusy || destroyed) return;
-      presetReasoningBusy = true;
-      presetReasoningSetting.input.disabled = true;
-      try {
-        const result = await options.setPackageEnabled("preset.companion", enabled);
-        if (result?.enabled !== enabled) throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
-        if (!destroyed) status.textContent = enabled ? "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u5DF2\u542F\u7528\u3002" : "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u683C\u5F0F\u548C\u7ED1\u5B9A\u4FDD\u7559\u3002";
-      } catch (error) {
-        if (!destroyed) status.textContent = "\u9884\u8BBE\u63A8\u7406\u914D\u5957\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error);
-      } finally {
-        presetReasoningBusy = false;
-        if (!destroyed) {
-          refreshPresetReasoningSetting();
-          renderModules();
-        }
-      }
-    }
-    function refreshGroupingSettings() {
-      const modules2 = options.getModuleStatus?.() || [];
-      for (const item of groupingSettings.values()) {
-        const module = modules2.find((value) => value.id === item.id);
-        item.setting.input.checked = module?.enabled ?? module?.enabledByDefault ?? false;
-        item.setting.input.disabled = groupingBusy || !module || typeof options.setPackageEnabled !== "function" || ["starting", "stopping"].includes(module.status) || options.getCoreState?.()?.paused === true;
-      }
-    }
-    async function setGroupingEnabled(item, enabled) {
-      if (groupingBusy || destroyed) return;
-      groupingBusy = true;
-      refreshGroupingSettings();
-      try {
-        const result = await options.setPackageEnabled(item.id, enabled);
-        if (result?.enabled !== enabled) throw new Error("\u529F\u80FD\u5305\u72B6\u6001\u672A\u80FD\u4FDD\u5B58");
-        if (!destroyed) status.textContent = item.name + (enabled ? "\u5DF2\u542F\u7528\u3002" : "\u5DF2\u505C\u7528\uFF1B\u539F\u6709\u6570\u636E\u4FDD\u7559\u3002");
-      } catch (error) {
-        if (!destroyed) status.textContent = item.name + "\u542F\u505C\u5931\u8D25\uFF1A" + (error?.message || error);
-      } finally {
-        groupingBusy = false;
-        if (!destroyed) {
-          refreshGroupingSettings();
-          renderModules();
-        }
-      }
-    }
     function refreshSettings() {
-      refreshPresetReasoningSetting();
-      refreshGroupingSettings();
-      const navigationState = options.getModuleAPI?.("navigation")?.getStatus?.();
-      pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === "boolean" ? navigationState.pcHamburgerEnabled : readLegacyBoolean("tle.pcHamburgerEnabled", false);
-      globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === "boolean" ? navigationState.globalSearchEnabled : readLegacyBoolean("tle.globalSearch.enabled", true);
-      edgeSwipeSetting.input.checked = typeof navigationState?.edgeSwipeEnabled === "boolean" ? navigationState.edgeSwipeEnabled : readLegacyBoolean("tle.navigation.edgeSwipe", false);
+      const navigationState = featureSettings.refresh();
       const width = Number(navigationState?.railWidth) || Number(hostWindow2.localStorage.getItem("tle.sidebarInfo.navWidth")) || 260;
       navWidthInput.value = String(Math.min(420, Math.max(160, width)));
       navWidthOutput.textContent = navWidthInput.value + "px";
@@ -12468,38 +12995,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const chatToolsStatusText = chatToolsState?.enabled && chatToolsState.visible === false ? chatToolsVisibilityMessages[chatToolsReason] || (chatToolsReason.startsWith("surface-owner:") ? "\u5165\u53E3\u6682\u65F6\u9690\u85CF\uFF1A\u53E6\u4E00\u4E2A TLE \u5DE5\u4F5C\u533A\u6B63\u5728\u5360\u7528\u754C\u9762\u3002" : "\u5165\u53E3\u6682\u4E0D\u53EF\u89C1\uFF1B\u539F\u56E0\uFF1A" + (chatToolsReason || "\u5C1A\u672A\u53D6\u5F97\u8BCA\u65AD\u4FE1\u606F") + "\u3002") : "";
       chatToolsStatus.textContent = chatToolsStatusText;
       chatToolsStatus.hidden = !chatToolsStatusText;
-      chatToolsSetting.input.checked = readLegacyBoolean("tle.chatTools.enabled", true);
-      maskSetting.input.checked = readLegacyBoolean("tle.maskHero.enabled", false);
-      quickActionsSetting.input.checked = readLegacyBoolean("tle.chatQuickActions.enabled", true);
-      scrollSetting.input.checked = readLegacyBoolean("tle.scrollBottom.enabled", true);
-      fadeSetting.input.checked = readLegacyBoolean("tle.chatFade.enabled", false);
-      fadePaddingSetting.input.checked = readLegacyBoolean("tle.chatFade.bottomPadding", true);
-      const maskStatus = options.getModuleAPI?.("session.mask")?.getStatus?.();
-      if (typeof maskStatus?.enabled === "boolean") maskSetting.input.checked = maskStatus.enabled;
-      const fadeState = options.getModuleAPI?.("chat.fade")?.getStatus?.();
-      if (typeof fadeState?.enabled === "boolean") fadeSetting.input.checked = fadeState.enabled;
-      if (typeof fadeState?.bottomPaddingEnabled === "boolean") fadePaddingSetting.input.checked = fadeState.bottomPaddingEnabled;
-      const scrollState = options.getModuleAPI?.("chat.scroll-bottom")?.getStatus?.();
-      if (typeof scrollState?.enabled === "boolean") scrollSetting.input.checked = scrollState.enabled;
       const informationApi = options.getModuleAPI?.("information-station");
       const informationState = informationApi?.getSettings?.() || null;
-      for (const [id, controls] of informationSettingRows) {
-        const setting = informationState?.[id];
-        const available2 = Boolean(informationApi && setting);
-        controls.visible.checked = setting?.visible !== false;
-        controls.quick.checked = setting?.quick === true;
-        controls.jump.checked = setting?.jump === true;
-        controls.visible.disabled = !available2;
-        controls.quick.disabled = !available2 || !informationQuickIds.has(id);
-        controls.jump.disabled = !available2;
-      }
+      informationRows.refresh(informationApi, informationState);
       streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
       streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== "function";
       informationHint.textContent = informationApi ? "\u4FE1\u606F\u7AD9\u7531\u4E0A\u65B9\u5BFC\u822A\u680F\u5C55\u793A\u6A21\u5F0F\u63A7\u5236\uFF1A\u9009\u62E9\u300C\u5B8C\u6574\uFF1A\u56FE\u6807 + \u6587\u5B57 + \u4FE1\u606F\u7AD9\u300D\u5373\u53EF\u5F00\u542F\uFF1B\u5207\u6362\u5230\u6781\u7B80\u6216\u6807\u51C6\u6A21\u5F0F\u4F1A\u81EA\u52A8\u5173\u95ED\u3002\u9996\u6B21\u4F7F\u7528\u65F6\uFF0C\u6240\u6709\u53EF\u7528\u9879\u76EE\u9ED8\u8BA4\u52FE\u9009\u300C\u663E\u793A\u300D\u53CA\u652F\u6301\u7684\u300C\u5FEB\u5207 / \u8DF3\u8F6C\u300D\uFF1B\u4E0D\u9700\u8981\u7684\u9879\u76EE\u53EF\u5728\u4E0B\u65B9\u53D6\u6D88\u3002\u9884\u8BBE\u65B9\u6848\u76F4\u901A\u65B9\u6848\u7BA1\u7406\uFF0C\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C\u3002\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u5165\u53E3\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
-      const galleryHomeApi = options.getModuleAPI?.("gallery.home");
-      recordPreviewInput.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
-      recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== "function";
-      recordPreviewHint.textContent = galleryHomeApi ? "\u9ED8\u8BA4\u5F00\u542F\u3002\u5F00\u542F\u540E\u9996\u9875\u663E\u793A\u300C\u8BB0\u5F55\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u9996\u9875\u53F3\u4E0A\u89D2\u7684\u5207\u6362\u56FE\u6807\uFF0C\u53EF\u5FEB\u901F\u8FD4\u56DE\u9152\u9986\u9ED8\u8BA4\u9996\u9875\uFF0C\u518D\u6B21\u70B9\u51FB\u5373\u53EF\u5207\u56DE\u300C\u8BB0\u5F55\u9884\u89C8\u300D\u3002\u5173\u95ED\u540E\u6062\u590D\u9152\u9986\u539F\u751F\u9996\u9875\u3002\u8BB0\u5F55\u9884\u89C8\u5934\u50CF\u7531 TLE \u72EC\u7ACB\u63A7\u5236\uFF1A\u7EDF\u4E00 2:3 \u6BD4\u4F8B\u300112px \u5706\u89D2\u3001\u65E0\u8FB9\u6846\u548C\u65E0\u9634\u5F71\uFF0C\u4E0D\u5F71\u54CD\u9152\u9986\u539F\u751F\u5934\u50CF\u3002" : "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u542F\u505C\u72B6\u6001\u3002";
+      recordPreviewHint.textContent = !recordPreviewInput.disabled ? "\u9ED8\u8BA4\u5F00\u542F\u3002\u5F00\u542F\u540E\u9996\u9875\u663E\u793A\u300C\u8BB0\u5F55\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u9996\u9875\u53F3\u4E0A\u89D2\u7684\u5207\u6362\u56FE\u6807\uFF0C\u53EF\u5FEB\u901F\u8FD4\u56DE\u9152\u9986\u9ED8\u8BA4\u9996\u9875\uFF0C\u518D\u6B21\u70B9\u51FB\u5373\u53EF\u5207\u56DE\u300C\u8BB0\u5F55\u9884\u89C8\u300D\u3002\u5173\u95ED\u540E\u6062\u590D\u9152\u9986\u539F\u751F\u9996\u9875\u3002\u8BB0\u5F55\u9884\u89C8\u5934\u50CF\u7531 TLE \u72EC\u7ACB\u63A7\u5236\uFF1A\u7EDF\u4E00 2:3 \u6BD4\u4F8B\u300112px \u5706\u89D2\u3001\u65E0\u8FB9\u6846\u548C\u65E0\u9634\u5F71\uFF0C\u4E0D\u5F71\u54CD\u9152\u9986\u539F\u751F\u5934\u50CF\u3002" : "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u542F\u505C\u72B6\u6001\u3002";
       const workspaceStatus = options.getModuleAPI?.("host.workspaces")?.getStatus?.() || null;
       presetLayoutStatus.textContent = !workspaceStatus ? "\u5DE5\u4F5C\u533A\u6A21\u5757\u672A\u5C31\u7EEA" : workspaceStatus.desktop === false ? "\u4EC5\u684C\u9762\u7AEF\u53EF\u7528" : workspaceStatus.presetApplied ? "\u5DF2\u5E94\u7528" : "\u7B49\u5F85\u9884\u8BBE\u9762\u677F";
       characterLayoutStatus.textContent = !workspaceStatus ? "\u5DE5\u4F5C\u533A\u6A21\u5757\u672A\u5C31\u7EEA" : workspaceStatus.desktop === false ? "\u4EC5\u684C\u9762\u7AEF\u53EF\u7528" : workspaceStatus.characterApplied ? "\u5DF2\u5E94\u7528" : "\u7B49\u5F85\u89D2\u8272\u9762\u677F";
@@ -12635,6 +13137,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       try {
         const result = action === "pause-core" ? await options.pauseCore?.() : action === "resume-core" ? await options.resumeCore?.() : false;
         if (destroyed) return false;
+        renderModules();
         refreshDiagnosticsUI();
         diagnosticsStatus.textContent = result === true ? action === "pause-core" ? "\u5168\u90E8\u529F\u80FD\u5305\u5DF2\u6682\u505C\uFF1B\u63A7\u5236\u4E2D\u5FC3\u4ECD\u53EF\u7528\u4E8E\u6062\u590D\u3002" : "Core \u529F\u80FD\u5305\u5DF2\u6062\u590D\u3002" : "Core \u5B89\u5168\u64CD\u4F5C\u672A\u80FD\u5B8C\u6574\u5B8C\u6210\uFF1B\u8BF7\u68C0\u67E5\u8BCA\u65AD\u62A5\u544A\u3002";
         return result === true;
@@ -12670,9 +13173,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const compatibilityInput = event.target?.closest?.("[data-tle-compat-setting]");
       if (compatibilityInput && compatibilityInput.type !== "range") {
-        const key2 = compatibilityInput.dataset.tleCompatSetting;
+        const key = compatibilityInput.dataset.tleCompatSetting;
         let value = compatibilityInput.type === "checkbox" ? Boolean(compatibilityInput.checked) : compatibilityInput.value;
-        if (key2 === "panelBackgroundColor" || key2 === "navTextColor") {
+        if (key === "panelBackgroundColor" || key === "navTextColor") {
           value = String(value || "").trim();
           if (!/^#[0-9a-f]{6}$/i.test(value)) {
             refreshSettings();
@@ -12681,7 +13184,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }
           value = value.toLowerCase();
         }
-        const saved = options.hostCompatibility?.setSetting?.(key2, value);
+        const saved = options.hostCompatibility?.setSetting?.(key, value);
         if (saved !== true) {
           refreshSettings();
           status.textContent = "\u5BBF\u4E3B\u517C\u5BB9\u6027\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4 Core \u5B58\u50A8\u53EF\u7528\u3002";
@@ -12705,8 +13208,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const foldOption = event.target?.closest?.("[data-tle-fold-option]");
       if (foldOption) {
-        const key2 = foldOption.dataset.tleFoldOption;
-        const saved = options.nativeFolds?.setOption?.(key2, Boolean(foldOption.checked));
+        const key = foldOption.dataset.tleFoldOption;
+        const saved = options.nativeFolds?.setOption?.(key, Boolean(foldOption.checked));
         if (saved !== true) {
           refreshSettings();
           status.textContent = "\u6298\u53E0\u4FA0\u533A\u57DF\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4 Core \u5B58\u50A8\u53EF\u7528\u3002";
@@ -12730,16 +13233,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const infoOption = event.target?.closest?.("[data-tle-info-option]");
       if (infoOption) {
+        if (!informationRows.accepts(infoOption)) return;
         const id = infoOption.dataset.tleInfoId;
-        const key2 = infoOption.dataset.tleInfoOption;
+        const key = infoOption.dataset.tleInfoOption;
         const api = options.getModuleAPI?.("information-station");
-        const result = api?.setProviderSetting?.(id, key2, Boolean(infoOption.checked));
+        const result = api?.setProviderSetting?.(id, key, Boolean(infoOption.checked));
         if (result !== true) {
           refreshSettings();
           status.textContent = "\u4FE1\u606F\u7AD9\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u6B63\u5728\u8FD0\u884C\u3002";
           return;
         }
-        status.textContent = "\u4FE1\u606F\u7AD9\u300C" + id + "\u300D\u7684" + ({ visible: "\u663E\u793A", quick: "\u5FEB\u5207", jump: "\u8DF3\u8F6C" }[key2] || key2) + "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+        status.textContent = "\u4FE1\u606F\u7AD9\u300C" + id + "\u300D\u7684" + ({ visible: "\u663E\u793A", quick: "\u5FEB\u5207", jump: "\u8DF3\u8F6C" }[key] || key) + "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
         return;
       }
       const defaultPage = event.target?.closest?.('[data-tle-setting="chat-tools-default-page"]');
@@ -12767,93 +13271,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       const input = event.target?.closest?.("[data-tle-setting]");
       if (!input || input.type !== "checkbox") return;
-      const enabled = Boolean(input.checked);
-      const key = input.dataset.tleSetting;
-      if (groupingSettings.has(key)) {
-        if (groupingBusy || typeof options.setPackageEnabled !== "function") {
-          refreshGroupingSettings();
-          return;
-        }
-        void setGroupingEnabled(groupingSettings.get(key), enabled);
-        return;
-      }
-      if (key === "preset-reasoning-enabled") {
-        if (presetReasoningBusy || typeof options.setPackageEnabled !== "function") {
-          refreshPresetReasoningSetting();
-          return;
-        }
-        void setPresetReasoningEnabled(enabled);
-        return;
-      }
-      if (key === "record-preview-enabled") {
-        const api = options.getModuleAPI?.("gallery.home");
-        if (typeof api?.setEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
-          status.textContent = "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        writeLegacyBoolean("tle.home.recordPreview.enabled", enabled);
-        api.setEnabled(enabled);
-        status.textContent = enabled ? "\u8BB0\u5F55\u9884\u89C8\u5DF2\u542F\u7528\u3002" : "\u8BB0\u5F55\u9884\u89C8\u5DF2\u5173\u95ED\uFF1B\u539F\u6709\u8BB0\u5F55\u4E0E\u804A\u5929\u6587\u4EF6\u5747\u4FDD\u7559\u3002";
-        return;
-      }
-      if (key === "pc-hamburger") {
-        const api = options.getModuleAPI?.("navigation");
-        if (typeof api?.setPcHamburgerEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.pcHamburgerEnabled", false);
-          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        api.setPcHamburgerEnabled(enabled);
-      } else if (key === "global-search") {
-        const api = options.getModuleAPI?.("navigation");
-        if (typeof api?.setGlobalSearchEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.globalSearch.enabled", true);
-          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        api.setGlobalSearchEnabled(enabled);
-      } else if (key === "nav-edge-swipe") {
-        const api = options.getModuleAPI?.("navigation");
-        if (typeof api?.setEdgeSwipeEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.navigation.edgeSwipe", false);
-          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        api.setEdgeSwipeEnabled(enabled);
-      } else if (key === "chat-tools-enabled") {
-        writeLegacyBoolean("tle.chatTools.enabled", enabled);
-        options.chatTools?.setEnabled?.(enabled);
-        if (!enabled) {
-          writeLegacyBoolean("tle.maskHero.enabled", false);
-          maskSetting.input.checked = false;
-          options.getModuleAPI?.("session.mask")?.setEnabled?.(false);
-        }
-      } else if (key === "mask-hero-enabled") {
-        if (enabled && !readLegacyBoolean("tle.chatTools.enabled", true)) {
-          input.checked = false;
-          status.textContent = "\u8BF7\u5148\u542F\u7528\u4F1A\u8BDD\u4FA0\uFF0C\u518D\u542F\u7528\u4F2A\u88C5\u4FA0\u3002";
-          return;
-        }
-        const api = options.getModuleAPI?.("session.mask");
-        if (typeof api?.setEnabled !== "function") {
-          input.checked = readLegacyBoolean("tle.maskHero.enabled", false);
-          status.textContent = "\u4F2A\u88C5\u4FA0\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
-          return;
-        }
-        writeLegacyBoolean("tle.maskHero.enabled", enabled);
-        api.setEnabled(enabled);
-      } else if (key === "chat-quick-actions-enabled") {
-        writeLegacyBoolean("tle.chatQuickActions.enabled", enabled);
-        options.chatTools?.setQuickActionsEnabled?.(enabled);
-      } else if (key === "scroll-bottom-enabled") {
-        writeLegacyBoolean("tle.scrollBottom.enabled", enabled);
-      } else if (key === "chat-fade-enabled") {
-        writeLegacyBoolean("tle.chatFade.enabled", enabled);
-      } else if (key === "chat-fade-bottom-padding") {
-        writeLegacyBoolean("tle.chatFade.bottomPadding", enabled);
-      }
-      status.textContent = "\u804A\u5929\u529F\u80FD\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+      if (packageSettings.handle(input)) return;
+      const message = featureSettings.change(input);
+      if (message) status.textContent = message;
     }
     function onPanelInput(event) {
       const compatibilityColor = event.target?.closest?.('[data-tle-compat-setting="panelBackgroundColor"], [data-tle-compat-setting="navTextColor"]');
@@ -13050,7 +13470,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           } catch (error) {
             status.textContent = "\u529F\u80FD\u8BF4\u660E\u6253\u5F00\u5931\u8D25\uFF1A" + (error?.message || error);
           }
-        } else if (action === "refresh") void refreshOptionalScripts();
+        } else if (action === "refresh") void refreshOptionalScripts("force");
         else void performOptionalScriptAction(key, action);
         return;
       }
@@ -13074,6 +13494,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (destroyed) return false;
       close();
       destroyed = true;
+      packageSettings.destroy();
       try {
         mobileDebugger.destroy();
       } catch {
@@ -13478,100 +13899,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
 
   // runtime/core/optional-script-manager.js
-  var OWNER = "jerinmiss620-web";
-  var REPOSITORY = "Tavern-Layout-Engine";
-  var MANIFEST_COMMIT = "6209a337ad441921c37b8154d02f02b356ce51fc";
-  var MANIFEST_SOURCES = Object.freeze([
-    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@" + MANIFEST_COMMIT + "/optional-modules/manifest.json" },
-    { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" }
-  ]);
-  var PACKAGE_DEFINITIONS = Object.freeze({
-    "theme-wallpaper": Object.freeze({
-      key: "theme-wallpaper",
-      id: "d354e7f5-1719-4942-a63d-71f6db16c059",
-      displayName: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
-      scriptName: "\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A (\u7EC8\u6781\u5B58\u50A8\u7248) \xB7 \u539F\u751F\u56FE\u5E93\u591A\u9009 v4.1",
-      version: "4.1",
-      folder: "theme-wallpaper",
-      filename: "theme-wallpaper-v4.1.json",
-      sourceCommit: "0dce101ee37f53dbc1e324bb4f027ffba7908105",
-      sizeBytes: 42582,
-      sha256: "e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8",
-      minBytes: 1e3,
-      maxBytes: 2e5,
-      summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
-      entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
-      description: "\u4E3A\u4E0D\u540C UI \u4E3B\u9898\u7ED1\u5B9A\u9152\u9986\u539F\u751F\u56FE\u5E93\u4E2D\u7684\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u4E3B\u9898\u65F6\u53EF\u81EA\u52A8\u5E94\u7528\u5BF9\u5E94\u58C1\u7EB8\u3002",
-      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300C\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\u300D\uFF1F\u4E0D\u4F1A\u5220\u9664\u539F\u751F\u56FE\u5E93\u56FE\u7247\uFF0C\u4E5F\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u4FDD\u5B58\u7684\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002",
-      cleanup(runtimeWindow2) {
-        try {
-          runtimeWindow2["theme-bg-binder"]?.cleanup?.();
-        } catch {
-        }
-      }
-    }),
-    "freesia-override": Object.freeze({
-      key: "freesia-override",
-      id: "66c0243c-e963-48a3-a960-ed641bbb332e",
-      displayName: "Freesia \u8986\u76D6\u4FA0",
-      scriptName: "Freesia \u8986\u76D6\u4FA0 v1.88.26",
-      version: "1.88.26",
-      folder: "freesia-override",
-      filename: "freesia-override-v1.88.26.json",
-      sourceCommit: "38b7da587aee6e6cd31c88f5c2d5683c9f9047ef",
-      sizeBytes: 343254,
-      sha256: "78df58cb2d8c424f2cac3ec74b3323c9e6f3551e27117d64cee4d16920576c9a",
-      minBytes: 1e4,
-      maxBytes: 4e5,
-      summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D",
-      entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
-      description: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF0C\u53EF\u8C03\u6574\u804A\u5929\u6392\u7248\u3001\u5B57\u4F53\u3001\u6EDA\u52A8\u6761\u3001Gutter \u548C\u5934\u50CF\u5B9A\u4F4D\u3002",
-      removeConfirm: "\u786E\u8BA4\u5378\u8F7D Freesia \u8986\u76D6\u4FA0\uFF1F\u5DF2\u4FDD\u5B58\u7684\u5B57\u4F53\u3001\u4E3B\u9898 CSS \u548C\u5E03\u5C40\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
-      cleanup(runtimeWindow2) {
-        try {
-          runtimeWindow2.__FreesiaOverrideRuntime?.cleanup?.();
-        } catch {
-        }
-      }
-    }),
-    "freesia-mobile-edit": Object.freeze({
-      key: "freesia-mobile-edit",
-      id: "b6d9f4c2-8a3e-4b71-9e14-2c5f7a81d309",
-      displayName: "Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-      scriptName: "Freesia Mobile Edit \xB7 \u79FB\u52A8\u7AEF\u6D88\u606F\u7F16\u8F91\u4F18\u5316 v1.3.4",
-      version: "1.3.4",
-      folder: "freesia-mobile-edit",
-      filename: "freesia-mobile-edit-v1.3.4.json",
-      sourceCommit: "fa38822b855d3a3badc0241a5461d05dc8471846",
-      sizeBytes: 79909,
-      sha256: "99d235072ce257bdb38e015223e1c35818d3e262956e6aaca52eb0cda5c84b01",
-      minBytes: 1e4,
-      maxBytes: 25e4,
-      summary: "\u5148\u6D4F\u89C8\u540E\u8F93\u5165\uFF0F\u60AC\u6D6E\u7F16\u8F91\u680F\uFF0F\u51C6\u661F\u5B9A\u4F4D\uFF0F\u7F16\u8F91\u6846\u9650\u9AD8\uFF0F\u6B63\u6587\u4E0E\u601D\u7EF4\u94FE\u9002\u914D",
-      entry: "\u9152\u9986\u300C\u6269\u5C55\u7A0B\u5E8F\u300D\u9762\u677F \u2192 Freesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316",
-      description: "\u4E13\u4E3A\u624B\u673A\u4E0E\u89E6\u5C4F\u5E73\u677F\u4F18\u5316\u9152\u9986\u539F\u751F\u6D88\u606F\u4E0E\u601D\u7EF4\u94FE\u7F16\u8F91\u4F53\u9A8C\uFF1B\u684C\u9762\u7AEF\u81EA\u52A8\u4F11\u7720\u3002",
-      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300CFreesia \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316\u300D\uFF1F\u5DF2\u4FDD\u5B58\u7684\u7F16\u8F91\u680F\u5916\u89C2\u4E0E\u9AD8\u5EA6\u8BBE\u7F6E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
-      cleanup(runtimeWindow2, hostWin) {
-        try {
-          runtimeWindow2?.__freesiaMobileEditV1?.cleanup?.();
-        } catch {
-        }
-        try {
-          if (hostWin && hostWin !== runtimeWindow2) hostWin.__freesiaMobileEditV1?.cleanup?.();
-        } catch {
-        }
-      }
-    })
-  });
-  var ALLOWED_PACKAGE_HOSTS = /* @__PURE__ */ new Set([
-    "raw.githubusercontent.com",
-    "cdn.jsdelivr.net",
-    "fastly.jsdelivr.net",
-    "testingcf.jsdelivr.net"
-  ]);
   function runtimeWindowOf(hostWindow2) {
     try {
       return hostWindow2?.parent && hostWindow2.parent !== hostWindow2 ? hostWindow2.parent : hostWindow2;
@@ -13714,34 +14041,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     return sha256Fallback(bytes);
   }
-  function isManifestUrlAllowed(url) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
-      const rawMain = "/" + OWNER + "/" + REPOSITORY + "/refs/heads/main/optional-modules/manifest.json";
-      const rawPinned = "/" + OWNER + "/" + REPOSITORY + "/" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
-      const cdnPinned = "/gh/" + OWNER + "/" + REPOSITORY + "@" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
-      if (parsed.hostname === "raw.githubusercontent.com") {
-        return parsed.pathname === rawMain || parsed.pathname === rawPinned;
-      }
-      return ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "testingcf.jsdelivr.net"].includes(parsed.hostname) && parsed.pathname === cdnPinned;
-    } catch {
-      return false;
-    }
-  }
-  function isPackageUrlAllowed(url, definition) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash || !ALLOWED_PACKAGE_HOSTS.has(parsed.hostname)) return false;
-      const parts = parsed.pathname.split("/");
-      if (parsed.hostname === "raw.githubusercontent.com") {
-        return parts.length === 7 && parts[1] === OWNER && parts[2] === REPOSITORY && parts[3] === definition.sourceCommit && parts[4] === "optional-modules" && parts[5] === definition.folder && parts[6] === definition.filename;
-      }
-      return parts.length === 7 && parts[1] === "gh" && parts[2] === OWNER && parts[3].startsWith(REPOSITORY + "@") && parts[3].slice(REPOSITORY.length + 1) === definition.sourceCommit && parts[4] === "optional-modules" && parts[5] === definition.folder && parts[6] === definition.filename;
-    } catch {
-      return false;
-    }
-  }
   function walkScripts(trees, visit) {
     for (const item of trees || []) {
       if (item?.type === "script") visit(item);
@@ -13753,7 +14052,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const names = [];
     walkScripts(trees, (item) => {
       if (item.id === definition.id) ids.push(item);
-      else if (item.name === definition.scriptName || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "") || definition.key === "freesia-mobile-edit" && /^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
+      else if (item.name === definition.prefix + definition.version || definition.key === "theme-wallpaper" && item.name?.startsWith?.(definition.prefix) || definition.key === "freesia-override" && /^Freesia 覆盖侠 v\d+(?:\.\d+)+$/.test(item.name || "") || definition.key === "freesia-mobile-edit" && /^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v\d+(?:\.\d+)+$/.test(item.name || "")) names.push(item);
     });
     return { ids, names };
   }
@@ -13775,23 +14074,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return result;
   }
   function describeState(mode, definition, script) {
-    if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-override") {
-      const installed = String(script?.name || "").match(/^Freesia 覆盖侠 v(\d+(?:\.\d+)+)$/)?.[1];
-      if (installed && installed !== definition.version) {
-        return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
-      }
-    }
-    if ((mode === "enabled" || mode === "disabled") && definition.key === "freesia-mobile-edit") {
-      const installed = String(script?.name || "").match(/^Freesia Mobile Edit · 移动端(?:消息)?编辑优化 v(\d+(?:\.\d+)+)$/)?.[1];
+    if (mode === "enabled" || mode === "disabled") {
+      const name = String(script?.name || "");
+      const recognized = name.startsWith(definition.prefix) || definition.key === "freesia-mobile-edit" && name.startsWith("Freesia Mobile Edit \xB7 \u79FB\u52A8\u7AEF\u7F16\u8F91\u4F18\u5316 v");
+      const installed = recognized && name.match(/ v(\d+(?:\.\d+)+)$/)?.[1];
       if (installed && installed !== definition.version) {
         return "\u5DF2\u5B89\u88C5 v" + installed + (mode === "enabled" ? " \xB7 \u5DF2\u542F\u7528" : " \xB7 \u5DF2\u505C\u7528") + "\uFF1B\u672C\u5305\u63D0\u4F9B v" + definition.version + "\uFF0C\u8BF7\u5728\u9152\u9986\u52A9\u624B\u624B\u52A8\u66F4\u65B0\uFF08\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u811A\u672C\uFF09\u3002";
       }
     }
     if (mode === "enabled") {
-      return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u7531\u9152\u9986\u52A9\u624B\u72EC\u7ACB\u7BA1\u7406" : "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
+      return script?.name === definition.prefix + definition.version ? "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u7531\u9152\u9986\u52A9\u624B\u72EC\u7ACB\u7BA1\u7406" : "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
     }
     if (mode === "disabled") {
-      return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u53EF\u901A\u8FC7 TLE \u542F\u7528" : "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
+      return script?.name === definition.prefix + definition.version ? "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u53EF\u901A\u8FC7 TLE \u542F\u7528" : "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
     }
     if (mode === "uninstalled") return "\u672A\u5B89\u88C5 \xB7 \u53EA\u6709\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\u624D\u4F1A\u4E0B\u8F7D\u811A\u672C\u6E90\u7801";
     if (mode === "collision") return "\u68C0\u6D4B\u5230\u540C\u540D\u6216\u91CD\u590D ID \u51B2\u7A81\uFF1B\u4E3A\u907F\u514D\u8986\u76D6\uFF0CTLE \u5DF2\u505C\u7528\u7BA1\u7406\u64CD\u4F5C";
@@ -13800,12 +14095,17 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   }
   function createOptionalScriptManager(options = {}) {
     const hostWindow2 = options.hostWindow || null;
+    let definitions = policies;
+    let release = baseline;
+    let checking = null;
+    let checked = false;
+    let catalogError = "";
     let busy = false;
     let destroyed = false;
     let source = "";
     let lastError = "";
     let controller = null;
-    const states = new Map(Object.entries(PACKAGE_DEFINITIONS).map(([key, definition]) => [
+    const states = new Map(Object.entries(definitions).map(([key, definition]) => [
       key,
       { mode: "unknown", message: "\u7B49\u5F85\u8BFB\u53D6\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93" }
     ]));
@@ -13842,18 +14142,24 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     function getStatus() {
       const packages = {};
-      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+      for (const [key, definition] of Object.entries(definitions)) {
         const state = states.get(key) || {};
         packages[key] = Object.freeze({
           key,
           name: definition.displayName,
           version: definition.version,
+          author: definition.author,
+          summary: definition.summary,
+          entry: definition.entry,
           mode: state.mode || "unknown",
           message: state.message || ""
         });
       }
       return Object.freeze({
         busy,
+        checking: !!checking,
+        catalogError,
+        catalogCommit: release.commit,
         destroyed,
         source,
         lastError,
@@ -13866,7 +14172,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return trees;
     }
     function setAllUnavailable(message) {
-      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+      for (const [key, definition] of Object.entries(definitions)) {
         states.set(key, { mode: "unavailable", message: message || describeState("unavailable", definition) });
       }
     }
@@ -13879,7 +14185,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       try {
         const trees = await readTrees(bridge);
-        for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+        for (const [key, definition] of Object.entries(definitions)) {
           const matches = findScripts(trees, definition);
           let mode = "uninstalled";
           let script = null;
@@ -13892,7 +14198,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
       } catch (error) {
         const message = "\u8BFB\u53D6\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u5931\u8D25\uFF1A" + String(error?.message || error).slice(0, 220);
-        for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+        for (const [key, definition] of Object.entries(definitions)) {
           states.set(key, { mode: "error", message });
         }
         lastError = message;
@@ -13905,7 +14211,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (typeof runtimeWindow2?.fetch === "function") return { fetcher: runtimeWindow2.fetch.bind(runtimeWindow2), window: runtimeWindow2 };
       return null;
     }
-    async function trySources(sources, validate) {
+    async function trySources(sources, validate, timeoutMs = 8e3) {
       const errors = [];
       for (let index = 0; index < sources.length; index++) {
         if (destroyed) throw new Error("TLE \u5DF2\u9500\u6BC1\uFF0C\u53D6\u6D88\u4E0B\u8F7D\u3002");
@@ -13917,11 +14223,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         controller = requestController;
         const setTimer = hostWindow2?.setTimeout?.bind(hostWindow2) || getRuntimeWindow()?.setTimeout?.bind(getRuntimeWindow());
         const clearTimer = hostWindow2?.clearTimeout?.bind(hostWindow2) || getRuntimeWindow()?.clearTimeout?.bind(getRuntimeWindow());
-        const timeout = setTimer ? setTimer(() => requestController?.abort?.(), 8e3) : null;
+        const timeout = setTimer ? setTimer(() => requestController?.abort?.(), timeoutMs) : null;
         try {
           const response = await context.fetcher(sourceRecord.url, {
             method: "GET",
-            redirect: "follow",
+            redirect: "error",
             cache: "no-store",
             credentials: "omit",
             ...requestController ? { signal: requestController.signal } : {}
@@ -13930,7 +14236,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const text = await response.text();
           if (text.length > 5e5) throw new Error("\u54CD\u5E94\u5185\u5BB9\u8D85\u8FC7 500 KB \u9650\u5236\u3002");
           const value = await validate(text, sourceRecord);
-          source = sourceRecord.label;
+          if (destroyed || requestController?.signal.aborted) throw new Error("\u4E0B\u8F7D\u5DF2\u53D6\u6D88\u3002");
+          if (!checking) source = sourceRecord.label;
           return value;
         } catch (error) {
           errors.push(sourceRecord.label + "\uFF1A" + String(error?.message || error));
@@ -13941,24 +14248,50 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       throw new Error("\u6240\u6709\u53EF\u4FE1\u955C\u50CF\u5747\u5931\u8D25\u3002" + errors.join("\uFF1B"));
     }
-    async function getManifestEntry(definition) {
-      const trustedSources = MANIFEST_SOURCES.filter((item) => isManifestUrlAllowed(item.url));
-      if (!trustedSources.length) throw new Error("\u6CA1\u6709\u53EF\u7528\u7684\u53EF\u4FE1\u6E05\u5355\u5730\u5740\u3002");
-      return trySources(trustedSources, async (text) => {
-        const manifest = JSON.parse(text);
-        const entry = manifest?.packages?.find((item) => item?.key === definition.key);
-        if (manifest?.schema !== 1 || !entry || entry.script_id !== definition.id || entry.filename !== definition.filename || String(entry.version) !== definition.version || entry.name !== definition.displayName || entry.independent !== true || entry.sha256 !== definition.sha256 || entry.size_bytes !== definition.sizeBytes || !Number.isInteger(entry.size_bytes) || entry.size_bytes < definition.minBytes || entry.size_bytes > definition.maxBytes || !Array.isArray(entry.sources) || entry.sources.length < 2 || entry.sources.some((item) => !item?.label || !isPackageUrlAllowed(item.url, definition))) {
-          throw new Error("\u529F\u80FD\u5305\u6E05\u5355\u4E0D\u5408\u6CD5\u6216\u5305\u542B\u975E\u53D7\u4FE1\u4EFB\u4E0B\u8F7D\u5730\u5740\u3002");
+    async function downloadCatalog(pin) {
+      return trySources(pinnedSources(pin.commit, "manifest.json"), async (text) => {
+        if (text.length > 32768 || await sha256(utf8Bytes(text, hostWindow2), hostWindow2) !== pin.digest) {
+          throw new Error("\u6E05\u5355 SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
         }
-        return entry;
-      });
+        return readCatalog(JSON.parse(text), definitions);
+      }, 3e3);
     }
-    async function getVerifiedPackage(definition) {
-      const entry = await getManifestEntry(definition);
-      return trySources(entry.sources, async (text) => {
+    function checkCatalog(force = false) {
+      if (checking) return checking;
+      if (busy || destroyed || checked && !force) return refresh();
+      checked = true;
+      checking = (async () => {
+        try {
+          const pin = await trySources(
+            [{ label: "GitHub Actions", url: approvalsUrl }],
+            (text) => approvalFrom(JSON.parse(text)),
+            3500
+          );
+          if (pin.run < release.run || pin.run === release.run && pin.commit !== release.commit) {
+            throw new Error("\u6536\u5230\u8FC7\u671F\u7684\u53EF\u9009\u811A\u672C\u53D1\u884C\u8BB0\u5F55\u3002");
+          }
+          if (pin.commit !== release.commit) {
+            const next = await downloadCatalog(pin);
+            if (destroyed) return;
+            definitions = next;
+            release = pin;
+          }
+          catalogError = "";
+        } catch {
+          catalogError = "\u672A\u80FD\u6838\u5B9E\u65B0\u7248\uFF0C\u4FDD\u7559\u5F53\u524D\u6240\u793A\u7248\u672C\u3002";
+        } finally {
+          checking = null;
+        }
+        return refresh();
+      })();
+      return checking;
+    }
+    async function getVerifiedPackage(policy) {
+      const definition = policy.sources ? policy : (await downloadCatalog(release))[policy.key];
+      return trySources(definition.sources, async (text) => {
         const bytes = utf8Bytes(text, hostWindow2);
-        if (bytes.length !== entry.size_bytes) throw new Error("\u6587\u4EF6\u5B57\u8282\u957F\u5EA6\u4E0E\u6E05\u5355\u4E0D\u7B26\u3002");
-        if (await sha256(bytes, hostWindow2) !== entry.sha256) throw new Error("SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
+        if (bytes.length !== definition.sizeBytes) throw new Error("\u6587\u4EF6\u5B57\u8282\u957F\u5EA6\u4E0E\u6E05\u5355\u4E0D\u7B26\u3002");
+        if (await sha256(bytes, hostWindow2) !== definition.sha256) throw new Error("SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
         const file = JSON.parse(text);
         if (file.type !== "script" || file.id !== definition.id || file.name !== definition.scriptName || typeof file.content !== "string" || file.content.length < 100 || !file.button || !file.data || !file.export_with) {
           throw new Error("\u4E0B\u8F7D\u5185\u5BB9\u4E0D\u662F\u6E05\u5355\u6307\u5B9A\u7684\u539F\u7248\u9152\u9986\u52A9\u624B\u811A\u672C\u3002");
@@ -13968,11 +14301,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     async function perform(key, action) {
       if (destroyed) return { ok: false, message: "\u53EF\u9009\u529F\u80FD\u5305\u7BA1\u7406\u5668\u5DF2\u9500\u6BC1\u3002" };
-      const definition = PACKAGE_DEFINITIONS[String(key || "")];
+      const definition = Object.prototype.hasOwnProperty.call(definitions, key) && definitions[key];
       if (!definition || !["install", "enable", "disable", "remove"].includes(action)) {
         return { ok: false, message: "\u672A\u77E5\u7684\u53EF\u9009\u529F\u80FD\u5305\u6216\u64CD\u4F5C\u3002" };
       }
-      if (busy) return { ok: false, message: "\u53E6\u4E00\u4E2A\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u6B63\u5728\u6267\u884C\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" };
+      if (busy || checking && action === "install") return { ok: false, message: "\u53E6\u4E00\u4E2A\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u6B63\u5728\u6267\u884C\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" };
       const bridge = getBridge();
       if (!bridge) return { ok: false, message: describeState("unavailable", definition) };
       if (action === "remove") {
@@ -14046,7 +14379,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       controller = null;
       return true;
     }
-    return Object.freeze({ getStatus, refresh, perform, destroy });
+    return Object.freeze({ getStatus, refresh, checkCatalog, perform, destroy });
   }
 
   // runtime/core/host-compatibility.js
@@ -14450,9 +14783,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         owner = "tle-module";
         evidence = "verified-loader-registration";
       }
-      const identity = { id: "s" + (active.sourceIdentities.size + 1), source, owner, evidence, ...verified || {} };
-      active.sourceIdentities.set(key, identity);
-      return identity;
+      const identity2 = { id: "s" + (active.sourceIdentities.size + 1), source, owner, evidence, ...verified || {} };
+      active.sourceIdentities.set(key, identity2);
+      return identity2;
     }
     function sourcePosition(script, key) {
       const value = script?.[key];
@@ -14513,7 +14846,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const scripts = [];
       let attributed = 0, count = 0;
       for (const script of entry.scripts || []) {
-        const identity = identifySource(script?.sourceURL);
+        const identity2 = identifySource(script?.sourceURL);
         const fn = safeFunctionName(script?.sourceFunctionName);
         const position = sourcePosition(script, "sourceCharPosition");
         const line = sourcePosition(script, "sourceLineNumber");
@@ -14523,13 +14856,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         const duration = Math.max(0, Number(script?.duration) || 0);
         const forced = Math.max(0, Number(script?.forcedStyleAndLayoutDuration) || 0);
         const pause = Math.max(0, Number(script?.pauseDuration) || 0);
-        const meta = { sourceId: identity.id, source: identity.source, owner: identity.owner, evidence: identity.evidence, ...identity.moduleId ? { moduleId: identity.moduleId, moduleVersion: identity.moduleVersion } : {} };
+        const meta = { sourceId: identity2.id, source: identity2.source, owner: identity2.owner, evidence: identity2.evidence, ...identity2.moduleId ? { moduleId: identity2.moduleId, moduleVersion: identity2.moduleVersion } : {} };
         const functionMeta = { ...meta, function: fn, sourceCharPosition: position, sourceLineNumber: line, sourceColumnNumber: column };
-        const functionKey = JSON.stringify([identity.id, fn, position, line, column]);
-        addRank(active.sourceRanks, identity.id, meta, duration, forced, pause, during);
-        addRank(active.ownerRanks, identity.owner, { owner: identity.owner }, duration, forced, pause, during);
+        const functionKey = JSON.stringify([identity2.id, fn, position, line, column]);
+        addRank(active.sourceRanks, identity2.id, meta, duration, forced, pause, during);
+        addRank(active.ownerRanks, identity2.owner, { owner: identity2.owner }, duration, forced, pause, during);
         addRank(active.functionRanks, functionKey, functionMeta, duration, forced, pause, during);
-        addRank(active.invokerRanks, JSON.stringify([identity.id, invokerType, invoker]), { ...meta, invokerType, invoker }, duration, forced, pause, during);
+        addRank(active.invokerRanks, JSON.stringify([identity2.id, invokerType, invoker]), { ...meta, invokerType, invoker }, duration, forced, pause, during);
         attributed += duration;
         count += 1;
         active.attributionScriptCount += 1;
@@ -17452,6 +17785,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       };
     }
     function assembleReport(hostSnapshot, modules, sampleStatus) {
+      let packageEvidence = null;
+      try {
+        packageEvidence = options.getPackageEvidence?.(modules) || null;
+      } catch {
+      }
       return {
         reportType: "Tavern Layout Engine Diagnostics",
         reportVersion: 2,
@@ -17460,7 +17798,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         core: {
           version: safeText(options.getCoreVersion?.() || "unknown", 40),
           apiVersion: 3,
-          modules
+          modules,
+          packageEvidence
         },
         ...hostSnapshot,
         diagnostics: {
@@ -17580,7 +17919,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const version2 = String(value || "").trim();
     return VERSION_PATTERN2.test(version2) ? version2 : null;
   }
-  function compareVersions2(left, right) {
+  function compareVersions3(left, right) {
     const a = String(left || "").split(/[+-]/, 1)[0].split(".").map((value) => Number(value) || 0);
     const b = String(right || "").split(/[+-]/, 1)[0].split(".").map((value) => Number(value) || 0);
     for (let index = 0; index < 3; index += 1) {
@@ -17646,7 +17985,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         loader?.api?.version || loaderInfo.loaderVersion || loaderInfo.version
       );
       const remoteCoreVersion = loader?.channel === "test" ? normalizeVersion(testCandidate?.version) : normalizeVersion(loaderInfo.availableVersion);
-      const updateAvailable = loader?.channel === "test" ? Boolean(remoteCoreVersion && coreVersion && compareVersions2(remoteCoreVersion, coreVersion) > 0) : loader?.channel === "stable" && loaderInfo.updateAvailable === true;
+      const updateAvailable = loader?.channel === "test" ? Boolean(remoteCoreVersion && coreVersion && compareVersions3(remoteCoreVersion, coreVersion) > 0) : loader?.channel === "stable" && loaderInfo.updateAvailable === true;
       const autoUpdateSupported = Boolean(loader?.channel === "stable" && typeof loader.api.setAutoUpdateEnabled === "function");
       const autoUpdateEnabled = autoUpdateSupported ? loaderInfo.autoUpdateEnabled !== false : null;
       const autoRestoreAuthorized = loader?.channel === "stable" ? loaderInfo.autoRestoreAuthorized === true : loader?.channel === "test" && loaderInfo.autoRestoreAuthorized === true;
@@ -18004,6 +18343,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         name,
         version: version2,
         settingsSchemaVersion,
+        engineToggle: normalizeEngineToggle(input.engineToggle),
         enabledByDefault: input.enabledByDefault === true,
         permissions: Object.freeze([...permissions]),
         init: input.init
@@ -18413,6 +18753,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       return true;
     }
     return Object.freeze({
+      getEngineToggle: (id) => destroyed ? null : modules.get(id)?.definition.engineToggle || null,
       version: coreVersion,
       apiVersion,
       register,
@@ -18651,13 +18992,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     root.id = rootId;
     root.hidden = options.hidden === true;
     root.dataset.tleRuntimeRoot = "3";
-    const slots = /* @__PURE__ */ new Map();
+    const slots2 = /* @__PURE__ */ new Map();
     for (const name of ["navigation", "information-station", "workspace", "engine-hub", "overlay"]) {
       const slot = document.createElement("div");
       slot.dataset.tleSlot = name;
       slot.dataset.tleOwner = "core";
       root.appendChild(slot);
-      slots.set(name, slot);
+      slots2.set(name, slot);
     }
     document.body.appendChild(root);
     let destroyed = false;
@@ -18666,7 +19007,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     function getSlot(name) {
       assertAlive();
-      const slot = slots.get(String(name || ""));
+      const slot = slots2.get(String(name || ""));
       if (!slot) throw new Error("[TLE UI Root] \u672A\u77E5\u6302\u8F7D\u533A\u57DF\uFF1A" + name);
       return slot;
     }
@@ -18705,7 +19046,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function destroy() {
       if (destroyed) return true;
       destroyed = true;
-      slots.clear();
+      slots2.clear();
       root.remove();
       return true;
     }
@@ -18801,6 +19142,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       startupTrace: options.startupTrace || null,
       getCoreVersion: () => runtime?.version || options.version || null,
       getCoreStatus: getModuleStatus,
+      getPackageEvidence: (modules) => packageUpdater?.getPackageEvidence?.(modules),
       onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.()
     });
     const updateManagement = createUpdateManagementService({
@@ -19005,11 +19347,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       getCoreVersion: () => runtime.version,
       getApiVersion: () => runtime.apiVersion,
       getModuleStatus,
+      getEngineToggle: runtime.getEngineToggle,
       getModuleAPI: (id) => moduleApis.get(String(id || "")) || null,
       chatTools: chatToolsUI,
       quickUI,
       nativeFolds,
       optionalScripts,
+      openPresetSchemeManager: resourceCatalog.openPresetSchemeManager,
       hostCompatibility,
       diagnostics,
       performanceSampler,
@@ -19275,8 +19619,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       getChatSummary() {
         const context = adapter.getContext();
-        const identity = readChatIdentity(context);
-        if (!identity) return null;
+        const identity2 = readChatIdentity(context);
+        if (!identity2) return null;
         const chat = Array.isArray(context.chat) ? context.chat : [];
         const hiddenMessageIds = [];
         for (let index = 0; index < chat.length; index++) {
@@ -19286,15 +19630,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           }
         }
         return Object.freeze({
-          ...identity,
+          ...identity2,
           messageCount: chat.length,
           hiddenMessageIds: Object.freeze(hiddenMessageIds)
         });
       },
       getChatSnapshot() {
         const context = adapter.getContext();
-        const identity = readChatIdentity(context);
-        if (!identity || !Array.isArray(context.chat)) return null;
+        const identity2 = readChatIdentity(context);
+        if (!identity2 || !Array.isArray(context.chat)) return null;
         const messages = context.chat.map((message) => {
           const extra2 = message?.extra && typeof message.extra === "object" ? message.extra : {};
           const genId = extra2.gen_id ?? message?.gen_id ?? "";
@@ -19312,7 +19656,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             extra: Object.freeze({ gen_id: genId, send_date: sendDate })
           });
         });
-        return Object.freeze({ ...identity, chat: Object.freeze(messages) });
+        return Object.freeze({ ...identity2, chat: Object.freeze(messages) });
       },
       getCurrentRole() {
         const context = adapter.getContext();
@@ -19680,10 +20024,70 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return createSillyTavernAdapter(hostWindow2, hostDocument2);
   }
 
+  // runtime/core/package-evidence.js
+  var idPattern = /^[a-z][a-z0-9.-]{0,95}$/;
+  var versionPattern2 = /^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i;
+  var shaPattern = /^[a-f0-9]{64}$/;
+  var valid = (value, pattern2) => typeof value === "string" && pattern2.test(value) ? value : null;
+  var routeName = (value) => ["raw", "jsdelivr", "fastly", "cache", "rollback", "direct", "unavailable"].includes(value) ? value : null;
+  function identity(record) {
+    return {
+      id: valid(record.id, idPattern),
+      version: valid(record.version, versionPattern2),
+      sourceCommit: valid(record.source_commit, /^[a-f0-9]{40}$/),
+      expectedSha256: valid(record.sha256, shaPattern)
+    };
+  }
+  function createPackageEvidence(channel) {
+    const installed = /* @__PURE__ */ new Map();
+    const attempts = /* @__PURE__ */ new Map();
+    let latest = null;
+    function remember(map, entry) {
+      if (!entry.id) return;
+      map.delete(entry.id);
+      if (map.size >= 64) map.delete(map.keys().next().value);
+      map.set(entry.id, entry);
+    }
+    function attempt(record, stage, route, digest = null) {
+      remember(attempts, { ...identity(record), stage, route: routeName(route), actualSha256: valid(digest, shaPattern) });
+    }
+    function applied(record, route) {
+      remember(installed, { ...identity(record), route: routeName(route), verifiedSha256: valid(record.sha256, shaPattern) });
+      attempts.delete(record.id);
+    }
+    function manifest(record, route) {
+      latest = {
+        checkedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        route: routeName(route),
+        manifestVersion: record?.version ?? null,
+        revision: record?.revision ?? null
+      };
+    }
+    function snapshot(modules) {
+      const packages = [];
+      for (const item of modules) {
+        const pin = installed.get(item.id);
+        if (pin && pin.version === item.version) packages.push({ ...pin, status: item.status });
+      }
+      return {
+        channel,
+        delivery: "runtime-feed",
+        ...latest,
+        packages,
+        attempts: Array.from(attempts.values(), (item) => ({ ...item }))
+      };
+    }
+    return { attempt, applied, manifest, snapshot, settled: (id) => attempts.delete(id), clear() {
+      installed.clear();
+      attempts.clear();
+      latest = null;
+    } };
+  }
+
   // runtime/core/package-channel.js
-  var REPOSITORY2 = "jerinmiss620-web/Tavern-Layout-Engine";
-  var RAW = "https://raw.githubusercontent.com/" + REPOSITORY2 + "/main/";
-  var TEST_RAW = "https://raw.githubusercontent.com/" + REPOSITORY2 + "/integration/phase-3.6.3-scroll-bottom-20261130/";
+  var REPOSITORY = "jerinmiss620-web/Tavern-Layout-Engine";
+  var RAW = "https://raw.githubusercontent.com/" + REPOSITORY + "/main/";
+  var TEST_RAW = "https://raw.githubusercontent.com/" + REPOSITORY + "/integration/phase-3.6.3-scroll-bottom-20261130/";
   var PACKAGE_MANIFEST_URLS = Object.freeze({
     stable: RAW + "runtime/packages/latest.json",
     test: TEST_RAW + "channels/test-runtime-packages.json"
@@ -19695,7 +20099,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const token = "_tle=" + encodeURIComponent(String(cacheBuster));
     const appendToken = (url) => url + (url.includes("?") ? "&" : "?") + token;
     if (channel === "stable" && manifestUrl === PACKAGE_MANIFEST_URLS.stable) {
-      const path = REPOSITORY2 + "@main/runtime/packages/latest.json";
+      const path = REPOSITORY + "@main/runtime/packages/latest.json";
       return Object.freeze([
         appendToken("https://cdn.jsdelivr.net/gh/" + path),
         appendToken("https://fastly.jsdelivr.net/gh/" + path),
@@ -19741,7 +20145,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   function versionParts(value) {
     return String(value).split(/[+-]/, 1)[0].split(".").map(Number);
   }
-  function compareVersions3(left, right) {
+  function compareVersions4(left, right) {
     const a = versionParts(left), b = versionParts(right);
     for (let index = 0; index < 3; index++) {
       const av = Number.isFinite(a[index]) ? a[index] : 0;
@@ -19768,8 +20172,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   function sourceRoutes(sourceUrl) {
     const match = String(sourceUrl).match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([a-f0-9]{40})\/(.+)$/);
     if (!match) throw new Error("Package source_url \u5FC5\u987B\u662F\u56FA\u5B9A commit \u7684 raw GitHub \u5730\u5740\u3002");
-    const [, owner, repo, commit, path] = match;
-    const immutable = owner + "/" + repo + "@" + commit + "/" + path;
+    const [, owner, repo2, commit, path] = match;
+    const immutable = owner + "/" + repo2 + "@" + commit + "/" + path;
     return [
       "https://cdn.jsdelivr.net/gh/" + immutable,
       "https://fastly.jsdelivr.net/gh/" + immutable,
@@ -20018,6 +20422,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     const channel = String(options.channel || "stable");
     if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error("Unsupported package update channel: " + channel);
+    const evidence = createPackageEvidence(channel);
     const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
     const expectedManifestVersion = String(options.coreVersion || "").trim();
     const fetcher = options.fetcher || hostWindow2?.fetch?.bind(hostWindow2);
@@ -20242,7 +20647,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
       return { bytes, sha256: sha256Fallback2(bytes) };
     }
-    async function fetchSource(record, signal) {
+    async function fetchSource(record, signal, attempt = null) {
       if (typeof fetcher !== "function") throw new Error("Package \u6E90\u7801\u4E0B\u8F7D\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
       let lastError = null;
       const routes = sourceRoutes(record.source_url);
@@ -20253,11 +20658,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         assertSignal4(signal);
         const metadata = { packageId: record.id, version: record.version, source: "network", route };
         try {
+          if (attempt) {
+            attempt.route = route;
+            attempt.stage = "download";
+          }
           const response = await measureStartup("runtime.package.source-fetch", () => fetcher(url, { cache: "no-cache", signal }), metadata);
           if (!response?.ok) throw new Error("HTTP " + (response?.status ?? "unknown"));
           const source = await measureStartup("runtime.package.source-read", () => response.text(), metadata);
           const verified = await measureStartup("runtime.package.source-verify", () => hashSource(source), metadata);
+          if (attempt) {
+            attempt.stage = "integrity";
+            attempt.digest = verified.sha256;
+          }
           if (verified.bytes.byteLength !== record.size_bytes || verified.sha256 !== record.sha256) {
+            if (attempt) attempt.mismatch = { route, digest: verified.sha256 };
             throw new Error("Package \u6E90\u7801\u5927\u5C0F\u6216 SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
           }
           return source;
@@ -20266,6 +20680,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           lastError = error;
         }
       }
+      if (attempt?.mismatch) Object.assign(attempt, attempt.mismatch, { stage: "integrity" });
       throw new Error("Package \u6E90\u7801\u4E0B\u8F7D/\u6821\u9A8C\u5931\u8D25\uFF1A" + record.id + " \xB7 " + safeString(lastError?.message || lastError));
     }
     function resolveGlobal(globalName) {
@@ -20486,6 +20901,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return { status, previousVersion: current?.version || null };
       } catch (error) {
         if (coreMutationStarted) {
+          const restored = current?.status === "active" && current.version !== record.version ? core.getStatus(record.id) : null;
+          if (restored?.status === "active" && restored.version === current.version) {
+            assignGlobal(record.global_name, previousGlobal);
+            throw error;
+          }
           if (current && previousDefinition) {
             try {
               await core.replace(record.id, previousDefinition);
@@ -20643,9 +21063,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               }), { packageId: state.id, version: version2, source: "indexeddb" });
               rolledBack.push({ id: state.id, from: state.activeVersion, to: version2 });
             } else restored.push({ id: state.id, version: version2 });
+            evidence.applied(record, version2 === state.activeVersion ? "cache" : "rollback");
             loaded = true;
             break;
           } catch (error) {
+            evidence.attempt(cached, "restore", "cache");
             lastError = error;
           }
         }
@@ -20664,6 +21086,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const signal = internalOptions.signal || null;
       const manifest = validateManifest(input);
       if (manifest.channel !== channel) throw new Error("Package manifest channel does not match this Loader channel.");
+      evidence.manifest(manifest, internalOptions.route || "direct");
       const task = (async () => {
         await measureStartup("package.update.cache-open", () => cache.open(), { source: "indexeddb" });
         const updated = [], unchanged = [], disabled = [], failed = [];
@@ -20674,15 +21097,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           const current = core.getStatus(record.id);
           const enabled = state?.enabled ?? record.enabled_by_default;
           const installedVersion = current?.version || state?.activeVersion;
-          if (internalOptions.fromRemote === true && installedVersion && compareVersions3(record.version, installedVersion) < 0) {
+          if (internalOptions.fromRemote === true && installedVersion && compareVersions4(record.version, installedVersion) < 0) {
+            evidence.attempt(record, "stale", internalOptions.route);
             unchanged.push({ id: record.id, version: installedVersion, enabled });
             continue;
           }
           if (current?.version === record.version) {
+            const refresh = { stage: "activation", route: null };
             try {
               if (enabled && current.status !== "active") await core.start(record.id);
               else if (!enabled && current.status === "active") await core.stop(record.id);
               core.setEnabledState(record.id, enabled);
+              refresh.stage = "cache-read";
               let saved = await measureStartup("runtime.package.update.cache-read", () => cache.getModule(channel, record.id, record.version), metadata);
               if (saved) {
                 try {
@@ -20692,9 +21118,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
                 }
               }
               if (!saved) {
-                const source = await fetchSource(record, signal);
+                const source = await fetchSource(record, signal, refresh);
+                refresh.stage = "cache-write";
                 await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
               }
+              refresh.stage = "state-write";
               await measureStartup("runtime.package.update.state-write", () => cache.putState({
                 key: makeKey(channel, record.id, "state"),
                 channel,
@@ -20704,19 +21132,25 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
                 enabled,
                 updatedAt: state?.updatedAt || now()
               }), metadata);
+              evidence.settled(record.id);
               unchanged.push({ id: record.id, version: record.version, enabled });
             } catch (error) {
               if (error?.name === "AbortError") throw error;
+              evidence.attempt(record, refresh.stage, refresh.route, refresh.digest);
               failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
             }
             continue;
           }
+          const attempt = { stage: "download", route: null };
           let previousGlobal = resolveGlobal(record.global_name);
           let previousDefinition = previousGlobal?.definition || null;
           try {
-            const source = await fetchSource(record, signal);
+            const source = await fetchSource(record, signal, attempt);
+            attempt.stage = "cache-write";
             await measureStartup("runtime.package.update.module-cache-write", async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
+            attempt.stage = "activation";
             const result = await applyRecord(core, record, source, enabled, signal, "update");
+            attempt.stage = "state-write";
             const previousVersion = result.previousVersion || state?.activeVersion || null;
             const nextState = {
               key: makeKey(channel, record.id, "state"),
@@ -20744,10 +21178,12 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               }
               throw error;
             }
+            evidence.applied(record, attempt.route);
             if (enabled) updated.push({ id: record.id, version: record.version });
             else disabled.push({ id: record.id, version: record.version });
           } catch (error) {
             if (error?.name === "AbortError") throw error;
+            evidence.attempt(record, attempt.stage, attempt.route, attempt.digest);
             failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
           }
         }
@@ -20839,14 +21275,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }));
         assertSignal4(signal);
         assertAlive();
-        const valid = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
-        valid.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
-        if (!valid.length) {
+        const valid2 = candidates.filter((result) => result.status === "fulfilled").map((result) => result.value);
+        valid2.sort((a, b) => b.manifest.revision - a.manifest.revision || Number(b.route === "raw") - Number(a.route === "raw"));
+        if (!valid2.length) {
+          evidence.manifest(null, "unavailable");
           const errors = candidates.map((result) => result.reason);
           if (errors.length === 1) throw errors[0];
           throw new Error("Package manifest unavailable from all routes: " + errors.map((error) => safeString(error?.message || error, 360)).join("\uFF1B"));
         }
-        const selected = valid[0];
+        const selected = valid2[0];
         return update(core, selected.manifest, { fromRemote: true, signal, route: selected.route });
       })();
       remotePromise = task;
@@ -20876,6 +21313,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
               enabled: false,
               updatedAt: now()
             });
+            evidence.applied(cached, "rollback");
             return true;
           }
         } catch {
@@ -20968,10 +21406,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         remoteController?.abort();
       } catch {
       }
+      evidence.clear();
       cache.close();
       return true;
     }
-    return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy });
+    return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy, getPackageEvidence: evidence.snapshot });
   }
 
   // runtime/core/startup-performance.js
@@ -21427,7 +21866,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.532";
+  var version = "0.3.533";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

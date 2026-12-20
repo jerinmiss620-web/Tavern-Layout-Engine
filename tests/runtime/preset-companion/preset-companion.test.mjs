@@ -1,9 +1,17 @@
+import { normalizeEngineToggle } from '../../../runtime/core/engine-package-settings.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createPresetCompanionModule } from '../../../runtime/features/preset-companion/index.js';
 import { definition } from '../../../runtime/features/preset-companion/entry.js';
-assert.equal(definition.version, '1.0.28');
+assert.equal(definition.version, '1.0.29');
+
+test('the preset switch can be rendered before the disabled package is started', () => {
+  const toggle = normalizeEngineToggle(definition.engineToggle);
+  assert.equal(toggle.section, 'preset-scheme');
+  assert.equal(toggle.label, '预设推理配套');
+  assert.equal(definition.enabledByDefault, true);
+});
 
 function tick() {
   return new Promise(resolve => setTimeout(resolve, 0));
@@ -271,6 +279,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     { identifier: 'entryA', enabled: true },
     { identifier: 'entryB', enabled: false },
   ];
+  let openaiModule;
   const quickUI = {
     node(tag, className = '', text = '') {
       const node = document.createElement(tag);
@@ -293,7 +302,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
     },
     async importScript(path) {
       if (path === '/scripts/openai.js') {
-        return {
+        openaiModule = {
           promptManager: {
             configuration: { promptOrder: { strategy: 'global', dummyId: '1' }, toggleDisabled: [] },
             serviceSettings: {
@@ -305,6 +314,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
           },
           async getPresetApplicationPromise() {},
         };
+        return openaiModule;
       }
       assert.equal(path, '/scripts/utils.js');
       return {
@@ -321,7 +331,7 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   ]);
   assert.equal(definition.id, 'preset.companion');
   assert.equal(definition.name, '预设配套');
-  assert.equal(definition.version, '1.0.28');
+  assert.equal(definition.version, '1.0.29');
   assert.ok(definition.permissions.includes('service:session-pages'));
 
   const destroy = createPresetCompanionModule({
@@ -811,6 +821,12 @@ test('preset companion mounts 推理 beside the native preset actions and uses T
   destination.value = 'scheme-1';
   destination.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(updatePopup.rootContent.querySelector('input').value, '日常聊天');
+  // Reloading the same preset while naming a scheme detaches the old manager.
+  // Its stale switches must never overwrite the replacement's current values.
+  const previousManager = openaiModule.promptManager;
+  openaiModule.promptManager = { ...previousManager };
+  previousManager.serviceSettings = structuredClone(previousManager.serviceSettings);
+  previousManager.serviceSettings.prompt_order[0].order[2].enabled = false;
   updatePopup.complete(nativeContext.POPUP_RESULT.AFFIRMATIVE);
   await waitFor(() => presetConfigurationWrites.length === 2
     && promptSchemes.find(item => item.id === 'scheme-1')?.states.entryC === true,

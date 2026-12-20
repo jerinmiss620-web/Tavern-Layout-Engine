@@ -1,3 +1,4 @@
+import { createPackageEvidence } from './package-evidence.js';
 import { PACKAGE_MANIFEST_URLS, getPackageManifestRoutes } from './package-channel.js';
 
 // Stable hotfix: fetch the mutable Runtime manifest from multiple origins before activating packages.
@@ -282,6 +283,7 @@ export function createPackageUpdater(options = {}) {
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   const channel = String(options.channel || 'stable');
   if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error('Unsupported package update channel: ' + channel);
+  const evidence = createPackageEvidence(channel);
   const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
   const expectedManifestVersion = String(options.coreVersion || '').trim();
   const fetcher = options.fetcher || hostWindow?.fetch?.bind(hostWindow);
@@ -435,7 +437,7 @@ export function createPackageUpdater(options = {}) {
     }
     return { bytes, sha256: sha256Fallback(bytes) };
   }
-  async function fetchSource(record, signal) {
+  async function fetchSource(record, signal, attempt = null) {
     if (typeof fetcher !== 'function') throw new Error('Package 源码下载接口不可用。');
     let lastError = null;
     const routes = sourceRoutes(record.source_url);
@@ -446,11 +448,14 @@ export function createPackageUpdater(options = {}) {
       assertSignal(signal);
       const metadata = { packageId: record.id, version: record.version, source: 'network', route };
       try {
+        if (attempt) { attempt.route = route; attempt.stage = 'download'; }
         const response = await measureStartup('runtime.package.source-fetch', () => fetcher(url, { cache: 'no-cache', signal }), metadata);
         if (!response?.ok) throw new Error('HTTP ' + (response?.status ?? 'unknown'));
         const source = await measureStartup('runtime.package.source-read', () => response.text(), metadata);
         const verified = await measureStartup('runtime.package.source-verify', () => hashSource(source), metadata);
+        if (attempt) { attempt.stage = 'integrity'; attempt.digest = verified.sha256; }
         if (verified.bytes.byteLength !== record.size_bytes || verified.sha256 !== record.sha256) {
+          if (attempt) attempt.mismatch = { route, digest: verified.sha256 };
           throw new Error('Package 源码大小或 SHA-256 校验失败。');
         }
         return source;
@@ -459,6 +464,7 @@ export function createPackageUpdater(options = {}) {
         lastError = error;
       }
     }
+    if (attempt?.mismatch) Object.assign(attempt, attempt.mismatch, { stage: 'integrity' });
     throw new Error('Package 源码下载/校验失败：' + record.id + ' · ' + safeString(lastError?.message || lastError));
   }
   function resolveGlobal(globalName) {
@@ -665,6 +671,14 @@ export function createPackageUpdater(options = {}) {
       return { status, previousVersion: current?.version || null };
     } catch (error) {
       if (coreMutationStarted) {
+        // Core.replace already restarts the previous definition if init fails.
+        // Replacing it again would tear down a healthy instance a second time.
+        const restored = current?.status === 'active' && current.version !== record.version
+          ? core.getStatus(record.id) : null;
+        if (restored?.status === 'active' && restored.version === current.version) {
+          assignGlobal(record.global_name, previousGlobal);
+          throw error;
+        }
         if (current && previousDefinition) {
           try { await core.replace(record.id, previousDefinition); } catch {}
         } else {
@@ -821,9 +835,13 @@ export function createPackageUpdater(options = {}) {
             }), { packageId: state.id, version, source: 'indexeddb' });
             rolledBack.push({ id: state.id, from: state.activeVersion, to: version });
           } else restored.push({ id: state.id, version });
+          evidence.applied(record, version === state.activeVersion ? 'cache' : 'rollback');
           loaded = true;
           break;
-        } catch (error) { lastError = error; }
+        } catch (error) {
+          evidence.attempt(cached, 'restore', 'cache');
+          lastError = error;
+        }
       }
       if (!loaded) failed.push({ id: state.id, error: safeString(lastError?.message || lastError) });
       completedActivation = true;
@@ -838,6 +856,7 @@ export function createPackageUpdater(options = {}) {
     const signal = internalOptions.signal || null;
     const manifest = validateManifest(input);
     if (manifest.channel !== channel) throw new Error('Package manifest channel does not match this Loader channel.');
+    evidence.manifest(manifest, internalOptions.route || 'direct');
     const task = (async () => {
       await measureStartup('package.update.cache-open', () => cache.open(), { source: 'indexeddb' });
       const updated = [], unchanged = [], disabled = [], failed = [];
@@ -850,42 +869,53 @@ export function createPackageUpdater(options = {}) {
         const installedVersion = current?.version || state?.activeVersion;
         if (internalOptions.fromRemote === true && installedVersion &&
             compareVersions(record.version, installedVersion) < 0) {
+          evidence.attempt(record, 'stale', internalOptions.route);
           unchanged.push({ id: record.id, version: installedVersion, enabled });
           continue;
         }
         if (current?.version === record.version) {
+          const refresh = { stage: 'activation', route: null };
           try {
             if (enabled && current.status !== 'active') await core.start(record.id);
             else if (!enabled && current.status === 'active') await core.stop(record.id);
             core.setEnabledState(record.id, enabled);
+            refresh.stage = 'cache-read';
             let saved = await measureStartup('runtime.package.update.cache-read', () => cache.getModule(channel, record.id, record.version), metadata);
             if (saved) {
               try { await measureStartup('runtime.package.update.cache-verify', () => verifyCached(saved), { ...metadata, source: 'lkg' }); }
               catch { saved = null; }
             }
             if (!saved) {
-              const source = await fetchSource(record, signal);
+              const source = await fetchSource(record, signal, refresh);
+              refresh.stage = 'cache-write';
               await measureStartup('runtime.package.update.module-cache-write', async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
             }
+            refresh.stage = 'state-write';
             await measureStartup('runtime.package.update.state-write', () => cache.putState({
               key: makeKey(channel, record.id, 'state'), channel, id: record.id,
               activeVersion: record.version, previousVersion: state?.previousVersion || null,
               enabled, updatedAt: state?.updatedAt || now(),
             }), metadata);
+            evidence.settled(record.id);
             unchanged.push({ id: record.id, version: record.version, enabled });
           } catch (error) {
             if (error?.name === 'AbortError') throw error;
+            evidence.attempt(record, refresh.stage, refresh.route, refresh.digest);
             failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
           }
           continue;
         }
 
+        const attempt = { stage: 'download', route: null };
         let previousGlobal = resolveGlobal(record.global_name);
         let previousDefinition = previousGlobal?.definition || null;
         try {
-          const source = await fetchSource(record, signal);
+          const source = await fetchSource(record, signal, attempt);
+          attempt.stage = 'cache-write';
           await measureStartup('runtime.package.update.module-cache-write', async () => cache.putModule(await cachedRecord({ ...record, channel, source })), metadata);
+          attempt.stage = 'activation';
           const result = await applyRecord(core, record, source, enabled, signal, 'update');
+          attempt.stage = 'state-write';
           const previousVersion = result.previousVersion || state?.activeVersion || null;
           const nextState = {
             key: makeKey(channel, record.id, 'state'), channel, id: record.id,
@@ -903,10 +933,12 @@ export function createPackageUpdater(options = {}) {
             }
             throw error;
           }
+          evidence.applied(record, attempt.route);
           if (enabled) updated.push({ id: record.id, version: record.version });
           else disabled.push({ id: record.id, version: record.version });
         } catch (error) {
           if (error?.name === 'AbortError') throw error;
+          evidence.attempt(record, attempt.stage, attempt.route, attempt.digest);
           failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
         }
       }
@@ -991,6 +1023,7 @@ export function createPackageUpdater(options = {}) {
       valid.sort((a, b) => b.manifest.revision - a.manifest.revision ||
         Number(b.route === 'raw') - Number(a.route === 'raw'));
       if (!valid.length) {
+        evidence.manifest(null, 'unavailable');
         const errors = candidates.map(result => result.reason);
         if (errors.length === 1) throw errors[0];
         throw new Error('Package manifest unavailable from all routes: ' + errors.map(error => safeString(error?.message || error, 360)).join('；'));
@@ -1020,6 +1053,7 @@ export function createPackageUpdater(options = {}) {
             activeVersion: previousVersion, previousVersion: failedVersion,
             failedVersion, enabled: false, updatedAt: now(),
           });
+          evidence.applied(cached, 'rollback');
           return true;
         }
       } catch {}
@@ -1090,11 +1124,12 @@ export function createPackageUpdater(options = {}) {
     if (destroyed) return false;
     destroyed = true;
     try { remoteController?.abort(); } catch {}
+    evidence.clear();
     cache.close();
     return true;
   }
 
-  return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy });
+  return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy, getPackageEvidence: evidence.snapshot });
 }
 
 // The complete Stable distribution reuses the same schema and preferences.

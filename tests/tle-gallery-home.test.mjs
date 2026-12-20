@@ -354,12 +354,29 @@ assert.doesNotMatch(moduleSource, /setHeader\('角色画廊'/);
 if (usesV3) {
   assert.match(core, /recordPreviewInput\.dataset\.tleSetting = "record-preview-enabled"/,
     'The Engine Hub exposes the Record Preview preference through its owned setting control.');
-  assert.match(core, /recordPreviewInput\.checked = readLegacyBoolean\("tle\.home\.recordPreview\.enabled", true\)/,
-    'The Engine Hub restores the legacy Record Preview preference without deleting it.');
-  assert.match(core, /const galleryHomeApi = options\.getModuleAPI\?\.\("gallery\.home"\)/,
-    'The Engine Hub resolves the independent Gallery Home package API.');
-  assert.match(core, /if \(key === "record-preview-enabled"\)[\s\S]*?writeLegacyBoolean\("tle\.home\.recordPreview\.enabled", enabled\)[\s\S]*?api\.setEnabled\(enabled\)/,
-    'The Record Preview toggle persists its setting and delegates enable/disable to Gallery Home.');
+  assert.ok(core.includes('tle.home.recordPreview.enabled') && core.includes('gallery.home'),
+    'The built Core retains the legacy preference and Gallery Home integration.');
+  const { createFeatureSettings } = await import('../runtime/core/engine-feature-settings.js');
+  const input = { dataset: { tleSetting: 'record-preview-enabled' } };
+  const storage = new Map([['tle.home.recordPreview.enabled', 'false']]);
+  const changes = [];
+  const preferences = createFeatureSettings({
+    hostWindow: { localStorage: { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) } },
+    getModuleAPI(id) {
+      assert.equal(id, 'gallery.home');
+      return { setEnabled: enabled => changes.push([enabled, storage.get('tle.home.recordPreview.enabled')]) };
+    },
+  }, [input]);
+  preferences.refresh();
+  assert.equal(input.checked, false);
+  assert.equal(storage.get('tle.home.recordPreview.enabled'), 'false');
+  assert.deepEqual(changes, []);
+  input.checked = true;
+  preferences.change(input);
+  assert.deepEqual(changes, [[true, 'true']]);
+  storage.clear();
+  preferences.refresh();
+  assert.equal(input.checked, true);
 } else {
   assert.match(core, /getStoredBool\(RECORD_PREVIEW_ENABLED_KEY, true\)/);
   assert.match(core, /data-tle-setting="record-preview-enabled"/);

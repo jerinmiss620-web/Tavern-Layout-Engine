@@ -14,12 +14,26 @@ if (usesRuntimeV3()) {
     'Core API v3 must not add a duplicate version badge beside the Record Preview setting.');
   assert.match(enginePanel, /recordPreviewInput\.dataset\.tleSetting = 'record-preview-enabled'/,
     'The Record Preview setting is owned by the Engine Panel module.');
-  assert.match(enginePanel, /const galleryHomeApi = options\.getModuleAPI\?\.\('gallery\.home'\)/,
-    'The Engine Panel resolves Gallery Home through its public module API.');
-  assert.match(enginePanel, /recordPreviewInput\.disabled = typeof galleryHomeApi\?\.setEnabled !== 'function'/,
-    'The setting is disabled safely until Gallery Home is ready.');
-  assert.match(enginePanel, /writeLegacyBoolean\('tle\.home\.recordPreview\.enabled', enabled\)[\s\S]*?api\.setEnabled\(enabled\)/,
-    'The setting persists the legacy preference and delegates the state change to Gallery Home.');
+  const { createFeatureSettings } = await import('../runtime/core/engine-feature-settings.js');
+  const input = { dataset: { tleSetting: 'record-preview-enabled' } };
+  const calls = [];
+  let gallery;
+  const settings = createFeatureSettings({
+    hostWindow: { localStorage: { getItem: () => null, setItem: (key, value) => calls.push([key, value]) } },
+    getModuleAPI(id) { assert.equal(id, 'gallery.home'); return gallery; },
+  }, [input]);
+  settings.refresh();
+  assert.equal(input.disabled, true);
+  input.checked = false;
+  settings.change(input);
+  assert.equal(input.checked, true);
+  assert.deepEqual(calls, []);
+  gallery = { setEnabled: value => calls.push(value) };
+  settings.refresh();
+  assert.equal(input.disabled, false);
+  input.checked = false;
+  settings.change(input);
+  assert.deepEqual(calls, [['tle.home.recordPreview.enabled', 'false'], false]);
   assert.match(enginePanel, /function renderModules\(\)[\s\S]*?item\.version[\s\S]*?modules\.appendChild\(row\)/,
     'The Engine Panel displays each runtime package version in its module status list.');
   assert.match(galleryHomeEntry, /id: 'gallery\.home'/);

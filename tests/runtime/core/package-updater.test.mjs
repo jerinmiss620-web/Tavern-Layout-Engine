@@ -87,6 +87,12 @@ test('package updater installs, toggles, rolls back a failed update, and restore
   assert.deepEqual(first.updated, [{ id: 'demo', version: '1.0.0' }]);
   assert.equal(harness.core.getStatus('demo').status, 'active');
 
+  const proof = harness.core.diagnostics.collectReport().core.packageEvidence;
+  assert.equal(proof.channel, 'test');
+  assert.equal(proof.packages[0].sourceCommit, COMMIT);
+  assert.equal(proof.packages[0].verifiedSha256, v1.sha256);
+  assert.equal(proof.packages[0].route, 'jsdelivr');
+  assert.equal(JSON.stringify(proof).includes(v1Source), false);
   const disabled = await harness.core.setPackageEnabled('demo', false);
   assert.equal(disabled.enabled, false);
   assert.equal(harness.core.getStatus('demo').status, 'inactive');
@@ -104,6 +110,11 @@ test('package updater installs, toggles, rolls back a failed update, and restore
   assert.equal(failed.failed.length, 1);
   assert.equal(harness.core.getStatus('demo').version, '1.0.0');
   assert.equal(harness.core.getStatus('demo').status, 'active');
+  const afterFailure = harness.core.diagnostics.collectReport().core.packageEvidence;
+  assert.equal(afterFailure.packages[0].version, v1.version);
+  assert.equal(afterFailure.attempts[0].version, v11.version);
+  assert.equal(afterFailure.attempts[0].stage, 'activation');
+  assert.ok(!JSON.stringify(afterFailure).includes('simulated'));
   harness.executeOptions.failInitVersions = new Set();
 
   const v12Source = 'demo-package-v1.2';
@@ -121,6 +132,9 @@ test('package updater installs, toggles, rolls back a failed update, and restore
   assert.deepEqual(restoreReport.rolledBack, [{ id: 'demo', from: '1.2.0', to: '1.0.0' }]);
   assert.equal(restored.core.getStatus('demo').version, '1.0.0');
   assert.equal(restored.core.getStatus('demo').status, 'active');
+  const recovered = restored.core.diagnostics.collectReport().core.packageEvidence;
+  assert.equal(recovered.packages[0].route, 'rollback');
+  assert.equal(recovered.packages[0].verifiedSha256, v1.sha256);
   const disabledAfterRestore = await restored.core.setPackageEnabled('demo', false);
   assert.equal(disabledAfterRestore.enabled, false);
   assert.equal(restored.core.getStatus('demo').status, 'inactive');
@@ -140,6 +154,11 @@ test('package updater rejects invalid manifests and hash mismatches before regis
   const report = await harness.core.updatePackages(makeManifest([invalid]));
   assert.equal(report.failed.length, 1);
   assert.equal(harness.core.getStatus('tampered'), null);
+  const proof = harness.core.diagnostics.collectReport().core.packageEvidence;
+  assert.deepEqual(proof.packages, []);
+  assert.equal(proof.attempts[0].stage, 'integrity');
+  assert.equal(proof.attempts[0].actualSha256, createHash('sha256').update(source).digest('hex'));
+  assert.equal(proof.attempts[0].expectedSha256, invalid.sha256);
   await harness.core.destroy();
   harness.dom.window.close();
 });
@@ -735,6 +754,11 @@ test('remote stale manifests cannot downgrade an installed package', async () =>
   try {
     const report = await h.core.updatePackages();
     assert.equal(h.core.getStatus('demo').version, '1.0.5');
+    const evidence = h.core.diagnostics.collectReport().core.packageEvidence;
+    assert.equal(evidence.packages[0].verifiedSha256, newer.sha256);
+    assert.equal(evidence.attempts[0].stage, 'stale');
+    assert.equal(evidence.attempts[0].version, older.version);
+    assert.equal(evidence.route, 'raw');
     assert.equal(report.updated.length, 0);
   } finally { await h.core.destroy(); h.win.close(); }
 });
