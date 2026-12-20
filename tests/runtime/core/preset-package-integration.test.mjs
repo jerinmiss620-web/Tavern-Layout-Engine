@@ -119,6 +119,8 @@ async function setup(t, kind, indexedDB, offline = false) {
   assert.ok(core.getModuleAPI(session));
   assert.match(row().textContent, /尚未应用/);
   return { win, doc, core, sources, panel, row, entry, evidence, order,
+    activeEvents: () => [...handlers].filter(([, listeners]) => listeners.size)
+      .map(([name, listeners]) => [name, listeners.size]).sort(),
     checkWrites() {
       assert.equal(saves, 0);
       assert.equal(renders, 1);
@@ -128,9 +130,11 @@ async function setup(t, kind, indexedDB, offline = false) {
 
 for (const kind of ['st', 'tt']) test(kind + ' adapter: three isolated packages share one manager across updates and offline restart', async t => {
   const db = new IDBFactory();
-  const { doc, core, sources, panel, row, entry, evidence, order, checkWrites } = await setup(t, kind, db);
+  const { win, doc, core, sources, panel, row, entry, evidence, order, activeEvents, checkWrites } = await setup(t, kind, db);
   const dialog = '[data-tle-preset-scheme-manager]';
   const apply = '[data-tle-prompt-entry-apply]';
+  const initialEvents = activeEvents();
+  assert.ok(initialEvents.length > 0);
   const button = entry();
   assert.equal(button.tlePresetSchemes, undefined);
   // If only the station falls back, the pre-service consumer must be able
@@ -187,12 +191,17 @@ for (const kind of ['st', 'tt']) test(kind + ' adapter: three isolated packages 
   assert.equal(entry(), null);
   assert.equal(row(), null);
   assert.equal(await core.resumeCore(), true);
+  // The station starts before the provider and coalesces its registration
+  // notification into the next paint. No manual refresh or polling.
+  await new Promise(resolve => win.requestAnimationFrame(resolve));
+  assert.deepEqual(activeEvents(), initialEvents);
   assert.equal(doc.querySelectorAll('[data-tle-preset-scheme-entry]').length, 1);
   assert.equal(doc.querySelectorAll('[data-tle-owner="information-station"]').length, 1);
   assert.equal(doc.querySelectorAll('#tle-session-companion-style').length, 1);
   assert.match(row().textContent, /Plan 18/);
   checkWrites();
   await core.destroy();
+  assert.deepEqual(activeEvents(), []);
   assert.equal(entry(), null);
   assert.equal(row(), null);
   assert.equal(doc.querySelector('#tle-session-companion-style'), null);

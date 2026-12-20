@@ -2,20 +2,20 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## 单包发布构建范围与中断恢复 · #121
+## Core 与三个预设相关包的联动、回退与离线恢复 · #121
 
 - 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 d91697927c955bf9e93d257f3554612dc30e921a
+- 记录的源码提交 7b60d568e5d0149311ea9cb33edd8bce4eda12d4
 - 阶段 source-and-bundles · in-progress
-- 更新时间 2026-12-20T04:11:08.426Z
+- 更新时间 2026-12-20T04:33:49.522Z
 - PR https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/276
-- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50577549657
+- CI https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/50581129501
 
 ## 完成记录
 
 - #275 已合并。#276 已有来源诊断、可选脚本独立发行、预设方案服务、整包开关和信息站设置拆分。d01900f 验证了弹窗两种入口。
-- 5bb6d39 和 d916979 完成预设配套与配套侠的条目状态拆分。两次增量检查分别只构建目标包一次，各 7 项通过。d916979 的 469 项 Runtime 测试和发行回归通过。
-- 本次提交移除发布任务中的非目标构建和重复预构建，保留一致性校验，增加推送后重跑时的只读恢复与临时 Git 仓库演练。结果见 #276 对应提交的 CI。
+- 5bb6d39、d916979 完成两个条目状态模块的拆分。7e7574c 完成单包发布精简和推送后只读重试，470 项 Runtime 测试通过。
+- eae91a4 修正重复回退和旧信息站读取方案的兼容问题。7b60d56 同步开发产物，发行回归通过。联动测试按信息站的下一帧渲染时机验证，最终结果见 #276 最新检查。
 
 ## 待处理
 
