@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-20T10:36:54.693Z",
+  "updated_at": "2026-12-20T10:36:59.327Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.533",
   "task": "Test Core v0.3.533 release",
   "branch": "rebuild/issue-121-package-evidence",
   "base_commit": "d68f2b7e16f90f7a48a1744e44491a597dbd7e83",
-  "recorded_at_commit": "41443cba56082891a7650867f9fe6564f6a5027b",
-  "phase": "local-regression-passed",
+  "recorded_at_commit": "dea43967d64d996527b22a845a6ddeaaee2ab6e3",
+  "phase": "compatibility-feed-pushed",
   "status": "in-progress",
   "pr": null,
   "ci": "GitHub Actions run 50614133100",
@@ -16,14 +16,14 @@
     "Immutable Test artifacts committed and pushed",
     "Pinned Test manifest committed and pushed",
     "Full npm test passed",
-    "Local Test channel verification passed"
+    "Local Test channel verification passed",
+    "Compatibility feed pushed"
   ],
   "pending": [
-    "Compatibility feed",
     "Remote byte verification",
     "Remote Loader verification"
   ],
-  "next_step": "Synchronize the Test Loader 0.3.14 compatibility feed.",
+  "next_step": "Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

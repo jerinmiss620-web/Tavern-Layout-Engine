@@ -5,9 +5,9 @@
 ## Test Core v0.3.533 release
 
 - 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 41443cba56082891a7650867f9fe6564f6a5027b
-- 阶段 local-regression-passed · in-progress
-- 更新时间 2026-12-20T10:36:54.693Z
+- 记录的源码提交 dea43967d64d996527b22a845a6ddeaaee2ab6e3
+- 阶段 compatibility-feed-pushed · in-progress
+- 更新时间 2026-12-20T10:36:59.327Z
 - CI GitHub Actions run 50614133100
 
 ## 完成记录
@@ -17,16 +17,16 @@
 - Pinned Test manifest committed and pushed
 - Full npm test passed
 - Local Test channel verification passed
+- Compatibility feed pushed
 
 ## 待处理
 
-- Compatibility feed
 - Remote byte verification
 - Remote Loader verification
 
 ## 下一步
 
-Synchronize the Test Loader 0.3.14 compatibility feed.
+Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.
 
 <!-- TLE checkpoint archive -->
 
