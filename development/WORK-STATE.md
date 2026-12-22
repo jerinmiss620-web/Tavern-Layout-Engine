@@ -2,28 +2,28 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## Test Core v0.3.533 release
+## Test Core v0.3.534 release
 
-- 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 cedb35389521b218c06fc900b6688eecba733581
-- 阶段 remote-verified · complete
-- 更新时间 2026-12-20T10:37:01.712Z
-- CI GitHub Actions run 50614133100
+- 分支 rebuild/preset-grouping-0.5.15
+- 记录的源码提交 b3c1235356df7cec790a74e23f665acfb379674e
+- 阶段 artifacts-pushed · in-progress
+- 更新时间 2026-12-22T17:25:41.006Z
 
 ## 完成记录
 
 - Core source built
-- Immutable Test artifacts committed and pushed
-- Pinned Test manifest committed and pushed
-- Full npm test passed
-- Local Test channel verification passed
-- Compatibility feed pushed
-- Remote SHA-256 and byte length verified
-- Remote Loader verification passed
+- 15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed
+
+## 待处理
+
+- Pinned Test manifest
+- Full regression
+- Compatibility feed
+- Remote byte verification
 
 ## 下一步
 
-Open or update the feature PR; do not promote Stable until required host acceptance is complete.
+Create and push the Test manifest pinned to the immutable artifact commit b3c1235356df7cec790a74e23f665acfb379674e.
 
 <!-- TLE checkpoint archive -->
 
