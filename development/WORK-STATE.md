@@ -5,9 +5,9 @@
 ## Test Core v0.3.534 release
 
 - 分支 rebuild/preset-grouping-0.5.15
-- 记录的源码提交 d032f4b406c143ac1e4e7a0886137bc32def9485
-- 阶段 compatibility-feed-pushed · in-progress
-- 更新时间 2026-12-22T17:39:08.688Z
+- 记录的源码提交 561cf44d44e64f9d0c880239cb7e8333f0742a20
+- 阶段 remote-verified · complete
+- 更新时间 2026-12-22T17:39:11.620Z
 - CI GitHub Actions run 51125181478
 
 ## 完成记录
@@ -16,15 +16,12 @@
 - Full npm test passed
 - Local Test channel verification passed
 - Compatibility feed pushed
-
-## 待处理
-
-- Remote byte verification
-- Remote Loader verification
+- Remote SHA-256 and byte length verified
+- Remote Loader verification passed
 
 ## 下一步
 
-Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.
+Open or update the feature PR; do not promote Stable until required host acceptance is complete.
 
 <!-- TLE checkpoint archive -->
 
