@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.533",
+  "latest_version": "0.3.534",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.533",
-    "source_path": "test-releases/v0.3.533/TLE.js",
-    "source_commit": "a1fa71914528632856b67f23199aaf578c3c697b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1fa71914528632856b67f23199aaf578c3c697b/test-releases/v0.3.533/TLE.js",
-    "changelog_path": "test-releases/v0.3.533/CHANGELOG.md",
-    "sha256": "6354a7b9fe691b080b5c4ed565f80a982aa6202ef338b5fd76b87686d80625f0",
+    "version": "0.3.534",
+    "source_path": "test-releases/v0.3.534/TLE.js",
+    "source_commit": "b3c1235356df7cec790a74e23f665acfb379674e",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b3c1235356df7cec790a74e23f665acfb379674e/test-releases/v0.3.534/TLE.js",
+    "changelog_path": "test-releases/v0.3.534/CHANGELOG.md",
+    "sha256": "958f7c032b7ac550423dfec4aa057a05e36af89047faed4e63e58cca0a2023be",
     "size_bytes": 1072411
   },
-  "status": "TEST Core v0.3.533 · 优化预设方案管理、功能包更新与故障恢复。 ## 用户可见更新 - 信息站和引擎设置可以直接打开预设方案管理。信息站显示上次应用的方案，手动调整条目时不会反复应用。 - 修复功能包更新失败时可能重复回退",
+  "status": "TEST Core v0.3.534 · 升级预设分组模块至 v0.5.15，支持预设内置分组识别、分组重命名、整组开关与外观自定义弹窗。 ## 用户可见更新 - 预设分组升级至 v0.5.15：支持识别预设内置分组、分组标题重命名、单组一键",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "fcd1496cdf7e075623afdc2f88cb5fb7922a29d4",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fcd1496cdf7e075623afdc2f88cb5fb7922a29d4/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "10c10fe812798dac0a0dec0bb5e23933d6920852",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/10c10fe812798dac0a0dec0bb5e23933d6920852/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "fcd1496cdf7e075623afdc2f88cb5fb7922a29d4",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/fcd1496cdf7e075623afdc2f88cb5fb7922a29d4/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "10c10fe812798dac0a0dec0bb5e23933d6920852",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/10c10fe812798dac0a0dec0bb5e23933d6920852/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.533：优化预设方案管理、功能包更新与故障恢复。 ## 用户可见更新 - 信息站和引擎设置可以直接打开预设方案管理。信息站显示上次应用的方案，手动调整条目时不会反复应用。 - 修复功能包更新失败时可能重复回退的问题。体检报告会分开显示当前运行的版本和更新失败的版本，方便排查下载、缓存与回退情况。 - 可选脚本的卡片和详情页统一显示已核验的版本。进入扩展页或手动刷新时检查更新，已有安装不会被自动覆盖。 ## 集成范围 本轮同步信息站 1.0.43、预设配套 1.0.29 和配套侠 1.0.18。沿用现有开关、已保存的方案及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.532、Stable Loader 2.0.18、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.532"
+  "notes": "Test Core v0.3.534：升级预设分组模块至 v0.5.15，支持预设内置分组识别、分组重命名、整组开关与外观自定义弹窗。 ## 用户可见更新 - 预设分组升级至 v0.5.15：支持识别预设内置分组、分组标题重命名、单组一键开关（记忆上次启用状态）及更丰富的结构识别规则。 - 预设面板工具栏 6 个按钮（全展、全折、原表/分组、重识、自动/预设、外观）统一样式并收束为单行显示。 - 点击预设面板【外观】按钮可直接打开独立弹窗自定义分组外观（底色、边框、圆角、阴影、下间距、折叠图标及实时预览）。 ## 集成范围 本轮同步预设分组 1.0.10。沿用现有开关、已保存的分组折叠状态及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.533、Stable Loader 2.0.19、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.533"
 }
