@@ -5,25 +5,25 @@
 ## Test Core v0.3.534 release
 
 - 分支 rebuild/preset-grouping-0.5.15
-- 记录的源码提交 b3c1235356df7cec790a74e23f665acfb379674e
-- 阶段 artifacts-pushed · in-progress
-- 更新时间 2026-12-22T17:25:41.006Z
+- 记录的源码提交 9ccc9538281f4d80eeb2a93ff13aaf5f969d236c
+- 阶段 manifest-pushed · in-progress
+- 更新时间 2026-12-22T17:25:47.761Z
 
 ## 完成记录
 
 - Core source built
-- 15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed
+- Immutable Test artifacts committed and pushed
+- Manifest pinned to the immutable source commit and pushed
 
 ## 待处理
 
-- Pinned Test manifest
 - Full regression
 - Compatibility feed
 - Remote byte verification
 
 ## 下一步
 
-Create and push the Test manifest pinned to the immutable artifact commit b3c1235356df7cec790a74e23f665acfb379674e.
+Run the full regression suite and local Test channel verifier.
 
 <!-- TLE checkpoint archive -->
 
