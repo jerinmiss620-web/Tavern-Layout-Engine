@@ -5,9 +5,10 @@
 ## Test Core v0.3.534 release
 
 - 分支 rebuild/preset-grouping-0.5.15
-- 记录的源码提交 975b67d2eac126422f78748913d2efc484866b57
+- 记录的源码提交 5fa5bfc600fef305ce954b80426f42dd634aacfd
 - 阶段 local-regression-passed · in-progress
-- 更新时间 2026-12-22T17:33:22.805Z
+- 更新时间 2026-12-22T17:39:03.910Z
+- CI GitHub Actions run 51125181478
 
 ## 完成记录
 
