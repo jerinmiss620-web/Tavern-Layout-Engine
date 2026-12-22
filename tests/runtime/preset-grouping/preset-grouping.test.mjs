@@ -332,3 +332,53 @@ test('A/B switching reuses two exact structural analyses, refreshes live counts 
     assert.equal(doc.querySelector('.pfg-title').textContent,'B');
   } finally {stop?.();promptFoldCore.analyze=original;dom.window.close();}
 });
+
+test('toolbar unifies all 6 buttons with menu_button in one row and appearance button opens modal', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const host = dom.window, doc = host.document, list = doc.querySelector('ul');
+  const settings = {
+    prompts: data.map(row => ({ identifier: row.id, ...row })),
+    prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }],
+    extensions: {
+      presetPromptGroups: {
+        groups: [{ id: 'g1', name: '内置组' }],
+        prompts: { a: 'g1', b: 'g1', c: 'g1' },
+      },
+    },
+  };
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings,
+    getPresetManager: () => ({ getSelectedPresetName: () => 'TestMeta' }),
+    accountStorage: { getItem: () => null, setItem: () => {} },
+    extensionSettings: {},
+    eventTypes: {}, eventSource: { on() {}, removeListener() {} },
+  }) };
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  await new Promise(resolve => host.setTimeout(resolve, 40));
+
+  assert.equal(host.__promptFoldPrototype.inspect().version, '0.5.15');
+  const actions = doc.querySelector('.pfg-actions');
+  const btns = [...actions.querySelectorAll('button')];
+  assert.equal(btns.length, 6);
+  assert.ok(btns.every(b => b.classList.contains('menu_button')));
+  assert.deepEqual(btns.map(b => b.textContent), ['全展', '全折', '原表', '重识', '自动', '外观']);
+  assert.ok(btns.every(b => !b.classList.contains('pfg-hidden')), 'all 6 buttons are visible in one row when preset metadata exists');
+
+  const appearanceBtn = doc.querySelector('.pfg-appearance-btn');
+  appearanceBtn.click();
+  const modal = doc.getElementById('pfg_appearance_settings');
+  assert.ok(modal, 'appearance modal is created on click');
+  assert.ok(modal.hasAttribute('open'), 'appearance modal is opened');
+
+  const enableCb = modal.querySelector('[data-pfg="enabled"]');
+  enableCb.checked = true;
+  enableCb.dispatchEvent(new host.Event('change', { bubbles: true }));
+  assert.ok(list.classList.contains('pfg-custom'), 'enabling custom appearance applies pfg-custom to list');
+
+  modal.querySelector('[data-pfg="closeModal"]').click();
+  assert.ok(!modal.hasAttribute('open'), 'clicking close button closes modal');
+
+  stop();
+  assert.equal(doc.getElementById('pfg_appearance_settings'), null, 'destroy removes appearance modal');
+  dom.window.close();
+});
