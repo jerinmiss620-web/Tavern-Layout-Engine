@@ -5,25 +5,25 @@
 ## Test Core v0.3.534 release
 
 - 分支 rebuild/preset-grouping-0.5.15
-- 记录的源码提交 9ccc9538281f4d80eeb2a93ff13aaf5f969d236c
-- 阶段 manifest-pushed · in-progress
-- 更新时间 2026-12-22T17:25:47.761Z
+- 记录的源码提交 975b67d2eac126422f78748913d2efc484866b57
+- 阶段 local-regression-passed · in-progress
+- 更新时间 2026-12-22T17:33:22.805Z
 
 ## 完成记录
 
-- Core source built
-- Immutable Test artifacts committed and pushed
-- Manifest pinned to the immutable source commit and pushed
+- Candidate source and immutable artifact commit verified
+- Full npm test passed
+- Local Test channel verification passed
 
 ## 待处理
 
-- Full regression
-- Compatibility feed
+- Compatibility feed synchronization
 - Remote byte verification
+- Remote Loader verification
 
 ## 下一步
 
-Run the full regression suite and local Test channel verifier.
+Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.
 
 <!-- TLE checkpoint archive -->
 
