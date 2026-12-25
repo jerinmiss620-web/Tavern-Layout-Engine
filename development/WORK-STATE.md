@@ -5,28 +5,26 @@
 ## Test Core v0.3.535 release
 
 - 分支 rebuild/perf-idle-mutations
-- 记录的源码提交 b4bfcbe440ae6eb4b52cadf837571b954a65a4b0
+- 记录的源码提交 916abb577a4e53915ab595d6478d89f239737e16
 - 阶段 local-regression-passed · in-progress
-- 更新时间 2026-12-25T17:26:32.137Z
-- CI GitHub Actions run 51821585365
+- 更新时间 2026-12-25T17:47:59.649Z
+- CI GitHub Actions run 51824162686
 
 ## 完成记录
 
-- Core source built
-- Immutable Test artifacts committed and pushed
-- Pinned Test manifest committed and pushed
+- Candidate source and immutable artifact commit verified
 - Full npm test passed
 - Local Test channel verification passed
 
 ## 待处理
 
-- Compatibility feed
+- Compatibility feed synchronization
 - Remote byte verification
 - Remote Loader verification
 
 ## 下一步
 
-Synchronize the Test Loader 0.3.14 compatibility feed.
+Synchronize the Test Loader 0.3.14 compatibility feed and verify the immutable remote source bytes.
 
 <!-- TLE checkpoint archive -->
 
