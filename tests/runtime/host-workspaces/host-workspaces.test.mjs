@@ -128,3 +128,31 @@ test('mobile viewport leaves the native layouts untouched', async () => {
   module.dispose();
   dom.window.close();
 });
+
+test('host workspaces ignore #chat mutations once desktop panels are applied and on mobile', async () => {
+  const { dom, win } = createHost(1440);
+  const document = win.document;
+  const chat = document.createElement('div');
+  chat.id = 'chat';
+  document.body.appendChild(chat);
+  const controller = new AbortController();
+  createHostWorkspacesModule({
+    signal: controller.signal,
+    services: { get: id => id === 'host' ? { hostWindow: win, hostDocument: document } : null },
+  });
+  await new Promise(resolve => win.setTimeout(resolve, 30));
+
+  let leftLookups = 0;
+  const originalQuery = document.querySelector.bind(document);
+  document.querySelector = selector => {
+    if (selector === '#left-nav-panel' || selector === '#right-nav-panel') leftLookups++;
+    return originalQuery(selector);
+  };
+  const msg = document.createElement('div');
+  msg.className = 'mes';
+  chat.appendChild(msg);
+  await new Promise(resolve => win.setTimeout(resolve, 30));
+  assert.equal(leftLookups, 0, 'applied desktop workspaces must not rescan on #chat mutations');
+  controller.abort();
+  dom.window.close();
+});

@@ -148,3 +148,68 @@ test('Native Fold teardown restores every wrapped native section and is idempote
   assert.equal(window.document.getElementById('tle-v3-native-folds-style'), null);
   dom.window.close();
 });
+
+test('Native Fold ignores #chat mutations when observing preset model settings', async () => {
+  const dom = makeDom(
+    '<div id="chat"></div>' +
+    '<div id="left-nav-panel"><div id="openai_settings"><div class="range-block" id="prefill-block"><input id="continue_prefill"></div></div></div>'
+  );
+  const { window } = dom;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    enabled: true,
+    options: { 'preset-model-settings': true },
+  }));
+  const service = createNativeFoldService({ hostWindow: window, hostDocument: window.document });
+  service.start();
+  let chatQueries = 0;
+  const chat = window.document.getElementById('chat');
+  const msg = window.document.createElement('div');
+  msg.className = 'mes';
+  const origQuery = msg.querySelector.bind(msg);
+  msg.querySelector = selector => {
+    if (selector === '#openai_settings') chatQueries++;
+    return origQuery(selector);
+  };
+  chat.appendChild(msg);
+  await new Promise(resolve => window.setTimeout(resolve, 40));
+  assert.equal(chatQueries, 0, '#chat mutations must not scan message subtrees for preset settings');
+  service.destroy();
+  dom.window.close();
+});
+
+test('Native Fold strips leading inner h4 / standoutHeader inside user-settings blocks and restores on teardown', () => {
+  const dom = makeDom(
+    '<div id="user-settings-block">' +
+      '<div name="CharacterHandlingToggles"><h4 class="standoutHeader">角色处理</h4><label><input type="checkbox"></label></div>' +
+      '<div name="MiscellaneousToggles"><div class="standoutHeader"><h4>杂项</h4></div><button type="button">清理</button></div>' +
+    '</div>'
+  );
+  const { window } = dom;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    enabled: true,
+    options: { 'user-character': true, 'user-misc': true },
+  }));
+  const service = createNativeFoldService({ hostWindow: window, hostDocument: window.document });
+  service.start();
+
+  const charWrapper = window.document.querySelector('[data-tle-fold-wrapper="user-character"]');
+  const miscWrapper = window.document.querySelector('[data-tle-fold-wrapper="user-misc"]');
+  assert.ok(charWrapper && miscWrapper);
+  assert.equal(charWrapper.querySelector('.inline-drawer-toggle b').textContent, '角色处理');
+  assert.equal(miscWrapper.querySelector('.inline-drawer-toggle b').textContent, '杂项');
+  assert.equal(charWrapper.querySelector('.inline-drawer-content h4'), null,
+    'inner h4 must not remain inside the folded Character Handling content');
+  assert.equal(miscWrapper.querySelector('.inline-drawer-content .standoutHeader'), null,
+    'inner standoutHeader wrapper must not remain inside the folded Miscellaneous content');
+  assert.ok(charWrapper.querySelector('.inline-drawer-content input[type="checkbox"]'));
+  assert.ok(miscWrapper.querySelector('.inline-drawer-content button'));
+
+  service.destroy();
+  const charTarget = window.document.querySelector('[name="CharacterHandlingToggles"]');
+  const miscTarget = window.document.querySelector('[name="MiscellaneousToggles"]');
+  assert.equal(charTarget.firstElementChild.tagName, 'H4');
+  assert.equal(charTarget.firstElementChild.textContent, '角色处理');
+  assert.equal(miscTarget.firstElementChild.className, 'standoutHeader');
+  assert.equal(miscTarget.firstElementChild.querySelector('h4').textContent, '杂项');
+  dom.window.close();
+});

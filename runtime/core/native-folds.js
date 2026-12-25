@@ -64,6 +64,7 @@ export function createNativeFoldService(options = {}) {
   let destroyed = false;
   let style = null;
   let observer = null;
+  let observedRoot = null;
   let frame = 0;
   let timer = 0;
   const foldRecords = new Map();
@@ -133,13 +134,22 @@ export function createNativeFoldService(options = {}) {
     }
   }
 
+  function hasPresetNode(nodes) {
+    if (!nodes) return false;
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (node?.nodeType === 1 && (node.matches?.('#openai_settings') || node.querySelector?.('#openai_settings'))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function isPresetMutationRelevant(record) {
     const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+    if (target?.closest?.('#chat, #chat-container, #chat-messages, .mes, #bg1, #form_sheld')) return false;
     if (target?.closest?.('#openai_settings')) return true;
-    return [...record.addedNodes, ...record.removedNodes].some(node => {
-      if (node.nodeType !== 1) return false;
-      return node.matches?.('#openai_settings') || Boolean(node.querySelector?.('#openai_settings'));
-    });
+    return hasPresetNode(record.addedNodes) || hasPresetNode(record.removedNodes);
   }
 
   function syncObserver() {
@@ -149,23 +159,59 @@ export function createNativeFoldService(options = {}) {
     if (!shouldObserve) {
       observer?.disconnect();
       observer = null;
+      observedRoot = null;
       return;
     }
-    if (observer) return;
-    observer = new hostWindow.MutationObserver(records => {
-      if (!started || destroyed || !config.enabled || !config.options['preset-model-settings']) return;
-      if (records.some(isPresetMutationRelevant)) scheduleApply();
-    });
-    observer.observe(hostDocument.body, { childList: true, subtree: true });
+    const nextRoot = hostDocument.getElementById('left-nav-panel')
+      || hostDocument.getElementById('top-settings-holder')
+      || hostDocument.body;
+    if (observer && observedRoot === nextRoot && observedRoot?.isConnected) return;
+    if (!observer) {
+      observer = new hostWindow.MutationObserver(records => {
+        if (!started || destroyed || !config.enabled || !config.options['preset-model-settings']) return;
+        if (observedRoot && !observedRoot.isConnected) syncObserver();
+        if (records.some(isPresetMutationRelevant)) scheduleApply();
+      });
+    } else {
+      observer.disconnect();
+    }
+    observedRoot = nextRoot;
+    observer.observe(nextRoot, { childList: true, subtree: true });
+  }
+
+  function isPureHeadingElement(element) {
+    if (!element || element.nodeType !== 1) return false;
+    if (element.matches?.('h4')) return true;
+    return Boolean(
+      element.matches?.('.standoutHeader, header')
+      && element.querySelector?.('h4')
+      && !element.querySelector?.('input, select, textarea, button, label')
+    );
+  }
+
+  function findLeadingInnerHeading(target) {
+    if (!target?.children) return null;
+    for (const child of target.children) {
+      if (isPureHeadingElement(child)) return child;
+      if (child.matches?.('input, select, textarea, button, label')
+        || child.querySelector?.('input, select, textarea, button, label')) {
+        return null;
+      }
+    }
+    return null;
   }
 
   function makeNativeFold(key, target) {
     if (!target?.parentElement || target.closest?.('[data-tle-fold-wrapper]')) return false;
     if (target.classList?.contains('inline-drawer')) return false;
 
-    const previousHeading = target.previousElementSibling?.matches?.('h4')
+    const previousHeading = isPureHeadingElement(target.previousElementSibling)
       ? target.previousElementSibling : null;
-    const headingText = previousHeading?.textContent?.trim() || FOLD_LABELS[key];
+    const innerHeading = findLeadingInnerHeading(target);
+    const innerHeadingAnchor = innerHeading ? innerHeading.nextSibling : null;
+    const headingText = previousHeading?.textContent?.trim()
+      || innerHeading?.textContent?.trim()
+      || FOLD_LABELS[key];
     const wrapper = hostDocument.createElement('div');
     wrapper.className = 'inline-drawer wide100p flexFlowColumn';
     wrapper.dataset.tleFoldWrapper = key;
@@ -190,8 +236,9 @@ export function createNativeFoldService(options = {}) {
     parent.insertBefore(wrapper, previousHeading || target);
     wrapper.append(header, content);
     if (previousHeading) previousHeading.remove();
+    if (innerHeading) innerHeading.remove();
     content.appendChild(target);
-    foldRecords.set(key, { wrapper, target, previousHeading });
+    foldRecords.set(key, { wrapper, target, previousHeading, innerHeading, innerHeadingAnchor });
     return true;
   }
 
@@ -286,12 +333,15 @@ export function createNativeFoldService(options = {}) {
       return;
     }
 
-    const { wrapper, target, previousHeading } = record;
+    const { wrapper, target, previousHeading, innerHeading, innerHeadingAnchor } = record;
     if (wrapper.parentNode) {
       const content = wrapper.querySelector(':scope > .inline-drawer-content');
       const children = content ? [...content.childNodes] : [];
       for (const child of children) wrapper.before(child);
       if (previousHeading && target?.parentNode) target.before(previousHeading);
+      if (innerHeading && target?.parentNode) {
+        target.insertBefore(innerHeading, innerHeadingAnchor?.parentNode === target ? innerHeadingAnchor : target.firstChild);
+      }
       wrapper.remove();
     }
     foldRecords.delete(key);
@@ -382,6 +432,7 @@ export function createNativeFoldService(options = {}) {
     if (started) hostDocument?.removeEventListener('click', onNativeOpen, true);
     observer?.disconnect();
     observer = null;
+    observedRoot = null;
     cancelScheduledApply();
     for (const key of [...foldRecords.keys()]) removeNativeFold(key);
     style?.remove();

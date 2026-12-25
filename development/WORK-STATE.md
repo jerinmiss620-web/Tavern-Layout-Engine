@@ -2,13 +2,13 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## Test Core v0.3.533 release
+## Test Core v0.3.537 release
 
-- 分支 rebuild/issue-121-package-evidence
-- 记录的源码提交 cedb35389521b218c06fc900b6688eecba733581
+- 分支 rebuild/perf-idle-mutations
+- 记录的源码提交 b509913ad56838926bfa4b952b69fbd87e901be2
 - 阶段 remote-verified · complete
-- 更新时间 2026-12-20T10:37:01.712Z
-- CI GitHub Actions run 50614133100
+- 更新时间 2026-12-25T18:40:02.030Z
+- CI GitHub Actions run 51830509133
 
 ## 完成记录
 
