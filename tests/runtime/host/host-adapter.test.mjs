@@ -420,3 +420,37 @@ test('Core resolves TT host identity from the Loader handshake and canonical doc
   helperDom.window.close();
   dom.window.close();
 });
+
+test('host adapter observeChatRoot ignores mutations inside #chat and detects lazy #chat mount', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><main><div id="chat"></div></main></body></html>', { url: 'https://st.test/' });
+  dom.window.SillyTavern = { getContext: () => ({ getRequestHeaders: () => ({}) }) };
+  dom.window.fetch = async () => ({ ok: true });
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const originalGetById = dom.window.document.getElementById.bind(dom.window.document);
+  let chatLookups = 0;
+  dom.window.document.getElementById = id => {
+    if (id === 'chat') chatLookups++;
+    return originalGetById(id);
+  };
+  const changes = [];
+  const disconnect = adapter.observeChatRoot(change => changes.push(change));
+  chatLookups = 0;
+  const msg = dom.window.document.createElement('div');
+  msg.className = 'mes';
+  originalGetById('chat').appendChild(msg);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 20));
+  assert.equal(chatLookups, 0, 'mutations inside #chat must not wake the root observer');
+  assert.deepEqual(changes, []);
+  disconnect();
+
+  // Also verify lazy #chat insertion when #chat does not exist initially.
+  originalGetById('chat').remove();
+  const lazyDisconnect = adapter.observeChatRoot(change => changes.push(change));
+  const lazyChat = dom.window.document.createElement('div');
+  lazyChat.id = 'chat';
+  dom.window.document.querySelector('main').appendChild(lazyChat);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 20));
+  assert.deepEqual(changes, [{ hadRoot: false, hasRoot: true }]);
+  lazyDisconnect();
+  dom.window.close();
+});

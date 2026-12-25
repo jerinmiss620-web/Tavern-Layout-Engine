@@ -2882,7 +2882,12 @@ export function startPresetGrouping(host, signal) {
 
   observer = new host.MutationObserver(records => {
     if (observingBody) {
-      if (doc.getElementById('completion_prompt_manager_list')) schedule();
+      const mayAffectList = records.some(r => {
+        if (!r.addedNodes?.length && !r.removedNodes?.length) return false;
+        const target = r.target?.nodeType === 1 ? r.target : r.target?.parentElement;
+        return !target?.closest?.('#chat, #chat-container, #chat-messages, .mes, #bg1, #form_sheld');
+      });
+      if (mayAffectList && doc.getElementById('completion_prompt_manager_list')) schedule();
       return;
     }
     if (!observedRoot?.isConnected) {

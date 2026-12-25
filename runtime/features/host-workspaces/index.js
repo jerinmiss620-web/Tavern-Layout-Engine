@@ -235,10 +235,53 @@ export function createHostWorkspacesModule(context = {}) {
     }
   }
 
+  const SKIP_MUTATION_SELECTOR = '#chat, #chat-container, #chat-messages, .mes, #bg1, #form_sheld';
+  let observedTargets = [];
+
+  function hasElementAddition(nodes) {
+    if (!nodes) return false;
+    for (let i = 0; i < nodes.length; i++) {
+      if (nodes[i]?.nodeType === 1) return true;
+    }
+    return false;
+  }
+
+  function isWorkspaceMutationRelevant(record) {
+    if (record.type !== 'childList' || !hasElementAddition(record.addedNodes)) return false;
+    const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+    return !target?.closest?.(SKIP_MUTATION_SELECTOR);
+  }
+
+  function syncObserver() {
+    if (!observer) return;
+    if (destroyed || !isDesktop() || (preset.applied && character.applied)) {
+      observer.disconnect();
+      observedTargets = [];
+      return;
+    }
+    const needPreset = !preset.applied;
+    const needCharacter = !character.applied;
+    const leftPanel = needPreset ? document.getElementById('left-nav-panel') : null;
+    const rightPanel = needCharacter ? document.getElementById('right-nav-panel') : null;
+    const nextTargets = (needPreset && !leftPanel) || (needCharacter && !rightPanel)
+      ? [document.body]
+      : [leftPanel, rightPanel].filter(Boolean);
+    if (nextTargets.length === observedTargets.length
+      && nextTargets.every((target, index) => target === observedTargets[index] && target?.isConnected)) {
+      return;
+    }
+    observer.disconnect();
+    observedTargets = nextTargets;
+    for (const target of nextTargets) {
+      if (target) observer.observe(target, { childList: true, subtree: true });
+    }
+  }
+
   function applyNow() {
     if (destroyed || !isDesktop()) return false;
     const presetResult = applyPresetWorkspace();
     const characterResult = applyCharacterWorkspace();
+    syncObserver();
     return presetResult || characterResult;
   }
 
@@ -249,30 +292,37 @@ export function createHostWorkspacesModule(context = {}) {
   }
 
   function scheduleApply() {
-    if (destroyed || frame) return;
+    if (destroyed || frame || !isDesktop()) return;
     const run = () => {
       frame = 0;
-      if (destroyed) return;
+      if (destroyed || !isDesktop()) return;
       applyPresetWorkspace();
       applyCharacterWorkspace();
+      syncObserver();
     };
     if (typeof window.requestAnimationFrame === 'function') frame = window.requestAnimationFrame(run);
     else Promise.resolve().then(run);
   }
 
   function onViewportChange() {
-    if (isDesktop()) scheduleApply();
-    else {
+    if (isDesktop()) {
+      syncObserver();
+      syncObserver();
+  scheduleApply();
+    } else {
+      cancelScheduled();
       restorePresetWorkspace();
       restoreCharacterWorkspace();
+      syncObserver();
     }
   }
 
   if (typeof window.MutationObserver === 'function') {
     observer = new window.MutationObserver(records => {
-      if (records.some(record => record.type === 'childList')) scheduleApply();
+      if (!isDesktop()) return;
+      if (observedTargets.some(target => !target?.isConnected)) syncObserver();
+      if (records.some(isWorkspaceMutationRelevant)) scheduleApply();
     });
-    observer.observe(document.body, { childList: true, subtree: true });
   }
   if (media?.addEventListener) media.addEventListener('change', onViewportChange);
   else if (media?.addListener) media.addListener(onViewportChange);
@@ -291,6 +341,7 @@ export function createHostWorkspacesModule(context = {}) {
     return true;
   }
 
+  syncObserver();
   scheduleApply();
   return Object.freeze({
     api: Object.freeze({ applyNow, getStatus: () => Object.freeze({

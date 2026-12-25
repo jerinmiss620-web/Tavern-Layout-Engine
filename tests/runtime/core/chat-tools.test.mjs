@@ -831,3 +831,55 @@ test('TT corner recovery follows the live surface through silent exits, shadow c
     win.close();
   }
 });
+
+test('Chat Tools skips redundant button dataset mutations and ignores text ticks in external widgets', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="sheld"><div id="chat"></div></div><div id="tanuki-phone"><span id="tanuki-phone-time">00:00</span></div></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const doc = win.document;
+  const sessionPages = {
+    list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
+    register: () => () => true,
+    mountUI: () => ({ setActive: () => true, destroy: () => true }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getActive: () => ({ chatKey: 'chat-1', characterId: 0 }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  let hitTests = 0;
+  doc.elementsFromPoint = () => {
+    hitTests++;
+    return [doc.getElementById('tle-chat-tools-toggle'), doc.getElementById('chat')];
+  };
+  const ui = createChatToolsUI({
+    hostWindow: win, hostDocument: doc, sessionPages, chatContextService,
+    getActiveSurfaceOwner: () => null,
+  });
+  try {
+    ui.refresh();
+    await new Promise(resolve => win.setTimeout(resolve, 40));
+    const observer = new win.MutationObserver(() => {});
+    observer.observe(ui.button, { attributes: true });
+    observer.takeRecords();
+
+    // Unchanged refresh must not emit attribute mutations on the toggle button.
+    ui.refresh();
+    assert.deepEqual(observer.takeRecords(), []);
+
+    // Text-only clock ticks inside an external overlay must not hit-test or mutate the button.
+    const hitsBeforeTick = hitTests;
+    doc.getElementById('tanuki-phone-time').textContent = '00:01';
+    await new Promise(resolve => win.setTimeout(resolve, 40));
+    assert.equal(hitTests, hitsBeforeTick);
+    assert.deepEqual(observer.takeRecords(), []);
+    observer.disconnect();
+  } finally {
+    ui.destroy();
+    win.close();
+  }
+});

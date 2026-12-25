@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.533",
+  "latest_version": "0.3.537",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.533",
-    "source_path": "test-releases/v0.3.533/TLE.js",
-    "source_commit": "a1fa71914528632856b67f23199aaf578c3c697b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1fa71914528632856b67f23199aaf578c3c697b/test-releases/v0.3.533/TLE.js",
-    "changelog_path": "test-releases/v0.3.533/CHANGELOG.md",
-    "sha256": "6354a7b9fe691b080b5c4ed565f80a982aa6202ef338b5fd76b87686d80625f0",
-    "size_bytes": 1072411
+    "version": "0.3.537",
+    "source_path": "test-releases/v0.3.537/TLE.js",
+    "source_commit": "6bc4834c5219bd9c7b03cce01f172ebbba903a98",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6bc4834c5219bd9c7b03cce01f172ebbba903a98/test-releases/v0.3.537/TLE.js",
+    "changelog_path": "test-releases/v0.3.537/CHANGELOG.md",
+    "sha256": "5c75e7a84e9b692b85b32d447ee2856db65e21c531dcfb1fc117432a24899b05",
+    "size_bytes": 1076362
   },
-  "status": "TEST Core v0.3.533 · 优化预设方案管理、功能包更新与故障恢复。 ## 用户可见更新 - 信息站和引擎设置可以直接打开预设方案管理。信息站显示上次应用的方案，手动调整条目时不会反复应用。 - 修复功能包更新失败时可能重复回退",
+  "status": "TEST Core v0.3.537 · 修复 `host-adapter.observeChatRoot()` 首次挂载前不必要的 `disconnect()` 调用，延续 `0.3.536` 的折叠侠去重标题与全链路性能优化。 ## 用户",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "fcd1496cdf7e075623afdc2f88cb5fb7922a29d4",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fcd1496cdf7e075623afdc2f88cb5fb7922a29d4/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "b5efeba130cfa6eb9a22a556ba4e534c204bbf47",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b5efeba130cfa6eb9a22a556ba4e534c204bbf47/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "fcd1496cdf7e075623afdc2f88cb5fb7922a29d4",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/fcd1496cdf7e075623afdc2f88cb5fb7922a29d4/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "b5efeba130cfa6eb9a22a556ba4e534c204bbf47",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b5efeba130cfa6eb9a22a556ba4e534c204bbf47/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.533：优化预设方案管理、功能包更新与故障恢复。 ## 用户可见更新 - 信息站和引擎设置可以直接打开预设方案管理。信息站显示上次应用的方案，手动调整条目时不会反复应用。 - 修复功能包更新失败时可能重复回退的问题。体检报告会分开显示当前运行的版本和更新失败的版本，方便排查下载、缓存与回退情况。 - 可选脚本的卡片和详情页统一显示已核验的版本。进入扩展页或手动刷新时检查更新，已有安装不会被自动覆盖。 ## 集成范围 本轮同步信息站 1.0.43、预设配套 1.0.29 和配套侠 1.0.18。沿用现有开关、已保存的方案及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.532、Stable Loader 2.0.18、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
-  "stable_baseline_version": "0.3.532"
+  "notes": "Test Core v0.3.537：修复 `host-adapter.observeChatRoot()` 首次挂载前不必要的 `disconnect()` 调用，延续 `0.3.536` 的折叠侠去重标题与全链路性能优化。 ## 用户可见更新 - 保持「折叠侠」无重复标题修复，以及「会话侠」、桌面工作区、正则分组、快捷入口与侧边导航的静置/流式性能优化。 - 修复聊天根节点监听器首次绑定时的观察器计数契约，确保回底侠与宿主事件桥在各端保持一致激活状态。 ## 集成范围 本轮同步 Core 0.3.537、酒馆桌面工作区 1.0.3、侧边导航 1.0.42、自定义快捷入口 1.0.12、正则分组 1.0.4 与预设分组 1.0.12。沿用现有开关、已保存配置及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.533、Stable Loader 2.0.20、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.533"
 }

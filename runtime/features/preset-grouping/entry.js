@@ -3,7 +3,7 @@ import { startPresetGrouping } from './index.js';
 export const definition = Object.freeze({
   id: 'preset.grouping',
   name: '预设分组',
-  version: '1.0.11',
+  version: '1.0.12',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: false,
