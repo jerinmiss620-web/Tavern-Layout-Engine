@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.534",
+  "latest_version": "0.3.535",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.534",
-    "source_path": "test-releases/v0.3.534/TLE.js",
-    "source_commit": "b3c1235356df7cec790a74e23f665acfb379674e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b3c1235356df7cec790a74e23f665acfb379674e/test-releases/v0.3.534/TLE.js",
-    "changelog_path": "test-releases/v0.3.534/CHANGELOG.md",
-    "sha256": "958f7c032b7ac550423dfec4aa057a05e36af89047faed4e63e58cca0a2023be",
-    "size_bytes": 1072411
+    "version": "0.3.535",
+    "source_path": "test-releases/v0.3.535/TLE.js",
+    "source_commit": "c6576154d01b892431c9aaae87281ca4ee67376b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c6576154d01b892431c9aaae87281ca4ee67376b/test-releases/v0.3.535/TLE.js",
+    "changelog_path": "test-releases/v0.3.535/CHANGELOG.md",
+    "sha256": "68c8c3fce22389f3a0c8d06832c94eb3e2829cb1d8119931fc91071888f61d7a",
+    "size_bytes": 1074962
   },
-  "status": "TEST Core v0.3.534 · 升级预设分组模块至 v0.5.15，支持预设内置分组识别、分组重命名、整组开关与外观自定义弹窗。 ## 用户可见更新 - 预设分组升级至 v0.5.15：支持识别预设内置分组、分组标题重命名、单组一键",
+  "status": "TEST Core v0.3.535 · 优化静置、流式输出与外部浮窗共存时的 DOM 监听与刷新开销。 ## 用户可见更新 - 修复「会话侠」角落按钮在状态未变化时仍重复写入 `dataset` 属性的问题，并跳过外部浮窗纯文本跳字触发的无",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "10c10fe812798dac0a0dec0bb5e23933d6920852",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/10c10fe812798dac0a0dec0bb5e23933d6920852/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "a213c287f2251e7cae228b5bb2aa8ce798322ce8",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a213c287f2251e7cae228b5bb2aa8ce798322ce8/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "10c10fe812798dac0a0dec0bb5e23933d6920852",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/10c10fe812798dac0a0dec0bb5e23933d6920852/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "a213c287f2251e7cae228b5bb2aa8ce798322ce8",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/a213c287f2251e7cae228b5bb2aa8ce798322ce8/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.534：升级预设分组模块至 v0.5.15，支持预设内置分组识别、分组重命名、整组开关与外观自定义弹窗。 ## 用户可见更新 - 预设分组升级至 v0.5.15：支持识别预设内置分组、分组标题重命名、单组一键开关（记忆上次启用状态）及更丰富的结构识别规则。 - 预设面板工具栏 6 个按钮（全展、全折、原表/分组、重识、自动/预设、外观）统一样式并收束为单行显示。 - 点击预设面板【外观】按钮可直接打开独立弹窗自定义分组外观（底色、边框、圆角、阴影、下间距、折叠图标及实时预览）。 ## 集成范围 本轮同步预设分组 1.0.10。沿用现有开关、已保存的分组折叠状态及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.533、Stable Loader 2.0.19、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.535：优化静置、流式输出与外部浮窗共存时的 DOM 监听与刷新开销。 ## 用户可见更新 - 修复「会话侠」角落按钮在状态未变化时仍重复写入 `dataset` 属性的问题，并跳过外部浮窗纯文本跳字触发的无效命中检测。 - 收窄酒馆桌面工作区、原生设置折叠、正则分组、预设分组降级观察与聊天根节点监听范围，避免聊天流式输出和外部浮窗频繁唤醒全局观察器。 - 优化「自定义快捷入口」消息区外无关节点过滤与导航栏 `resize` 冗余 DOM 写入。 ## 集成范围 本轮同步 Core 0.3.535、酒馆桌面工作区 1.0.3、侧边导航 1.0.42、自定义快捷入口 1.0.12、正则分组 1.0.4 与预设分组 1.0.12。沿用现有开关、已保存配置及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.533、Stable Loader 2.0.20、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.533"
 }
