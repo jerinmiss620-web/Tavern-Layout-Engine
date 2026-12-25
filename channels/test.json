@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.536",
+  "latest_version": "0.3.537",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.536",
-    "source_path": "test-releases/v0.3.536/TLE.js",
-    "source_commit": "acee87c24caa0b333731cbc8e60c97d24365d622",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/acee87c24caa0b333731cbc8e60c97d24365d622/test-releases/v0.3.536/TLE.js",
-    "changelog_path": "test-releases/v0.3.536/CHANGELOG.md",
-    "sha256": "1d9c73342b4c4ad2b18efa20922f82e4181fe5e4c87f53d2d1104c7deef60aab",
-    "size_bytes": 1076190
+    "version": "0.3.537",
+    "source_path": "test-releases/v0.3.537/TLE.js",
+    "source_commit": "6bc4834c5219bd9c7b03cce01f172ebbba903a98",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6bc4834c5219bd9c7b03cce01f172ebbba903a98/test-releases/v0.3.537/TLE.js",
+    "changelog_path": "test-releases/v0.3.537/CHANGELOG.md",
+    "sha256": "5c75e7a84e9b692b85b32d447ee2856db65e21c531dcfb1fc117432a24899b05",
+    "size_bytes": 1076362
   },
-  "status": "TEST Core v0.3.536 · 优化折叠侠折叠原生设置区域时的重复标题，并延续 0.3.535 的性能优化。 ## 用户可见更新 - 修复「折叠侠」折叠用户设置区块（如「角色处理」「杂项」「聊天/消息处理」）时，区块内部自带的原生 ",
+  "status": "TEST Core v0.3.537 · 修复 `host-adapter.observeChatRoot()` 首次挂载前不必要的 `disconnect()` 调用，延续 `0.3.536` 的折叠侠去重标题与全链路性能优化。 ## 用户",
   "recommended_loader_version": "0.3.14",
   "loader_release": {
     "version": "0.3.14",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.14.js",
-    "source_commit": "ec3b74460a2d7e6012f232f977565416db6b2b19",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ec3b74460a2d7e6012f232f977565416db6b2b19/loader/TLE-Remote-Loader-Test-0.3.14.js",
+    "source_commit": "b5efeba130cfa6eb9a22a556ba4e534c204bbf47",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b5efeba130cfa6eb9a22a556ba4e534c204bbf47/loader/TLE-Remote-Loader-Test-0.3.14.js",
     "sha256": "5aa22f318be1a97c5b9fac8cff868a58cb363f88574f38ba1e53c94299888cf4",
     "size_bytes": 54161,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.14.json",
-    "installer_commit": "ec3b74460a2d7e6012f232f977565416db6b2b19",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ec3b74460a2d7e6012f232f977565416db6b2b19/loader/TLE-Remote-Loader-Test-0.3.14.json"
+    "installer_commit": "b5efeba130cfa6eb9a22a556ba4e534c204bbf47",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b5efeba130cfa6eb9a22a556ba4e534c204bbf47/loader/TLE-Remote-Loader-Test-0.3.14.json"
   },
-  "notes": "Test Core v0.3.536：优化折叠侠折叠原生设置区域时的重复标题，并延续 0.3.535 的性能优化。 ## 用户可见更新 - 修复「折叠侠」折叠用户设置区块（如「角色处理」「杂项」「聊天/消息处理」）时，区块内部自带的原生 `h4` / `.standoutHeader` 标题仍保留在内容区形成“双重标题”的问题；停用或卸载时会自动还原到原位。 - 包含静置与流式输出期间的 `MutationObserver` 范围收窄及冗余 `dataset` 写入防护。 ## 集成范围 本轮同步 Core 0.3.536、酒馆桌面工作区 1.0.3、侧边导航 1.0.42、自定义快捷入口 1.0.12、正则分组 1.0.4 与预设分组 1.0.12。沿用现有开关、已保存配置及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.533、Stable Loader 2.0.20、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.537：修复 `host-adapter.observeChatRoot()` 首次挂载前不必要的 `disconnect()` 调用，延续 `0.3.536` 的折叠侠去重标题与全链路性能优化。 ## 用户可见更新 - 保持「折叠侠」无重复标题修复，以及「会话侠」、桌面工作区、正则分组、快捷入口与侧边导航的静置/流式性能优化。 - 修复聊天根节点监听器首次绑定时的观察器计数契约，确保回底侠与宿主事件桥在各端保持一致激活状态。 ## 集成范围 本轮同步 Core 0.3.537、酒馆桌面工作区 1.0.3、侧边导航 1.0.42、自定义快捷入口 1.0.12、正则分组 1.0.4 与预设分组 1.0.12。沿用现有开关、已保存配置及安装方式，无需重新安装 Bootstrap。 Stable Core 0.3.533、Stable Loader 2.0.20、Test Loader 0.3.14（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.533"
 }
