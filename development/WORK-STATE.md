@@ -5,26 +5,28 @@
 ## Test Core v0.3.536 release
 
 - 分支 rebuild/perf-idle-mutations
-- 记录的源码提交 038e2974c2cc68d05f256bd1c68614e1d8be4e24
-- 阶段 manifest-pushed · in-progress
-- 更新时间 2026-12-25T18:26:38.081Z
+- 记录的源码提交 05cdc5c3370558a494a054d373bc1d16474154ee
+- 阶段 local-regression-passed · in-progress
+- 更新时间 2026-12-25T18:27:52.952Z
 - CI GitHub Actions run 51829006190
 
 ## 完成记录
 
 - Core source built
 - Immutable Test artifacts committed and pushed
-- Manifest pinned to the immutable source commit and pushed
+- Pinned Test manifest committed and pushed
+- Full npm test passed
+- Local Test channel verification passed
 
 ## 待处理
 
-- Full regression
 - Compatibility feed
 - Remote byte verification
+- Remote Loader verification
 
 ## 下一步
 
-Run the full regression suite and local Test channel verifier.
+Synchronize the Test Loader 0.3.14 compatibility feed.
 
 <!-- TLE checkpoint archive -->
 
