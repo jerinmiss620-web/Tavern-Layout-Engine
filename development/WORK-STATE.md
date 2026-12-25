@@ -5,26 +5,26 @@
 ## Test Core v0.3.537 release
 
 - 分支 rebuild/perf-idle-mutations
-- 记录的源码提交 6bc4834c5219bd9c7b03cce01f172ebbba903a98
-- 阶段 artifacts-pushed · in-progress
-- 更新时间 2026-12-25T18:38:48.252Z
+- 记录的源码提交 2d957fb7e15dc29ee84ecb0597336add218663e2
+- 阶段 manifest-pushed · in-progress
+- 更新时间 2026-12-25T18:38:50.806Z
 - CI GitHub Actions run 51830509133
 
 ## 完成记录
 
 - Core source built
-- 15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed
+- Immutable Test artifacts committed and pushed
+- Manifest pinned to the immutable source commit and pushed
 
 ## 待处理
 
-- Pinned Test manifest
 - Full regression
 - Compatibility feed
 - Remote byte verification
 
 ## 下一步
 
-Create and push the Test manifest pinned to the immutable artifact commit 6bc4834c5219bd9c7b03cce01f172ebbba903a98.
+Run the full regression suite and local Test channel verifier.
 
 <!-- TLE checkpoint archive -->
 
