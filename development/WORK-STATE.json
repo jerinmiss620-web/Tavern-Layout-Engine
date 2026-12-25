@@ -1,26 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T17:48:08.164Z",
+  "updated_at": "2026-12-25T18:26:35.392Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.535",
-  "task": "Test Core v0.3.535 release",
+  "task_id": "test-release-v0.3.536",
+  "task": "Test Core v0.3.536 release",
   "branch": "rebuild/perf-idle-mutations",
   "base_commit": "f47fde0bbb3cb280a56e9e9400a351f2409079a7",
-  "recorded_at_commit": "908154ca339aa4c18abfbe532d0c26dabbaa6703",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "acee87c24caa0b333731cbc8e60c97d24365d622",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 51824162686",
+  "ci": "GitHub Actions run 51829006190",
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Core source built",
+    "15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
+  ],
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit acee87c24caa0b333731cbc8e60c97d24365d622.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

@@ -2,26 +2,29 @@
 
 由 WORK-STATE.json 生成。当前发布版本以 release-plan.json 和各通道清单为准。
 
-## Test Core v0.3.535 release
+## Test Core v0.3.536 release
 
 - 分支 rebuild/perf-idle-mutations
-- 记录的源码提交 908154ca339aa4c18abfbe532d0c26dabbaa6703
-- 阶段 remote-verified · complete
-- 更新时间 2026-12-25T17:48:08.164Z
-- CI GitHub Actions run 51824162686
+- 记录的源码提交 acee87c24caa0b333731cbc8e60c97d24365d622
+- 阶段 artifacts-pushed · in-progress
+- 更新时间 2026-12-25T18:26:35.392Z
+- CI GitHub Actions run 51829006190
 
 ## 完成记录
 
-- Candidate source and immutable artifact commit verified
-- Full npm test passed
-- Local Test channel verification passed
-- Compatibility feed pushed
-- Remote SHA-256 and byte length verified
-- Remote Loader verification passed
+- Core source built
+- 15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed
+
+## 待处理
+
+- Pinned Test manifest
+- Full regression
+- Compatibility feed
+- Remote byte verification
 
 ## 下一步
 
-Open or update the feature PR; do not promote Stable until required host acceptance is complete.
+Create and push the Test manifest pinned to the immutable artifact commit acee87c24caa0b333731cbc8e60c97d24365d622.
 
 <!-- TLE checkpoint archive -->
 
