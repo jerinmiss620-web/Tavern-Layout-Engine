@@ -370,8 +370,6 @@ function syncCompatibilityFeed(manifest) {
       gitAt(worktree, 'commit', '-m', 'release(test): publish Core v' + manifest.latest_version + ' compatibility feed');
     }
 
-    syncTestFeedCompat({ cwd: worktree, mainRef: 'origin/main' });
-
     const candidateRuntime = validateRuntimePackageManifest(json(RUNTIME_PACKAGE_FEED_PATH));
     assert.equal(candidateRuntime.version, manifest.latest_version,
       'Test Runtime package feed must match the Test Core candidate version.');
@@ -387,6 +385,8 @@ function syncCompatibilityFeed(manifest) {
       gitAt(worktree, 'add', RUNTIME_PACKAGE_FEED_PATH);
       gitAt(worktree, 'commit', '-m', 'release(test): publish Runtime package feed v' + selectedRuntime.version);
     }
+
+    syncTestFeedCompat({ cwd: worktree, mainRef: 'origin/main' });
 
     const releaseHistory = writeTestReleaseHistory({
       root: ROOT, worktree, packageId: 'core', version: manifest.latest_version, title: 'TLE',
