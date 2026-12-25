@@ -822,7 +822,9 @@ export function createSessionShortcutsModule(context) {
   }
   function onBodyMutations(records){
     let relevant=false;for(const record of records){
+      if(!record.addedNodes?.length)continue;
       if(record.target?.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list'))continue;
+      if(record.target?.closest?.('#bg1, #form_sheld'))continue;
       for(const node of record.addedNodes){
         if(node?.nodeType!==1)continue;
         if(node.id==='top-settings-holder'||node.querySelector?.('#top-settings-holder'))watchNativeTargets();

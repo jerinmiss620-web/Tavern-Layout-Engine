@@ -718,3 +718,46 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(core.enginePanel.element.isConnected, false);
   dom.window.close();
 });
+
+test('navigation workspace header avoids redundant DOM writes on no-op resize events', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-bar"></div><div id="top-settings-holder"></div></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const doc = win.document;
+  Object.defineProperty(win, 'innerWidth', { value: 390, configurable: true });
+  const hostAdapter = {
+    hostWindow: win,
+    hostDocument: doc,
+    getContext: () => ({ name1: 'User', characterId: -1, groupId: null, characters: [], groups: [] }),
+    subscribe: () => () => {},
+  };
+  const core = createTLECoreRuntime({
+    hostWindow: win,
+    hostDocument: doc,
+    hostAdapter,
+    version: '0.3.535',
+  });
+  core.register({
+    id: 'navigation',
+    version: '1.0.42',
+    apiVersion: 3,
+    enabledByDefault: true,
+    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write', 'service:resource-catalog', 'service:quick-ui'],
+    init: createNavigationModule,
+  });
+  await core.start('navigation');
+  const hamburger = doc.getElementById('tle-mobile-hamburger');
+  assert.ok(hamburger);
+  const observer = new win.MutationObserver(() => {});
+  observer.observe(doc.body, { attributes: true, attributeFilter: ['data-tle-v3-docked', 'data-tle-docked', 'data-tle-v3-overlay', 'data-tle-overlay'] });
+  observer.observe(hamburger, { attributes: true, childList: true });
+  observer.takeRecords();
+
+  win.dispatchEvent(new win.Event('resize'));
+  assert.deepEqual(observer.takeRecords(), []);
+
+  observer.disconnect();
+  await core.destroy();
+  dom.window.close();
+});

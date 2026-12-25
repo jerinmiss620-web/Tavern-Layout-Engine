@@ -768,6 +768,14 @@ export function createWorkspaceHeader(options = {}) {
     }
   }
   function applyDock() {
+    const nextDocked = String(docked);
+    const nextHidden = !(supportsHamburgerNavigation() || docked);
+    if (body.dataset.tleV3Docked === nextDocked
+      && body.dataset.tleDocked === nextDocked
+      && dockButton.hidden === nextHidden
+      && dockButton.getAttribute('aria-pressed') === nextDocked) {
+      return;
+    }
     body.dataset.tleV3Docked = String(docked);
     body.dataset.tleDocked = String(docked);
     dockButton.hidden = !(supportsHamburgerNavigation() || docked);
@@ -779,6 +787,25 @@ export function createWorkspaceHeader(options = {}) {
   function applyOverlay(open) {
     const mode = usesHamburger();
     overlayOpen = mode ? Boolean(open) : true;
+    const nextOverlay = overlayOpen ? 'open' : 'closed';
+    const nextExpanded = String(overlayOpen);
+    const targetParent = overlayOpen ? actions : body;
+    if (mode
+      && body.dataset.tleV3Overlay === nextOverlay
+      && body.dataset.tleOverlay === nextOverlay
+      && hamburger.parentElement === targetParent
+      && hamburger.hidden === false
+      && hamburger.getAttribute('aria-expanded') === nextExpanded) {
+      return;
+    }
+    if (!mode
+      && !body.hasAttribute('data-tle-v3-overlay')
+      && !body.hasAttribute('data-tle-overlay')
+      && hamburger.parentElement === targetParent
+      && hamburger.hidden === true
+      && hamburger.getAttribute('aria-expanded') === nextExpanded) {
+      return;
+    }
     if (mode) {
       body.dataset.tleV3Overlay = overlayOpen ? 'open' : 'closed';
       body.dataset.tleOverlay = overlayOpen ? 'open' : 'closed';

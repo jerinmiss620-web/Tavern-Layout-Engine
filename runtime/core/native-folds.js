@@ -64,6 +64,7 @@ export function createNativeFoldService(options = {}) {
   let destroyed = false;
   let style = null;
   let observer = null;
+  let observedRoot = null;
   let frame = 0;
   let timer = 0;
   const foldRecords = new Map();
@@ -133,13 +134,22 @@ export function createNativeFoldService(options = {}) {
     }
   }
 
+  function hasPresetNode(nodes) {
+    if (!nodes) return false;
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (node?.nodeType === 1 && (node.matches?.('#openai_settings') || node.querySelector?.('#openai_settings'))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function isPresetMutationRelevant(record) {
     const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+    if (target?.closest?.('#chat, #chat-container, #chat-messages, .mes, #bg1, #form_sheld')) return false;
     if (target?.closest?.('#openai_settings')) return true;
-    return [...record.addedNodes, ...record.removedNodes].some(node => {
-      if (node.nodeType !== 1) return false;
-      return node.matches?.('#openai_settings') || Boolean(node.querySelector?.('#openai_settings'));
-    });
+    return hasPresetNode(record.addedNodes) || hasPresetNode(record.removedNodes);
   }
 
   function syncObserver() {
@@ -149,14 +159,24 @@ export function createNativeFoldService(options = {}) {
     if (!shouldObserve) {
       observer?.disconnect();
       observer = null;
+      observedRoot = null;
       return;
     }
-    if (observer) return;
-    observer = new hostWindow.MutationObserver(records => {
-      if (!started || destroyed || !config.enabled || !config.options['preset-model-settings']) return;
-      if (records.some(isPresetMutationRelevant)) scheduleApply();
-    });
-    observer.observe(hostDocument.body, { childList: true, subtree: true });
+    const nextRoot = hostDocument.getElementById('left-nav-panel')
+      || hostDocument.getElementById('top-settings-holder')
+      || hostDocument.body;
+    if (observer && observedRoot === nextRoot && observedRoot?.isConnected) return;
+    if (!observer) {
+      observer = new hostWindow.MutationObserver(records => {
+        if (!started || destroyed || !config.enabled || !config.options['preset-model-settings']) return;
+        if (observedRoot && !observedRoot.isConnected) syncObserver();
+        if (records.some(isPresetMutationRelevant)) scheduleApply();
+      });
+    } else {
+      observer.disconnect();
+    }
+    observedRoot = nextRoot;
+    observer.observe(nextRoot, { childList: true, subtree: true });
   }
 
   function makeNativeFold(key, target) {
@@ -382,6 +402,7 @@ export function createNativeFoldService(options = {}) {
     if (started) hostDocument?.removeEventListener('click', onNativeOpen, true);
     observer?.disconnect();
     observer = null;
+    observedRoot = null;
     cancelScheduledApply();
     for (const key of [...foldRecords.keys()]) removeNativeFold(key);
     style?.remove();

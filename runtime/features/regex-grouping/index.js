@@ -36,17 +36,24 @@ export function isNativeRegexListAlreadyFlat(list, rows) {
 export function isRegexGroupingMutation(record) {
     const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
     if (!target) return false;
+    if (target.closest?.('#chat, #chat-container, #chat-messages, .mes, #completion_prompt_manager_list, #bg1, #form_sheld')) return false;
     if (target.closest?.('.rgm-toolbar, .rgm-bulk-tools, .rgm-bulk-panels, .rgm-feedback, .rgm-search-bar, .rgm-startup-status, .rgm-header, .rgm-menu-line, .rgm-edit-line, .rgm-single-copy-menu, .rgm-button')) return false;
-    const changed = [...record.addedNodes, ...record.removedNodes];
     const nativeStructure = '#regex_container, #saved_regex_scripts, #saved_preset_scripts, #saved_scoped_scripts';
     if (target.closest?.('#saved_regex_scripts, #saved_preset_scripts, #saved_scoped_scripts')) return true;
-    if (changed.some(node => node.nodeType === 1 && (node.matches?.(nativeStructure) || node.querySelector?.(nativeStructure)))) return true;
+    const hasMatch = (nodes, selector) => {
+        if (!nodes) return false;
+        for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node?.nodeType === 1 && (node.matches?.(selector) || node.querySelector?.(selector))) return true;
+        }
+        return false;
+    };
+    if (hasMatch(record.addedNodes, nativeStructure) || hasMatch(record.removedNodes, nativeStructure)) return true;
     // Preserve native bulk-operation and header changes, including replacing
     // the buttons within the existing shell rather than the shell itself.
     if (target.closest?.('#regex_container .regex_bulk_operations')) return true;
     const shell = '.regex_bulk_operations, .inline-drawer-header, label[for="regex_bulk_edit"], #open_regex_editor';
-    return !!target.closest?.('#regex_container') && changed.some(node => node.nodeType === 1
-        && (node.matches?.(shell) || node.querySelector?.(shell)));
+    return !!target.closest?.('#regex_container') && (hasMatch(record.addedNodes, shell) || hasMatch(record.removedNodes, shell));
 }
 export async function startRegexGrouping(HOST, signal) {
     'use strict';
@@ -1227,8 +1234,16 @@ function enhanceRegexManager({ reload }) {
             if (cleanup) sorting(list, true);
         }
     }
+    let observedRoot = null;
     function watch() {
-        if (!runtime.disposed) observer.observe(document.body, { childList: true, subtree: true });
+        if (runtime.disposed) return;
+        const regexRoot = document.getElementById('regex_container');
+        const holder = document.getElementById('rm_extensions_block')
+            || document.getElementById('extensions_settings')
+            || document.getElementById('top-settings-holder');
+        const root = (holder && (!regexRoot || holder.contains(regexRoot))) ? holder : document.body;
+        observedRoot = root;
+        if (root) observer.observe(root, { childList: true, subtree: true });
     }
     function renderExisting() {
         if (runtime.disposed || busy || !document.getElementById('regex_container')) return;
@@ -1257,6 +1272,10 @@ function enhanceRegexManager({ reload }) {
     }
     observer = new HOST.MutationObserver(records => {
         if (runtime.disposed || busy) return;
+        if (observedRoot && !observedRoot.isConnected) {
+            observer.disconnect();
+            watch();
+        }
         const relevant = records.some(isRegexGroupingMutation);
         if (relevant) {
             HOST.clearTimeout(renderTimer);

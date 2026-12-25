@@ -1230,6 +1230,14 @@ export function createChatToolsUI(options = {}) {
 
   function refreshNow() {
     if (destroyed || signal.aborted) return false;
+    if (refreshFrame && typeof hostWindow.cancelAnimationFrame === 'function') {
+      hostWindow.cancelAnimationFrame(refreshFrame);
+      refreshFrame = 0;
+    }
+    if (refreshTimer) {
+      hostWindow.clearTimeout(refreshTimer);
+      refreshTimer = 0;
+    }
     const snapshot = getSnapshot();
     const visiblePages = getVisiblePages();
     const blockingState = getBlockingSurfaceState();
@@ -1260,16 +1268,28 @@ export function createChatToolsUI(options = {}) {
       body.toggleAttribute('data-tle-chat-tools-blocked', blockingState.blocking);
       ownsBlockingSurfaceAttribute = true;
     }
-    button.dataset.tleChatToolsBlocked = String(blockingState.blocking);
+    const blockedValue = String(blockingState.blocking);
+    if (button.dataset.tleChatToolsBlocked !== blockedValue) {
+      button.dataset.tleChatToolsBlocked = blockedValue;
+    }
     // The return-to-chat control is the only chat-corner control allowed on a
     // native Drawer. It yields to external apps and modal dialogs.
     const ownedDrawer = ['engine-hub', 'organizer'].includes(blockingState.activeSurfaceOwner);
     const showReturn = !blockingState.externalSurface && !blockingState.modal
       && (blockingState.nativeDrawer || ownedDrawer);
     if (returnButton.hidden === showReturn) returnButton.hidden = !showReturn;
-    button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
-    button.dataset.tleChatToolsEnabled = String(enabled);
-    button.dataset.tleChatToolsVisibilityReason = lastVisibilityState.visibilityReason;
+    const availableValue = String(Boolean(snapshot));
+    const enabledValue = String(enabled);
+    const reasonValue = lastVisibilityState.visibilityReason;
+    if (button.dataset.tleChatContextAvailable !== availableValue) {
+      button.dataset.tleChatContextAvailable = availableValue;
+    }
+    if (button.dataset.tleChatToolsEnabled !== enabledValue) {
+      button.dataset.tleChatToolsEnabled = enabledValue;
+    }
+    if (button.dataset.tleChatToolsVisibilityReason !== reasonValue) {
+      button.dataset.tleChatToolsVisibilityReason = reasonValue;
+    }
     if (button.hidden !== hidden) button.hidden = hidden;
     if (!panel.hidden && (!snapshot || blockingState.blocking
       || (activeChatKey && String(snapshot.chatKey || '') !== activeChatKey))) {
@@ -1482,26 +1502,36 @@ export function createChatToolsUI(options = {}) {
         continue;
       }
 
+      let hasElementChildMutation = false;
+      for (const list of [record.addedNodes, record.removedNodes]) {
+        if (!list) continue;
+        for (let index = 0; index < list.length; index++) {
+          const node = list[index];
+          if (node?.nodeType !== 1) continue;
+          hasElementChildMutation = true;
+          if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) {
+            relevant = true;
+            break;
+          }
+        }
+        if (relevant) break;
+      }
+      if (relevant) break;
+      if (!hasElementChildMutation) continue;
       if (activeExternalSurfaceMutationTargets.has(target)) {
         relevant = true;
         break;
       }
-      for (const node of [...(record.addedNodes || []), ...(record.removedNodes || [])]) {
-        if (node?.nodeType !== 1) continue;
-        if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) {
-          relevant = true;
-          break;
-        }
-      }
-      if (relevant) break;
       if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
     }
 
     if (!relevant && needsSurfaceHitTest) {
-      // Nested changes may end fullscreen without touching the remembered surface.
-      // A negative hit test must not strand the previously published gate.
-      relevant = hostDocument.body?.hasAttribute('data-tle-external-surface') === true
-        || hasExternalFullscreenSurfaceAtChatToolsButton();
+      // Nested changes may end fullscreen without touching the remembered surface,
+      // or swap one fullscreen surface for another. Skip refreshing when the
+      // same covering surface remains unchanged.
+      const hadExternalSurface = hostDocument.body?.hasAttribute('data-tle-external-surface') === true;
+      const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
+      relevant = detected !== hadExternalSurface || detectedExternalSurface !== trackedSurface;
     }
     if (relevant) scheduleRefresh();
   }

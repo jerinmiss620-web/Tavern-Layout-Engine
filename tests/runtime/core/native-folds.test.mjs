@@ -148,3 +148,31 @@ test('Native Fold teardown restores every wrapped native section and is idempote
   assert.equal(window.document.getElementById('tle-v3-native-folds-style'), null);
   dom.window.close();
 });
+
+test('Native Fold ignores #chat mutations when observing preset model settings', async () => {
+  const dom = makeDom(
+    '<div id="chat"></div>' +
+    '<div id="left-nav-panel"><div id="openai_settings"><div class="range-block" id="prefill-block"><input id="continue_prefill"></div></div></div>'
+  );
+  const { window } = dom;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    enabled: true,
+    options: { 'preset-model-settings': true },
+  }));
+  const service = createNativeFoldService({ hostWindow: window, hostDocument: window.document });
+  service.start();
+  let chatQueries = 0;
+  const chat = window.document.getElementById('chat');
+  const msg = window.document.createElement('div');
+  msg.className = 'mes';
+  const origQuery = msg.querySelector.bind(msg);
+  msg.querySelector = selector => {
+    if (selector === '#openai_settings') chatQueries++;
+    return origQuery(selector);
+  };
+  chat.appendChild(msg);
+  await new Promise(resolve => window.setTimeout(resolve, 40));
+  assert.equal(chatQueries, 0, '#chat mutations must not scan message subtrees for preset settings');
+  service.destroy();
+  dom.window.close();
+});

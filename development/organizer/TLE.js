@@ -9759,6 +9759,14 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
     }
     function refreshNow() {
       if (destroyed || signal.aborted) return false;
+      if (refreshFrame && typeof hostWindow2.cancelAnimationFrame === "function") {
+        hostWindow2.cancelAnimationFrame(refreshFrame);
+        refreshFrame = 0;
+      }
+      if (refreshTimer) {
+        hostWindow2.clearTimeout(refreshTimer);
+        refreshTimer = 0;
+      }
       const snapshot = getSnapshot();
       const visiblePages = getVisiblePages();
       const blockingState = getBlockingSurfaceState();
@@ -9784,13 +9792,25 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
         body.toggleAttribute("data-tle-chat-tools-blocked", blockingState.blocking);
         ownsBlockingSurfaceAttribute = true;
       }
-      button.dataset.tleChatToolsBlocked = String(blockingState.blocking);
+      const blockedValue = String(blockingState.blocking);
+      if (button.dataset.tleChatToolsBlocked !== blockedValue) {
+        button.dataset.tleChatToolsBlocked = blockedValue;
+      }
       const ownedDrawer = ["engine-hub", "organizer"].includes(blockingState.activeSurfaceOwner);
       const showReturn = !blockingState.externalSurface && !blockingState.modal && (blockingState.nativeDrawer || ownedDrawer);
       if (returnButton.hidden === showReturn) returnButton.hidden = !showReturn;
-      button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
-      button.dataset.tleChatToolsEnabled = String(enabled);
-      button.dataset.tleChatToolsVisibilityReason = lastVisibilityState.visibilityReason;
+      const availableValue = String(Boolean(snapshot));
+      const enabledValue = String(enabled);
+      const reasonValue = lastVisibilityState.visibilityReason;
+      if (button.dataset.tleChatContextAvailable !== availableValue) {
+        button.dataset.tleChatContextAvailable = availableValue;
+      }
+      if (button.dataset.tleChatToolsEnabled !== enabledValue) {
+        button.dataset.tleChatToolsEnabled = enabledValue;
+      }
+      if (button.dataset.tleChatToolsVisibilityReason !== reasonValue) {
+        button.dataset.tleChatToolsVisibilityReason = reasonValue;
+      }
       if (button.hidden !== hidden) button.hidden = hidden;
       if (!panel.hidden && (!snapshot || blockingState.blocking || activeChatKey && String(snapshot.chatKey || "") !== activeChatKey)) {
         close(false);
@@ -9978,22 +9998,32 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
           if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
           continue;
         }
+        let hasElementChildMutation = false;
+        for (const list of [record.addedNodes, record.removedNodes]) {
+          if (!list) continue;
+          for (let index = 0; index < list.length; index++) {
+            const node = list[index];
+            if (node?.nodeType !== 1) continue;
+            hasElementChildMutation = true;
+            if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) {
+              relevant = true;
+              break;
+            }
+          }
+          if (relevant) break;
+        }
+        if (relevant) break;
+        if (!hasElementChildMutation) continue;
         if (activeExternalSurfaceMutationTargets.has(target)) {
           relevant = true;
           break;
         }
-        for (const node of [...record.addedNodes || [], ...record.removedNodes || []]) {
-          if (node?.nodeType !== 1) continue;
-          if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) {
-            relevant = true;
-            break;
-          }
-        }
-        if (relevant) break;
         if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
       }
       if (!relevant && needsSurfaceHitTest) {
-        relevant = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true || hasExternalFullscreenSurfaceAtChatToolsButton();
+        const hadExternalSurface = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true;
+        const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
+        relevant = detected !== hadExternalSurface || detectedExternalSurface !== trackedSurface;
       }
       if (relevant) scheduleRefresh();
     }
@@ -13601,6 +13631,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     let destroyed = false;
     let style = null;
     let observer = null;
+    let observedRoot = null;
     let frame = 0;
     let timer = 0;
     const foldRecords = /* @__PURE__ */ new Map();
@@ -13672,27 +13703,43 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }, 0);
       }
     }
+    function hasPresetNode(nodes) {
+      if (!nodes) return false;
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (node?.nodeType === 1 && (node.matches?.("#openai_settings") || node.querySelector?.("#openai_settings"))) {
+          return true;
+        }
+      }
+      return false;
+    }
     function isPresetMutationRelevant(record) {
       const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+      if (target?.closest?.("#chat, #chat-container, #chat-messages, .mes, #bg1, #form_sheld")) return false;
       if (target?.closest?.("#openai_settings")) return true;
-      return [...record.addedNodes, ...record.removedNodes].some((node) => {
-        if (node.nodeType !== 1) return false;
-        return node.matches?.("#openai_settings") || Boolean(node.querySelector?.("#openai_settings"));
-      });
+      return hasPresetNode(record.addedNodes) || hasPresetNode(record.removedNodes);
     }
     function syncObserver() {
       const shouldObserve = started && !destroyed && config.enabled && config.options["preset-model-settings"] && typeof hostWindow2?.MutationObserver === "function" && Boolean(hostDocument2?.body);
       if (!shouldObserve) {
         observer?.disconnect();
         observer = null;
+        observedRoot = null;
         return;
       }
-      if (observer) return;
-      observer = new hostWindow2.MutationObserver((records) => {
-        if (!started || destroyed || !config.enabled || !config.options["preset-model-settings"]) return;
-        if (records.some(isPresetMutationRelevant)) scheduleApply();
-      });
-      observer.observe(hostDocument2.body, { childList: true, subtree: true });
+      const nextRoot = hostDocument2.getElementById("left-nav-panel") || hostDocument2.getElementById("top-settings-holder") || hostDocument2.body;
+      if (observer && observedRoot === nextRoot && observedRoot?.isConnected) return;
+      if (!observer) {
+        observer = new hostWindow2.MutationObserver((records) => {
+          if (!started || destroyed || !config.enabled || !config.options["preset-model-settings"]) return;
+          if (observedRoot && !observedRoot.isConnected) syncObserver();
+          if (records.some(isPresetMutationRelevant)) scheduleApply();
+        });
+      } else {
+        observer.disconnect();
+      }
+      observedRoot = nextRoot;
+      observer.observe(nextRoot, { childList: true, subtree: true });
     }
     function makeNativeFold(key, target) {
       if (!target?.parentElement || target.closest?.("[data-tle-fold-wrapper]")) return false;
@@ -13888,6 +13935,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (started) hostDocument2?.removeEventListener("click", onNativeOpen, true);
       observer?.disconnect();
       observer = null;
+      observedRoot = null;
       cancelScheduledApply();
       for (const key of [...foldRecords.keys()]) removeNativeFold(key);
       style?.remove();
@@ -19730,19 +19778,36 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           throw error;
         }
         let previous = hostDocument2.getElementById("chat");
+        let active = true;
+        const attach = () => {
+          if (!active) return;
+          observer.disconnect();
+          if (previous) {
+            for (let ancestor = previous.parentNode; ancestor && ancestor !== hostDocument2; ancestor = ancestor.parentNode) {
+              observer.observe(ancestor, { childList: true });
+            }
+            return;
+          }
+          const fallbackRoot = hostDocument2.body || hostDocument2.documentElement;
+          if (fallbackRoot) observer.observe(fallbackRoot, { childList: true, subtree: true });
+        };
         const observer = new MutationObserverCtor(() => {
+          if (!active) return;
           const current = hostDocument2.getElementById("chat");
-          if (current === previous) return;
+          if (current === previous) {
+            if (previous && !previous.isConnected) attach();
+            return;
+          }
           const hadRoot = Boolean(previous);
           const hasRoot = Boolean(current);
           previous = current;
+          attach();
           try {
             handler(Object.freeze({ hadRoot, hasRoot }));
           } catch {
           }
         });
-        observer.observe(hostDocument2.body || hostDocument2.documentElement, { childList: true, subtree: true });
-        let active = true;
+        attach();
         return () => {
           if (!active) return false;
           active = false;
@@ -21866,7 +21931,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.533";
+  var version = "0.3.535";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
