@@ -3,6 +3,16 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.536",
+      "title": "TLE",
+      "version": "0.3.536",
+      "published_at": "2026-12-25T18:27:56.206Z",
+      "items": [
+        "修复「折叠侠」折叠用户设置区块（如「角色处理」「杂项」「聊天/消息处理」）时，区块内部自带的原生 `h4` / `.standoutHeader` 标题仍保留在内容区形成“双重标题”的问题；停用或卸载时会自动还原到原位。",
+        "包含静置与流式输出期间的 `MutationObserver` 范围收窄及冗余 `dataset` 写入防护。"
+      ]
+    },
+    {
       "id": "core@0.3.535",
       "title": "TLE",
       "version": "0.3.535",
@@ -171,13 +181,6 @@
       "title": "TLE",
       "version": "0.3.516",
       "published_at": "2026-12-17T08:44:22.187Z",
-      "items": []
-    },
-    {
-      "id": "core@0.3.515",
-      "title": "TLE",
-      "version": "0.3.515",
-      "published_at": "2026-12-17T08:21:11.929Z",
       "items": []
     }
   ]
