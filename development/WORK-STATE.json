@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T17:25:32.932Z",
+  "updated_at": "2026-12-25T17:25:35.305Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.535",
   "task": "Test Core v0.3.535 release",
   "branch": "rebuild/perf-idle-mutations",
   "base_commit": "f47fde0bbb3cb280a56e9e9400a351f2409079a7",
-  "recorded_at_commit": "c6576154d01b892431c9aaae87281ca4ee67376b",
-  "phase": "artifacts-pushed",
+  "recorded_at_commit": "dc9ae9d44a74d450a5404fcf3713263142fe2585",
+  "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": null,
   "ci": "GitHub Actions run 51821585365",
   "completed": [
     "Core source built",
-    "15 immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
+    "Immutable Test artifacts committed and pushed",
+    "Manifest pinned to the immutable source commit and pushed"
   ],
   "pending": [
-    "Pinned Test manifest",
     "Full regression",
     "Compatibility feed",
     "Remote byte verification"
   ],
-  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit c6576154d01b892431c9aaae87281ca4ee67376b.",
+  "next_step": "Run the full regression suite and local Test channel verifier.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
