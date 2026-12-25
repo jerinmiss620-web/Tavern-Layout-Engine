@@ -267,17 +267,23 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       let previous = hostDocument.getElementById('chat');
       let active = true;
+      let observed = false;
       const attach = () => {
         if (!active) return;
-        observer.disconnect();
+        if (observed) observer.disconnect();
+        observed = false;
         if (previous) {
           for (let ancestor = previous.parentNode; ancestor && ancestor !== hostDocument; ancestor = ancestor.parentNode) {
             observer.observe(ancestor, { childList: true });
+            observed = true;
           }
-          return;
+          if (observed) return;
         }
         const fallbackRoot = hostDocument.body || hostDocument.documentElement;
-        if (fallbackRoot) observer.observe(fallbackRoot, { childList: true, subtree: true });
+        if (fallbackRoot) {
+          observer.observe(fallbackRoot, { childList: true, subtree: true });
+          observed = true;
+        }
       };
       const observer = new MutationObserverCtor(() => {
         if (!active) return;

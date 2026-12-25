@@ -19802,17 +19802,23 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         let previous = hostDocument2.getElementById("chat");
         let active = true;
+        let observed = false;
         const attach = () => {
           if (!active) return;
-          observer.disconnect();
+          if (observed) observer.disconnect();
+          observed = false;
           if (previous) {
             for (let ancestor = previous.parentNode; ancestor && ancestor !== hostDocument2; ancestor = ancestor.parentNode) {
               observer.observe(ancestor, { childList: true });
+              observed = true;
             }
-            return;
+            if (observed) return;
           }
           const fallbackRoot = hostDocument2.body || hostDocument2.documentElement;
-          if (fallbackRoot) observer.observe(fallbackRoot, { childList: true, subtree: true });
+          if (fallbackRoot) {
+            observer.observe(fallbackRoot, { childList: true, subtree: true });
+            observed = true;
+          }
         };
         const observer = new MutationObserverCtor(() => {
           if (!active) return;
@@ -21954,7 +21960,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.536";
+  var version = "0.3.537";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
