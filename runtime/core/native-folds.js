@@ -179,13 +179,39 @@ export function createNativeFoldService(options = {}) {
     observer.observe(nextRoot, { childList: true, subtree: true });
   }
 
+  function isPureHeadingElement(element) {
+    if (!element || element.nodeType !== 1) return false;
+    if (element.matches?.('h4')) return true;
+    return Boolean(
+      element.matches?.('.standoutHeader, header')
+      && element.querySelector?.('h4')
+      && !element.querySelector?.('input, select, textarea, button, label')
+    );
+  }
+
+  function findLeadingInnerHeading(target) {
+    if (!target?.children) return null;
+    for (const child of target.children) {
+      if (isPureHeadingElement(child)) return child;
+      if (child.matches?.('input, select, textarea, button, label')
+        || child.querySelector?.('input, select, textarea, button, label')) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   function makeNativeFold(key, target) {
     if (!target?.parentElement || target.closest?.('[data-tle-fold-wrapper]')) return false;
     if (target.classList?.contains('inline-drawer')) return false;
 
-    const previousHeading = target.previousElementSibling?.matches?.('h4')
+    const previousHeading = isPureHeadingElement(target.previousElementSibling)
       ? target.previousElementSibling : null;
-    const headingText = previousHeading?.textContent?.trim() || FOLD_LABELS[key];
+    const innerHeading = findLeadingInnerHeading(target);
+    const innerHeadingAnchor = innerHeading ? innerHeading.nextSibling : null;
+    const headingText = previousHeading?.textContent?.trim()
+      || innerHeading?.textContent?.trim()
+      || FOLD_LABELS[key];
     const wrapper = hostDocument.createElement('div');
     wrapper.className = 'inline-drawer wide100p flexFlowColumn';
     wrapper.dataset.tleFoldWrapper = key;
@@ -210,8 +236,9 @@ export function createNativeFoldService(options = {}) {
     parent.insertBefore(wrapper, previousHeading || target);
     wrapper.append(header, content);
     if (previousHeading) previousHeading.remove();
+    if (innerHeading) innerHeading.remove();
     content.appendChild(target);
-    foldRecords.set(key, { wrapper, target, previousHeading });
+    foldRecords.set(key, { wrapper, target, previousHeading, innerHeading, innerHeadingAnchor });
     return true;
   }
 
@@ -306,12 +333,15 @@ export function createNativeFoldService(options = {}) {
       return;
     }
 
-    const { wrapper, target, previousHeading } = record;
+    const { wrapper, target, previousHeading, innerHeading, innerHeadingAnchor } = record;
     if (wrapper.parentNode) {
       const content = wrapper.querySelector(':scope > .inline-drawer-content');
       const children = content ? [...content.childNodes] : [];
       for (const child of children) wrapper.before(child);
       if (previousHeading && target?.parentNode) target.before(previousHeading);
+      if (innerHeading && target?.parentNode) {
+        target.insertBefore(innerHeading, innerHeadingAnchor?.parentNode === target ? innerHeadingAnchor : target.firstChild);
+      }
       wrapper.remove();
     }
     foldRecords.delete(key);

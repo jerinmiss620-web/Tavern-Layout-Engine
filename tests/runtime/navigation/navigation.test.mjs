@@ -736,7 +736,7 @@ test('navigation workspace header avoids redundant DOM writes on no-op resize ev
     hostWindow: win,
     hostDocument: doc,
     hostAdapter,
-    version: '0.3.535',
+    version: '0.3.536',
   });
   core.register({
     id: 'navigation',
