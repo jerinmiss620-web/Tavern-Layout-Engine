@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { validateManifest } from '../runtime/core/package-updater.js';
@@ -22,7 +23,20 @@ export function selectStablePackageFeed(runtime, stableInput, testInput) {
   const catalog = runtime.packages
     .filter(item => item?.api_version === 3 && typeof item.globalName === 'string' && item.globalName)
     .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id));
-  const selected = test.version === core ? test : stable;
+  // A directly staged Stable hotfix may be ahead of Test at the same
+  // Core version. Allow only a complete Stable catalog with a strictly
+  // older/equal Test set and identical contracts and same-version bytes.
+  // Never merge pins across feeds or accept an unpublished catalog advance.
+  const contract = ({ version, source_commit, source_path, source_url, sha256, size_bytes, ...fixed }) => fixed;
+  const stableAhead = stable.version === core && test.version === core &&
+    stable.packages.length === test.packages.length &&
+    stable.packages.some((item, i) => compareVersion(item.version, test.packages[i].version) > 0) &&
+    stable.packages.every((item, i) => {
+      const prior = test.packages[i], order = compareVersion(item.version, prior.version);
+      return isDeepStrictEqual(contract(item), contract(prior)) &&
+        order >= 0 && (order > 0 || (item.sha256 === prior.sha256 && item.size_bytes === prior.size_bytes));
+    });
+  const selected = test.version === core && !stableAhead ? test : stable;
   assert.deepEqual(selected.packages.map(item => item.id), catalog.map(item => item.id),
     'Release package IDs differ from Runtime catalog; do not sign an incomplete bundle');
   for (const [index, expected] of catalog.entries()) {

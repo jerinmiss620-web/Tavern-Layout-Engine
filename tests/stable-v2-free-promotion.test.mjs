@@ -315,6 +315,15 @@ test('same-version package mutation and downgrade are rejected even with an alig
   assert.throws(() => selectStablePackageFeed(oldCatalog, parityStable, { ...parityTest, packages: [{ ...parityOld, sha256: '0'.repeat(64) }] }), /Immutable package version/);
   assert.throws(() => selectStablePackageFeed(oldCatalog, { ...parityStable, packages: [parityNew] }, { ...parityTest, packages: [parityOld] }), /downgrade/);
 });
+test('same-Core direct Stable hotfix can sign an exact immutable catalog without publishing Test', () => {
+  const direct = { ...parityStable, version: parityTest.version, revision: 21, packages: [parityNew] };
+  const lagging = { ...parityTest, packages: [parityOld] };
+  assert.deepEqual(selectStablePackageFeed(parityCatalog, direct, lagging).packages, [parityNew]);
+  assert.throws(() => selectStablePackageFeed(parityCatalog, direct, {
+    ...lagging, packages: [{ ...parityOld, permissions: ['service:host'] }],
+  }), /catalog mismatch|downgrade/);
+  assert.throws(() => selectStablePackageFeed(parityCatalog, { ...direct, packages: [parityOld] }, lagging), /catalog mismatch/);
+});
 test('package byte and metadata mismatches fail before signing', () => {
   assert.throws(() => selectStablePackageFeed(parityCatalog, parityStable, { ...parityTest, packages: [{ ...parityNew, enabled_by_default: true }] }), /enabled_by_default/);
   const feed = selectStablePackageFeed(parityCatalog, parityStable, parityTest);
@@ -355,6 +364,15 @@ test('actual release bytes stay pinned and unpublished package advances cannot b
   const selected = selectStablePackageFeed(releaseContract, stable, testFeed);
   assert.equal(verifyPackageSourceBytes(selected), true);
   if (testFeed.version === catalog.packages.find(item => item.id === 'core').version) {
-    assert.deepEqual(selected.packages.map(p => [p.id,p.version,p.sha256]), testFeed.packages.map(p => [p.id,p.version,p.sha256]));
+    const testPins = testFeed.packages;
+    for (const [index, pin] of selected.packages.entries()) {
+      const prior = testPins[index];
+      assert.equal(pin.id, prior.id);
+      if (pin.version === prior.version) assert.equal(pin.sha256, prior.sha256);
+      else {
+        assert.ok(newer(pin.version, prior.version));
+        assert.deepEqual(pin, stable.packages[index], 'direct Stable release must use its exact immutable pin');
+      }
+    }
   }
 });
