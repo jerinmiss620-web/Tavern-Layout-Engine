@@ -279,7 +279,7 @@
     },
     {
       "id": "preset.grouping",
-      "version": "1.0.12",
+      "version": "1.0.13",
       "root": "runtime/features/preset-grouping",
       "entry": "runtime/features/preset-grouping/entry.js",
       "format": "iife",

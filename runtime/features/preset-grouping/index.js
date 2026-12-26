@@ -1,4 +1,4 @@
-/* 提示词自动分组折叠 v0.5.22 (TLE integrated) */
+/* 提示词自动分组折叠 v0.5.23 (TLE integrated · local preset container only) */
 /* Read-only structural recognizer with bounded name/content family rules. No IDs or positions are hardcoded. */
 export const promptFoldCore = (function () {
   'use strict';
@@ -1078,7 +1078,7 @@ export function startPresetGrouping(host, signal) {
   let listLife = null;
   let list = null, toolbar = null, observer = null, ownerObserver = null;
   let popupEl = null, popupRefs = null, previewOpen = false;
-  let observingBody = false, observedRoot = null;
+  let observedRoot = null;
   let statusTextEl = null, totalCountEl = null, sourceBtn = null, searchInput = null, modeBtn = null, bulkBtns = [];
   let lastStatusText = '';
 
@@ -1370,15 +1370,12 @@ export function startPresetGrouping(host, signal) {
   function attachObserver() {
     if (dead || !observer) return;
     observer.disconnect();
-    observingBody = false;
     observedRoot = null;
     const root = findWatchRoot(list?.isConnected ? list : null);
     if (root) {
       observer.observe(root, { childList: true, subtree: true });
       observedRoot = root;
-    } else if (doc.body) {
-      observer.observe(doc.body, { childList: true, subtree: true });
-      observingBody = true;
+      if (retry !== null) { host.clearInterval(retry); retry = null; }
     }
   }
 
@@ -2881,15 +2878,6 @@ export function startPresetGrouping(host, signal) {
   }
 
   observer = new host.MutationObserver(records => {
-    if (observingBody) {
-      const mayAffectList = records.some(r => {
-        if (!r.addedNodes?.length && !r.removedNodes?.length) return false;
-        const target = r.target?.nodeType === 1 ? r.target : r.target?.parentElement;
-        return !target?.closest?.('#chat, #chat-container, #chat-messages, .mes, #bg1, #form_sheld');
-      });
-      if (mayAffectList && doc.getElementById('completion_prompt_manager_list')) schedule();
-      return;
-    }
     if (!observedRoot?.isConnected) {
       attachObserver();
       schedule();
@@ -2908,6 +2896,19 @@ export function startPresetGrouping(host, signal) {
   });
   attachObserver();
   bindPresetEvents();
+  // The host can mount the preset panel after this package starts. Only
+  // retry during the bounded startup window; never observe the whole page.
+  if (!observedRoot) {
+    let attempts = 0;
+    retry = host.setInterval(() => {
+      if (dead || ++attempts >= 20 || observedRoot?.isConnected) {
+        host.clearInterval(retry);
+        retry = null;
+        return;
+      }
+      schedule(0);
+    }, 500);
+  }
 
   // ── Lifecycle & cleanup ──
   function destroy() {
@@ -2946,7 +2947,7 @@ export function startPresetGrouping(host, signal) {
     destroy,
     refresh: () => schedule(0, true),
     inspect: () => ({
-      version: '0.5.22',
+      version: '0.5.23',
       mode,
       presetKey: currentKey,
       hasPresetMeta,
@@ -2957,7 +2958,7 @@ export function startPresetGrouping(host, signal) {
       groups: groups.map(g => ({ ...g, displayTitle: getDisplayTitle(g) })),
       customNames: { ...(prefs().names || {}) },
       error: lastError,
-      watchRoot: observedRoot?.id || (observingBody ? 'body' : 'none'),
+      watchRoot: observedRoot?.id || 'none',
     }),
   };
 
