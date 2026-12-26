@@ -18,7 +18,7 @@ test('original paired-heading algorithm is retained and package defaults off', (
   assert.equal(result.groups[0].title, '分类');
 });
 test('preserves native prompt nodes and existing pfg-v1 data across repeat enable and disable', async () => {
-  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></body></html>');
   const host = dom.window, doc = host.document, list = doc.querySelector('ul');
   const nodes = [...list.children];
   const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
@@ -53,7 +53,7 @@ test('preserves native prompt nodes and existing pfg-v1 data across repeat enabl
 
 
 test('automatically recovers from a partial host redraw without leaving cloned prompts hidden', async () => {
-  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></body></html>');
   const host = dom.window, doc = host.document, list = doc.querySelector('ul');
   const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
   host.SillyTavern = { getContext: () => ({
@@ -146,7 +146,7 @@ test('group headers reserve 32px and allow theme artwork to extend locally', asy
 
 
 test('automatically restores grouping when TT removes only TLE-owned group headings', async () => {
-  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></body></html>');
   const host = dom.window, doc = host.document, list = doc.querySelector('ul');
   const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
   host.SillyTavern = { getContext: () => ({
@@ -198,7 +198,7 @@ test('automatically restores grouping when TT removes only TLE-owned group headi
 
 
 test('shows the whole-preset enabled count and refreshes counters on native state changes', async () => {
-  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></body></html>');
   const host = dom.window, doc = host.document, list = doc.querySelector('ul');
   const inputs = [...list.children].map((node, index) => {
     const input = doc.createElement('input');
@@ -292,7 +292,7 @@ test('shows the whole-preset enabled count and refreshes counters on native stat
 });
 
 test('A/B switching reuses two exact structural analyses, refreshes live counts and invalidates changed definitions', async () => {
-  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"></ul></body></html>');
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"></ul></div></body></html>');
   const host=dom.window, doc=host.document, list=doc.querySelector('ul');
   let preset='A', settings;
   const events=new Set();
@@ -333,8 +333,8 @@ test('A/B switching reuses two exact structural analyses, refreshes live counts 
   } finally {stop?.();promptFoldCore.analyze=original;dom.window.close();}
 });
 
-test('v0.5.22 toolbar and appearance popup use 预设分组·外观设置 title and clean up on stop', async () => {
-  const dom = new JSDOM('<!doctype html><html><head></head><body><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></body></html>');
+test('v0.5.23 toolbar and appearance popup use 预设分组·外观设置 title and clean up on stop', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></body></html>');
   const host = dom.window, doc = host.document, list = doc.querySelector('ul');
   const settings = {
     prompts: data.map(row => ({ identifier: row.id, ...row })),
@@ -356,7 +356,7 @@ test('v0.5.22 toolbar and appearance popup use 预设分组·外观设置 title 
   const stop = startPresetGrouping(host, new host.AbortController().signal);
   await new Promise(resolve => host.setTimeout(resolve, 40));
 
-  assert.equal(host.__promptFoldPrototype.inspect().version, '0.5.22');
+  assert.equal(host.__promptFoldPrototype.inspect().version, '0.5.23');
   const actions = doc.querySelector('.pfg-actions');
   const btns = [...actions.querySelectorAll('button')];
   assert.equal(btns.length, 6);
@@ -380,4 +380,51 @@ test('v0.5.22 toolbar and appearance popup use 预设分组·外观设置 title 
   stop();
   assert.equal(doc.getElementById('pfg_appearance_popup'), null, 'destroy removes appearance popup');
   dom.window.close();
+});
+
+test('startup never observes body; late local panel and preset change events recover grouping', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="chat"></div></body></html>');
+  const host = dom.window, doc = host.document;
+  const settings = { prompts: data.map(row => ({ identifier: row.id, ...row })), prompt_order: [{ character_id: 7, order: data.map(row => ({ identifier: row.id, enabled: row.enabled })) }] };
+  const events = new Map();
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings,
+    getPresetManager: () => ({ getSelectedPresetName: () => 'Test' }),
+    accountStorage: { getItem: () => null, setItem: () => {} },
+    eventTypes: { PRESET_CHANGED: 'preset' },
+    eventSource: { on(event, handler) { events.set(event, handler); }, removeListener(event) { events.delete(event); } },
+  }) };
+  const targets = [];
+  const observe = host.MutationObserver.prototype.observe;
+  host.MutationObserver.prototype.observe = function(target, options) {
+    targets.push(target);
+    return observe.call(this, target, options);
+  };
+  const wait = ms => new Promise(resolve => host.setTimeout(resolve, ms));
+  const addPanel = id => {
+    const panel = doc.createElement('div');
+    panel.id = id;
+    panel.innerHTML = '<ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul>';
+    doc.body.append(panel);
+    return panel;
+  };
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  try {
+    await wait(100);
+    assert.equal(host.__promptFoldPrototype.inspect().watchRoot, 'none');
+    doc.querySelector('#chat').append(doc.createElement('div'));
+    assert.deepEqual(targets, [], 'no whole-page observer even when the chat mutates');
+    const panel = addPanel('completion_prompt_manager');
+    await wait(600);
+    assert.equal(host.__promptFoldPrototype.inspect().watchRoot, panel.id);
+    assert.ok(panel.querySelector('.pfg-heading'));
+    panel.remove();
+    const replacement = addPanel('left-nav-panel');
+    events.get('preset')();
+    await wait(150);
+    assert.equal(host.__promptFoldPrototype.inspect().watchRoot, replacement.id);
+    assert.ok(replacement.querySelector('.pfg-heading'));
+    assert.ok(targets.length > 0 && targets.every(t => t.id === 'completion_prompt_manager' || t.id === 'left-nav-panel'));
+  } finally { stop(); dom.window.close(); }
+  assert.equal(events.size, 0);
 });
