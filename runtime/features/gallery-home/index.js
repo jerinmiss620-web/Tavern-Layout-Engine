@@ -2578,10 +2578,38 @@ function createTLEGalleryHome(window, document, hostBridge) {
         state.fileSearch = '';
     }
 
+    const isMessageNode = node => node?.nodeType === 1 && node.matches('.mes');
+    const isInsideMessage = node => node?.nodeType === 1 && Boolean(node.closest('.mes'));
+
+    function findWelcomeShell(node) {
+        if (node?.nodeType !== 1 || isInsideMessage(node)) return null;
+        if (node.matches('.welcomePanel')) return node;
+        // A wrapper may host the native welcome shell on TT. Never treat
+        // message HTML (e.g. a regex template) as native homepage UI.
+        for (const panel of node.querySelectorAll('.welcomePanel')) {
+            if (!isInsideMessage(panel)) return panel;
+        }
+        return null;
+    }
+
+    function findChatWelcomeShell(root) {
+        // Direct ST message rows are not candidates; don't descend into their
+        // potentially huge rendered content. Keep nested non-message wrappers.
+        for (const child of root?.children || []) {
+            if (child.classList.contains('welcomePanel') && !isMessageNode(child)) return child;
+        }
+        for (const child of root?.children || []) {
+            if (isMessageNode(child)) continue;
+            const panel = findWelcomeShell(child);
+            if (panel) return panel;
+        }
+        return null;
+    }
+
     function syncPanel() {
         if (!state.started || !state.enabled || typeof document === 'undefined') return false;
         const root = document.getElementById('chat');
-        const panel = root?.querySelector(':scope > .welcomePanel') || root?.querySelector('.welcomePanel') || null;
+        const panel = findChatWelcomeShell(root);
         const recent = panel?.querySelector('.welcomeRecent') || null;
         const nativeList = recent && Array.from(recent.children).find(element =>
             element.classList.contains('recentChatList') && !element.classList.contains(GRID_CLASS));
@@ -2631,21 +2659,35 @@ function createTLEGalleryHome(window, document, hostBridge) {
         }
 
         const contains = (node, element) => Boolean(element && (node === element || node.contains?.(element)));
-        const isWelcomeShell = node => node.nodeType === 1 &&
-            (node.matches('.welcomePanel') || node.querySelector?.('.welcomePanel'));
         const isNativeStructure = node => node.nodeType === 1 &&
             (node.matches('.welcomeRecent, .recentChatList:not(.freesia-gallery-grid), .welcomeHeader, .welcomeHeaderTitle') ||
              node.querySelector?.('.welcomeRecent, .recentChatList:not(.freesia-gallery-grid), .welcomeHeader, .welcomeHeaderTitle'));
+        // Observe direct #chat children; only native non-message branches need
+        // subtree observation for the delayed/rebuilt welcome panel. An ST
+        // message's streaming/regex DOM mutations must never wake Gallery Home.
+        const bindBranches = () => {
+            state.observer.disconnect();
+            state.observer.observe(chatRoot, { childList: true });
+            for (const child of chatRoot.children) {
+                if (!isMessageNode(child)) state.observer.observe(child, { childList: true, subtree: true });
+            }
+        };
         state.observer = new window.MutationObserver(records => {
             if (!state.started) return;
             if (document.getElementById('chat') !== chatRoot) { observeChatRoot(); return; }
             let changed = false;
             let departed = false;
+            let rebind = false;
             for (const record of records) {
-                const removed = Array.from(record.removedNodes);
-                const added = Array.from(record.addedNodes);
+                // Nested host wrappers can also contain messages (e.g. a
+                // virtualizer). Ignore mutations inside those rows as well.
+                if (isInsideMessage(record.target)) continue;
+                const removed = Array.from(record.removedNodes).filter(node => node.nodeType === 1 && !isMessageNode(node));
+                const added = Array.from(record.addedNodes).filter(node => node.nodeType === 1 && !isMessageNode(node));
+                if (record.target === chatRoot && (removed.length || added.length)) rebind = true;
+                if (!removed.length && !added.length) continue;
                 if (removed.some(node => contains(node, state.panel))) departed = true;
-                if (departed || added.some(isWelcomeShell) || removed.some(isWelcomeShell)) changed = true;
+                if (departed || added.some(findWelcomeShell) || removed.some(findWelcomeShell)) changed = true;
                 const panel = state.panel || state.pendingPanel;
                 if (!panel || !(record.target === panel || panel.contains(record.target))) continue;
                 if (state.pendingPanel || added.some(isNativeStructure) ||
@@ -2653,12 +2695,16 @@ function createTLEGalleryHome(window, document, hostBridge) {
                         state.paginationRoot, state.detailRoot, state.filesRoot, state.titleGroup,
                         state.backButton, state.summary].some(element => contains(node, element)))) changed = true;
             }
+            // Rebind before reconciliation: the old detached branch must no
+            // longer retain a registration, and fresh delayed children need
+            // observing before mountPanel modifies the new shell.
+            if (rebind) bindBranches();
             // A shell can be detached and reinserted within a single mutation
             // batch. Clear old detail state and pending requests in that case.
             if (departed && state.panel) unmountPanel();
             if (changed) syncPanel();
         });
-        state.observer.observe(chatRoot, { childList: true, subtree: true });
+        bindBranches();
         return syncPanel();
     }
 

@@ -20,14 +20,15 @@ if (usesRuntimeV3()) {
 
   // Floor-zero geometry is owned by the Navigation package. Keep all computed
   // style reads inside the temporary measuring state and restore it on failure.
-  const attributes = new Set(['data-tle-nav']);
+  const attributes = new Set();
   const properties = new Map();
   const priorities = new Map();
   const trace = [];
-  const body = {
-    parentElement: null,
+  const body = { hasAttribute: name => name === 'data-tle-nav' };
+  const message = {};
+  const chat = {
+    querySelector: () => message,
     hasAttribute: name => attributes.has(name),
-    getAttribute: name => attributes.has(name) ? '' : null,
     setAttribute: name => { attributes.add(name); trace.push('attribute:set'); },
     removeAttribute: name => { attributes.delete(name); trace.push('attribute:remove'); },
     style: {
@@ -39,15 +40,13 @@ if (usesRuntimeV3()) {
       removeProperty: name => { properties.delete(name); priorities.delete(name); },
     },
   };
-  const message = {};
-  const chat = { querySelector: () => message };
   let failRead = false;
   const geometry = {
     body,
     doc: { getElementById: () => chat },
     win: { getComputedStyle(element) {
       assert.ok(attributes.has('data-tle-floor-zero-measuring'),
-        'all geometry reads precede restoring the measuring attribute');
+        'all geometry reads precede restoring the chat-local measuring attribute');
       trace.push(element === chat ? 'read:chat' : 'read:message');
       if (element === message && failRead) throw new Error('measurement failed');
       return element === chat
