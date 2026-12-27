@@ -352,6 +352,90 @@ test('Gallery Home remounts after native chat navigation, delayed home children,
 });
 
 
+test('Gallery Home ignores 1800 message trees and still remounts a delayed native welcome shell', async () => {
+  const { dom, context, requests } = createHostDom();
+  const win = dom.window;
+  const doc = win.document;
+  const adapter = createSillyTavernAdapter(win, doc);
+  const host = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.468',
+    AbortController: win.AbortController,
+    services: { host, 'chat-context': chatContext },
+  });
+  const root = doc.getElementById('chat');
+  const original = root.querySelector('.welcomePanel').cloneNode(true);
+  const nativeQuery = win.Element.prototype.querySelector;
+  const nativeQueryAll = win.Element.prototype.querySelectorAll;
+  let messageQueries = 0;
+  for (const [method, native] of [['querySelector', nativeQuery], ['querySelectorAll', nativeQueryAll]]) {
+    win.Element.prototype[method] = function(selector, ...args) {
+      if (String(selector).includes('.welcomePanel') && this.closest('.mes')) messageQueries++;
+      return native.call(this, selector, ...args);
+    };
+  }
+  const NativeObserver = win.MutationObserver;
+  let messageRecords = 0;
+  win.MutationObserver = class extends NativeObserver {
+    constructor(callback) {
+      super((records, observer) => {
+        if (this.tracksChat) messageRecords += records.filter(record => record.target.closest?.('.mes')).length;
+        callback(records, observer);
+      });
+    }
+    observe(target, options) {
+      if (target === root) this.tracksChat = true;
+      return super.observe(target, options);
+    }
+  };
+  try {
+    core.register(definition);
+    assert.equal(await core.start('gallery.home'), true);
+    assert.ok(await waitFor(() => root.querySelector('.freesia-gallery-card'), win));
+    const fragment = doc.createDocumentFragment();
+    const messages = [];
+    for (let index = 0; index < 1800; index++) {
+      const message = doc.createElement('article');
+      message.className = 'mes';
+      message.innerHTML = '<div class="mes_text"><p>Rendered content</p></div>';
+      messages.push(message);
+      fragment.append(message);
+    }
+    // A message with native-looking markup is not a legitimate welcome shell.
+    messages[0].firstElementChild.append(original.cloneNode(true));
+    root.replaceChildren(fragment);
+    context.eventSource.emit('CHAT_CHANGED');
+    await new Promise(resolve => win.setTimeout(resolve, 30));
+    const before = requests.filter(item => item.path === '/api/chats/recent').length;
+    for (const message of messages) message.firstElementChild.append(doc.createElement('span'));
+    await new Promise(resolve => win.setTimeout(resolve, 30));
+    assert.equal(messageQueries, 0, 'no Gallery selector descends into a direct message tree');
+    assert.equal(messageRecords, 0, 'Gallery chat observer receives no message-body mutations');
+    assert.equal(root.querySelector('.freesia-gallery-grid'), null);
+    assert.equal(requests.filter(item => item.path === '/api/chats/recent').length, before);
+    // Keep the existing TT wrapper/delayed insertion contract; the new
+    // non-message branch must get a subtree registration even without events.
+    const wrapper = doc.createElement('div');
+    root.replaceChildren(wrapper);
+    await new Promise(resolve => win.setTimeout(resolve, 20));
+    const panel = original.cloneNode(false);
+    wrapper.append(panel);
+    await new Promise(resolve => win.setTimeout(resolve, 20));
+    panel.append(...Array.from(original.cloneNode(true).children));
+    assert.ok(await waitFor(() => panel.querySelector('.freesia-gallery-card'), win));
+    assert.equal(panel.querySelectorAll('.freesia-gallery-grid').length, 1);
+    await core.stop('gallery.home');
+    assert.equal(root.querySelector('.freesia-gallery-grid'), null);
+  } finally {
+    win.Element.prototype.querySelector = nativeQuery;
+    win.Element.prototype.querySelectorAll = nativeQueryAll;
+    win.MutationObserver = NativeObserver;
+    await core.destroy();
+    win.close();
+  }
+});
+
 test('Gallery Home coalesces return-home lifecycle refreshes without aborting the active request', async () => {
   const fixture = createHostDom();
   const { dom, context } = fixture;

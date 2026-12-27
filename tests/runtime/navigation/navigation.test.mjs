@@ -110,12 +110,20 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   };
   const chatForClearance = win.document.createElement('div');
   chatForClearance.id = 'chat';
-  chatForClearance.innerHTML = '<div class="mes"></div>';
+  chatForClearance.innerHTML = '<div class="mes" style="margin-block-start: 5px"></div>';
+  chatForClearance.style.cssText = 'display: flex; flex-direction: column; row-gap: 3px; padding-block-start: 12px';
+  const clearanceVar = '--tle-floor-zero-padding-base';
+  const measuringAttr = 'data-tle-floor-zero-measuring';
+  chatForClearance.style.setProperty(clearanceVar, '7px', 'important');
   win.document.body.append(chatForClearance);
   const nativeComputedStyle = win.getComputedStyle.bind(win);
   let clearanceReads = 0;
   win.getComputedStyle = (node, ...args) => {
-    if (node === chatForClearance) clearanceReads++;
+    if (node === chatForClearance) {
+      clearanceReads++;
+      assert.ok(node.hasAttribute(measuringAttr), 'disable only the chat-local clearance while reading native geometry');
+      assert.equal(win.document.body.hasAttribute(measuringAttr), false, 'never invalidate the entire body for a clearance read');
+    }
     return nativeComputedStyle(node, ...args);
   };
   const core = createTLECoreRuntime({
@@ -158,6 +166,12 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const body = win.document.body;
   const nextPaint = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
   await nextPaint();
+  assert.equal(chatForClearance.style.getPropertyValue(clearanceVar), '12px');
+  assert.equal(chatForClearance.style.getPropertyPriority(clearanceVar), '');
+  assert.equal(chatForClearance.style.getPropertyValue('--tle-floor-zero-message-margin'), '5px');
+  assert.equal(chatForClearance.style.getPropertyValue('--tle-floor-zero-row-gap'), '3px');
+  assert.equal(body.style.getPropertyValue(clearanceVar), '', 'geometry variables must not be inherited across the whole body');
+  assert.equal(chatForClearance.hasAttribute(measuringAttr), false);
   clearanceReads = 0;
   for (let i = 0; i < 5; i++) {
     const next = win.document.createElement('div');
@@ -178,6 +192,23 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   await nextPaint();
   assert.ok(clearanceReads > beforeResize, 'resize still invalidates clearance');
   win.getComputedStyle = nativeComputedStyle;
+  // Replacing the chat root restores prior declaration values and priorities,
+  // and the replacement is measured with its own native padding.
+  const newChat = win.document.createElement('div');
+  newChat.id = 'chat';
+  newChat.style.paddingBlockStart = '21px';
+  newChat.innerHTML = '<div class="mes"></div>';
+  chatForClearance.replaceWith(newChat);
+  win.dispatchEvent(new win.Event('chat_changed'));
+  await nextPaint();
+  assert.equal(chatForClearance.style.getPropertyValue(clearanceVar), '7px');
+  assert.equal(chatForClearance.style.getPropertyPriority(clearanceVar), 'important');
+  assert.equal(newChat.style.getPropertyValue(clearanceVar), '21px');
+  newChat.replaceWith(chatForClearance);
+  win.dispatchEvent(new win.Event('chat_changed'));
+  await nextPaint();
+  assert.equal(newChat.style.getPropertyValue(clearanceVar), '');
+  assert.equal(chatForClearance.style.getPropertyValue(clearanceVar), '12px');
   const holder = win.document.getElementById('top-settings-holder');
   const personaDrawer = win.document.getElementById('persona-drawer');
   const personaDrawerPanel = win.document.getElementById('PersonaManagement');
@@ -272,7 +303,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(navigationStyle.includes('--tle-row-preferred: 44px'), 'the original 44px row geometry is restored');
   assert.ok(navigationStyle.includes('#completion_prompt_manager_popup.drawer-content.openDrawer'),
     'the original mobile prompt-editor drawer positioning belongs to Navigation');
-  assert.ok(navigationStyle.includes('body[data-tle-nav]:not([data-tle-floor-zero-measuring]) #chat'),
+  assert.ok(navigationStyle.includes('body[data-tle-nav] #chat:not([data-tle-floor-zero-measuring])'),
     'the original ChatSurface floor-zero clearance is part of the Navigation shell');
   assert.ok(navigationStyle.includes('--tle-row-preferred: 36px'),
     'the original mobile rail row sizing is restored');
@@ -665,6 +696,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleNav, 'info');
 
   await core.stop('navigation');
+  assert.equal(chatForClearance.style.getPropertyValue(clearanceVar), '7px');
+  assert.equal(chatForClearance.style.getPropertyPriority(clearanceVar), 'important');
   assert.equal(body.hasAttribute('data-tle-v3-nav'), false);
   assert.equal(body.hasAttribute('data-tle-nav'), false);
   assert.equal(win.document.getElementById('tle-v3-navigation-style'), null);
