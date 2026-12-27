@@ -7,7 +7,7 @@ test('Scroll Bottom ignores quiet, impersonation and dry-run generations and cle
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
     '<main id="chat"><div class="mes">message</div></main>' +
-    '<section id="form_sheld"></section></body></html>',
+    '<section id="form_sheld"><button id="mes_stop" style="display:none"></button></section></body></html>',
     { url: 'https://scroll-bottom-generation.test/', pretendToBeVisual: true },
   );
   const win = dom.window;
@@ -40,7 +40,10 @@ test('Scroll Bottom ignores quiet, impersonation and dry-run generations and cle
     }),
   };
   const nextFrame = () => new Promise(resolve => win.requestAnimationFrame(resolve));
-  const engine = createTLEChatScrollBottomEngine(win, win.document, { enabled: true });
+  const stop = win.document.getElementById('mes_stop');
+  const engine = createTLEChatScrollBottomEngine(win, win.document, {
+    enabled: true, isGenerating: () => stop.style.display !== 'none',
+  });
   assert.equal(engine.start(), true);
   await nextFrame();
   const button = win.document.getElementById('tle-scroll-bottom');
@@ -57,7 +60,37 @@ test('Scroll Bottom ignores quiet, impersonation and dry-run generations and cle
   await nextFrame();
   assert.equal(button.dataset.mode, 'return');
 
+  // ST emits GENERATION_STARTED before evaluating /chat-jump 1770,
+  // then returns without GENERATION_ENDED when the command interrupts it.
   eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
+  await nextFrame();
+  eventSource.emit('MORE_MESSAGES_LOADED');
+  await nextFrame();
+  assert.equal(button.dataset.mode, 'return', 'slash jump must never show generation dots');
+
+  eventSource.emit('GENERATION_STARTED', 'quiet', {}, false);
+  stop.style.display = 'flex';
+  await Promise.resolve();
+  await nextFrame();
+  assert.equal(button.dataset.mode, 'return', 'a quiet generation after a slash jump remains ignored');
+  stop.style.display = 'none';
+  await Promise.resolve();
+  await nextFrame();
+
+  eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
+  await nextFrame();
+  assert.equal(button.dataset.mode, 'return', 'pre-command event is not proof of a reply');
+  stop.style.display = 'flex';
+  await Promise.resolve();
+  await nextFrame();
+  assert.equal(button.dataset.mode, 'generating', 'native stop button confirms a delayed real generation');
+  stop.style.display = 'none';
+  await Promise.resolve();
+  await nextFrame();
+  assert.equal(button.dataset.mode, 'return', 'native stop button also clears a missing terminal event');
+
+  eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
+  stop.style.display = 'flex';
   await nextFrame();
   assert.equal(button.dataset.mode, 'generating');
   eventSource.emit('GENERATION_STOPPED');

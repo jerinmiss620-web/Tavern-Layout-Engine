@@ -10,7 +10,7 @@ function createHarness({ enabled } = {}) {
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
     '<main id="chat"><div class="mes">message</div></main>' +
-    '<section id="form_sheld"></section>' +
+    '<section id="form_sheld"><button id="mes_stop" style="display:none"></button></section>' +
     '<section id="tle-control-panel"><input type="checkbox" data-tle-setting="scroll-bottom-enabled"></section></body></html>',
     { url: 'https://scroll-bottom.test/', pretendToBeVisual: true },
   );
@@ -138,7 +138,7 @@ test('Scroll Bottom preserves the composer button, generation indicator, native 
   assert.equal(doc.querySelectorAll('#tle-scroll-bottom').length, 1);
   assert.ok(h.subscriptions.size >= 13);
   assert.equal(h.rootObservers.size, 1);
-  assert.equal(h.activeMutationObservers, 1);
+  assert.equal(h.activeMutationObservers, 2, 'surface and narrowly scoped native stop-button observers');
 
   button.click();
   assert.deepEqual(h.scrollCall, { top: 1200, behavior: 'smooth' },
@@ -279,7 +279,7 @@ test('Scroll Bottom coalesces native generation visibility reads and honors expl
     h.emit('CHAT_LOADED');
     h.emit('GENERATION_STARTED', 'normal', {}, false);
     h.flushFrames();
-    assert.equal(h.generationReads, before + 1);
+    assert.equal(h.generationReads, before + 2, 'generation start confirms native visibility once');
     assert.equal(button.dataset.mode, 'generating');
   } finally {
     await core.destroy();
@@ -342,6 +342,39 @@ test('Scroll Bottom scroll task can be superseded by lifecycle and cancelled bef
     await settleObservers();
     assert.equal(reads, before + 1, 'stop cancels the post-frame task');
     assert.equal(h.frames.size, 0);
+    assert.equal(h.activeMutationObservers, 0);
+  } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
+});
+
+test('Scroll Bottom does not confuse a slash command with AI generation in the Core service facade', async () => {
+  const h = createHarness();
+  const { core, doc } = h;
+  core.register(scrollBottom);
+  try {
+    await core.start('chat.scroll-bottom');
+    h.flushFrames();
+    const button = doc.getElementById('tle-scroll-bottom');
+    const stop = doc.getElementById('mes_stop');
+    h.emit('GENERATION_STARTED', 'normal', {}, false);
+    h.flushFrames();
+    h.emit('MORE_MESSAGES_LOADED');
+    h.flushFrames();
+    assert.equal(button.dataset.mode, 'return');
+    assert.equal(button.dataset.visible, 'true');
+    assert.equal(button.disabled, false);
+    button.click();
+    assert.deepEqual(h.scrollCall, { top: 1200, behavior: 'smooth' });
+    h.emit('GENERATION_STARTED', 'normal', {}, false);
+    h.flushFrames();
+    h.generating = true;
+    stop.style.display = 'flex';
+    await settleObservers(); h.flushFrames();
+    assert.equal(button.dataset.mode, 'generating');
+    h.generating = false;
+    stop.style.display = 'none';
+    await settleObservers(); h.flushFrames();
+    assert.equal(button.dataset.mode, 'return');
+    await core.stop('chat.scroll-bottom');
     assert.equal(h.activeMutationObservers, 0);
   } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
 });
