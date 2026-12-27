@@ -397,8 +397,36 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       node.tagName === 'STYLE'
       || (node.tagName === 'LINK' && node.relList?.contains('stylesheet'))
     );
+    // A temporary stylesheet that only pauses message animations/transitions
+    // or clears message backdrop-filter cannot change the chat box, its
+    // pseudo ownership, or the page wallpaper. Some scroll guards insert
+    // and remove precisely these sheets at scroll boundaries. Treating every
+    // insertion as a theme change tears down and rebuilds the entire mask.
+    // This is a deliberately narrow allowlist, NOT a general CSS parser:
+    // unknown selectors, at-rules, values, or declarations still refresh.
+    // Edits to an existing sheet still refresh, since its OLD rules may
+    // have affected the theme. Only whole-sheet insertions/removals qualify.
+    const isMessageOnlyVisualSheet = node => {
+      if (node?.tagName !== 'STYLE') return false;
+      const text = node.textContent || '';
+      if (!text.length || text.length > 4096) return false;
+      const rules = text.trim().split('}');
+      if (rules.length < 2 || rules.pop().trim()) return false;
+      const messageSelector = /^#chat\s*>\s*\.mes(?::not\(\.[\w-]+\))?(?:\s+\.[\w-]+)*$/;
+      const visualDeclaration = /^(?:(?:transition|(?:-webkit-)?backdrop-filter)\s*:\s*none|animation-play-state\s*:\s*paused)\s*(?:!important)?$/i;
+      return rules.every(rule => {
+        const parts = rule.split('{');
+        if (parts.length !== 2) return false;
+        const selectors = parts[0].split(',').map(value => value.trim());
+        const declarations = parts[1].split(';').map(value => value.trim()).filter(Boolean);
+        return selectors.every(selector => messageSelector.test(selector))
+          && declarations.length > 0
+          && declarations.every(declaration => visualDeclaration.test(declaration));
+      });
+    };
     const containsStylesheetNode = node => isStylesheetNode(node)
-      || Boolean(node?.querySelector?.('style, link[rel~="stylesheet"]'));
+      ? !isMessageOnlyVisualSheet(node)
+      : Boolean(node?.querySelector?.('style, link[rel~="stylesheet"]'));
     const containsWallpaperNode = node => node?.nodeType === 1 && (
       node.id === 'bg1'
       || node.matches?.('#bg1')
