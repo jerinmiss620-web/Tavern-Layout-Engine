@@ -61,8 +61,13 @@ function createHarness({ enabled, bottomPadding } = {}) {
     }
   };
   const nativeGetComputedStyle = win.getComputedStyle.bind(win);
+  let pseudoReads = 0;
+  let themeOwnsBefore = false;
   win.getComputedStyle = (element, pseudo) => {
-    if (pseudo) return { content: 'none' };
+    if (pseudo) {
+      pseudoReads++;
+      return { content: pseudo === '::before' && themeOwnsBefore ? '"theme decoration"' : 'none' };
+    }
     return nativeGetComputedStyle(element);
   };
 
@@ -107,6 +112,8 @@ function createHarness({ enabled, bottomPadding } = {}) {
 
   return {
     dom, win, doc, core, chatContext, subscriptions, rootObservers, rafs, flushFrames,
+    get pseudoReads() { return pseudoReads; },
+    set themeOwnsBefore(value) { themeOwnsBefore = Boolean(value); },
     get activeResizeObservers() { return activeResizeObservers; },
     get activeMutationObservers() { return activeMutationObservers; },
     get enabledInput() { return doc.querySelector('[data-tle-setting="chat-fade-enabled"]'); },
@@ -287,6 +294,82 @@ test('Chat Fade skips wallpaper geometry for an empty or hidden layer and restor
     assert.match(doc.getElementById('chat').style.getPropertyValue('--tle-chat-fade-wallpaper-image'), /wallpaper\.png/);
   } finally {
     await core.stop('chat.fade');
+    h.dom.window.close();
+  }
+});
+
+
+test('Chat Fade ignores transient message-only visual guard sheets at scroll boundaries, but refreshes theme sheets', async () => {
+  const h = createHarness({ enabled: true });
+  const { core, win, doc } = h;
+  doc.body.style.backgroundImage = 'none';
+  doc.body.style.backgroundColor = 'transparent';
+  doc.getElementById('bg1').style.backgroundImage = 'url("https://chat-fade.test/wallpaper.png")';
+  const chat = doc.getElementById('chat');
+  core.register(chatFade);
+  try {
+    await core.start('chat.fade');
+    await settleObservers(); h.flushFrames();
+    assert.ok(chat.classList.contains('tle-chat-fade-pseudo-before'));
+    const before = h.pseudoReads;
+    let chatMutations = 0;
+    const observer = new win.MutationObserver(records => { chatMutations += records.length; });
+    observer.observe(chat, { attributes: true, attributeFilter: ['class', 'style'] });
+    try {
+      // Exact selector/declaration surface from the scroll guard implicated by
+      // the 2026-12-27 real Performance trace.
+      const sheet = doc.createElement('style');
+      sheet.textContent = `
+        #chat > .mes, #chat > .mes .mes_block, #chat > .mes .mes_text {
+          transition: none !important; backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+        #chat > .mes:not(.last_mes), #chat > .mes .mes_text, #chat > .mes .avatar {
+          animation-play-state: paused !important;
+        }`;
+      for (let i = 0; i < 5; i++) {
+        doc.head.appendChild(sheet);
+        await settleObservers(); h.flushFrames();
+        sheet.remove();
+        await settleObservers(); h.flushFrames();
+      }
+      assert.equal(h.pseudoReads, before, 'ten scroll-boundary stylesheet changes must not probe pseudo ownership');
+      assert.equal(chatMutations, 0, 'the existing mask/mirror remains untouched');
+      assert.ok(chat.classList.contains('tle-chat-fade-pseudo-before'));
+
+      const theme = doc.createElement('style');
+      theme.textContent = '#chat::before { content: "theme decoration"; }';
+      h.themeOwnsBefore = true;
+      doc.head.appendChild(theme);
+      await settleObservers(); h.flushFrames();
+      assert.ok(h.pseudoReads > before, 'real theme CSS insertion still probes ownership');
+      assert.ok(chat.classList.contains('tle-chat-fade-pseudo-after'));
+      const afterThemeReads = h.pseudoReads;
+      h.themeOwnsBefore = false;
+      theme.textContent = '#chat > .mes { animation-play-state: paused !important; }';
+      await settleObservers(); h.flushFrames();
+      assert.ok(h.pseudoReads > afterThemeReads, 'editing a previously relevant sheet must re-evaluate its old theme effects');
+      assert.ok(chat.classList.contains('tle-chat-fade-pseudo-before'));
+
+      for (const css of [
+        '#chat { backdrop-filter: none !important; }',
+        '#chat > .mes { background: red; }',
+        '@media (min-width: 1px) { #chat::before { content: "theme"; } }',
+        'body { transition: none; }',
+      ]) {
+        const probe = doc.createElement('style');
+        probe.textContent = css;
+        const prior = h.pseudoReads;
+        doc.head.appendChild(probe);
+        await settleObservers(); h.flushFrames();
+        assert.ok(h.pseudoReads > prior, 'unknown or theme-relevant CSS must still refresh: ' + css);
+        probe.remove();
+        await settleObservers(); h.flushFrames();
+      }
+    } finally { observer.disconnect(); }
+  } finally {
+    await core.destroy();
+    h.chatContext.destroy();
     h.dom.window.close();
   }
 });
