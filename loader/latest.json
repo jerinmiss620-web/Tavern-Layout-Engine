@@ -7,10 +7,10 @@
   "release": {
     "version": "2.0.26",
     "source_path": "loader/runtime/v2.0.26/TLE-Remote-Loader.js",
-    "source_commit": "e8318d35af21accf086ff9f5edd7bc713ef8df0e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e8318d35af21accf086ff9f5edd7bc713ef8df0e/loader/runtime/v2.0.26/TLE-Remote-Loader.js",
+    "source_commit": "e30256545cc77ee55d7c1b8e9f4939e651ef72de",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e30256545cc77ee55d7c1b8e9f4939e651ef72de/loader/runtime/v2.0.26/TLE-Remote-Loader.js",
     "changelog_path": "loader/runtime/v2.0.26/CHANGELOG.md",
-    "sha256": "5191e3ebbd3e5a914aa12cbeaee9f272a20c03357b1d24a8353eaf73b44a8fa6",
+    "sha256": "dc73f5819d45e2e2ce59c7d798dc0cdf7a1fe1b07f6272c3d46720dc8e38c8e3",
     "size_bytes": 400320
   },
   "notes": "Free GitHub distribution. Existing Bootstrap 1.0.6 users update this Loader automatically; no re-import or external object storage is required. Real-device no-proxy acceptance is tracked separately."
