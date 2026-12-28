@@ -4,7 +4,7 @@
   "api_version": 3,
   "version": "0.3.537",
   "channel": "stable",
-  "revision": 34,
+  "revision": 35,
   "packages": [
     {
       "id": "host.workspaces",
@@ -281,7 +281,7 @@
     {
       "id": "preset.grouping",
       "name": "预设分组",
-      "version": "1.0.13",
+      "version": "1.0.14",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": false,
@@ -289,11 +289,11 @@
         "service:quick-ui"
       ],
       "global_name": "TLEPackages.presetGrouping",
-      "source_path": "runtime/packages/preset.grouping/v1.0.13/preset.grouping.js",
-      "source_commit": "9bedfe437640e618765dac3ce633eab487fc57ae",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9bedfe437640e618765dac3ce633eab487fc57ae/runtime/packages/preset.grouping/v1.0.13/preset.grouping.js",
-      "sha256": "a0037816389e45255db06cab8e8a2cc181825d532eae6c9b9c94f6697b57602b",
-      "size_bytes": 146935,
+      "source_path": "runtime/packages/preset.grouping/v1.0.14/preset.grouping.js",
+      "source_commit": "1a1e8b03bc7f8a4700cf30f84f147a40e7736573",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1a1e8b03bc7f8a4700cf30f84f147a40e7736573/runtime/packages/preset.grouping/v1.0.14/preset.grouping.js",
+      "sha256": "03047922f56201143e2203a1ed652757b67c00233e9b398f6602653c1544de97",
+      "size_bytes": 204683,
       "order": 62
     },
     {
