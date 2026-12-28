@@ -678,10 +678,7 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     bindChatFadeWallpaperSync(bg1);
 
     const chatCss = HOST_WIN.getComputedStyle(chat);
-    if (hasChatThemeGlass(chat, chatCss)) {
-      return applyGlassEdgeFade(chat);
-    }
-    if (state.chatFade.glassEdges) clearChatFadeVisual();
+    const hasGlass = hasChatThemeGlass(chat, chatCss);
 
     const pageBackground = getChatFadePageBackground();
     // CSS image/gradient themes always win. Avoid reading an unused wallpaper
@@ -709,6 +706,18 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     const hasWallpaperImage = bgLayerVisible && (hasBgImage || hasSourceImg);
     const hasWallpaperSurface = hasWallpaperImage || (bgLayerVisible && hasBgColor);
     const backgroundMode = chatFadeSelectBackgroundMode(hasWallpaperImage, pageBackground, hasWallpaperSurface);
+    // The original wallpaper mask is still the proven path for themes whose
+    // backdrop actually comes from #bg1. It fades all message decorations
+    // (including root pseudo-elements), without a per-message scroll handler.
+    // Do not displace it merely because a theme uses glass or container units.
+    // CSS-painted composite backgrounds cannot be reproduced faithfully by
+    // the wallpaper mirror; use real surface masks for those themes instead.
+    if (hasGlass && (backgroundMode !== 'wallpaper' || !hasWallpaperImage
+        || !chatFadeIsTransparentColor(chatCss.backgroundColor)
+        || (chatCss.backgroundImage && chatCss.backgroundImage !== 'none'))) {
+      return applyGlassEdgeFade(chat);
+    }
+    if (state.chatFade.glassEdges) clearChatFadeVisual();
     const maskSupported = Boolean(
       HOST_WIN.CSS?.supports?.('mask-image', 'linear-gradient(to bottom, transparent, black)') ||
       HOST_WIN.CSS?.supports?.('-webkit-mask-image', 'linear-gradient(to bottom, transparent, black)')
@@ -841,6 +850,9 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       return true;
     }
 
+    // Mask-only would remove real backdrop sampling when a theme owns both
+    // pseudo-elements and its original backdrop cannot be safely mirrored.
+    if (hasGlass) return applyGlassEdgeFade(chat);
     clearChatFadeWallpaperVariables(chat);
     chat.classList.add(CHAT_FADE_CLASS);
     state.chatFade.chat = chat;
@@ -942,7 +954,7 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   return Object.freeze({
-    version: '1.0.7',
+    version: '1.0.8',
     start,
     destroy,
     setEnabled: setChatFadeEnabled,

@@ -428,3 +428,47 @@ test('glass mode fades only real edge surfaces, retains layered paints and clean
   assert.equal(h.activeMutationObservers, 0);
   await core.destroy(); h.chatContext.destroy(); h.dom.window.close();
 });
+
+test('wallpaper-backed glass theme keeps its original full-message fade and native container queries', async () => {
+  const h = createHarness({ enabled: true });
+  const { core, doc, win } = h;
+  const chat = doc.getElementById('chat');
+  const bg = doc.getElementById('bg1');
+  doc.body.style.backgroundImage = 'none';
+  doc.body.style.backgroundColor = 'rgba(103,103,103,.5)';
+  bg.style.backgroundImage = 'url("https://chat-fade.test/opal-wallpaper.png")';
+  chat.style.backgroundColor = 'transparent';
+  chat.style.setProperty('container-type', 'inline-size');
+  chat.style.setProperty('container-name', 'mes-container');
+  chat.style.setProperty('--SmartThemeBlurStrength', '3px');
+  chat.firstElementChild.innerHTML = '<div class="mesAvatarWrapper">avatar</div><div class="mes_block"><div class="mes_text">message</div></div>';
+  const theme = doc.createElement('style');
+  theme.textContent = '#chat .mes { margin: 6cqw auto; } #chat .mes::before { content: "track name"; } #chat .mes_block, .mesAvatarWrapper { backdrop-filter: blur(3px); }';
+  doc.head.appendChild(theme);
+  core.register(chatFade);
+  try {
+    await core.start('chat.fade'); await settleObservers(); h.flushFrames();
+    assert.ok(chat.classList.contains('tle-chat-fade-pseudo-before'), 'restore legacy CSS-only wallpaper path');
+    assert.ok(!chat.classList.contains('tle-chat-fade-glass-safe'), 'no per-message geometry on wallpaper-backed theme');
+    assert.match(chat.style.getPropertyValue('--tle-chat-fade-wallpaper-image'), /opal-wallpaper/);
+    assert.equal(chat.style.getPropertyValue('container-type'), 'inline-size');
+    assert.equal(chat.style.getPropertyValue('container-name'), 'mes-container');
+    assert.equal(chat.querySelector('[data-tle-fade-edge]'), null);
+    // A CSS composite theme must keep real backdrop sampling, not clone the wallpaper.
+    doc.body.style.backgroundImage = 'linear-gradient(white, pink)';
+    await settleObservers(); h.flushFrames();
+    assert.ok(chat.classList.contains('tle-chat-fade-glass-safe'));
+    assert.equal(chat.style.getPropertyValue('--tle-chat-fade-wallpaper-image'), '');
+    assert.equal(chat.style.getPropertyValue('container-type'), 'inline-size');
+    assert.equal(chat.style.getPropertyValue('container-name'), 'mes-container');
+    doc.body.style.backgroundImage = 'none';
+    await settleObservers(); h.flushFrames();
+    assert.ok(chat.classList.contains('tle-chat-fade-pseudo-before'));
+    assert.equal(chat.querySelector('[data-tle-fade-edge]'), null);
+    dispatchChange(win, h.enabledInput, false);
+    assert.equal(chat.style.getPropertyValue('container-type'), 'inline-size');
+    assert.equal(chat.style.getPropertyValue('container-name'), 'mes-container');
+    assert.equal(doc.getElementById('tle-chat-fade-engine-style'), null);
+    assert.equal(h.activeMutationObservers, 0);
+  } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
+});

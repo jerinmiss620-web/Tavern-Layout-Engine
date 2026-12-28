@@ -303,6 +303,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(navigationStyle.includes('--tle-row-preferred: 44px'), 'the original 44px row geometry is restored');
   assert.ok(navigationStyle.includes('#completion_prompt_manager_popup.drawer-content.openDrawer'),
     'the original mobile prompt-editor drawer positioning belongs to Navigation');
+  assert.match(navigationStyle, /#sheld#sheld#sheld #chat\s*\{\s*flex: 1 1 0px !important;/, 'chat viewport has no content-derived flex basis');
+  assert.doesNotMatch(navigationStyle, /container-(type|name)\s*:/, 'TLE must not override theme container queries');
   assert.ok(navigationStyle.includes('body[data-tle-nav] #chat:not([data-tle-floor-zero-measuring])'),
     'the original ChatSurface floor-zero clearance is part of the Navigation shell');
   assert.ok(navigationStyle.includes('--tle-row-preferred: 36px'),

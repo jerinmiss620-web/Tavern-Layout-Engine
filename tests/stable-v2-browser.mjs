@@ -29,6 +29,58 @@ if (published) {
 }
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
 try {
+  // Navigation must allocate the chat viewport independently of message count
+  // and preserve the author's container-query units in a real layout engine.
+  {
+    const page = await browser.newPage({viewport: {width: 1360, height: 900}});
+    try {
+      const navSource = read('runtime/features/navigation/index.js');
+      const shellMatch = navSource.match(/const HOST_SHELL_STYLE = ("(?:[^"\\]|\\.)*");/);
+      assert.ok(shellMatch, 'read exact production Navigation shell CSS');
+      await page.setContent(`<!doctype html><html><head><style>
+        html, body { margin: 0; height: 100%; }
+        :root { --sheldWidth: 700px; --topBarBlockSize: 40px; }
+        #chat { display: flex; flex-direction: column; container: mes-container / inline-size; box-sizing: border-box; scrollbar-gutter: stable; }
+        #form_sheld { height: 80px; }
+        .mes { flex: 0 0 auto; margin: 6cqw 0; padding: 2cqw; }
+        .mes::before { content: "Track"; font-size: 2.6cqw; }
+        .mes_block { width: 90%; border-radius: 4cqw; }
+        .mes_text { padding: 4.5cqw; }
+      </style></head><body data-tle-nav="labels"><div id="sheld"><main id="chat"></main><form id="form_sheld"></form></div></body></html>`);
+      await page.addStyleTag({content: JSON.parse(shellMatch[1])});
+      const state = () => page.evaluate(() => {
+        const chat = document.getElementById('chat'), msg = chat.querySelector('.mes');
+        const css = getComputedStyle(chat);
+        return { height: chat.clientHeight, width: chat.clientWidth, basis: css.flexBasis,
+          container: css.containerType, name: css.containerName,
+          padding: msg ? getComputedStyle(msg.querySelector('.mes_text')).paddingTop : null,
+          scrollHeight: chat.scrollHeight };
+      });
+      const insert = count => page.evaluate(count => {
+        const chat = document.getElementById('chat');
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < count; i++) {
+          const node = document.createElement('article');
+          node.className = 'mes';
+          node.innerHTML = '<div class="mes_block"><div class="mes_text">Message with container-query spacing</div></div>';
+          frag.append(node);
+        }
+        chat.replaceChildren(frag);
+      }, count);
+      await insert(1);
+      const one = await state();
+      await insert(1800);
+      const many = await state();
+      assert.equal(many.basis, '0px');
+      assert.equal(many.container, 'inline-size');
+      assert.equal(many.name, 'mes-container');
+      assert.equal(many.height, one.height, 'long chat cannot change the shell viewport height');
+      assert.equal(many.width, one.width);
+      assert.equal(many.padding, one.padding, 'container-query size stays stable');
+      assert.ok(many.scrollHeight > many.height * 50);
+      console.log('Navigation container-query regression: viewport and cqw unchanged for 1800 mounted messages');
+    } finally { await page.close(); }
+  }
   // A real compositor regression: a colored page gradient exists below a
   // different, visible wallpaper, as in iOS_Day. Measure blank edge pixels,
   // Pixel regression: test actual glass surfaces at both edges, not just
