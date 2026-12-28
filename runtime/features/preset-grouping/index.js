@@ -1,5 +1,5 @@
-/* 提示词自动分组折叠 v0.5.23 (TLE integrated · local preset container only) */
-/* Read-only structural recognizer with bounded name/content family rules. No IDs or positions are hardcoded. */
+/* 提示词自动分组折叠 v0.6.1 (TLE integrated · local preset container only) */
+/* Structural recognizer + native group management with bounded name/content family rules. No IDs or positions are hardcoded. */
 export const promptFoldCore = (function () {
   'use strict';
 
@@ -845,6 +845,8 @@ export const promptFoldCore = (function () {
         title: c.title,
         evidence: c.evidence,
         rank: c.rank,
+        gid: c.gid || null,
+        explicitEnd: !!c.explicitEnd,
         key: JSON.stringify([rows[c.start].id, rows[c.end].id]),
         parentKey: parent?.key || null,
         depth: stack.length,
@@ -891,6 +893,8 @@ export const promptFoldCore = (function () {
         title: gNames.get(gid) || '分组',
         evidence: sourceLabel,
         rank: 120,
+        gid,
+        explicitEnd: false,
       });
       for (let k = i; k <= end; k++) covered[k] = 1;
       i = end + 1;
@@ -914,6 +918,8 @@ export const promptFoldCore = (function () {
             title: sg.title,
             evidence: sg.evidence,
             rank: sg.rank,
+            gid: sg.gid || null,
+            explicitEnd: !!sg.explicitEnd,
           });
         }
         for (let wi = 0; wi < sub.warnings.length; wi++) {
@@ -939,6 +945,7 @@ export function startPresetGrouping(host, signal) {
   const OWN = 'data-pfg-owned';
   const LEGACY_PANEL_ID = 'pfg_appearance_settings';
   const POPUP_ID = 'pfg_appearance_popup';
+  const MODAL_ID = 'pfg_action_modal';
   const APPEARANCE_STORAGE_KEY = 'pfg-v1:appearance';
   const ST_SETTINGS_KEY = 'prompt_fold_appearance';
 
@@ -969,6 +976,7 @@ export function startPresetGrouping(host, signal) {
     'charDescription', 'charPersonality', 'scenario', 'worldInfoBefore',
     'worldInfoAfter', 'dialogueExamples', 'chatHistory',
   ]);
+  const PROTECTED_DELETE_IDS = new Set(['main', 'nsfw', 'jailbreak', 'enhanceDefinitions']);
 
   const CSS_VARS = [
     '--pfg-bg', '--pfg-border-w', '--pfg-border',
@@ -991,6 +999,18 @@ export function startPresetGrouping(host, signal) {
   function sanitizeCssValue(val, fallback) {
     const s = String(val ?? '').trim();
     return (!s || /[;{}<>]/.test(s)) ? fallback : s;
+  }
+
+  function deepClone(obj) {
+    try { return structuredClone(obj); } catch { return JSON.parse(JSON.stringify(obj)); }
+  }
+
+  function makeUuid() {
+    if (host.crypto?.randomUUID) return host.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = (Math.random() * 16) | 0;
+      return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
   }
 
   function normalizeAppearance(raw) {
@@ -1073,17 +1093,19 @@ export function startPresetGrouping(host, signal) {
 
   // ── Runtime state ──
   let dead = false;
-  let timer = null, countTimer = null, retry = null, saveTimer = null, syncTimer = null, visRaf = 0;
+  let timer = null, countTimer = null, retry = null, saveTimer = null, syncTimer = null, toastTimer = null, visRaf = 0;
   const analysisCache = new Map();
   let listLife = null;
   let list = null, toolbar = null, observer = null, ownerObserver = null;
   let popupEl = null, popupRefs = null, previewOpen = false;
+  let actionModalEl = null;
+  let actionSnapshot = null;
   let observedRoot = null;
-  let statusTextEl = null, totalCountEl = null, sourceBtn = null, searchInput = null, modeBtn = null, bulkBtns = [];
-  let lastStatusText = '';
+  let statusTextEl = null, totalCountEl = null, sourceBtn = null, searchInput = null, modeBtn = null, bulkBtns = [], mgmtBtns = [];
+  let lastStatusText = '', transientNotice = '';
 
   let rows = [], nodes = [], groups = [], headings = new Map(), sortState = null;
-  let currentKey = '', query = '', mode = true, hasAnalyzed = false;
+  let currentKey = '', currentPresetName = '', query = '', mode = true, hasAnalyzed = false;
   let hasPresetMeta = false, usingPresetMeta = false, presetMetaSource = '';
   let lastMetaSig = '', lastSourcePref = '', lastError = '';
   let rowLower = [], groupLower = [], groupParentIdx = new Int32Array(0);
@@ -1091,10 +1113,75 @@ export function startPresetGrouping(host, signal) {
   let topGroupCount = 0, subGroupCount = 0;
   let eventsBound = false, transientRetries = 0, pendingForce = false;
   let activeRename = null;
+  let nativeRender = null, nativeBridgePromise = null, bridgeComplete = null;
+  const bridgeToken = `pfg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
   let preferences = { version: 1, presets: {} };
   let appearance = { ...DEFAULT_APPEARANCE };
   const unsub = [];
+
+  // ── Native SillyTavern promptManager.render() bridge ──
+  function getNativeRender() {
+    if (nativeRender) return Promise.resolve(nativeRender);
+    if (nativeBridgePromise) return nativeBridgePromise;
+    nativeBridgePromise = new Promise(resolve => {
+      const script = own(el('script'));
+      script.type = 'module';
+      let settled = false;
+      const t = host.setTimeout(() => finish(null), 2000);
+      function finish(renderFn) {
+        if (settled) return;
+        settled = true;
+        host.clearTimeout(t);
+        script.remove();
+        bridgeComplete = null;
+        if (!dead && typeof renderFn === 'function') nativeRender = renderFn;
+        resolve(nativeRender);
+      }
+      bridgeComplete = finish;
+      script.addEventListener('error', () => finish(null), { once: true });
+      script.textContent = `import { promptManager } from '/scripts/openai.js';
+const owner = window[${JSON.stringify(KEY)}];
+if (owner?.bridgeToken === ${JSON.stringify(bridgeToken)}) {
+  owner.acceptNativeRender(typeof promptManager?.render === 'function' ? () => {
+    promptManager.hidePopup?.();
+    promptManager.clearEditForm?.();
+    for (const id of ['main', 'nsfw', 'jailbreak']) {
+      const p = promptManager.getPromptById?.(id);
+      if (p) promptManager.updateQuickEdit?.(id, p);
+    }
+    promptManager.render(false);
+  } : null);
+}`;
+      doc.head.append(script);
+    });
+    nativeBridgePromise.then(fn => { if (!fn) nativeBridgePromise = null; });
+    return nativeBridgePromise;
+  }
+
+  async function triggerNativeRenderAndRefresh() {
+    if (dead) return;
+    const ctx = getContext();
+    try { ctx?.saveSettingsDebounced?.(); } catch {}
+    try {
+      const renderFn = await getNativeRender();
+      if (!dead && typeof renderFn === 'function') renderFn();
+    } catch {}
+    if (!dead) schedule(30, true);
+  }
+
+  function showNotice(text, ms = 4200) {
+    transientNotice = String(text || '');
+    if (toastTimer !== null) { host.clearTimeout(toastTimer); toastTimer = null; }
+    if (transientNotice) {
+      setStatus(transientNotice);
+      toastTimer = host.setTimeout(() => {
+        toastTimer = null;
+        transientNotice = '';
+        if (!dead) applyVisibility();
+      }, ms);
+    }
+  }
 
   // ── Preferences & appearance persistence ──
   function loadAppearance(prefAppearance) {
@@ -1137,7 +1224,7 @@ export function startPresetGrouping(host, signal) {
   function headingTooltip(g, display) {
     const custom = getCustomName(g.key);
     const nameDesc = custom ? `${display}（自动识别：${g.title}）` : display;
-    return `${nameDesc}；${g.evidence}；点右侧铅笔可自定义分组名；折叠不改变启用状态`;
+    return `${nameDesc}；${g.evidence}；右侧可组内新建、重命名、删除或整组开关`;
   }
 
   function flushSave() {
@@ -1166,7 +1253,246 @@ export function startPresetGrouping(host, signal) {
     updatePopupPreview();
   }
 
-  // ── Canonical stylesheet (cleanly sectioned, no stacked patches) ──
+  // ── Preset group metadata read/write helpers (compatible with baibaiToolkit & Freesia 提示侠) ──
+  function findGroupContainerLoc(ext) {
+    if (!ext || typeof ext !== 'object') return null;
+    if (ext.baibaiToolkit && typeof ext.baibaiToolkit === 'object' && ext.baibaiToolkit.presetPromptGroups && typeof ext.baibaiToolkit.presetPromptGroups === 'object') {
+      return { path: ['baibaiToolkit', 'presetPromptGroups'], container: ext.baibaiToolkit.presetPromptGroups };
+    }
+    if (ext.presetPromptGroups && typeof ext.presetPromptGroups === 'object') {
+      return { path: ['presetPromptGroups'], container: ext.presetPromptGroups };
+    }
+    for (const [extKey, extVal] of Object.entries(ext)) {
+      if (!extVal || typeof extVal !== 'object' || extKey === 'baibaiToolkit') continue;
+      for (const subKey of ['presetPromptGroups', 'promptGroups', 'promptManagerGroups']) {
+        if (extVal[subKey] && typeof extVal[subKey] === 'object') {
+          return { path: [extKey, subKey], container: extVal[subKey] };
+        }
+      }
+    }
+    return null;
+  }
+
+  function syncGroupContainerByPath(targetExt, path, container) {
+    if (!targetExt || typeof targetExt !== 'object' || !Array.isArray(path) || !path.length) return;
+    let cur = targetExt;
+    for (let i = 0; i < path.length - 1; i++) {
+      const k = path[i];
+      if (!cur[k] || typeof cur[k] !== 'object') cur[k] = {};
+      cur = cur[k];
+    }
+    cur[path[path.length - 1]] = deepClone(container);
+  }
+
+  function clearGroupContainerByPath(targetExt, path) {
+    if (!targetExt || typeof targetExt !== 'object' || !Array.isArray(path) || !path.length) return;
+    let cur = targetExt;
+    for (let i = 0; i < path.length - 1; i++) {
+      const k = path[i];
+      if (!cur[k] || typeof cur[k] !== 'object') return;
+      cur = cur[k];
+    }
+    delete cur[path[path.length - 1]];
+  }
+
+  function getLivePresetCacheTargets(pm, presetName) {
+    const targets = [];
+    const pushUnique = obj => { if (obj && typeof obj === 'object' && !targets.includes(obj)) targets.push(obj); };
+    if (!pm || !presetName) return targets;
+    try { pushUnique(pm.getCompletionPresetByName?.(presetName)); } catch {}
+    try { pushUnique(pm.getPresetSettings?.(presetName)); } catch {}
+    try {
+      const listInfo = pm.getPresetList?.();
+      if (listInfo?.presets) {
+        const names = listInfo.preset_names;
+        const idx = Array.isArray(names) ? names.indexOf(presetName) : (names && typeof names === 'object' ? names[presetName] : -1);
+        if (idx !== undefined && idx !== -1 && idx !== null) pushUnique(listInfo.presets[idx]);
+      }
+    } catch {}
+    return targets;
+  }
+
+  function hydrateGroupExtensions(settings, pm, presetName) {
+    if (!settings || typeof settings !== 'object') return;
+
+    const targets = getLivePresetCacheTargets(pm, presetName);
+    for (let i = 0; i < targets.length; i++) {
+      const loc = findGroupContainerLoc(targets[i]?.extensions);
+      if (loc) {
+        settings.extensions = settings.extensions && typeof settings.extensions === 'object' ? settings.extensions : {};
+        const existing = findGroupContainerLoc(settings.extensions);
+        if (existing && existing.path.join('.') !== loc.path.join('.')) clearGroupContainerByPath(settings.extensions, existing.path);
+        syncGroupContainerByPath(settings.extensions, loc.path, loc.container);
+        return;
+      }
+    }
+  }
+
+  function getContainerMode(container) {
+    const isArrayMode = container.prompts === undefined &&
+      Array.isArray(container.groups) &&
+      container.groups.some(g => Array.isArray(g?.prompts || g?.identifiers || g?.items || g?.members));
+    return isArrayMode ? 'array' : 'map';
+  }
+
+  function ensureGroupContainer(settings, pm, presetName) {
+    hydrateGroupExtensions(settings, pm, presetName);
+    settings.extensions = settings.extensions && typeof settings.extensions === 'object' ? settings.extensions : {};
+    let loc = findGroupContainerLoc(settings.extensions);
+    if (!loc) {
+      settings.extensions.presetPromptGroups = { groups: [], prompts: {} };
+      loc = { path: ['presetPromptGroups'], container: settings.extensions.presetPromptGroups };
+    }
+    const container = loc.container;
+    if (!Array.isArray(container.groups)) container.groups = [];
+    const containerMode = getContainerMode(container);
+    if (containerMode === 'map' && (!container.prompts || typeof container.prompts !== 'object' || Array.isArray(container.prompts))) {
+      container.prompts = {};
+    }
+    return { path: loc.path, container, mode: containerMode };
+  }
+
+  function getPromptGroupInContainer(container, containerMode, promptId) {
+    if (!container || !promptId) return null;
+    if (containerMode === 'map') {
+      const val = container.prompts?.[promptId];
+      if (typeof val === 'string') return val;
+      if (val && typeof val === 'object') return String(val.groupId ?? val.group ?? val.id ?? '') || null;
+      return null;
+    }
+    for (const g of container.groups || []) {
+      const gid = g?.id ?? g?.groupId ?? g?.key;
+      const arr = g?.prompts || g?.identifiers || g?.items || g?.members;
+      if (gid && Array.isArray(arr) && arr.some(m => (typeof m === 'string' ? m : m?.identifier) === promptId)) {
+        return String(gid);
+      }
+    }
+    return null;
+  }
+
+  function removePromptGroupInContainer(container, containerMode, promptId) {
+    if (!container || !promptId) return;
+    if (containerMode === 'map') {
+      if (container.prompts && typeof container.prompts === 'object') delete container.prompts[promptId];
+      return;
+    }
+    for (const g of container.groups || []) {
+      for (const k of ['prompts', 'identifiers', 'items', 'members']) {
+        if (Array.isArray(g?.[k])) {
+          g[k] = g[k].filter(m => (typeof m === 'string' ? m : m?.identifier) !== promptId);
+        }
+      }
+    }
+  }
+
+  function setPromptGroupInContainer(container, containerMode, promptId, gid) {
+    if (!container || !promptId || !gid) return;
+    if (containerMode === 'map') {
+      container.prompts = container.prompts && typeof container.prompts === 'object' ? container.prompts : {};
+      const existing = container.prompts[promptId];
+      if (existing && typeof existing === 'object') {
+        if ('groupId' in existing) existing.groupId = gid;
+        else if ('group' in existing) existing.group = gid;
+        else existing.groupId = gid;
+      } else {
+        container.prompts[promptId] = gid;
+      }
+      return;
+    }
+    removePromptGroupInContainer(container, containerMode, promptId);
+    const grp = (container.groups || []).find(g => String(g?.id ?? g?.groupId ?? g?.key ?? '') === String(gid));
+    if (grp) {
+      const arrKey = Array.isArray(grp.prompts) ? 'prompts' : Array.isArray(grp.identifiers) ? 'identifiers' : Array.isArray(grp.items) ? 'items' : Array.isArray(grp.members) ? 'members' : 'prompts';
+      if (!Array.isArray(grp[arrKey])) grp[arrKey] = [];
+      grp[arrKey].push(promptId);
+    }
+  }
+
+  function pruneGroupContainer(container, containerMode, validPromptIds) {
+    if (!container || typeof container !== 'object') return;
+    const validSet = new Set(validPromptIds || []);
+    const activeGids = new Set();
+    if (containerMode === 'map' && container.prompts && typeof container.prompts === 'object') {
+      for (const [pid, val] of Object.entries(container.prompts)) {
+        if (!validSet.has(pid)) {
+          delete container.prompts[pid];
+          continue;
+        }
+        const gid = typeof val === 'string' ? val : (val && typeof val === 'object' ? (val.groupId ?? val.group ?? val.id) : null);
+        if (gid) activeGids.add(String(gid));
+      }
+    } else if (Array.isArray(container.groups)) {
+      for (const g of container.groups) {
+        const gid = g?.id ?? g?.groupId ?? g?.key;
+        for (const k of ['prompts', 'identifiers', 'items', 'members']) {
+          if (Array.isArray(g?.[k])) {
+            g[k] = g[k].filter(m => validSet.has(typeof m === 'string' ? m : m?.identifier));
+            if (g[k].length && gid) activeGids.add(String(gid));
+          }
+        }
+      }
+    }
+    if (Array.isArray(container.groups)) {
+      container.groups = container.groups.filter(g => {
+        const gid = g?.id ?? g?.groupId ?? g?.key;
+        return gid !== undefined && gid !== null && activeGids.has(String(gid));
+      });
+    }
+  }
+
+  function materializeGroupInContainer(settings, pm, presetName, group, rowList) {
+    const info = ensureGroupContainer(settings, pm, presetName);
+    const { container, mode: containerMode } = info;
+    let gid = group.gid || null;
+    let grpObj = gid ? container.groups.find(g => String(g?.id ?? g?.groupId ?? g?.key ?? '') === String(gid)) : null;
+    if (!grpObj) {
+      gid = `grp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      grpObj = { id: gid, name: getDisplayTitle(group) };
+      if (containerMode === 'array') grpObj.prompts = [];
+      container.groups.push(grpObj);
+    }
+    const members = rowList.slice(group.start, group.end + 1);
+    for (let i = 0; i < members.length; i++) {
+      setPromptGroupInContainer(container, containerMode, members[i].id, gid);
+    }
+    return { ...info, gid, grpObj };
+  }
+
+  function syncLivePresetCache(settings, pm, presetName, { syncExtensions = true, clearedPath = null } = {}) {
+    const targets = getLivePresetCacheTargets(pm, presetName);
+    const loc = syncExtensions ? findGroupContainerLoc(settings?.extensions) : null;
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i];
+      if (!t || t === settings) continue;
+      if (Array.isArray(settings.prompts)) t.prompts = deepClone(settings.prompts);
+      if (Array.isArray(settings.prompt_order)) t.prompt_order = deepClone(settings.prompt_order);
+      if (syncExtensions) {
+        if (clearedPath) {
+          clearGroupContainerByPath(t.extensions, clearedPath);
+        } else if (loc) {
+          t.extensions = t.extensions && typeof t.extensions === 'object' ? t.extensions : {};
+          syncGroupContainerByPath(t.extensions, loc.path, loc.container);
+        }
+      }
+    }
+  }
+
+  function getActiveSettingsAndProfile() {
+    const ctx = getContext();
+    const settings = ctx?.chatCompletionSettings;
+    if (!settings || !Array.isArray(settings.prompts)) throw Error('当前预设数据尚未就绪');
+    const pm = ctx.getPresetManager?.('openai');
+    const presetName = pm?.getSelectedPresetName?.() || currentPresetName || '当前预设';
+    const profile = findActiveProfile(settings, rows.map(r => r.id));
+    if (!profile || !Array.isArray(profile.order)) throw Error('当前提示词列表与预设顺序不一致，请先点击“重新识别”');
+    const key = JSON.stringify([presetName, String(profile.character_id)]);
+    if (key !== currentKey || (actionSnapshot && (actionSnapshot.key !== key || !sameStructure(actionSnapshot.rows, rows)))) throw Error('预设已切换或条目已变化，请重新打开操作窗口');
+    const snapshot = readRows(list);
+    if (!sameStructure(snapshot.data, rows) || snapshot.metaSig !== lastMetaSig) throw Error('预设已变化，请重新识别后操作');
+    return { ctx, settings, pm, presetName, profile };
+  }
+
+  // ── Canonical stylesheet ──
   const PM = ':is(#top-settings-holder #left-nav-panel #completion_prompt_manager, #completion_prompt_manager)';
   const LIST = ':is(#top-settings-holder #left-nav-panel #completion_prompt_manager #completion_prompt_manager_list, #completion_prompt_manager_list)';
   const LIST_DEFAULT = ':is(#top-settings-holder #left-nav-panel #completion_prompt_manager #completion_prompt_manager_list:not(.pfg-custom), #completion_prompt_manager_list:not(.pfg-custom))';
@@ -1178,8 +1504,8 @@ export function startPresetGrouping(host, signal) {
     .pfg-toolbar{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;max-width:100%;min-width:0;margin:6px 0;padding-inline:3px;font-size:13px}
     .pfg-toolbar input{box-sizing:border-box;min-width:0;width:100%;margin:0}
     .pfg-actions{display:flex;align-items:stretch;flex-wrap:nowrap;gap:4px;min-width:0;width:100%}
-    .pfg-toolbar .pfg-actions>.menu_button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:1 1 0!important;min-width:0;width:auto!important;margin:0!important;padding:4px!important;font-size:clamp(11px,0.96em,13px);line-height:1.25;white-space:nowrap;text-align:center}
-    .pfg-toolbar .pfg-actions>.menu_button.pfg-icon-btn{flex:0 0 auto!important;min-width:28px;padding-inline:6px!important}
+    .pfg-toolbar .pfg-actions>.menu_button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:1 1 0!important;min-width:0;width:auto!important;margin:0!important;padding:4px!important;font-size:clamp(11px,0.92em,13px);line-height:1.25;white-space:nowrap;text-align:center}
+    .pfg-toolbar .pfg-actions>.menu_button.pfg-icon-btn{flex:0 0 auto!important;min-width:26px;padding-inline:5px!important}
     .pfg-toolbar .pfg-actions>.menu_button.pfg-icon-btn>i{font-size:0.95em;line-height:1;pointer-events:none}
     .pfg-status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;opacity:.85;overflow-wrap:anywhere}
     .pfg-status-text{min-width:0}
@@ -1198,11 +1524,12 @@ export function startPresetGrouping(host, signal) {
     ${LIST} .pfg-levels{white-space:nowrap;flex-shrink:0}
     ${LIST} .pfg-count{display:block;text-align:end!important;font-size:.85em;font-weight:normal;letter-spacing:0.05em;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0;overflow:visible}
 
-    ${LIST} .pfg-controls{align-items:center;justify-content:space-between;font-size:calc(var(--mainFontSize,14px)*1.2)}
-    ${LIST} .pfg-controls>span{display:flex;align-items:center;justify-content:center;height:18px;width:18px;cursor:pointer;opacity:.65;transition:opacity .15s ease}
-    ${LIST} .pfg-controls>span.pfg-group-toggle.pfg-on{opacity:.9}
+    ${LIST} .pfg-controls{align-items:center;justify-content:space-between;font-size:calc(var(--mainFontSize,14px)*1.12)}
+    ${LIST} .pfg-controls>span{display:flex;align-items:center;justify-content:center;height:18px;width:18px;cursor:pointer;opacity:.65;transition:opacity .15s ease,color .15s ease}
+    ${LIST} .pfg-controls>span.pfg-group-toggle.pfg-on{opacity:.92}
     ${LIST} .pfg-controls>span.pfg-group-toggle.pfg-off{opacity:.42}
     ${LIST} .pfg-controls>span:is(:hover,:focus-visible){opacity:1}
+    ${LIST} .pfg-controls>span.pfg-delete-group:hover{color:var(--crimson70a,#e05252)!important}
 
     /* Inline rename state */
     ${LIST} .pfg-toggle input.pfg-rename-input{box-sizing:border-box!important;display:block!important;min-width:0!important;width:100%!important;height:1.65em!important;min-height:0!important;max-height:28px!important;margin:0 6px 0 0!important;padding:0 8px!important;border:1px solid color-mix(in srgb,currentColor 26%,transparent)!important;border-radius:6px!important;background:color-mix(in srgb,currentColor 7%,transparent)!important;background-image:none!important;box-shadow:none!important;outline:none!important;color:inherit!important;font:inherit!important;font-weight:600!important;line-height:1.5!important;vertical-align:middle!important;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
@@ -1212,13 +1539,13 @@ export function startPresetGrouping(host, signal) {
     ${LIST} .pfg-controls>span:is(.pfg-rename-confirm,.pfg-rename-cancel){width:22px!important;height:22px!important;border-radius:5px;opacity:.75;transition:opacity .15s ease,background-color .15s ease}
     ${LIST} .pfg-controls>span:is(.pfg-rename-confirm,.pfg-rename-cancel):hover{opacity:1;background:color-mix(in srgb,currentColor 12%,transparent)}
 
-    /* 3. Default theme mode ONLY (preserves native .inline-drawer-header layout, right icon & pseudo-elements) */
+    /* 3. Default theme mode ONLY */
     ${LIST_DEFAULT} :is(.pfg-label,.pfg-rename-input){flex:1 1 0px!important}
-    ${LIST_DEFAULT} .pfg-controls{display:flex;gap:6px;flex-shrink:0;margin-inline-start:4px}
+    ${LIST_DEFAULT} .pfg-controls{display:flex;gap:4px;flex-shrink:0;margin-inline-start:4px}
     ${LIST_DEFAULT} .pfg-count{flex:0 0 40px!important;width:40px!important;min-width:35px!important;margin-inline:.35em .5em}
     ${LIST_DEFAULT} .pfg-toggle>.inline-drawer-icon{flex-shrink:0}
 
-    /* 4. Custom appearance mode ONLY (3-column grid aligned with native ST rows, left icon, isolated text/effects) */
+    /* 4. Custom appearance mode ONLY */
     ${LIST_CUSTOM} .pfg-toggle{display:grid!important;grid-template-columns:auto minmax(0,4fr) 80px 45px!important;align-items:center!important;gap:0!important;column-gap:0!important;padding-inline:5px 10px!important;height:auto!important}
     ${LIST_CUSTOM} .pfg-toggle.pfg-renaming{grid-template-columns:auto minmax(0,1fr) auto!important}
     ${LIST_CUSTOM} .pfg-toggle,
@@ -1230,9 +1557,11 @@ export function startPresetGrouping(host, signal) {
     ${LIST_CUSTOM} .pfg-toggle>.pfg-custom-icon{display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em;font-size:clamp(12px,0.95em,14px)!important;line-height:1;transform:none!important}
     ${LIST_CUSTOM} .pfg-toggle>:is(.pfg-label,.pfg-rename-input){grid-column:2!important;grid-row:1!important}
     ${LIST_CUSTOM} .pfg-toggle>.pfg-label{margin:0!important;padding:0 6px 0 0!important;text-indent:0!important}
-    ${LIST_CUSTOM} .pfg-controls{grid-column:3!important;grid-row:1!important;display:grid;grid-template-columns:repeat(3,18px);justify-content:space-between;align-items:center;gap:0;width:100%;margin:0!important}
+    ${LIST_CUSTOM} .pfg-controls{grid-column:3!important;grid-row:1!important;display:grid;grid-template-columns:repeat(4,18px);justify-content:space-between;align-items:center;gap:0;width:100%;margin:0!important}
+    ${LIST_CUSTOM} .pfg-controls>.pfg-add-entry{grid-column:1}
     ${LIST_CUSTOM} .pfg-controls>:is(.pfg-rename,.pfg-rename-confirm){grid-column:2}
-    ${LIST_CUSTOM} .pfg-controls>:is(.pfg-group-toggle,.pfg-rename-cancel){grid-column:3}
+    ${LIST_CUSTOM} .pfg-controls>.pfg-delete-group{grid-column:3}
+    ${LIST_CUSTOM} .pfg-controls>:is(.pfg-group-toggle,.pfg-rename-cancel){grid-column:4}
     ${LIST_CUSTOM} .pfg-toggle>.pfg-count{grid-column:4!important;grid-row:1!important;justify-self:end;min-width:0!important;width:auto!important;margin-inline:auto 0!important}
     ${LIST_CUSTOM} :is(.pfg-heading,.pfg-drawer,.pfg-toggle,.pfg-label,.pfg-title,.pfg-count)::before,
     ${LIST_CUSTOM} :is(.pfg-heading,.pfg-drawer,.pfg-toggle,.pfg-label,.pfg-title,.pfg-count)::after{content:none!important;display:none!important}
@@ -1241,23 +1570,45 @@ export function startPresetGrouping(host, signal) {
     ${LIST_CUSTOM}.pfg-use-radius .pfg-toggle{border-radius:var(--pfg-radius,8px)!important}
     ${LIST_CUSTOM}.pfg-use-shadow .pfg-toggle{box-shadow:var(--pfg-shadow,none)!important}
 
-    /* 5. Independent bottom margin & unified visibility override (always last among list rules) */
+    /* 5. Independent bottom margin & unified visibility override */
     ${LIST}.pfg-use-margin-end .pfg-toggle{margin-block-end:var(--pfg-margin-block-end,0px)!important}
     ${LIST} :is(.pfg-heading,.pfg-toggle>*,li,.pfg-controls>span).pfg-hidden,
     .pfg-toolbar .pfg-hidden,
     .pfg-hidden{display:none!important}
 
-    /* 6. Native theme .popup appearance modal */
-    dialog.popup#${POPUP_ID}{width:min(520px,94vw);max-width:94vw;max-height:88dvh;overflow:hidden;box-sizing:border-box}
-    #${POPUP_ID} .pfg-popup-body{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:calc(88dvh - 24px);text-align:start;overflow:hidden}
-    #${POPUP_ID} .pfg-popup-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 35%,transparent)}
-    #${POPUP_ID} .pfg-popup-title{font-size:1.05em;font-weight:700;margin:0}
-    #${POPUP_ID} .pfg-popup-x{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:30px!important;min-width:30px!important;height:30px!important;padding:0!important;margin:0!important;flex:0 0 auto}
-    #${POPUP_ID} .pfg-popup-content{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 2px 0;margin:0;text-align:start;font-size:.92em}
-    #${POPUP_ID} .pfg-panel-status{padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--SmartThemeBodyColor,#ccc) 8%,transparent);font-size:.86em;opacity:.9;line-height:1.45}
-    #${POPUP_ID} .pfg-section{display:flex;flex-direction:column;gap:7px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 35%,transparent)}
-    #${POPUP_ID} .pfg-section-title{font-weight:600;font-size:.94em;opacity:.95}
-    #${POPUP_ID} .pfg-hint{font-size:.83em;opacity:.74;line-height:1.4;margin:0}
+    /* 6. Shared native .popup modal styles (appearance + group management) */
+    dialog.popup#${POPUP_ID},dialog.popup#${MODAL_ID}{width:min(520px,94vw);max-width:94vw;max-height:88dvh;overflow:hidden;box-sizing:border-box}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-popup-body{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:calc(88dvh - 24px);text-align:start;overflow:hidden}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-popup-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 35%,transparent)}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-popup-title{font-size:1.05em;font-weight:700;margin:0}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-popup-x{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:30px!important;min-width:30px!important;height:30px!important;padding:0!important;margin:0!important;flex:0 0 auto}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-popup-content{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 2px 0;margin:0;text-align:start;font-size:.92em}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-panel-status{padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--SmartThemeBodyColor,#ccc) 8%,transparent);font-size:.86em;opacity:.9;line-height:1.45}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-section{display:flex;flex-direction:column;gap:7px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 35%,transparent)}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-section-title{font-weight:600;font-size:.94em;opacity:.95}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-hint{font-size:.83em;opacity:.74;line-height:1.4;margin:0}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-popup-controls{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:2px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 35%,transparent)}
+    #${POPUP_ID} .pfg-popup-controls{justify-content:space-between}
+    :is(#${POPUP_ID},#${MODAL_ID}) .pfg-popup-controls>.menu_button{width:auto!important;margin:0!important;padding:5px 14px!important}
+
+    /* Group management modal controls */
+    #${MODAL_ID} .pfg-m-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #${MODAL_ID} .pfg-m-row>.text_pole,#${MODAL_ID} .pfg-m-row>select{flex:1 1 140px;min-width:0;margin:0!important}
+    #${MODAL_ID} .pfg-m-label{font-size:.88em;font-weight:600;opacity:.9;flex:0 0 auto}
+    #${MODAL_ID} .pfg-m-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    #${MODAL_ID} .pfg-m-toolbar>.menu_button{width:auto!important;margin:0!important;padding:3px 10px!important;font-size:.85em}
+    #${MODAL_ID} .pfg-m-count{margin-inline-start:auto;font-size:.84em;opacity:.8}
+    #${MODAL_ID} .pfg-m-list{display:flex;flex-direction:column;gap:2px;max-height:42dvh;overflow-y:auto;padding:4px;border-radius:8px;border:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 45%,transparent);background:color-mix(in srgb,var(--SmartThemeBodyColor,#ccc) 4%,transparent)}
+    #${MODAL_ID} .pfg-m-item{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer;user-select:none;font-size:.88em}
+    #${MODAL_ID} .pfg-m-item:hover{background:color-mix(in srgb,var(--SmartThemeBodyColor,#ccc) 10%,transparent)}
+    #${MODAL_ID} .pfg-m-item>input[type="checkbox"]{flex:0 0 auto;margin:0}
+    #${MODAL_ID} .pfg-m-item-name{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #${MODAL_ID} .pfg-m-item-tag{flex:0 0 auto;font-size:.78em;opacity:.72;padding:1px 6px;border-radius:99px;border:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 50%,transparent);max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #${MODAL_ID} textarea.pfg-m-textarea{width:100%;min-height:130px;resize:vertical;box-sizing:border-box;margin:0!important;font-family:inherit;line-height:1.45}
+    #${MODAL_ID} .pfg-m-danger{border-color:color-mix(in srgb,#e05252 65%,transparent)!important;color:#ff8080!important}
+    #${MODAL_ID} .pfg-m-danger:hover{background:color-mix(in srgb,#e05252 22%,transparent)!important}
+
+    /* Appearance popup specific styles */
     #${POPUP_ID} .pfg-field-row{display:flex;align-items:center;gap:6px;padding-left:20px;flex-wrap:wrap}
     #${POPUP_ID} .pfg-sub-group{display:flex;flex-direction:column;gap:6px}
     #${POPUP_ID} .pfg-disabled{opacity:.45;pointer-events:none}
@@ -1274,11 +1625,11 @@ export function startPresetGrouping(host, signal) {
     #${POPUP_ID} .pfg-preview-toggle{display:flex;align-items:center;gap:.4em;box-sizing:border-box;width:100%;min-height:32px;padding:.5em .55em;margin:2px 0;cursor:pointer;user-select:none;transition:background .15s ease,border-color .15s ease,border-radius .15s ease,box-shadow .15s ease,margin .15s ease}
     #${POPUP_ID} .pfg-preview-title{min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #${POPUP_ID} .pfg-preview-badge{font-size:.82em;font-weight:400;opacity:.8;margin-inline-start:.35em}
-    #${POPUP_ID} .pfg-preview-controls{align-items:center;font-size:calc(var(--mainFontSize,14px)*1.2)}
+    #${POPUP_ID} .pfg-preview-controls{align-items:center;font-size:calc(var(--mainFontSize,14px)*1.12)}
     #${POPUP_ID} .pfg-preview-controls>span{display:flex;align-items:center;justify-content:center;width:18px;height:18px}
     #${POPUP_ID} .pfg-preview-count{font-weight:normal;letter-spacing:0.05em;display:block;text-align:end;font-size:.85em;font-variant-numeric:tabular-nums;white-space:nowrap}
     #${POPUP_ID} .pfg-preview-toggle:not(.pfg-custom)>.pfg-preview-title{flex:1 1 0px}
-    #${POPUP_ID} .pfg-preview-toggle:not(.pfg-custom)>.pfg-preview-controls{display:inline-flex;gap:6px;flex-shrink:0}
+    #${POPUP_ID} .pfg-preview-toggle:not(.pfg-custom)>.pfg-preview-controls{display:inline-flex;gap:4px;flex-shrink:0}
     #${POPUP_ID} .pfg-preview-toggle:not(.pfg-custom)>.pfg-preview-count{flex:0 0 40px;width:40px;min-width:35px;margin-inline:.35em .5em}
     #${POPUP_ID} .pfg-preview-toggle.pfg-custom{display:grid!important;grid-template-columns:auto minmax(0,4fr) 80px 45px!important;height:auto!important;align-items:center!important;gap:0!important;column-gap:0!important;padding-inline:5px 10px!important}
     #${POPUP_ID} .pfg-preview-toggle.pfg-custom,
@@ -1290,15 +1641,11 @@ export function startPresetGrouping(host, signal) {
     #${POPUP_ID} .pfg-preview-toggle.pfg-custom>[data-pfg="previewIcon"]{grid-column:1!important;grid-row:1!important;margin:0 .4em 0 0!important;position:static!important}
     #${POPUP_ID} .pfg-preview-toggle.pfg-custom .pfg-custom-icon{display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em;font-size:clamp(12px,0.95em,14px)!important;line-height:1;transform:none!important}
     #${POPUP_ID} .pfg-preview-toggle.pfg-custom>.pfg-preview-title{grid-column:2!important;grid-row:1!important;padding-inline-end:6px;transform:none!important}
-    #${POPUP_ID} .pfg-preview-toggle.pfg-custom>.pfg-preview-controls{grid-column:3!important;grid-row:1!important;display:grid;grid-template-columns:repeat(3,18px);justify-content:space-between;gap:0;width:100%}
-    #${POPUP_ID} .pfg-preview-toggle.pfg-custom>.pfg-preview-controls>.pfg-prev-pen{grid-column:2}
-    #${POPUP_ID} .pfg-preview-toggle.pfg-custom>.pfg-preview-controls>.pfg-prev-tog{grid-column:3}
+    #${POPUP_ID} .pfg-preview-toggle.pfg-custom>.pfg-preview-controls{grid-column:3!important;grid-row:1!important;display:grid;grid-template-columns:repeat(4,18px);justify-content:space-between;gap:0;width:100%}
     #${POPUP_ID} .pfg-preview-toggle.pfg-custom>.pfg-preview-count{grid-column:4!important;grid-row:1!important;justify-self:end;min-width:0;width:auto;margin-inline:auto 0!important;transform:none!important}
     #${POPUP_ID} .pfg-preview-next{display:grid;grid-template-columns:minmax(0,4fr) 80px 45px;align-items:center;box-sizing:border-box;width:100%;padding:.35em 10px;margin-top:2px;border-radius:6px;font-size:.82em;opacity:.55;border:1px dashed color-mix(in srgb,var(--SmartThemeBorderColor,#777) 55%,transparent)}
     #${POPUP_ID} .pfg-preview-next>.pfg-preview-controls{display:grid;grid-template-columns:repeat(3,18px);justify-content:space-between;gap:0;width:100%}
     #${POPUP_ID} .pfg-preview-next>.pfg-preview-count{justify-self:end;min-width:0;width:auto;margin-inline:auto 0}
-    #${POPUP_ID} .pfg-popup-controls{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--SmartThemeBorderColor,#777) 35%,transparent)}
-    #${POPUP_ID} .pfg-popup-controls>.menu_button{width:auto!important;margin:0!important;padding:5px 14px!important}
   `;
   doc.head.append(style);
 
@@ -1339,7 +1686,7 @@ export function startPresetGrouping(host, signal) {
   }
   applyAppearanceToDom();
 
-  // ── Sort lock & observer management ──
+  // ── Sort lock & anti-split on native drag in 原始列表 mode ──
   function sortableInstance(node) { try { return host.jQuery?.(node).sortable('instance'); } catch { return null; } }
   function lockSort() {
     if (!list || !mode) return;
@@ -1357,6 +1704,44 @@ export function startPresetGrouping(host, signal) {
       }
     } catch {}
     sortState = null;
+  }
+
+  function handleNativeSortStop(movedId) {
+    if (dead || mode || !movedId || !list) return;
+    const key = currentKey, target = list;
+    host.setTimeout(() => {
+      if (dead || mode || currentKey !== key || list !== target) return;
+      try {
+        const ctx = getContext();
+        const settings = ctx?.chatCompletionSettings;
+        const pm = ctx?.getPresetManager?.('openai');
+        const presetName = pm?.getSelectedPresetName?.() || currentPresetName || '当前预设';
+        if (!settings || presetName !== currentPresetName) return;
+        hydrateGroupExtensions(settings, pm, presetName);
+        const loc = findGroupContainerLoc(settings.extensions);
+        if (!loc) return;
+        const children = list.children;
+        const ids = [];
+        for (let i = 0; i < children.length; i++) {
+          const n = children[i];
+          if (n.tagName === 'LI' && n.hasAttribute('data-pm-identifier')) ids.push(n.dataset.pmIdentifier);
+        }
+        const idx = ids.indexOf(movedId);
+        if (idx <= 0 || idx >= ids.length - 1) return;
+        const containerMode = getContainerMode(loc.container);
+        const prevGid = getPromptGroupInContainer(loc.container, containerMode, ids[idx - 1]);
+        const nextGid = getPromptGroupInContainer(loc.container, containerMode, ids[idx + 1]);
+        const curGid = getPromptGroupInContainer(loc.container, containerMode, movedId);
+        if (prevGid && prevGid === nextGid && curGid !== prevGid) {
+          setPromptGroupInContainer(loc.container, containerMode, movedId, prevGid);
+          pruneGroupContainer(loc.container, containerMode, (settings.prompts || []).map(p => p.identifier));
+          syncLivePresetCache(settings, pm, presetName, { syncExtensions: true });
+          try { ctx.saveSettingsDebounced?.(); } catch {}
+          const grpObj = (loc.container.groups || []).find(g => String(g?.id ?? g?.groupId ?? g?.key ?? '') === String(prevGid));
+          showNotice(`已自动将拖入条目归入分组“${grpObj?.name || grpObj?.title || '分组'}”，避免拆分分组`);
+        }
+      } catch {}
+    }, 60);
   }
 
   function findWatchRoot(targetList) {
@@ -1438,15 +1823,17 @@ export function startPresetGrouping(host, signal) {
   }
 
   function setStatus(text) {
-    if (statusTextEl && text !== lastStatusText) {
-      lastStatusText = text;
-      statusTextEl.textContent = text;
+    const display = transientNotice || text;
+    if (statusTextEl && display !== lastStatusText) {
+      lastStatusText = display;
+      statusTextEl.textContent = display;
     }
     if (sourceBtn) {
       const show = mode && hasPresetMeta && !lastError;
       sourceBtn.classList.toggle('pfg-hidden', !show);
       if (show) {
-        sourceBtn.textContent = usingPresetMeta ? '内置分组' : '常规分组';
+        const sourceText = usingPresetMeta ? '内置分组' : '常规分组';
+        if (sourceBtn.textContent !== sourceText) sourceBtn.textContent = sourceText;
         sourceBtn.setAttribute('aria-pressed', String(usingPresetMeta));
         sourceBtn.title = usingPresetMeta
           ? `当前：内置分组（${presetMetaSource || '预设内置分组'}），点击切换为常规分组`
@@ -1491,6 +1878,26 @@ export function startPresetGrouping(host, signal) {
     }
   }
 
+  function commitGroupRenameToPreset(g, newName) {
+    try {
+      const { ctx, settings, pm, presetName } = getActiveSettingsAndProfile();
+      const mat = materializeGroupInContainer(settings, pm, presetName, g, rows);
+      mat.grpObj.name = newName;
+      if ('title' in mat.grpObj && !('name' in mat.grpObj)) mat.grpObj.title = newName;
+      pruneGroupContainer(mat.container, mat.mode, settings.prompts.map(p => p.identifier));
+      syncLivePresetCache(settings, pm, presetName, { syncExtensions: true });
+      prefs().source = 'preset';
+      delete prefs().names[g.key];
+      scheduleSave();
+      try { ctx.saveSettingsDebounced?.(); } catch {}
+      showNotice(`分组已重命名为“${newName}”（已写入预设分组数据，记得点击酒馆保存预设按钮）`);
+      schedule(30, true);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function startRename(key) {
     const ref = headings.get(key);
     if (!ref?.el.isConnected || activeRename?.key === key) return;
@@ -1502,13 +1909,13 @@ export function startPresetGrouping(host, signal) {
     const input = own(el('input', undefined, 'pfg-rename-input'));
     input.type = 'text';
     input.value = getDisplayTitle(g);
-    input.placeholder = `留空恢复默认：${g.title}`;
+    input.placeholder = `输入新分组名（留空取消）`;
     input.setAttribute('aria-label', `重命名分组 ${g.title}`);
 
     const confirmBtn = own(el('span', undefined, 'pfg-rename-confirm fa-solid fa-check fa-xs'));
     confirmBtn.setAttribute('role', 'button');
     confirmBtn.tabIndex = 0;
-    confirmBtn.title = '确定（Enter，留空恢复默认）';
+    confirmBtn.title = '确定（Enter）';
     confirmBtn.setAttribute('aria-label', '确定重命名');
 
     const cancelBtn = own(el('span', undefined, 'pfg-rename-cancel fa-solid fa-xmark fa-xs'));
@@ -1529,29 +1936,38 @@ export function startPresetGrouping(host, signal) {
       done = true;
       if (suppressTimer !== null) { host.clearTimeout(suppressTimer); suppressTimer = null; }
       if (activeRename?.key === key) activeRename = null;
-      if (commit) {
-        const val = input.value.trim();
-        const nameMap = prefs().names;
-        if (!val || val === g.title) delete nameMap[key];
-        else nameMap[key] = val;
-        scheduleSave();
-        const display = getDisplayTitle(g);
-        ref.titleText.textContent = display;
-        ref.titleText.title = display;
-        ref.button.title = headingTooltip(g, display);
-        ref.button.setAttribute('aria-label', display);
-        ref.renameBtn.setAttribute('aria-label', `重命名分组 ${display}`);
-        groupLower[ref.gi] = groupSearchString(g);
-        if (query.trim()) scheduleVisibility();
-      }
       input.remove();
       confirmBtn.remove();
       cancelBtn.remove();
       ref.button.classList.remove('pfg-renaming');
       ref.label.classList.remove('pfg-hidden');
+      ref.addEntryBtn?.classList.remove('pfg-hidden');
       ref.renameBtn.classList.remove('pfg-hidden');
+      ref.deleteGroupBtn?.classList.remove('pfg-hidden');
       ref.groupToggleBtn?.classList.remove('pfg-hidden');
       ref.countEl.classList.remove('pfg-hidden');
+
+      if (commit) {
+        const val = input.value.trim();
+        if (!val) {
+          if (prefs().names[key]) {
+            delete prefs().names[key];
+            scheduleSave();
+            const display = getDisplayTitle(g);
+            ref.titleText.textContent = display;
+            ref.titleText.title = display;
+            ref.button.title = headingTooltip(g, display);
+            ref.button.setAttribute('aria-label', display);
+          }
+          return;
+        }
+        if (val !== getDisplayTitle(g)) {
+          const synced = commitGroupRenameToPreset(g, val);
+          if (!synced) {
+            showNotice('分组重命名未完成，请重新识别后重试');
+          }
+        }
+      }
     };
 
     for (const actionBtn of [confirmBtn, cancelBtn]) {
@@ -1572,7 +1988,9 @@ export function startPresetGrouping(host, signal) {
     activeRename = { key, finish };
     ref.button.classList.add('pfg-renaming');
     ref.label.classList.add('pfg-hidden');
+    ref.addEntryBtn?.classList.add('pfg-hidden');
     ref.renameBtn.classList.add('pfg-hidden');
+    ref.deleteGroupBtn?.classList.add('pfg-hidden');
     ref.groupToggleBtn?.classList.add('pfg-hidden');
     ref.countEl.classList.add('pfg-hidden');
     ref.button.insertBefore(input, ref.label);
@@ -1683,9 +2101,8 @@ export function startPresetGrouping(host, signal) {
     for (const [idx, desired] of targets.entries()) {
       if (Boolean(profile.order[idx]?.enabled) !== desired) toChange.push({ idx, desired });
     }
-    if (!toChange.length) { updateHeadingCounts(); return; }
+    if (!toChange.length) { updateCounts(); return; }
 
-    // Batch-mutate first K-1 entries, then click native toggle on last entry so ST recounts & saves ONCE.
     let triggerIdx = -1;
     for (let i = toChange.length - 1; i >= 0; i--) {
       if (getNativeToggleBtn(nodes[toChange[i].idx])) { triggerIdx = i; break; }
@@ -1712,8 +2129,649 @@ export function startPresetGrouping(host, signal) {
     }
 
     for (let i = 0; i < rows.length; i++) rows[i].enabled = Boolean(profile.order[i]?.enabled);
-    updateHeadingCounts();
+    updateCounts();
     schedule(100);
+  }
+
+  // ── Shared native modal helper for group management ──
+  function closeActionModal() {
+    if (!actionModalEl) return;
+    if (actionModalEl.open) {
+      try { actionModalEl.close(); } catch { actionModalEl.removeAttribute('open'); }
+    }
+    if (actionModalEl.isConnected) actionModalEl.remove();
+    actionModalEl = null;
+    actionSnapshot = null;
+  }
+
+  function openActionModal(titleText, buildContentFn) {
+    if (dead) return;
+    closeActionModal();
+    doc.getElementById(MODAL_ID)?.remove();
+
+    const dialog = own(el('dialog', undefined, 'popup popup--animation-fast pfg-popup'));
+    dialog.id = MODAL_ID;
+    dialog.setAttribute('aria-label', titleText);
+
+    const body = el('div', undefined, 'popup-body pfg-popup-body');
+    const head = el('div', undefined, 'pfg-popup-head');
+    head.append(el('h3', titleText, 'pfg-popup-title'));
+    const closeX = el('button', undefined, 'menu_button pfg-popup-x');
+    closeX.type = 'button';
+    closeX.title = '关闭';
+    closeX.setAttribute('aria-label', '关闭');
+    closeX.append(el('i', undefined, 'fa-solid fa-xmark'));
+    listen(closeX, 'click', closeActionModal);
+    head.append(closeX);
+
+    const content = el('div', undefined, 'popup-content pfg-popup-content');
+    const footer = el('div', undefined, 'popup-controls pfg-popup-controls');
+
+    body.append(head, content, footer);
+    dialog.append(body);
+
+    listen(dialog, 'click', e => {
+      if (e.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeActionModal();
+    });
+    listen(dialog, 'close', () => { if (dialog.isConnected) dialog.remove(); if (actionModalEl === dialog) { actionModalEl = null; actionSnapshot = null; } });
+
+    buildContentFn({ dialog, content, footer, close: closeActionModal });
+
+    actionSnapshot = { key: currentKey, rows: rows.slice() };
+    actionModalEl = dialog;
+    (doc.body || doc.documentElement).append(dialog);
+    try { dialog.showModal(); } catch { dialog.setAttribute('open', ''); }
+  }
+
+  function buildEntryChecklist(contentEl, selectedSet, onChange = null) {
+    const filterInput = el('input', undefined, 'text_pole');
+    filterInput.type = 'text';
+    filterInput.placeholder = '搜索条目名称或当前分组…';
+
+    const toolRow = el('div', undefined, 'pfg-m-toolbar');
+    const selAllBtn = el('button', '全选可见', 'menu_button');
+    selAllBtn.type = 'button';
+    const clearBtn = el('button', '清空选择', 'menu_button');
+    clearBtn.type = 'button';
+    const countSpan = el('span', '', 'pfg-m-count');
+    toolRow.append(selAllBtn, clearBtn, countSpan);
+
+    const listWrap = el('div', undefined, 'pfg-m-list');
+    contentEl.append(filterInput, toolRow, listWrap);
+
+    const updateCount = () => {
+      countSpan.textContent = `已选 ${selectedSet.size} / ${rows.length} 条`;
+      if (typeof onChange === 'function') onChange();
+    };
+
+    const renderList = () => {
+      const q = filterInput.value.trim().toLocaleLowerCase();
+      const frag = doc.createDocumentFragment();
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const ownerIdx = rowOwner[i];
+        const grpLabel = ownerIdx >= 0 && groups[ownerIdx] ? getDisplayTitle(groups[ownerIdx]) : '';
+        if (q && !r.name.toLocaleLowerCase().includes(q) && !grpLabel.toLocaleLowerCase().includes(q)) continue;
+        const label = el('label', undefined, 'pfg-m-item');
+        const cb = el('input');
+        cb.type = 'checkbox';
+        cb.checked = selectedSet.has(r.id);
+        listen(cb, 'change', () => {
+          if (cb.checked) selectedSet.add(r.id);
+          else selectedSet.delete(r.id);
+          updateCount();
+        });
+        const nameEl = el('span', `${i + 1}. ${r.name}`, 'pfg-m-item-name');
+        nameEl.title = r.name;
+        label.append(cb, nameEl);
+        if (grpLabel) {
+          const tag = el('span', grpLabel, 'pfg-m-item-tag');
+          tag.title = `当前分组：${grpLabel}`;
+          label.append(tag);
+        }
+        frag.append(label);
+      }
+      listWrap.replaceChildren(frag);
+      updateCount();
+    };
+
+    listen(filterInput, 'input', renderList);
+    listen(selAllBtn, 'click', () => {
+      const q = filterInput.value.trim().toLocaleLowerCase();
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const ownerIdx = rowOwner[i];
+        const grpLabel = ownerIdx >= 0 && groups[ownerIdx] ? getDisplayTitle(groups[ownerIdx]) : '';
+        if (!q || r.name.toLocaleLowerCase().includes(q) || grpLabel.toLocaleLowerCase().includes(q)) {
+          selectedSet.add(r.id);
+        }
+      }
+      renderList();
+    });
+    listen(clearBtn, 'click', () => {
+      selectedSet.clear();
+      renderList();
+    });
+
+    renderList();
+    return { filterInput, renderList };
+  }
+
+  // ── Feature 1: Create custom group modal ──
+  function openCreateGroupModal() {
+    if (!rows.length) { showNotice('当前没有可分组的条目'); return; }
+    const selectedSet = new Set();
+
+    openActionModal('新建自定义分组', ({ content, footer, close }) => {
+      const nameRow = el('div', undefined, 'pfg-m-row');
+      nameRow.append(el('span', '分组名称', 'pfg-m-label'));
+      const nameInput = el('input', undefined, 'text_pole');
+      nameInput.type = 'text';
+      nameInput.placeholder = '输入新分组名称（如：文风增强、自定义规则）';
+      nameRow.append(nameInput);
+
+      const gatherLabel = el('label', undefined, 'checkbox_label');
+      const gatherCb = el('input');
+      gatherCb.type = 'checkbox';
+      gatherCb.checked = true;
+      gatherLabel.append(gatherCb, el('span', '自动将所选条目聚集为连续分组（推荐，避免被拆成多个同名分组）'));
+
+      const hint = el('p', '勾选要归入此分组的条目；若不勾选任何条目，将自动创建一个同名起始条目。', 'pfg-hint');
+      content.append(nameRow, gatherLabel, hint);
+      buildEntryChecklist(content, selectedSet);
+
+      const cancelBtn = el('button', '取消', 'menu_button interactable');
+      cancelBtn.type = 'button';
+      listen(cancelBtn, 'click', close);
+
+      const okBtn = el('button', '创建分组', 'popup-button-ok menu_button menu_button_default interactable');
+      okBtn.type = 'button';
+      listen(okBtn, 'click', async () => {
+        const groupName = nameInput.value.trim();
+        if (!groupName) { nameInput.focus(); return; }
+        try {
+          const { settings, pm, presetName, profile } = getActiveSettingsAndProfile();
+          const info = ensureGroupContainer(settings, pm, presetName);
+          const gid = `grp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          const newGrp = { id: gid, name: groupName };
+          if (info.mode === 'array') newGrp.prompts = [];
+          info.container.groups.push(newGrp);
+
+          let chosenIds = rows.filter(r => selectedSet.has(r.id)).map(r => r.id);
+          if (!chosenIds.length) {
+            const newId = makeUuid();
+            settings.prompts.push({
+              identifier: newId,
+              name: groupName,
+              role: 'system',
+              content: '',
+              system_prompt: false,
+              marker: false,
+              injection_position: 0,
+              injection_depth: 4,
+              injection_order: 100,
+              forbid_overrides: false,
+              injection_trigger: [],
+            });
+            profile.order.push({ identifier: newId, enabled: true });
+            chosenIds = [newId];
+          } else if (gatherCb.checked && chosenIds.length > 1) {
+            const chosenSet = new Set(chosenIds);
+            const firstIdx = profile.order.findIndex(item => chosenSet.has(item.identifier));
+            if (firstIdx >= 0) {
+              const movedItems = profile.order.filter(item => chosenSet.has(item.identifier));
+              const remaining = profile.order.filter(item => !chosenSet.has(item.identifier));
+              const insertAt = Math.min(firstIdx, remaining.length);
+              remaining.splice(insertAt, 0, ...movedItems);
+              profile.order = remaining;
+            }
+          }
+
+          for (let i = 0; i < chosenIds.length; i++) {
+            setPromptGroupInContainer(info.container, info.mode, chosenIds[i], gid);
+          }
+          pruneGroupContainer(info.container, info.mode, settings.prompts.map(p => p.identifier));
+          syncLivePresetCache(settings, pm, presetName, { syncExtensions: true });
+
+          prefs().source = 'preset';
+          prefs().open[JSON.stringify([chosenIds[0], chosenIds[chosenIds.length - 1]])] = true;
+          scheduleSave();
+          close();
+          showNotice(`已创建分组“${groupName}”（${chosenIds.length} 条）；需持久保存请点击酒馆保存预设按钮`);
+          await triggerNativeRenderAndRefresh();
+        } catch (err) {
+          showNotice(`创建分组失败：${err?.message || err}`);
+        }
+      });
+
+      footer.append(cancelBtn, okBtn);
+      host.setTimeout(() => nameInput.focus(), 30);
+    });
+  }
+
+  // ── Feature 2: Batch operations (move into/out of group + batch delete) ──
+  function openMoveGroupModal() {
+    if (!rows.length) { showNotice('当前没有可操作的条目'); return; }
+    const selectedSet = new Set();
+
+    openActionModal('批量操作（移入分组 / 删除条目）', ({ content, footer, close }) => {
+      const targetRow = el('div', undefined, 'pfg-m-row');
+      targetRow.append(el('span', '目标分组', 'pfg-m-label'));
+      const select = el('select', undefined, 'text_pole');
+      for (let i = 0; i < groups.length; i++) {
+        const g = groups[i];
+        const cnt = g.end - g.start + 1;
+        const prefix = g.depth ? '└ '.repeat(Math.min(g.depth, 3)) : '';
+        const opt = el('option', `${prefix}${getDisplayTitle(g)}（${cnt} 条）`);
+        opt.value = g.key;
+        select.append(opt);
+      }
+      const ungrpOpt = el('option', '移出分组（取消归组）');
+      ungrpOpt.value = '__ungroup__';
+      select.append(ungrpOpt);
+      targetRow.append(select);
+
+      const hint = el('p', '勾选条目后可一键「移入/移出分组」（保持连续排列不拆分组），或直接「批量删除」所选条目（自动保护系统固定条目）。', 'pfg-hint');
+      content.append(targetRow, hint);
+
+      const deleteBtn = el('button', '删除所选', 'menu_button interactable pfg-m-danger');
+      deleteBtn.type = 'button';
+      deleteBtn.disabled = true;
+
+      const okBtn = el('button', '执行移动', 'popup-button-ok menu_button menu_button_default interactable');
+      okBtn.type = 'button';
+      okBtn.disabled = true;
+
+      const syncActionBtns = () => {
+        const cnt = selectedSet.size;
+        okBtn.disabled = cnt === 0;
+        deleteBtn.disabled = cnt === 0;
+        deleteBtn.textContent = cnt ? `删除所选 (${cnt})` : '删除所选';
+      };
+
+      buildEntryChecklist(content, selectedSet, syncActionBtns);
+
+      const cancelBtn = el('button', '取消', 'menu_button interactable');
+      cancelBtn.type = 'button';
+      listen(cancelBtn, 'click', close);
+
+      listen(deleteBtn, 'click', async () => {
+        const selectedIds = rows.filter(r => selectedSet.has(r.id)).map(r => r.id);
+        if (!selectedIds.length) return;
+        try {
+          const { settings, pm, presetName } = getActiveSettingsAndProfile();
+          const defs = new Map(settings.prompts.map(p => [p.identifier, p]));
+          const deletableIds = [];
+          let protectedCount = 0;
+          for (let i = 0; i < selectedIds.length; i++) {
+            const id = selectedIds[i];
+            const def = defs.get(id);
+            const rowObj = rows.find(r => r.id === id);
+            if (rowObj?.marker || def?.marker || def?.system_prompt || PROTECTED_DELETE_IDS.has(id)) {
+              protectedCount++;
+            } else {
+              deletableIds.push(id);
+            }
+          }
+          if (!deletableIds.length) {
+            showNotice(`所选 ${selectedIds.length} 个条目均为系统固定条目，无法删除`);
+            return;
+          }
+          const confirmMsg = `确定批量删除选中的 ${deletableIds.length} 个条目吗？` +
+            (protectedCount ? `（其中 ${protectedCount} 条为系统固定条目，将自动跳过保留）` : '');
+          if (!host.confirm(confirmMsg)) return;
+
+          const delSet = new Set(deletableIds);
+          settings.prompts = settings.prompts.filter(p => !delSet.has(p.identifier));
+          if (Array.isArray(settings.prompt_order)) {
+            for (let i = 0; i < settings.prompt_order.length; i++) {
+              if (Array.isArray(settings.prompt_order[i]?.order)) {
+                settings.prompt_order[i].order = settings.prompt_order[i].order.filter(item => !delSet.has(item.identifier));
+              }
+            }
+          }
+          hydrateGroupExtensions(settings, pm, presetName);
+          const loc = findGroupContainerLoc(settings.extensions);
+          let clearedPath = null;
+          if (loc) {
+            const containerMode = getContainerMode(loc.container);
+            for (let i = 0; i < deletableIds.length; i++) {
+              removePromptGroupInContainer(loc.container, containerMode, deletableIds[i]);
+            }
+            pruneGroupContainer(loc.container, containerMode, settings.prompts.map(p => p.identifier));
+            if (!loc.container.groups?.length) {
+              clearGroupContainerByPath(settings.extensions, loc.path);
+              clearedPath = loc.path;
+            }
+          }
+          syncLivePresetCache(settings, pm, presetName, { syncExtensions: Boolean(loc), clearedPath });
+          close();
+          showNotice(`已批量删除 ${deletableIds.length} 个条目${protectedCount ? `（自动保留 ${protectedCount} 条系统固定条目）` : ''}；需持久保存请点击酒馆保存预设按钮`);
+          await triggerNativeRenderAndRefresh();
+        } catch (err) {
+          showNotice(`批量删除失败：${err?.message || err}`);
+        }
+      });
+      listen(okBtn, 'click', async () => {
+        const selectedIds = rows.filter(r => selectedSet.has(r.id)).map(r => r.id);
+        if (!selectedIds.length) { showNotice('请至少勾选 1 个条目'); return; }
+        const targetVal = select.value;
+        try {
+          const { settings, pm, presetName, profile } = getActiveSettingsAndProfile();
+          if (targetVal === '__ungroup__') {
+            hydrateGroupExtensions(settings, pm, presetName);
+            const loc = findGroupContainerLoc(settings.extensions);
+            if (!loc) {
+              close();
+              showNotice('当前预设没有内置分组数据可移出');
+              return;
+            }
+            const containerMode = getContainerMode(loc.container);
+            for (let i = 0; i < selectedIds.length; i++) {
+              removePromptGroupInContainer(loc.container, containerMode, selectedIds[i]);
+            }
+            pruneGroupContainer(loc.container, containerMode, settings.prompts.map(p => p.identifier));
+            let clearedPath = null;
+            if (!loc.container.groups?.length) {
+              clearGroupContainerByPath(settings.extensions, loc.path);
+              clearedPath = loc.path;
+            }
+            syncLivePresetCache(settings, pm, presetName, { syncExtensions: true, clearedPath });
+            close();
+            showNotice(`已将 ${selectedIds.length} 个条目移出分组；需持久保存请点击酒馆保存预设按钮`);
+            await triggerNativeRenderAndRefresh();
+            return;
+          }
+
+          const targetGroup = groups.find(g => g.key === targetVal);
+          if (!targetGroup) throw Error('所选目标分组已不存在');
+          const mat = materializeGroupInContainer(settings, pm, presetName, targetGroup, rows);
+
+          const selectedLookup = new Set(selectedIds);
+          const insertIdxInRows = targetGroup.explicitEnd && targetGroup.end > targetGroup.start ? targetGroup.end - 1 : targetGroup.end;
+          const anchorId = rows[insertIdxInRows]?.id;
+          const existingMap = new Map(profile.order.map(item => [item.identifier, item]));
+          const movedItems = selectedIds.map(id => existingMap.get(id) || { identifier: id, enabled: true });
+          const remaining = profile.order.filter(item => !selectedLookup.has(item.identifier));
+
+          let insertAt = remaining.length;
+          if (anchorId && !selectedLookup.has(anchorId)) {
+            const idx = remaining.findIndex(item => item.identifier === anchorId);
+            if (idx >= 0) insertAt = idx + 1;
+          } else {
+            const groupMemberIds = new Set(rows.slice(targetGroup.start, targetGroup.end + 1).map(r => r.id));
+            let lastMemberIdx = -1;
+            for (let i = 0; i < remaining.length; i++) {
+              if (groupMemberIds.has(remaining[i].identifier)) lastMemberIdx = i;
+            }
+            if (lastMemberIdx >= 0) insertAt = lastMemberIdx + 1;
+          }
+          remaining.splice(insertAt, 0, ...movedItems);
+          profile.order = remaining;
+
+          for (let i = 0; i < selectedIds.length; i++) {
+            setPromptGroupInContainer(mat.container, mat.mode, selectedIds[i], mat.gid);
+          }
+          pruneGroupContainer(mat.container, mat.mode, settings.prompts.map(p => p.identifier));
+          syncLivePresetCache(settings, pm, presetName, { syncExtensions: true });
+
+          prefs().source = 'preset';
+          scheduleSave();
+          close();
+          showNotice(`已将 ${selectedIds.length} 个条目移入分组“${getDisplayTitle(targetGroup)}”；需持久保存请点击酒馆保存预设按钮`);
+          await triggerNativeRenderAndRefresh();
+        } catch (err) {
+          showNotice(`移入分组失败：${err?.message || err}`);
+        }
+      });
+
+      footer.append(deleteBtn, cancelBtn, okBtn);
+    });
+  }
+
+  // ── Feature 3: Add new entry inside a specific group (anti-split) ──
+  function openAddEntryInGroupModal(key) {
+    const ref = headings.get(key);
+    const g = ref ? groups[ref.gi] : null;
+    if (!g) return;
+    const display = getDisplayTitle(g);
+
+    openActionModal(`在分组“${display}”内新建条目`, ({ content, footer, close }) => {
+      const nameRow = el('div', undefined, 'pfg-m-row');
+      nameRow.append(el('span', '条目名称', 'pfg-m-label'));
+      const nameInput = el('input', undefined, 'text_pole');
+      nameInput.type = 'text';
+      nameInput.placeholder = '输入提示词名称';
+      nameRow.append(nameInput);
+
+      const metaRow = el('div', undefined, 'pfg-m-row');
+      metaRow.append(el('span', '角色', 'pfg-m-label'));
+      const roleSel = el('select', undefined, 'text_pole');
+      for (const [val, txt] of [['system', 'System · 系统'], ['user', 'User · 用户'], ['assistant', 'Assistant · 助手']]) {
+        const opt = el('option', txt);
+        opt.value = val;
+        roleSel.append(opt);
+      }
+      metaRow.append(roleSel);
+
+      metaRow.append(el('span', '位置', 'pfg-m-label'));
+      const posSel = el('select', undefined, 'text_pole');
+      for (const [val, txt] of [['0', '相对 · 按列表顺序'], ['1', '聊天内 · 按深度插入']]) {
+        const opt = el('option', txt);
+        opt.value = val;
+        posSel.append(opt);
+      }
+      metaRow.append(posSel);
+
+      const depthRow = el('div', undefined, 'pfg-m-row pfg-hidden');
+      depthRow.append(el('span', '深度', 'pfg-m-label'));
+      const depthInput = el('input', undefined, 'text_pole');
+      depthInput.type = 'number';
+      depthInput.value = '4';
+      depthInput.min = '0';
+      depthRow.append(depthInput);
+      depthRow.append(el('span', '顺序', 'pfg-m-label'));
+      const orderInput = el('input', undefined, 'text_pole');
+      orderInput.type = 'number';
+      orderInput.value = '100';
+      depthRow.append(orderInput);
+
+      listen(posSel, 'change', () => {
+        depthRow.classList.toggle('pfg-hidden', posSel.value !== '1');
+      });
+
+      const enabledLabel = el('label', undefined, 'checkbox_label');
+      const enabledCb = el('input');
+      enabledCb.type = 'checkbox';
+      enabledCb.checked = true;
+      enabledLabel.append(enabledCb, el('span', '创建后立即启用该条目'));
+
+      const bodyLabel = el('div', '提示词正文', 'pfg-m-label');
+      const bodyArea = el('textarea', '', 'text_pole pfg-m-textarea');
+      bodyArea.placeholder = '输入提示词内容（可留空）';
+
+      const hint = el('p', `新条目将直接插入分组“${display}”末尾并自动归入该分组，不会拆分原分组。`, 'pfg-hint');
+      content.append(nameRow, metaRow, depthRow, enabledLabel, bodyLabel, bodyArea, hint);
+
+      const cancelBtn = el('button', '取消', 'menu_button interactable');
+      cancelBtn.type = 'button';
+      listen(cancelBtn, 'click', close);
+
+      const okBtn = el('button', '插入到分组', 'popup-button-ok menu_button menu_button_default interactable');
+      okBtn.type = 'button';
+      listen(okBtn, 'click', async () => {
+        const titleVal = nameInput.value.trim();
+        if (!titleVal) { nameInput.focus(); return; }
+        try {
+          const { settings, pm, presetName, profile } = getActiveSettingsAndProfile();
+          const mat = materializeGroupInContainer(settings, pm, presetName, g, rows);
+          const newId = makeUuid();
+          const isInChat = posSel.value === '1';
+          settings.prompts.push({
+            identifier: newId,
+            name: titleVal,
+            role: roleSel.value || 'system',
+            content: bodyArea.value || '',
+            system_prompt: false,
+            marker: false,
+            injection_position: isInChat ? 1 : 0,
+            injection_depth: isInChat ? clampNumber(depthInput.value, 0, 999, 4) : 4,
+            injection_order: isInChat ? clampNumber(orderInput.value, -9999, 9999, 100) : 100,
+            forbid_overrides: false,
+            injection_trigger: [],
+          });
+
+          const insertIdxInRows = g.explicitEnd && g.end > g.start ? g.end - 1 : g.end;
+          const anchorId = rows[insertIdxInRows]?.id;
+          let orderIdx = profile.order.findIndex(item => item.identifier === anchorId);
+          if (orderIdx < 0) orderIdx = profile.order.length - 1;
+          profile.order.splice(orderIdx + 1, 0, { identifier: newId, enabled: enabledCb.checked });
+
+          setPromptGroupInContainer(mat.container, mat.mode, newId, mat.gid);
+          pruneGroupContainer(mat.container, mat.mode, settings.prompts.map(p => p.identifier));
+          syncLivePresetCache(settings, pm, presetName, { syncExtensions: true });
+
+          prefs().source = 'preset';
+          prefs().open[g.key] = true;
+          scheduleSave();
+          close();
+          showNotice(`已在分组“${display}”内新建条目“${titleVal}”；需持久保存请点击酒馆保存预设按钮`);
+          await triggerNativeRenderAndRefresh();
+        } catch (err) {
+          showNotice(`新建条目失败：${err?.message || err}`);
+        }
+      });
+
+      footer.append(cancelBtn, okBtn);
+      host.setTimeout(() => nameInput.focus(), 30);
+    });
+  }
+
+  // ── Feature 4: Delete / dissolve group modal ──
+  function openDeleteGroupModal(key) {
+    const ref = headings.get(key);
+    const g = ref ? groups[ref.gi] : null;
+    if (!g) return;
+    const display = getDisplayTitle(g);
+
+    const ctx = getContext();
+    const settings = ctx?.chatCompletionSettings;
+    const defs = new Map((settings?.prompts || []).map(p => [p.identifier, p]));
+    const members = rows.slice(g.start, g.end + 1);
+    const deletableIds = [];
+    let protectedCount = 0;
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i];
+      const def = defs.get(m.id);
+      if (m.marker || def?.marker || def?.system_prompt || PROTECTED_DELETE_IDS.has(m.id)) {
+        protectedCount++;
+      } else {
+        deletableIds.push(m.id);
+      }
+    }
+
+    openActionModal(`删除分组“${display}”`, ({ content, footer, close }) => {
+      const summary = el('div', `分组“${display}”共包含 ${members.length} 个条目，其中可删除 ${deletableIds.length} 条${protectedCount ? `，系统固定条目 ${protectedCount} 条将自动保留` : ''}。`, 'pfg-panel-status');
+      const hint = el('p', g.gid
+        ? '可选择“仅解散分组”（保留所有提示词条目，仅取消该分组标签），或“删除整组条目”（彻底移除组内可删除条目）。'
+        : '该分组为自动识别分组；若要移除组内条目请点击“删除整组条目”。', 'pfg-hint');
+      content.append(summary, hint);
+
+      const cancelBtn = el('button', '取消', 'menu_button interactable');
+      cancelBtn.type = 'button';
+      listen(cancelBtn, 'click', close);
+      footer.append(cancelBtn);
+
+      if (g.gid) {
+        const dissolveBtn = el('button', '仅解散分组（保留条目）', 'menu_button interactable');
+        dissolveBtn.type = 'button';
+        listen(dissolveBtn, 'click', async () => {
+          try {
+            const { settings: s, pm, presetName } = getActiveSettingsAndProfile();
+            hydrateGroupExtensions(s, pm, presetName);
+            const loc = findGroupContainerLoc(s.extensions);
+            if (loc) {
+              const containerMode = getContainerMode(loc.container);
+              for (let i = 0; i < members.length; i++) {
+                if (getPromptGroupInContainer(loc.container, containerMode, members[i].id) === g.gid) {
+                  removePromptGroupInContainer(loc.container, containerMode, members[i].id);
+                }
+              }
+              if (Array.isArray(loc.container.groups)) {
+                loc.container.groups = loc.container.groups.filter(x => String(x?.id ?? x?.groupId ?? x?.key ?? '') !== String(g.gid));
+              }
+              pruneGroupContainer(loc.container, containerMode, s.prompts.map(p => p.identifier));
+              let clearedPath = null;
+              if (!loc.container.groups?.length) {
+                clearGroupContainerByPath(s.extensions, loc.path);
+                clearedPath = loc.path;
+              }
+              syncLivePresetCache(s, pm, presetName, { syncExtensions: true, clearedPath });
+            }
+            delete prefs().names[g.key];
+            delete prefs().savedOn[g.key];
+            scheduleSave();
+            close();
+            showNotice(`已解散分组“${display}”，保留全部 ${members.length} 个条目`);
+            await triggerNativeRenderAndRefresh();
+          } catch (err) {
+            showNotice(`解散分组失败：${err?.message || err}`);
+          }
+        });
+        footer.append(dissolveBtn);
+      }
+
+      const deleteBtn = el('button', `删除整组条目（${deletableIds.length} 条）`, 'menu_button interactable pfg-m-danger');
+      deleteBtn.type = 'button';
+      deleteBtn.disabled = !deletableIds.length;
+      listen(deleteBtn, 'click', async () => {
+        if (!deletableIds.length) return;
+        try {
+          const { settings: s, pm, presetName } = getActiveSettingsAndProfile();
+          const currentDefs = new Map(s.prompts.map(p => [p.identifier, p]));
+          const safeIds = deletableIds.filter(id => {
+            const def = currentDefs.get(id);
+            return def && !def.marker && !def.system_prompt && !PROTECTED_DELETE_IDS.has(id);
+          });
+          if (!safeIds.length || !host.confirm('确定删除分组中的 ' + safeIds.length + ' 个条目吗？此操作不可逆。')) return;
+          const delSet = new Set(safeIds);
+          s.prompts = s.prompts.filter(p => !delSet.has(p.identifier));
+          if (Array.isArray(s.prompt_order)) {
+            for (let i = 0; i < s.prompt_order.length; i++) {
+              if (Array.isArray(s.prompt_order[i]?.order)) {
+                s.prompt_order[i].order = s.prompt_order[i].order.filter(item => !delSet.has(item.identifier));
+              }
+            }
+          }
+          hydrateGroupExtensions(s, pm, presetName);
+          const loc = findGroupContainerLoc(s.extensions);
+          let clearedPath = null;
+          if (loc) {
+            const containerMode = getContainerMode(loc.container);
+            for (let i = 0; i < safeIds.length; i++) {
+              removePromptGroupInContainer(loc.container, containerMode, safeIds[i]);
+            }
+            pruneGroupContainer(loc.container, containerMode, s.prompts.map(p => p.identifier));
+            if (!loc.container.groups?.length) {
+              clearGroupContainerByPath(s.extensions, loc.path);
+              clearedPath = loc.path;
+            }
+          }
+          syncLivePresetCache(s, pm, presetName, { syncExtensions: Boolean(loc), clearedPath });
+          delete prefs().names[g.key];
+          delete prefs().savedOn[g.key];
+          scheduleSave();
+          close();
+          showNotice(`已删除分组“${display}”中的 ${deletableIds.length} 个条目${protectedCount ? `（已保留 ${protectedCount} 条系统固定条目）` : ''}`);
+          await triggerNativeRenderAndRefresh();
+        } catch (err) {
+          showNotice(`删除整组失败：${err?.message || err}`);
+        }
+      });
+      footer.append(deleteBtn);
+    });
   }
 
   function computeEnabledPrefix() {
@@ -1768,7 +2826,7 @@ export function startPresetGrouping(host, signal) {
           nodes[i].classList.remove('pfg-hidden');
         }
       }
-      setStatus(lastError || '原始列表 · 已恢复拖拽');
+      setStatus(lastError || '原始列表 · 已恢复拖拽（拖入分组中间时自动归组）');
       return;
     }
 
@@ -1918,18 +2976,34 @@ export function startPresetGrouping(host, signal) {
       const enabled = enabledPrefix[g.end + 1] - enabledPrefix[g.start];
 
       const controls = el('span', undefined, 'pfg-controls');
+
+      const addEntryBtn = el('span', undefined, 'pfg-add-entry fa-solid fa-plus fa-xs');
+      addEntryBtn.setAttribute('role', 'button');
+      addEntryBtn.tabIndex = 0;
+      addEntryBtn.dataset.pfgKey = g.key;
+      addEntryBtn.title = `在分组“${display}”内新建条目（不拆分组）`;
+      addEntryBtn.setAttribute('aria-label', `在分组 ${display} 内新建条目`);
+
       const renameBtn = el('span', undefined, 'pfg-rename fa-solid fa-pencil fa-xs');
       renameBtn.setAttribute('role', 'button');
       renameBtn.tabIndex = 0;
       renameBtn.dataset.pfgKey = g.key;
-      renameBtn.title = '自定义分组名称（留空确定恢复默认）';
+      renameBtn.title = '重命名分组（同步写入预设分组元数据）';
       renameBtn.setAttribute('aria-label', `重命名分组 ${display}`);
+
+      const deleteGroupBtn = el('span', undefined, 'pfg-delete-group fa-solid fa-trash-can fa-xs');
+      deleteGroupBtn.setAttribute('role', 'button');
+      deleteGroupBtn.tabIndex = 0;
+      deleteGroupBtn.dataset.pfgKey = g.key;
+      deleteGroupBtn.title = '删除或解散分组';
+      deleteGroupBtn.setAttribute('aria-label', `删除分组 ${display}`);
 
       const groupToggleBtn = el('span', undefined, 'pfg-group-toggle fa-solid');
       groupToggleBtn.setAttribute('role', 'button');
       groupToggleBtn.tabIndex = 0;
       groupToggleBtn.dataset.pfgKey = g.key;
-      controls.append(renameBtn, groupToggleBtn);
+
+      controls.append(addEntryBtn, renameBtn, deleteGroupBtn, groupToggleBtn);
       button.append(controls);
 
       const countEl = el('b', undefined, 'pfg-count');
@@ -1949,8 +3023,8 @@ export function startPresetGrouping(host, signal) {
       frag.append(heading);
 
       const refObj = {
-        gi, el: heading, button, label, titleText, controls, renameBtn,
-        groupToggleBtn, icon, countEl, countSpan, enabled, total, open: null, hidden: null,
+        gi, el: heading, button, label, titleText, controls, addEntryBtn, renameBtn,
+        deleteGroupBtn, groupToggleBtn, icon, countEl, countSpan, enabled, total, open: null, hidden: null,
       };
       syncGroupToggle(refObj, g, enabled, total);
       headings.set(g.key, refObj);
@@ -1964,6 +3038,7 @@ export function startPresetGrouping(host, signal) {
     toolbar?.remove();
     toolbar = statusTextEl = totalCountEl = sourceBtn = searchInput = modeBtn = null;
     bulkBtns = [];
+    mgmtBtns = [];
     lastStatusText = '';
   }
 
@@ -1986,8 +3061,8 @@ export function startPresetGrouping(host, signal) {
       applyVisibility();
     };
 
-    const makeIconBtn = (iconCls, label, onClick) => {
-      const btn = el('button', undefined, 'menu_button pfg-bulk pfg-icon-btn');
+    const makeIconBtn = (iconCls, label, onClick, extraCls = 'pfg-bulk') => {
+      const btn = el('button', undefined, `menu_button ${extraCls} pfg-icon-btn`);
       btn.type = 'button';
       btn.title = label;
       btn.setAttribute('aria-label', label);
@@ -1998,7 +3073,10 @@ export function startPresetGrouping(host, signal) {
 
     const expand = makeIconBtn('fa-solid fa-angles-down', '全部展开', () => bulk(true));
     const collapse = makeIconBtn('fa-solid fa-angles-up', '全部折叠', () => bulk(false));
+    const createGroupBtn = makeIconBtn('fa-solid fa-folder-plus', '新建自定义分组', openCreateGroupModal, 'pfg-mgmt');
+    const moveGroupBtn = makeIconBtn('fa-solid fa-folder-tree', '批量操作（移入分组 / 删除条目）', openMoveGroupModal, 'pfg-mgmt');
     bulkBtns = [expand, collapse];
+    mgmtBtns = [createGroupBtn, moveGroupBtn];
 
     modeBtn = el('button', undefined, 'menu_button pfg-mode');
     modeBtn.type = 'button';
@@ -2024,13 +3102,10 @@ export function startPresetGrouping(host, signal) {
       schedule(0, true);
     });
 
-    const appearanceBtn = el('button', '外观', 'menu_button pfg-appearance-btn');
-    appearanceBtn.type = 'button';
-    appearanceBtn.title = '打开折叠分组外观自定义弹窗';
-    listen(appearanceBtn, 'click', openAppearancePopup);
+    const appearanceBtn = makeIconBtn('fa-solid fa-palette', '外观设置', openAppearancePopup, 'pfg-appearance-btn');
 
     const actions = el('div', undefined, 'pfg-actions');
-    actions.append(expand, collapse, modeBtn, scan, sourceBtn, appearanceBtn);
+    actions.append(expand, collapse, createGroupBtn, moveGroupBtn, modeBtn, scan, sourceBtn, appearanceBtn);
 
     const statusEl = el('div', undefined, 'pfg-status');
     statusTextEl = el('span', '', 'pfg-status-text');
@@ -2047,6 +3122,7 @@ export function startPresetGrouping(host, signal) {
     modeBtn.textContent = mode ? '原始列表' : '分组折叠';
     searchInput.disabled = !mode;
     for (let i = 0; i < bulkBtns.length; i++) bulkBtns[i].disabled = !mode;
+    for (let i = 0; i < mgmtBtns.length; i++) mgmtBtns[i].disabled = !rows.length || Boolean(lastError);
   }
 
   // ── Native .popup appearance modal (lazy-built on first click) ──
@@ -2148,8 +3224,10 @@ export function startPresetGrouping(host, signal) {
             <div class="inline-drawer-header userSettingsInnerExpandable pfg-preview-toggle" data-pfg="previewToggle" role="button" tabindex="0">
               <span class="pfg-preview-title">示例分组 · 文风<small class="pfg-preview-badge">2层 · 1子组</small></span>
               <span class="pfg-preview-controls">
-                <span class="pfg-prev-pen fa-solid fa-pencil fa-xs" style="opacity:.65;"></span>
-                <span class="pfg-prev-tog fa-solid fa-toggle-on" style="opacity:.9;"></span>
+                <span class="fa-solid fa-plus fa-xs" style="opacity:.65;"></span>
+                <span class="fa-solid fa-pencil fa-xs" style="opacity:.65;"></span>
+                <span class="fa-solid fa-trash-can fa-xs" style="opacity:.65;"></span>
+                <span class="fa-solid fa-toggle-on" style="opacity:.9;"></span>
               </span>
               <span class="pfg-preview-count">11/19</span>
               <span data-pfg="previewIcon"></span>
@@ -2512,8 +3590,8 @@ export function startPresetGrouping(host, signal) {
         if (!STD_PROMPT_IDS.has(id)) customMatched++;
       }
     }
-    if (!matchedGroups.size || totalMatched < 2) return false;
-    return strict ? (customMatched >= 2 || totalMatched >= Math.max(3, Math.ceil(data.length * 0.35))) : true;
+    if (!matchedGroups.size || totalMatched < 1) return false;
+    return strict ? (customMatched >= 1 || totalMatched >= Math.max(2, Math.ceil(data.length * 0.25))) : true;
   }
 
   function readPresetGroupMeta(pm, settings, presetName, data) {
@@ -2594,7 +3672,7 @@ export function startPresetGrouping(host, signal) {
     const name = pm?.getSelectedPresetName?.() || '当前预设';
     const presetMeta = readPresetGroupMeta(pm, settings, name, data);
     const metaSig = buildMetaSignature(data, presetMeta);
-    return { native, data, key: JSON.stringify([name, String(profile.character_id)]), presetMeta, metaSig };
+    return { native, data, presetName: name, key: JSON.stringify([name, String(profile.character_id)]), presetMeta, metaSig };
   }
 
   // ── Cache comparison & delegated list listeners ──
@@ -2635,6 +3713,24 @@ export function startPresetGrouping(host, signal) {
     if (cancelEl && target.contains(cancelEl)) {
       event.preventDefault(); event.stopPropagation();
       cancelActiveRename(false);
+      return;
+    }
+    const addEntryEl = t?.closest?.('.pfg-add-entry');
+    if (addEntryEl && target.contains(addEntryEl)) {
+      const key = addEntryEl.dataset.pfgKey;
+      if (key) {
+        event.preventDefault(); event.stopPropagation();
+        openAddEntryInGroupModal(key);
+      }
+      return;
+    }
+    const deleteEl = t?.closest?.('.pfg-delete-group');
+    if (deleteEl && target.contains(deleteEl)) {
+      const key = deleteEl.dataset.pfgKey;
+      if (key) {
+        event.preventDefault(); event.stopPropagation();
+        openDeleteGroupModal(key);
+      }
       return;
     }
     const toggleEl = t?.closest?.('.pfg-group-toggle');
@@ -2697,6 +3793,21 @@ export function startPresetGrouping(host, signal) {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       dispatchListAction(event, target);
     }, { signal });
+
+    // Anti-split listener when user drags an entry in 原始列表 mode via jQuery UI sortable
+    try {
+      const $target = host.jQuery?.(target);
+      if ($target?.on) {
+        const onSortStop = (_ev, ui) => {
+          const movedId = ui?.item?.[0]?.dataset?.pmIdentifier;
+          if (movedId) handleNativeSortStop(movedId);
+        };
+        $target.on('sortstop.pfgAntiSplit', onSortStop);
+        signal.addEventListener('abort', () => {
+          try { $target.off('sortstop.pfgAntiSplit', onSortStop); } catch {}
+        }, { once: true });
+      }
+    } catch {}
   }
 
   // ── Main refresh cycle & observer ──
@@ -2712,6 +3823,7 @@ export function startPresetGrouping(host, signal) {
     pauseObserve(() => {
       const target = doc.getElementById('completion_prompt_manager_list');
       if (!target) {
+        closeActionModal();
         clearDecoration();
         listLife?.abort();
         removeToolbar();
@@ -2747,6 +3859,7 @@ export function startPresetGrouping(host, signal) {
 
         if (canReuseDom) {
           const needToolbarSync = !toolbar?.isConnected || toolbar.nextElementSibling !== list;
+          currentPresetName = snapshot.presetName;
           rows = snapshot.data;
           buildToolbar();
           if (needToolbarSync) {
@@ -2777,7 +3890,9 @@ export function startPresetGrouping(host, signal) {
           clearDecoration(target);
         }
 
+        if (!structureUnchanged) closeActionModal();
         if (snapshot.key !== currentKey) { currentKey = snapshot.key; query = ''; }
+        currentPresetName = snapshot.presetName;
         nodes = snapshot.native;
         rows = snapshot.data;
         mode = prefs().mode !== false;
@@ -2813,6 +3928,7 @@ export function startPresetGrouping(host, signal) {
         applyVisibility();
         updateCounts();
       } catch (error) {
+        closeActionModal();
         if (!currentListIsIntact(target)) clearDecoration(target);
         nodes = [];
         rows = [];
@@ -2854,7 +3970,7 @@ export function startPresetGrouping(host, signal) {
     let snapshot;
     try { snapshot = readRows(list); }
     catch { clearCounts(); return; }
-    if (snapshot.key !== currentKey || !sameStructure(rows, snapshot.data) || !currentListIsIntact(list, snapshot.native)) {
+    if (snapshot.key !== currentKey || snapshot.metaSig !== lastMetaSig || !sameStructure(rows, snapshot.data) || !currentListIsIntact(list, snapshot.native)) {
       clearCounts();
       schedule(80);
       return;
@@ -2913,12 +4029,14 @@ export function startPresetGrouping(host, signal) {
   // ── Lifecycle & cleanup ──
   function destroy() {
     if (dead) return;
-    cancelActiveRename(true);
+    cancelActiveRename(false);
     if (saveTimer !== null) flushSave();
     dead = true;
     host.clearTimeout(timer);
     host.clearTimeout(countTimer);
     host.clearTimeout(syncTimer);
+    host.clearTimeout(toastTimer);
+    bridgeComplete?.(null);
     host.clearInterval(retry);
     if (visRaf) {
       if (typeof host.cancelAnimationFrame === 'function') host.cancelAnimationFrame(visRaf);
@@ -2927,6 +4045,7 @@ export function startPresetGrouping(host, signal) {
     }
     observer?.disconnect();
     ownerObserver?.disconnect();
+    closeActionModal();
     closeAppearancePopup();
     popupEl?.remove();
     popupEl = popupRefs = null;
@@ -2945,9 +4064,11 @@ export function startPresetGrouping(host, signal) {
 
   host[KEY] = {
     destroy,
+    bridgeToken,
+    acceptNativeRender: fn => { if (typeof bridgeComplete === 'function') bridgeComplete(fn); },
     refresh: () => schedule(0, true),
     inspect: () => ({
-      version: '0.5.23',
+      version: '0.6.1',
       mode,
       presetKey: currentKey,
       hasPresetMeta,

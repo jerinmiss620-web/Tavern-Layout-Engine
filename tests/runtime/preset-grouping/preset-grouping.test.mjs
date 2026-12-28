@@ -333,7 +333,7 @@ test('A/B switching reuses two exact structural analyses, refreshes live counts 
   } finally {stop?.();promptFoldCore.analyze=original;dom.window.close();}
 });
 
-test('v0.5.23 toolbar and appearance popup use 预设分组·外观设置 title and clean up on stop', async () => {
+test('v0.6.1 toolbar and appearance popup use 预设分组·外观设置 title and clean up on stop', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"><li data-pm-identifier="a"></li><li data-pm-identifier="b"></li><li data-pm-identifier="c"></li></ul></div></body></html>');
   const host = dom.window, doc = host.document, list = doc.querySelector('ul');
   const settings = {
@@ -356,12 +356,12 @@ test('v0.5.23 toolbar and appearance popup use 预设分组·外观设置 title 
   const stop = startPresetGrouping(host, new host.AbortController().signal);
   await new Promise(resolve => host.setTimeout(resolve, 40));
 
-  assert.equal(host.__promptFoldPrototype.inspect().version, '0.5.23');
+  assert.equal(host.__promptFoldPrototype.inspect().version, '0.6.1');
   const actions = doc.querySelector('.pfg-actions');
   const btns = [...actions.querySelectorAll('button')];
-  assert.equal(btns.length, 6);
+  assert.equal(btns.length, 8);
   assert.ok(btns.every(b => b.classList.contains('menu_button')));
-  assert.ok(btns.every(b => !b.classList.contains('pfg-hidden')), 'all 6 buttons are visible when preset metadata exists');
+  assert.ok(btns.every(b => !b.classList.contains('pfg-hidden')), 'all 8 buttons are visible when preset metadata exists');
 
   doc.querySelector('.pfg-appearance-btn').click();
   const popup = doc.getElementById('pfg_appearance_popup');
@@ -427,4 +427,95 @@ test('startup never observes body; late local panel and preset change events rec
     assert.ok(targets.length > 0 && targets.every(t => t.id === 'completion_prompt_manager' || t.id === 'left-nav-panel'));
   } finally { stop(); dom.window.close(); }
   assert.equal(events.size, 0);
+});
+
+test('v0.6.1 custom group creation, native refresh, checked batch deletion and preset-switch guard', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="completion_prompt_manager"><ul id="completion_prompt_manager_list"></ul></div></body></html>');
+  const host = dom.window, doc = host.document, list = doc.querySelector('ul');
+  const definitions = [
+    { identifier: 'main', name: 'Main', content: 'fixed', system_prompt: true },
+    { identifier: 'a', name: 'Alpha', content: 'a' },
+    { identifier: 'b', name: 'Beta', content: 'b' },
+    { identifier: 'marker', name: 'Marker', content: '', marker: true },
+  ];
+  let name = 'A', settings = { prompts: definitions, prompt_order: [{ character_id: 7, order: definitions.map(p => ({identifier:p.identifier,enabled:true})) }] };
+  const caches = new Map([['A', JSON.parse(JSON.stringify(settings))]]);
+  const eventHandlers = new Set();
+  let nativeRenders = 0;
+  const render = () => {
+    nativeRenders++;
+    list.replaceChildren(...settings.prompt_order[0].order.map(o => { const li = doc.createElement('li'); li.dataset.pmIdentifier = o.identifier; return li; }));
+  };
+  render();
+  const pm = { getSelectedPresetName: () => name, getCompletionPresetByName: n => caches.get(n) };
+  host.SillyTavern = { getContext: () => ({
+    chatCompletionSettings: settings, getPresetManager: () => pm, accountStorage: {getItem:()=>null,setItem(){}},
+    eventTypes: {PRESET_CHANGED:'preset'}, eventSource: {on:(_,h)=>eventHandlers.add(h),removeListener:(_,h)=>eventHandlers.delete(h)},
+  }) };
+  let confirmation = false, prompts = 0;
+  host.confirm = () => { prompts++; return confirmation; };
+  const wait = (ms=160) => new Promise(resolve => host.setTimeout(resolve, ms));
+  const stop = startPresetGrouping(host, new host.AbortController().signal);
+  const bridgeObserver = new host.MutationObserver(() => {
+    if(doc.querySelector('script[data-pfg-owned]')) host.__promptFoldPrototype?.acceptNativeRender(render);
+  });
+  bridgeObserver.observe(doc.head,{childList:true});
+  const dialog = () => doc.getElementById('pfg_action_modal');
+  const button = text => [...dialog().querySelectorAll('button')].find(b=>b.textContent.startsWith(text));
+  const selectAll = () => button('全选可见').click();
+  try {
+    await wait();
+    doc.querySelector('[aria-label="新建自定义分组"]').click();
+    dialog().querySelector('input[type="text"]').value = '我的分组';
+    selectAll();
+    button('创建分组').click();
+    await wait();
+    assert.equal(nativeRenders,2);
+    assert.equal(doc.querySelector('.pfg-title').textContent,'我的分组');
+    const meta = settings.extensions.presetPromptGroups;
+    assert.equal(meta.groups.length,1);
+    assert.equal(Object.keys(meta.prompts).length,4);
+    assert.deepEqual(caches.get('A').extensions,settings.extensions);
+    doc.querySelector('.pfg-rename').click();
+    doc.querySelector('.pfg-rename-input').value = '新名称';
+    doc.querySelector('.pfg-rename-confirm').click();
+    await wait();
+    assert.equal(doc.querySelector('.pfg-title').textContent, '新名称');
+    assert.equal(settings.extensions.presetPromptGroups.groups[0].name, '新名称');
+    doc.querySelector('.pfg-add-entry').click();
+    dialog().querySelector('input[type="text"]').value = '新条目';
+    dialog().querySelector('textarea').value = 'exact text';
+    button('插入到分组').click();
+    await wait();
+    assert.equal(settings.prompts.length, 5);
+    assert.equal(settings.prompts[4].content, 'exact text');
+    assert.equal(settings.extensions.presetPromptGroups.prompts[settings.prompts[4].identifier], settings.extensions.presetPromptGroups.groups[0].id);
+
+
+    doc.querySelector('[aria-label="批量操作（移入分组 / 删除条目）"]').click();
+    selectAll();
+    button('删除所选').click();
+    assert.equal(prompts,1);
+    assert.equal(settings.prompts.length,5,'cancelled confirmation must not delete');
+    confirmation = true;
+    button('删除所选').click();
+    await wait();
+    assert.deepEqual(settings.prompts.map(p=>p.identifier),['main','marker']);
+    assert.deepEqual(settings.prompt_order[0].order.map(p=>p.identifier),['main','marker']);
+    assert.deepEqual(Object.keys(settings.extensions.presetPromptGroups.prompts),['main','marker']);
+    assert.equal(doc.querySelector('.pfg-total-count').textContent,'启用 2/2');
+
+    doc.querySelector('[aria-label="批量操作（移入分组 / 删除条目）"]').click();
+    selectAll();
+    button('删除所选').click();
+    assert.equal(prompts,2,'fixed entries cannot be deleted');
+    const stale = button('删除所选');
+    name='B';
+    settings = {prompts:[{identifier:'main',name:'Main',content:'different'},{identifier:'marker',name:'Marker',content:'different'}],prompt_order:[{character_id:7,order:[{identifier:'main',enabled:true},{identifier:'marker',enabled:true}]}]};
+    stale.click();
+    assert.equal(settings.prompts.length,2,'old dialog must not mutate a newly selected preset');
+    render(); for(const handler of eventHandlers) handler();
+    await wait();
+    assert.equal(dialog(),null,'switching presets closes stale management dialog');
+  } finally { bridgeObserver.disconnect(); stop(); dom.window.close(); }
 });
