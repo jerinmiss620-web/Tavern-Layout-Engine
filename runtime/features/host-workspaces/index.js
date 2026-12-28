@@ -20,7 +20,7 @@ function createCharacterState() {
   return {
     applied: false, applying: false, panel: null, root: null, form: null,
     editBlock: null, grid: null, identity: null, content: null, hotSwap: null,
-    hotSwapRecord: null, records: [], owners: [], detailObserver: null,
+    hotSwapRecord: null, records: [], owners: [], detailObserver: null, detailFrame: 0,
     selected: null, nullOwnerId: null,
   };
 }
@@ -152,6 +152,8 @@ export function createHostWorkspacesModule(context = {}) {
   function restoreCharacterWorkspace() {
     const state = character;
     state.detailObserver?.disconnect();
+    if (state.detailFrame) window.cancelAnimationFrame(state.detailFrame);
+    state.detailFrame = 0;
     state.panel?.classList.remove('tle-character-wide');
     if (state.panel) delete state.panel.dataset.tleCharacterSelected;
     returnCharacterHotSwap(state);
@@ -220,9 +222,17 @@ export function createHostWorkspacesModule(context = {}) {
       panel.classList.add('tle-character-wide');
       state.applied = true;
       state.applying = false;
-      state.detailObserver = new window.MutationObserver(updateCharacterMode);
-      state.detailObserver.observe(editBlock, {
-        attributes: true, subtree: true, attributeFilter: ['style', 'class', 'hidden'],
+      // Only these two nodes determine selection. Nested editor / message
+      // mutations are unrelated and must not synchronously flush host layout.
+      state.detailObserver = new window.MutationObserver(() => {
+        if (state.detailFrame || !state.applied) return;
+        state.detailFrame = window.requestAnimationFrame(() => {
+          state.detailFrame = 0;
+          updateCharacterMode();
+        });
+      });
+      for (const node of [editBlock, form]) state.detailObserver.observe(node, {
+        attributes: true, attributeFilter: ['style', 'class', 'hidden'],
       });
       updateCharacterMode();
       return true;
