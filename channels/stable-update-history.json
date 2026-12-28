@@ -3,6 +3,18 @@
   "channel": "stable",
   "releases": [
     {
+      "id": "core@0.3.539",
+      "title": "容器查询兼容性与渐隐侠优化",
+      "version": "0.3.539",
+      "published_at": "2026-12-28T11:28:00.000Z",
+      "items": [
+        "修复 · 宿主兼容性 / 侧边导航 1.0.44：结构修复选择器补齐 =\"true\" 避免 =\"false\" 误命中，并将 #chat 保持为 flex: 1 1 0px !important，防止容器查询主题退化为固有 flex-basis: auto。",
+        "修复 · 渐隐侠 1.0.9：优先检查已挂载消息的实际 backdrop-filter，仅在尚无消息挂载时回退读取 --SmartThemeBlurStrength。",
+        "修复 · 渐隐侠 1.0.9：sticky-pseudo 壁纸镜像模式下为 #chat 补充 overflow-x: hidden !important，避免全视口 #bg1 伪元素挤出横向滚动条。",
+        "发布 · Core 0.3.539 / Loader 2.0.28 正式整包修订 r40；Bootstrap 1.0.6 与 Test 通道保持不变。"
+      ]
+    },
+    {
       "id": "chat.fade@1.0.8",
       "title": "渐隐侠与聊天布局兼容",
       "version": "1.0.8",
