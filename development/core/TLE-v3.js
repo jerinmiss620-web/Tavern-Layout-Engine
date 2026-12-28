@@ -8902,6 +8902,8 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
     let activeChatKey = "";
     let refreshFrame = 0;
     let refreshTimer = 0;
+    let surfaceFrame = 0;
+    let surfaceTimer = 0;
     let unsubscribePages = null;
     let unsubscribeChat = null;
     let pageUI = null;
@@ -9968,6 +9970,19 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       }
       return false;
     }
+    function scheduleExternalHitTest() {
+      if (destroyed || signal.aborted || refreshFrame || refreshTimer || surfaceFrame || surfaceTimer) return;
+      const run = () => {
+        surfaceFrame = 0;
+        surfaceTimer = 0;
+        if (destroyed || signal.aborted || refreshFrame || refreshTimer) return;
+        const previous = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true;
+        const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
+        if (detected !== previous || detectedExternalSurface !== trackedSurface) refreshNow();
+      };
+      if (typeof hostWindow2.requestAnimationFrame === "function") surfaceFrame = hostWindow2.requestAnimationFrame(run);
+      else surfaceTimer = hostWindow2.setTimeout(run, 16);
+    }
     function observeExternalMutations(records) {
       let shellChanged = false;
       for (const { target } of records) {
@@ -10021,9 +10036,7 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
         if (isWithinExternalRoot(target)) needsSurfaceHitTest = true;
       }
       if (!relevant && needsSurfaceHitTest) {
-        const hadExternalSurface = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true;
-        const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
-        relevant = detected !== hadExternalSurface || detectedExternalSurface !== trackedSurface;
+        scheduleExternalHitTest();
       }
       if (relevant) scheduleRefresh();
     }
@@ -10190,6 +10203,10 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       detectedExternalSurface = null;
       externalObserver?.disconnect();
       externalObserver = null;
+      if (surfaceFrame) hostWindow2.cancelAnimationFrame?.(surfaceFrame);
+      if (surfaceTimer) hostWindow2.clearTimeout(surfaceTimer);
+      surfaceFrame = 0;
+      surfaceTimer = 0;
       externalRoots.clear();
       if (ownsExternalSurfaceAttribute) {
         hostDocument2.body?.removeAttribute("data-tle-external-surface");
@@ -21960,7 +21977,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.537";
+  var version = "0.3.538";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
