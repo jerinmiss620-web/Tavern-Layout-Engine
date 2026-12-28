@@ -153,6 +153,26 @@ test('host workspaces ignore #chat mutations once desktop panels are applied and
   chat.appendChild(msg);
   await new Promise(resolve => win.setTimeout(resolve, 30));
   assert.equal(leftLookups, 0, 'applied desktop workspaces must not rescan on #chat mutations');
+  const edit = document.getElementById('rm_ch_create_block');
+  const form = document.getElementById('form_create');
+  const child = document.getElementById('descriptionWrapper');
+  let layoutReads = 0;
+  const computed = win.getComputedStyle.bind(win);
+  win.getComputedStyle = node => {
+    if (node === edit || node === form) layoutReads++;
+    return computed(node);
+  };
+  for (let n = 0; n < 10; n++) {
+    child.className = 'state-' + n;
+    await Promise.resolve();
+  }
+  await new Promise(resolve => win.setTimeout(resolve, 30));
+  assert.equal(layoutReads, 0, 'nested editor mutations need no character-mode style reads');
+  form.hidden = true;
+  await Promise.resolve();
+  assert.equal(layoutReads, 0, 'form visibility change must never synchronously read layout');
+  await new Promise(resolve => win.setTimeout(resolve, 30));
+  assert.equal(document.getElementById('right-nav-panel').dataset.tleCharacterSelected, 'false');
   controller.abort();
   dom.window.close();
 });

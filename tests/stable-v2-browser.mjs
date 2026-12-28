@@ -31,8 +31,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, 
 try {
   // A real compositor regression: a colored page gradient exists below a
   // different, visible wallpaper, as in iOS_Day. Measure blank edge pixels,
-  // not merely class names or computed declarations. The overlay must not
-  // change the wallpaper at either edge, and the chat itself must stay unmasked.
+  // Pixel regression: test actual glass surfaces at both edges, not just
+  // empty wallpaper. The native chat must stay unmasked.
   {
     const page = await browser.newPage({viewport: {width: 640, height: 480}, deviceScaleFactor: 1});
     try {
@@ -43,7 +43,7 @@ try {
         #sheld { position: absolute; inset: 0; }
         #chat { position: absolute; left: 100px; top: 35px; width: 440px; height: 410px; overflow: auto; --SmartThemeBlurStrength: 5px; }
         .mes_text { width: 360px; margin-left: 25px; height: 130px; background: rgba(255,255,255,.5); backdrop-filter: blur(5px); }
-      </style></head><body><div id="bg1"></div><div id="sheld"><main id="chat"><div class="mes"><div class="mes_text"></div></div><div class="mes"><div class="mes_text"></div></div><div class="mes"><div class="mes_text"></div></div></main></div></body></html>`);
+      </style></head><body><div id="bg1"></div><div id="sheld"><main id="chat"><div class="mes"><div class="mes_text"></div></div><div class="mes"><div class="mes_text"></div></div><div class="mes"><div class="mes_text"></div></div><div class="mes"><div class="mes_text"></div></div></main></div></body></html>`);
       await page.addScriptTag({content: read('development/chat-fade/chat-fade.js') + '\nwindow.__verifyFade = createTLEChatFadeEngine(window, document, {enabled: false, bottomPaddingEnabled: false});'});
       const sample = async () => {
         const png = await page.screenshot({animations: 'disabled'});
@@ -54,27 +54,33 @@ try {
           const canvas = document.createElement('canvas');canvas.width = image.width;canvas.height = image.height;
           const ctx = canvas.getContext('2d');ctx.drawImage(image, 0, 0);
           return points.map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data));
-        }, {base64: png.toString('base64'), points: [[108, 42], [108, 437], [300, 240]]});
+        }, {base64: png.toString('base64'), points: [[108, 42], [108, 437], [300, 240], [300, 39], [300, 440]]});
       };
       const before = await sample();
       await page.evaluate(() => { window.__verifyFade.start(); window.__verifyFade.setEnabled(true); });
-      const overlay = await page.evaluate(() => {
-        const node = document.querySelector('.tle-chat-fade-edge-overlay');
-        return {image: node && getComputedStyle(node).backgroundImage, native: getComputedStyle(document.getElementById('bg1')).backgroundImage,
-          mask: getComputedStyle(document.getElementById('chat')).maskImage, blur: getComputedStyle(document.querySelector('.mes_text')).backdropFilter};
-      });
-      assert.ok(overlay.image && overlay.image === overlay.native, 'edge replica must use actual native wallpaper');
-      assert.equal(overlay.mask, 'none', 'the real chat must not become a Backdrop Root');
-      assert.match(overlay.blur, /blur\(5px\)/);
+      await page.waitForFunction(() => document.querySelector('.mes_text[data-tle-fade-edge]'));
+      const glass = await page.evaluate(() => ({
+        mask: getComputedStyle(document.getElementById('chat')).maskImage,
+        blur: getComputedStyle(document.querySelector('.mes_text')).backdropFilter,
+        overlay: Boolean(document.querySelector('.tle-chat-fade-edge-overlay')),
+      }));
+      assert.equal(glass.mask, 'none', 'the real chat must not become a Backdrop Root');
+      assert.match(glass.blur, /blur\(5px\)/);
+      assert.equal(glass.overlay, false);
       const after = await sample();
-      for (let i = 0; i < before.length; i++) for (let c = 0; c < 3; c++) {
+      for (let i = 0; i < 3; i++) for (let c = 0; c < 3; c++) {
         assert.ok(Math.abs(before[i][c] - after[i][c]) <= 2, 'blank wallpaper / center glass pixel changed: ' + JSON.stringify({before, after, i}));
       }
+      for (const i of [3,4]) assert.ok(before[i].slice(0,3).some((v,c) => Math.abs(v-after[i][c]) > 5),
+        'actual glass at the viewport edge must fade, not merely keep the original pixels: ' + JSON.stringify({before,after,i}));
       await page.evaluate(() => { document.getElementById('bg1').style.opacity = '.5'; });
-      await page.waitForFunction(() => !document.querySelector('.tle-chat-fade-edge-overlay'));
+      await page.waitForFunction(() => document.querySelector('.mes_text[data-tle-fade-edge]'));
       assert.equal(await page.locator('#chat').evaluate(el => getComputedStyle(el).maskImage), 'none');
+      await page.evaluate(() => { document.getElementById('chat').scrollTop = 90; });
+      await page.waitForFunction(() => document.querySelectorAll('.mes_text[data-tle-fade-edge]').length > 0);
       await page.evaluate(() => window.__verifyFade.destroy());
-      console.log('Chat Fade browser pixels: wallpaper edges and center glass unchanged; ambiguous composite safely restored');
+      assert.equal(await page.locator('[data-tle-fade-edge]').count(), 0);
+      console.log('Chat Fade browser pixels: real edge glass fades, center and native wallpaper unchanged');
     } finally { await page.close(); }
   }
   for (const tt of [false, true]) {

@@ -374,39 +374,7 @@ test('Chat Fade ignores transient message-only visual guard sheets at scroll bou
   }
 });
 
-test('glass theme fades through an independent edge replica, never masking the chat or changing its message glass', async () => {
-  const h = createHarness();
-  const { core, doc, win } = h;
-  const chat = doc.getElementById('chat');
-  doc.body.style.backgroundImage = '';
-  doc.documentElement.style.backgroundImage = 'linear-gradient(red, blue)';
-  doc.documentElement.style.backgroundAttachment = 'fixed';
-  chat.style.setProperty('--SmartThemeBlurStrength', '5px');
-  const body = doc.createElement('div');
-  body.className = 'mes_text';
-  body.style.setProperty('backdrop-filter', 'blur(5px)');
-  chat.querySelector('.mes').appendChild(body);
-  const children = chat.children.length;
-  core.register(chatFade);
-  await core.start('chat.fade');
-  dispatchChange(win, h.enabledInput, true);
-  assert.ok(chat.classList.contains('tle-chat-fade-glass-safe'));
-  const layer = doc.querySelector('.tle-chat-fade-edge-overlay');
-  assert.ok(layer);
-  assert.equal(layer.parentNode, chat.parentNode);
-  assert.equal(chat.children.length, children);
-  assert.match(layer.style.getPropertyValue('mask-image'), /linear-gradient/);
-  assert.match(doc.getElementById('tle-chat-fade-engine-style').textContent, /#chat\.tle-chat-fade-active:not\(\.tle-chat-fade-glass-safe\)/);
-  assert.equal(body.style.getPropertyValue('backdrop-filter'), 'blur(5px)');
-  await settleObservers(); h.flushFrames();
-  assert.equal(doc.querySelectorAll('.tle-chat-fade-edge-overlay').length, 1);
-  dispatchChange(win, h.enabledInput, false);
-  assert.equal(doc.querySelector('.tle-chat-fade-edge-overlay'), null);
-  assert.equal(chat.classList.contains('tle-chat-fade-glass-safe'), false);
-  await core.stop('chat.fade'); h.dom.window.close();
-});
-
-test('glass theme with a CSS gradient behind a native wallpaper copies the wallpaper, not the theme color', async () => {
+test('glass mode fades only real edge surfaces, retains layered paints and cleans up', async () => {
   const h = createHarness();
   const {core, doc, win} = h;
   const chat = doc.getElementById('chat');
@@ -414,48 +382,49 @@ test('glass theme with a CSS gradient behind a native wallpaper copies the wallp
   chat.style.setProperty('--SmartThemeBlurStrength', '5px');
   doc.body.style.backgroundImage = 'linear-gradient(#97a8d9, #afabca)';
   bg.style.backgroundImage = 'url("https://chat-fade.test/cream-wallpaper.png")';
-  bg.style.backgroundSize = 'cover';
-  bg.style.backgroundPosition = '50% 50%';
+  bg.style.opacity = '.5';
+  const rectangle = (top, bottom) => ({top, bottom, width: 400, height: bottom - top});
+  const makeMessage = (top, bottom) => {
+    const node = doc.createElement('div');
+    node.className = 'mes';
+    node.innerHTML = '<div class="mesAvatarWrapper"></div><div class="mes_block"><div class="mes_text"></div></div>';
+    let bounds = rectangle(top, bottom);
+    for (const target of [node, ...node.querySelectorAll('div')]) target.getBoundingClientRect = () => bounds;
+    return {node, move(a,b) { bounds = rectangle(a,b); }};
+  };
+  const a = makeMessage(0, 100), b = makeMessage(250, 350), c = makeMessage(580, 680);
+  chat.replaceChildren(a.node, b.node, c.node);
+  const originalComputed = win.getComputedStyle;
+  win.getComputedStyle = (node, pseudo) => {
+    if (!pseudo && node.matches?.('.mes_text, .mesAvatarWrapper')) return {backdropFilter:'blur(5px)',maskImage:'none'};
+    return originalComputed(node, pseudo);
+  };
   core.register(chatFade);
   await core.start('chat.fade');
   dispatchChange(win, h.enabledInput, true);
-  const overlay = () => doc.querySelector('.tle-chat-fade-edge-overlay');
-  assert.ok(overlay(), 'visible native wallpaper may be mirrored');
-  assert.match(overlay().style.backgroundImage, /cream-wallpaper/);
-  assert.doesNotMatch(overlay().style.backgroundImage, /linear-gradient|97a8d9/);
-  assert.equal(overlay().style.backgroundColor, 'transparent');
+  h.flushFrames();
   assert.ok(chat.classList.contains('tle-chat-fade-glass-safe'));
-  assert.match(overlay().style.getPropertyValue('clip-path'), /^inset/);
-  // A new wallpaper changes the existing overlay without changing the chat shell.
-  const firstOverlay = overlay();
-  bg.style.backgroundImage = 'url("https://chat-fade.test/second-wallpaper.png")';
+  assert.equal(chat.querySelectorAll('[data-tle-fade-edge]').length, 4);
+  assert.equal(a.node.hasAttribute('data-tle-fade-edge'), false, 'do not create ancestor backdrop root');
+  assert.equal(a.node.querySelector('.mes_block').hasAttribute('data-tle-fade-edge'), false);
+  assert.match(a.node.querySelector('.mes_text').style.getPropertyValue('--tle-fade-edge-mask'), /linear-gradient/);
+  assert.equal(b.node.querySelector('[data-tle-fade-edge]'), null, 'interior stays untouched');
+  assert.equal(doc.querySelector('.tle-chat-fade-edge-overlay'), null);
+  bg.style.opacity = '.3';
   await settleObservers(); h.flushFrames();
-  assert.equal(overlay(), firstOverlay);
-  assert.match(overlay().style.backgroundImage, /second-wallpaper/);
-  // Partially transparent or competing wallpaper layers are not a single
-  // known surface. Never fall back to the unrelated purple page layer.
-  bg.style.opacity = '.5';
+  assert.equal(chat.querySelectorAll('[data-tle-fade-edge]').length, 4, 'composite backgrounds still fade');
+  assert.match(bg.style.backgroundImage, /cream-wallpaper/);
+  a.move(200,300); b.move(0,100);
+  chat.dispatchEvent(new win.Event('scroll'));
+  h.flushFrames();
+  assert.equal(a.node.querySelector('[data-tle-fade-edge]'), null);
+  assert.ok(b.node.querySelector('.mes_text').hasAttribute('data-tle-fade-edge'));
+  b.node.remove();
   await settleObservers(); h.flushFrames();
-  assert.equal(overlay(), null);
-  assert.equal(chat.classList.contains('tle-chat-fade-active'), false);
-  assert.match(h.status, /不覆盖壁纸或主题颜色/);
-  bg.style.opacity = '1';
-  const custom = doc.createElement('div');custom.id = 'bg_custom';
-  custom.style.backgroundImage = 'url("https://chat-fade.test/custom-wallpaper.png")';
-  custom.getBoundingClientRect = bg.getBoundingClientRect;
-  doc.body.appendChild(custom);
-  await settleObservers(); h.flushFrames();
-  assert.equal(overlay(), null, 'competing painted backgrounds must not produce a guessed overlay');
-  bg.style.display = 'none';
-  await settleObservers(); h.flushFrames();
-  assert.match(overlay().style.backgroundImage, /custom-wallpaper/);
-  custom.style.backgroundImage = 'url("https://chat-fade.test/custom-changed.png")';
-  await settleObservers(); h.flushFrames();
-  assert.match(overlay().style.backgroundImage, /custom-changed/, 'custom native layer is observed');
-  custom.remove();
-  await settleObservers(); h.flushFrames();
-  assert.doesNotMatch(overlay()?.style.backgroundImage || '', /custom-/);
+  assert.equal(b.node.querySelector('[data-tle-fade-edge]'), null, 'virtualized detached surface cleaned');
   dispatchChange(win, h.enabledInput, false);
-  assert.equal(overlay(), null);
+  assert.equal(chat.querySelector('[data-tle-fade-edge]'), null);
+  assert.equal(chat.classList.contains('tle-chat-fade-active'), false);
+  assert.equal(h.activeMutationObservers, 0);
   await core.destroy(); h.chatContext.destroy(); h.dom.window.close();
 });

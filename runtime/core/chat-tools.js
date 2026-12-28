@@ -337,6 +337,8 @@ export function createChatToolsUI(options = {}) {
   let activeChatKey = '';
   let refreshFrame = 0;
   let refreshTimer = 0;
+  let surfaceFrame = 0;
+  let surfaceTimer = 0;
   let unsubscribePages = null;
   let unsubscribeChat = null;
   let pageUI = null;
@@ -1459,6 +1461,20 @@ export function createChatToolsUI(options = {}) {
     return false;
   }
 
+  function scheduleExternalHitTest() {
+    if (destroyed || signal.aborted || refreshFrame || refreshTimer || surfaceFrame || surfaceTimer) return;
+    const run = () => {
+      surfaceFrame = 0;
+      surfaceTimer = 0;
+      if (destroyed || signal.aborted || refreshFrame || refreshTimer) return;
+      const previous = hostDocument.body?.hasAttribute('data-tle-external-surface') === true;
+      const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
+      if (detected !== previous || detectedExternalSurface !== trackedSurface) refreshNow();
+    };
+    if (typeof hostWindow.requestAnimationFrame === 'function') surfaceFrame = hostWindow.requestAnimationFrame(run);
+    else surfaceTimer = hostWindow.setTimeout(run, 16);
+  }
+
   function observeExternalMutations(records) {
     // A direct window state change can occur inside a requestAnimationFrame.
     // Clear stale blocking in its mutation microtask, before this frame paints.
@@ -1526,12 +1542,12 @@ export function createChatToolsUI(options = {}) {
     }
 
     if (!relevant && needsSurfaceHitTest) {
-      // Nested changes may end fullscreen without touching the remembered surface,
-      // or swap one fullscreen surface for another. Skip refreshing when the
-      // same covering surface remains unchanged.
-      const hadExternalSurface = hostDocument.body?.hasAttribute('data-tle-external-surface') === true;
-      const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
-      relevant = detected !== hadExternalSurface || detectedExternalSurface !== trackedSurface;
+      // Loading a chat can mutate several external UI roots before the native
+      // transaction completes. Never read clientWidth / computed style /
+      // elementsFromPoint from those mutation microtasks. The regular frame
+      // refresh already performs this hit test once with the final layout.
+      // For ordinary nested activity, perform only the bounded hit test.
+      scheduleExternalHitTest();
     }
     if (relevant) scheduleRefresh();
   }
@@ -1683,6 +1699,10 @@ export function createChatToolsUI(options = {}) {
     detectedExternalSurface = null;
     externalObserver?.disconnect();
     externalObserver = null;
+    if (surfaceFrame) hostWindow.cancelAnimationFrame?.(surfaceFrame);
+    if (surfaceTimer) hostWindow.clearTimeout(surfaceTimer);
+    surfaceFrame = 0;
+    surfaceTimer = 0;
     externalRoots.clear();
     if (ownsExternalSurfaceAttribute) {
       hostDocument.body?.removeAttribute('data-tle-external-surface');

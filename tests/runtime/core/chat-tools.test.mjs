@@ -877,6 +877,17 @@ test('Chat Tools skips redundant button dataset mutations and ignores text ticks
     await new Promise(resolve => win.setTimeout(resolve, 40));
     assert.equal(hitTests, hitsBeforeTick);
     assert.deepEqual(observer.takeRecords(), []);
+    // Simulate a burst of nested attribute changes during the host load.
+    // Even across mutation microtasks there must be no synchronous hit test.
+    const widget = doc.getElementById('tanuki-phone-time');
+    const beforeBurst = hitTests;
+    for (let n = 0; n < 10; n++) {
+      widget.className = 'state-' + n;
+      await Promise.resolve();
+    }
+    assert.equal(hitTests, beforeBurst, 'nested mutation microtasks must not force layout');
+    await new Promise(resolve => win.setTimeout(resolve, 40));
+    assert.equal(hitTests, beforeBurst + 1, 'one frame-coalesced hit test, no full refresh');
     observer.disconnect();
   } finally {
     ui.destroy();
