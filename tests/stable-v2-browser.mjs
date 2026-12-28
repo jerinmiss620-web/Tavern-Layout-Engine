@@ -29,6 +29,54 @@ if (published) {
 }
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
 try {
+  // A real compositor regression: a colored page gradient exists below a
+  // different, visible wallpaper, as in iOS_Day. Measure blank edge pixels,
+  // not merely class names or computed declarations. The overlay must not
+  // change the wallpaper at either edge, and the chat itself must stay unmasked.
+  {
+    const page = await browser.newPage({viewport: {width: 640, height: 480}, deviceScaleFactor: 1});
+    try {
+      await page.setContent(`<!doctype html><html><head><style>
+        html { background: linear-gradient(#97a8d9, #afabca); }
+        body { margin: 0; background: transparent; }
+        #bg1 { position: fixed; inset: 0; z-index: -1; background: repeating-linear-gradient(90deg, #f7f2e8 0px 20px, #c8cbd2 20px 40px); }
+        #sheld { position: absolute; inset: 0; }
+        #chat { position: absolute; left: 100px; top: 35px; width: 440px; height: 410px; overflow: auto; --SmartThemeBlurStrength: 5px; }
+        .mes_text { width: 360px; margin-left: 25px; height: 130px; background: rgba(255,255,255,.5); backdrop-filter: blur(5px); }
+      </style></head><body><div id="bg1"></div><div id="sheld"><main id="chat"><div class="mes"><div class="mes_text"></div></div><div class="mes"><div class="mes_text"></div></div><div class="mes"><div class="mes_text"></div></div></main></div></body></html>`);
+      await page.addScriptTag({content: read('development/chat-fade/chat-fade.js') + '\nwindow.__verifyFade = createTLEChatFadeEngine(window, document, {enabled: false, bottomPaddingEnabled: false});'});
+      const sample = async () => {
+        const png = await page.screenshot({animations: 'disabled'});
+        return page.evaluate(async ({base64, points}) => {
+          const image = new Image();
+          image.src = 'data:image/png;base64,' + base64;
+          await image.decode();
+          const canvas = document.createElement('canvas');canvas.width = image.width;canvas.height = image.height;
+          const ctx = canvas.getContext('2d');ctx.drawImage(image, 0, 0);
+          return points.map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data));
+        }, {base64: png.toString('base64'), points: [[108, 42], [108, 437], [300, 240]]});
+      };
+      const before = await sample();
+      await page.evaluate(() => { window.__verifyFade.start(); window.__verifyFade.setEnabled(true); });
+      const overlay = await page.evaluate(() => {
+        const node = document.querySelector('.tle-chat-fade-edge-overlay');
+        return {image: node && getComputedStyle(node).backgroundImage, native: getComputedStyle(document.getElementById('bg1')).backgroundImage,
+          mask: getComputedStyle(document.getElementById('chat')).maskImage, blur: getComputedStyle(document.querySelector('.mes_text')).backdropFilter};
+      });
+      assert.ok(overlay.image && overlay.image === overlay.native, 'edge replica must use actual native wallpaper');
+      assert.equal(overlay.mask, 'none', 'the real chat must not become a Backdrop Root');
+      assert.match(overlay.blur, /blur\(5px\)/);
+      const after = await sample();
+      for (let i = 0; i < before.length; i++) for (let c = 0; c < 3; c++) {
+        assert.ok(Math.abs(before[i][c] - after[i][c]) <= 2, 'blank wallpaper / center glass pixel changed: ' + JSON.stringify({before, after, i}));
+      }
+      await page.evaluate(() => { document.getElementById('bg1').style.opacity = '.5'; });
+      await page.waitForFunction(() => !document.querySelector('.tle-chat-fade-edge-overlay'));
+      assert.equal(await page.locator('#chat').evaluate(el => getComputedStyle(el).maskImage), 'none');
+      await page.evaluate(() => window.__verifyFade.destroy());
+      console.log('Chat Fade browser pixels: wallpaper edges and center glass unchanged; ambiguous composite safely restored');
+    } finally { await page.close(); }
+  }
   for (const tt of [false, true]) {
     const page = await browser.newPage({ viewport: tt ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
     const errors = [];

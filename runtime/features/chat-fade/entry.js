@@ -3,7 +3,7 @@ import { createChatFadeModule } from './index.js';
 export const definition = Object.freeze({
   id: 'chat.fade',
   name: '渐隐侠',
-  version: '1.0.5',
+  version: '1.0.6',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,

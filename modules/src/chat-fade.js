@@ -15,10 +15,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       catch { return null; }
     },
     chatFade: {
-      active: false, chat: null, paddingChat: null, bg1: null, pseudo: null,
+      active: false, chat: null, paddingChat: null, bg1: null, bgCustom: null, pseudo: null,
       renderMode: null, backgroundSource: null, edgeOverlay: null,
       wallpaperObserver: null, wallpaperParentObserver: null, wallpaperThemeObserver: null,
-      wallpaperParent: null, themeSurface: null, resizeObserver: null, resizeChat: null,
+      wallpaperParent: null, customWallpaperParent: null, themeSurface: null, resizeObserver: null, resizeChat: null,
       wallpaperRaf: 0,
     },
   };
@@ -59,8 +59,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
 
   function chatFadeAlphaOf(color) {
     const value = String(color || '').trim();
-    const match = value.match(/\/\s*([0-9.]+)\s*\)$/) || value.match(/,\s*([0-9.]+)\s*\)$/);
-    return match ? Number(match[1]) : 1;
+    if (!value || value === 'transparent') return 0;
+    const match = value.match(/\/\s*([0-9.]+)(%?)\s*\)$/)
+      || (/^rgba?\(/i.test(value) && value.split(',').length === 4 ? value.match(/,\s*([0-9.]+)(%?)\s*\)$/) : null);
+    return match ? Number(match[1]) / (match[2] ? 100 : 1) : 1;
   }
 
   function chatFadeIsTransparentColor(color) {
@@ -144,8 +146,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     state.chatFade.resizeObserver = null;
     state.chatFade.resizeChat = null;
     state.chatFade.wallpaperParent = null;
+    state.chatFade.customWallpaperParent = null;
     state.chatFade.themeSurface = null;
     state.chatFade.bg1 = null;
+    state.chatFade.bgCustom = null;
     state.chatFade.backgroundSource = null;
 
     if (state.chatFade.wallpaperRaf) {
@@ -327,19 +331,21 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     const chat = getChatFadeChat();
     const hasResizeObserver = typeof HOST_WIN.ResizeObserver === 'function';
     const parent = bg1?.parentElement || null;
+    const bgCustom = HOST_DOC.getElementById('bg_custom');
+    const customParent = bgCustom?.parentElement || null;
     const hostSurface = HOST_DOC.getElementById('sheld');
     const resizeBindingReady = !hasResizeObserver
       || Boolean(state.chatFade.resizeObserver && state.chatFade.resizeChat === chat);
-    const wallpaperBindingReady = bg1
+    const wallpaperBindingReady = (bg1 || bgCustom)
       ? Boolean(state.chatFade.wallpaperObserver)
       : !state.chatFade.wallpaperObserver;
-    const parentBindingReady = parent
+    const parentBindingReady = (parent || customParent)
       ? Boolean(state.chatFade.wallpaperParentObserver)
       : !state.chatFade.wallpaperParentObserver;
     const themeBindingReady = Boolean(state.chatFade.wallpaperThemeObserver);
 
-    if (state.chatFade.bg1 === bg1 &&
-        state.chatFade.wallpaperParent === parent &&
+    if (state.chatFade.bg1 === bg1 && state.chatFade.bgCustom === bgCustom &&
+        state.chatFade.wallpaperParent === parent && state.chatFade.customWallpaperParent === customParent &&
         state.chatFade.themeSurface === hostSurface &&
         wallpaperBindingReady &&
         parentBindingReady &&
@@ -356,34 +362,35 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     state.chatFade.resizeObserver = null;
     state.chatFade.resizeChat = null;
     state.chatFade.bg1 = bg1 || null;
+    state.chatFade.bgCustom = bgCustom || null;
     state.chatFade.wallpaperParent = parent;
+    state.chatFade.customWallpaperParent = customParent;
     state.chatFade.themeSurface = hostSurface || null;
 
-    if (bg1) {
+    if (bg1 || bgCustom) {
       const observer = new HOST_WIN.MutationObserver(scheduleChatFadeWallpaperSync);
-      observer.observe(bg1, {
+      const options = {
         attributes: true,
         attributeFilter: ['style', 'class', 'src', 'srcset'],
         childList: true,
         subtree: true,
-      });
+      };
+      for (const layer of new Set([bg1, bgCustom].filter(Boolean))) observer.observe(layer, options);
       state.chatFade.wallpaperObserver = observer;
     }
 
-    if (parent) {
+    if (parent || customParent) {
       const parentObserver = new HOST_WIN.MutationObserver(() => {
         const currentBg = getChatFadeBg1();
-        if (currentBg && (
-          currentBg !== state.chatFade.bg1 ||
-          currentBg.parentElement !== state.chatFade.wallpaperParent
-        )) {
+        const currentCustom = HOST_DOC.getElementById('bg_custom');
+        if (currentBg !== state.chatFade.bg1 || currentCustom !== state.chatFade.bgCustom ||
+          (currentBg?.parentElement || null) !== state.chatFade.wallpaperParent ||
+          (currentCustom?.parentElement || null) !== state.chatFade.customWallpaperParent) {
           bindChatFadeWallpaperSync(currentBg);
-          scheduleChatFadeWallpaperSync();
-        } else if (!currentBg) {
           scheduleChatFadeWallpaperSync();
         }
       });
-      parentObserver.observe(parent, { childList: true });
+      for (const node of new Set([parent, customParent].filter(Boolean))) parentObserver.observe(node, { childList: true });
       state.chatFade.wallpaperParentObserver = parentObserver;
     }
 
@@ -391,9 +398,11 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     // CSS-only themes working even when no wallpaper layer exists.
     const themeAncestors = new Set([HOST_DOC.documentElement, HOST_DOC.body].filter(Boolean));
     if (hostSurface) themeAncestors.add(hostSurface);
-    for (let ancestor = parent; ancestor; ancestor = ancestor.parentElement) {
-      themeAncestors.add(ancestor);
-      if (ancestor === HOST_DOC.documentElement) break;
+    for (const start of [parent, customParent]) {
+      for (let ancestor = start; ancestor; ancestor = ancestor.parentElement) {
+        themeAncestors.add(ancestor);
+        if (ancestor === HOST_DOC.documentElement) break;
+      }
     }
 
     const isStylesheetNode = node => node?.nodeType === 1 && (
@@ -431,9 +440,8 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       ? !isMessageOnlyVisualSheet(node)
       : Boolean(node?.querySelector?.('style, link[rel~="stylesheet"]'));
     const containsWallpaperNode = node => node?.nodeType === 1 && (
-      node.id === 'bg1'
-      || node.matches?.('#bg1')
-      || Boolean(node.querySelector?.('#bg1'))
+      node.id === 'bg1' || node.id === 'bg_custom'
+      || Boolean(node.querySelector?.('#bg1, #bg_custom'))
     );
     const containsHostSurfaceNode = node => node?.nodeType === 1 && (
       node.id === 'sheld' || Boolean(node.querySelector?.('#sheld'))
@@ -462,7 +470,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
         attributes: true,
         attributeFilter: ['class', 'style', 'data-theme', 'data-theme-name', 'data-theme-mode'],
       };
-      if (ancestor === HOST_DOC.body) options.childList = true;
+      if (ancestor === HOST_DOC.body || ancestor === parent || ancestor === customParent) options.childList = true;
       if (ancestor === hostSurface) options.childList = true;
       themeObserver.observe(ancestor, options);
     }
@@ -479,7 +487,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
 
     if (hasResizeObserver) {
       const resizeObserver = new HOST_WIN.ResizeObserver(scheduleChatFadeWallpaperSync);
-      if (bg1) resizeObserver.observe(bg1);
+      for (const layer of new Set([bg1, bgCustom].filter(Boolean))) resizeObserver.observe(layer);
       if (chat) resizeObserver.observe(chat);
       state.chatFade.resizeObserver = resizeObserver;
       state.chatFade.resizeChat = chat;
@@ -506,24 +514,112 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     return false;
   }
 
+  function preserveGlassWithoutFade(chat) {
+    clearChatFadeVisual();
+    state.chatFade.chat = chat;
+    state.chatFade.renderMode = 'glass-safe-preserve';
+    setChatFadeStatus('渐隐侠：当前主题毛玻璃已保留；无法确认实际背景层，暂不绘制渐隐，不覆盖壁纸或主题颜色。');
+    return false;
+  }
+
+  function isVisiblePaintLayer(style) {
+    return style && style.display !== 'none' && style.visibility !== 'hidden'
+      && style.visibility !== 'collapse' && Number(style.opacity || '1') > 0;
+  }
+
+  function hasPaintedPseudo(element) {
+    if (!element) return false;
+    return ['::before', '::after'].some(pseudo => {
+      const css = HOST_WIN.getComputedStyle(element, pseudo);
+      const content = String(css?.content || '').trim();
+      return isVisiblePaintLayer(css) && content && content !== 'none' && content !== 'normal'
+        && (chatFadeHasPaintedBackground(css) || /url\(/i.test(content));
+    });
+  }
+
+  function resolveGlassBackground(chat, chatCss, bg1, pageBackground) {
+    // Unlike the original transparent mask, the edge replica must reproduce
+    // the *visible* surface, not a lower CSS canvas. Never cover a wallpaper
+    // with html/body colors or gradients just because those rules exist.
+    if (chatFadeHasPaintedBackground(chatCss)) return null;
+    for (let parent = chat.parentElement; parent && parent !== HOST_DOC.body && parent !== HOST_DOC.documentElement; parent = parent.parentElement) {
+      const css = HOST_WIN.getComputedStyle(parent);
+      if (chatFadeHasPaintedBackground(css) || hasPaintedPseudo(parent)) return null;
+    }
+    const native = [];
+    for (const element of new Set([bg1, HOST_DOC.getElementById('bg_custom')].filter(Boolean))) {
+      const style = HOST_WIN.getComputedStyle(element);
+      if (!isVisiblePaintLayer(style)) continue;
+      const sourceImg = element.querySelector('img');
+      const hasImage = Boolean(sourceImg?.currentSrc || sourceImg?.src);
+      const cssImage = Boolean(style.backgroundImage && style.backgroundImage !== 'none');
+      const pseudo = hasPaintedPseudo(element);
+      if (!chatFadeHasPaintedBackground(style) && !hasImage && !pseudo) continue;
+      const rect = element.getBoundingClientRect();
+      if (!(rect.width > 0 && rect.height > 0)) continue;
+      let ancestorVisible = true;
+      let composite = false;
+      for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        const ancestorStyle = HOST_WIN.getComputedStyle(ancestor);
+        if (!isVisiblePaintLayer(ancestorStyle)) { ancestorVisible = false; break; }
+        if (Number(ancestorStyle.opacity || '1') !== 1 ||
+            (ancestorStyle.filter || 'none') !== 'none' ||
+            (ancestorStyle.mixBlendMode || 'normal') !== 'normal' ||
+            (ancestorStyle.transform || 'none') !== 'none') composite = true;
+      }
+      if (ancestorVisible) native.push({element, style, rect, sourceImg: hasImage ? sourceImg : null, cssImage, pseudo, composite});
+    }
+    // If custom and default wallpapers are simultaneously painted, their
+    // composite cannot be inferred from a single image. Fail closed.
+    if (native.length) {
+      if (native.length !== 1) return null;
+      const layer = native[0];
+      const bodyCss = HOST_WIN.getComputedStyle(HOST_DOC.body);
+      if (chatFadeHasPaintedBackground(bodyCss) && Number(layer.style.zIndex) < 0) return null;
+      if (layer.pseudo || layer.composite || (!layer.cssImage && !layer.sourceImg)
+          || (layer.cssImage && layer.sourceImg)
+          || Number(layer.style.opacity || '1') !== 1
+          || (layer.style.transform || 'none') !== 'none') return null;
+      if (layer.sourceImg) {
+        const rect = layer.sourceImg.getBoundingClientRect();
+        if (Math.abs(rect.left - layer.rect.left) > 1 || Math.abs(rect.top - layer.rect.top) > 1
+          || Math.abs(rect.width - layer.rect.width) > 1 || Math.abs(rect.height - layer.rect.height) > 1
+          || !isVisiblePaintLayer(HOST_WIN.getComputedStyle(layer.sourceImg))) return null;
+      }
+      return {...layer, mode: 'wallpaper'};
+    }
+    // Only a simple, unambiguous CSS canvas can be copied. Theme decorations,
+    // two stacked painted roots, and an independent chat background must not
+    // be replaced with a guessed color or a different image.
+    if (!pageBackground || hasPaintedPseudo(HOST_DOC.body) || hasPaintedPseudo(HOST_DOC.documentElement)
+      || chatFadeHasPaintedBackground(chatCss)) return null;
+    const {element, style} = pageBackground;
+    const other = element === HOST_DOC.body ? HOST_DOC.documentElement : HOST_DOC.body;
+    if (other && chatFadeHasPaintedBackground(HOST_WIN.getComputedStyle(other))) return null;
+    let rect = element.getBoundingClientRect();
+    if (element === HOST_DOC.documentElement || String(style.backgroundAttachment).split(',').every(v => v.trim() === 'fixed')) {
+      const width = HOST_DOC.documentElement.clientWidth || HOST_WIN.innerWidth;
+      const height = HOST_DOC.documentElement.clientHeight || HOST_WIN.innerHeight;
+      if (width > 0 && height > 0) rect = {left: 0, top: 0, right: width, bottom: height, width, height};
+    }
+    return {element, style, rect, sourceImg: null, mode: 'page'};
+  }
+
   function applyGlassSafeFade(chat, bg1, source, sourceStyle, sourceRect, sourceImg, mode) {
     // A mask on #chat makes it a Backdrop Root. Nested message/avatar blur can
     // then no longer sample the original page. Mask only an independent paint
     // layer at the edges instead; do not insert children in the chat surface.
     const chatRect = chat.getBoundingClientRect();
     const parent = chat.parentElement;
-    const fallback = () => {
-      clearChatFadeVisual();
-      state.chatFade.chat = chat;
-      state.chatFade.renderMode = 'glass-safe-preserve';
-      setChatFadeStatus('渐隐侠：当前主题毛玻璃已保留；背景无法安全镜像，暂不应用渐隐遮罩。');
-      return false;
-    };
+    const fallback = () => preserveGlassWithoutFade(chat);
     if (!parent || !sourceRect || !(sourceRect.width > 0 && sourceRect.height > 0)
       || !(chatRect.width > 0 && chatRect.height > 0)
       || (sourceStyle.filter && sourceStyle.filter !== 'none')
       || (sourceStyle.opacity && Number(sourceStyle.opacity) !== 1)
       || (sourceStyle.mixBlendMode && sourceStyle.mixBlendMode !== 'normal')
+      || (sourceStyle.transform && sourceStyle.transform !== 'none')
+      || (sourceStyle.clipPath && sourceStyle.clipPath !== 'none')
+      || (sourceStyle.maskImage && sourceStyle.maskImage !== 'none')
       || chatFadeHasFixedContainingBlock(parent)) return fallback();
     const left = chatRect.left - sourceRect.left;
     const top = chatRect.top - sourceRect.top;
@@ -562,7 +658,11 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     const values = {
       left: sourceRect.left + 'px', top: sourceRect.top + 'px', width: sourceRect.width + 'px', height: sourceRect.height + 'px',
       'background-image': image, 'background-size': size, 'background-position': position, 'background-repeat': repeat,
-      'background-attachment': attachment, 'background-color': sourceStyle.backgroundColor || 'transparent',
+      'background-attachment': attachment,
+      // Native photo replicas never substitute any underlying theme color.
+      'background-color': mode === 'wallpaper' ? 'transparent' : (sourceStyle.backgroundColor || 'transparent'),
+      'clip-path': 'inset(' + Math.max(0, top) + 'px ' + Math.max(0, sourceRect.right - chatRect.right) + 'px '
+        + Math.max(0, sourceRect.bottom - chatRect.bottom) + 'px ' + Math.max(0, left) + 'px)',
       'background-origin': sourceStyle.backgroundOrigin || 'padding-box', 'background-clip': sourceStyle.backgroundClip || 'border-box',
       'background-blend-mode': sourceStyle.backgroundBlendMode || 'normal',
       'mask-image': gradient, '-webkit-mask-image': gradient,
@@ -600,6 +700,17 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
 
     const chatCss = HOST_WIN.getComputedStyle(chat);
     const pageBackground = getChatFadePageBackground();
+    if (hasChatThemeGlass(chat, chatCss)) {
+      const maskSupported = Boolean(
+        HOST_WIN.CSS?.supports?.('mask-image', 'linear-gradient(to bottom, transparent, black)') ||
+        HOST_WIN.CSS?.supports?.('-webkit-mask-image', 'linear-gradient(to bottom, transparent, black)')
+      );
+      const paint = maskSupported ? resolveGlassBackground(chat, chatCss, bg1, pageBackground) : null;
+      if (!paint) return preserveGlassWithoutFade(chat);
+      return applyGlassSafeFade(chat, bg1, paint.element, paint.style, paint.rect, paint.sourceImg, paint.mode);
+    }
+    if (state.chatFade.renderMode === 'glass-safe-overlay' || state.chatFade.renderMode === 'glass-safe-preserve') clearChatFadeVisual();
+
     // CSS image/gradient themes always win. Avoid reading an unused wallpaper
     // layer (especially its geometry) on every settings/navigation refresh.
     const pageHasImage = Boolean(pageBackground?.style?.backgroundImage
@@ -640,22 +751,6 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       setChatFadeStatus('渐隐侠暂不可用：当前浏览器不支持 CSS Mask。未改变聊天显示。');
       return false;
     }
-
-    if (hasChatThemeGlass(chat, chatCss)) {
-      let source = backgroundMode === 'page' ? pageBackground.element : bg1;
-      const sourceStyle = backgroundMode === 'page' ? pageBackground.style : bgCss;
-      let sourceRect = backgroundMode === 'wallpaper' ? bgRect : source.getBoundingClientRect();
-      // Fixed document backgrounds are positioned against the viewport, not
-      // the document's potentially scrolling content box.
-      if (backgroundMode === 'page' && (source === HOST_DOC.documentElement || String(sourceStyle.backgroundAttachment).split(',').every(v => v.trim() === 'fixed'))) {
-        const width = HOST_DOC.documentElement.clientWidth || HOST_WIN.innerWidth;
-        const height = HOST_DOC.documentElement.clientHeight || HOST_WIN.innerHeight;
-        if (width > 0 && height > 0) sourceRect = { left: 0, top: 0, right: width, bottom: height, width, height };
-      }
-      return applyGlassSafeFade(chat, bg1, source, sourceStyle, sourceRect, backgroundMode === 'wallpaper' && !hasBgImage ? sourceImg : null, backgroundMode);
-    }
-
-    if (state.chatFade.renderMode === 'glass-safe-overlay' || state.chatFade.renderMode === 'glass-safe-preserve') clearChatFadeVisual();
 
     // An active CSS-only mask follows the live chat box automatically.
     // Theme notifications still re-evaluate the actual computed backgrounds,
@@ -793,8 +888,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       if (!chatFadeEnabled || state.destroyed) return;
 
       const currentBg = getChatFadeBg1();
-      if (currentBg !== state.chatFade.bg1 ||
-          (currentBg && currentBg.parentElement !== state.chatFade.wallpaperParent)) {
+      const currentCustom = HOST_DOC.getElementById('bg_custom');
+      if (currentBg !== state.chatFade.bg1 || currentCustom !== state.chatFade.bgCustom ||
+          (currentBg && currentBg.parentElement !== state.chatFade.wallpaperParent) ||
+          (currentCustom && currentCustom.parentElement !== state.chatFade.customWallpaperParent)) {
         bindChatFadeWallpaperSync(currentBg);
       }
 
@@ -879,7 +976,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   return Object.freeze({
-    version: '1.0.3',
+    version: '1.0.6',
     start,
     destroy,
     setEnabled: setChatFadeEnabled,
@@ -888,7 +985,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     refreshForChatLifecycle,
     syncWallpaper: scheduleChatFadeWallpaperSync,
     containsWallpaperNode(node) {
-      return Boolean(node && state.chatFade.bg1 && (node === state.chatFade.bg1 || state.chatFade.bg1.contains(node)));
+      return Boolean(node && [state.chatFade.bg1, state.chatFade.bgCustom].some(layer => layer && (node === layer || layer.contains(node))));
     },
     getStatus,
   });

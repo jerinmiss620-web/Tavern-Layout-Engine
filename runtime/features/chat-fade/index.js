@@ -153,7 +153,7 @@ export function createChatFadeModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.3',
+      version: '1.0.6',
       setEnabled,
       setBottomPaddingEnabled,
       refresh: engine.refresh,
