@@ -6,7 +6,7 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
   const CHAT_FADE_BOTTOM_PADDING_KEY = 'tle.chatFade.bottomPadding';
   const STYLE_ID = 'tle-chat-fade-engine-style';
-  const STYLE_TEXT = "/* Optional Fade Engine: active only when the user enables 渐隐侠. */\n#chat.tle-chat-fade-active {\n  --tle-chat-fade-edge: clamp(28px, 8vh, 76px);\n  -webkit-mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  -webkit-mask-repeat: no-repeat !important;\n  mask-repeat: no-repeat !important;\n  -webkit-mask-size: 100% 100% !important;\n  mask-size: 100% 100% !important;\n  mask-mode: alpha;\n}\n\n/* Optional latest-message clearance. Applied only while 渐隐侠 is enabled and its sub-option is checked. */\n#chat.tle-chat-fade-bottom-padding {\n  padding-block-end: 35px !important;\n}\n\n/*\n * Wallpaper mirror is painted by a free #chat pseudo-element.\n * It never creates a DOM child, so TT's bounded ChatSurface projection stays owned by TT.\n */\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-after::after {\n  content: \"\" !important;\n  position: sticky !important;\n  inset-block-start: 0 !important;\n  order: -2147483648 !important;\n  display: block !important;\n  flex: 0 0 auto !important;\n  align-self: flex-start !important;\n  box-sizing: border-box !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin-block: 0 calc(-1 * var(--tle-chat-fade-wallpaper-height, 0px)) !important;\n  margin-inline: 0 !important;\n  padding: 0 !important;\n  border: 0 !important;\n  overflow: hidden !important;\n  transform: translate(\n    var(--tle-chat-fade-wallpaper-left, 0px),\n    var(--tle-chat-fade-wallpaper-top, 0px)\n  ) !important;\n  z-index: -1 !important;\n  pointer-events: none !important;\n  contain: none !important;\n  background-color: var(--tle-chat-fade-wallpaper-color, transparent) !important;\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, repeat) !important;\n  background-attachment: var(--tle-chat-fade-wallpaper-attachment, scroll) !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n  filter: var(--tle-chat-fade-wallpaper-filter, none) !important;\n  opacity: var(--tle-chat-fade-wallpaper-opacity, 1) !important;\n  mix-blend-mode: var(--tle-chat-fade-wallpaper-mix, normal) !important;\n}\n\n/* Grid/row layouts use a fixed pseudo-layer and are clipped to the chat viewport. */\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-after::after {\n  position: fixed !important;\n  inset: auto !important;\n  left: var(--tle-chat-fade-wallpaper-left, 0px) !important;\n  top: var(--tle-chat-fade-wallpaper-top, 0px) !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  margin: 0 !important;\n  transform: none !important;\n  clip-path: inset(\n    var(--tle-chat-fade-clip-top, 0px)\n    var(--tle-chat-fade-clip-right, 0px)\n    var(--tle-chat-fade-clip-bottom, 0px)\n    var(--tle-chat-fade-clip-left, 0px)\n  ) !important;\n}\n\n/* Only used when both theme pseudo-elements are occupied and #chat has no image of its own. */\n#chat.tle-chat-fade-active.tle-chat-fade-background-fallback {\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, no-repeat) !important;\n  background-attachment: fixed !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n}";
+  const STYLE_TEXT = "/* Optional Fade Engine: active only when the user enables 渐隐侠. */\n#chat.tle-chat-fade-active:not(.tle-chat-fade-glass-safe) {\n  --tle-chat-fade-edge: clamp(28px, 8vh, 76px);\n  -webkit-mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  -webkit-mask-repeat: no-repeat !important;\n  mask-repeat: no-repeat !important;\n  -webkit-mask-size: 100% 100% !important;\n  mask-size: 100% 100% !important;\n  mask-mode: alpha;\n}\n\n/* Optional latest-message clearance. Applied only while 渐隐侠 is enabled and its sub-option is checked. */\n#chat.tle-chat-fade-bottom-padding {\n  padding-block-end: 35px !important;\n}\n\n/*\n * Wallpaper mirror is painted by a free #chat pseudo-element.\n * It never creates a DOM child, so TT's bounded ChatSurface projection stays owned by TT.\n */\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-after::after {\n  content: \"\" !important;\n  position: sticky !important;\n  inset-block-start: 0 !important;\n  order: -2147483648 !important;\n  display: block !important;\n  flex: 0 0 auto !important;\n  align-self: flex-start !important;\n  box-sizing: border-box !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin-block: 0 calc(-1 * var(--tle-chat-fade-wallpaper-height, 0px)) !important;\n  margin-inline: 0 !important;\n  padding: 0 !important;\n  border: 0 !important;\n  overflow: hidden !important;\n  transform: translate(\n    var(--tle-chat-fade-wallpaper-left, 0px),\n    var(--tle-chat-fade-wallpaper-top, 0px)\n  ) !important;\n  z-index: -1 !important;\n  pointer-events: none !important;\n  contain: none !important;\n  background-color: var(--tle-chat-fade-wallpaper-color, transparent) !important;\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, repeat) !important;\n  background-attachment: var(--tle-chat-fade-wallpaper-attachment, scroll) !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n  filter: var(--tle-chat-fade-wallpaper-filter, none) !important;\n  opacity: var(--tle-chat-fade-wallpaper-opacity, 1) !important;\n  mix-blend-mode: var(--tle-chat-fade-wallpaper-mix, normal) !important;\n}\n\n/* Grid/row layouts use a fixed pseudo-layer and are clipped to the chat viewport. */\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-after::after {\n  position: fixed !important;\n  inset: auto !important;\n  left: var(--tle-chat-fade-wallpaper-left, 0px) !important;\n  top: var(--tle-chat-fade-wallpaper-top, 0px) !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  margin: 0 !important;\n  transform: none !important;\n  clip-path: inset(\n    var(--tle-chat-fade-clip-top, 0px)\n    var(--tle-chat-fade-clip-right, 0px)\n    var(--tle-chat-fade-clip-bottom, 0px)\n    var(--tle-chat-fade-clip-left, 0px)\n  ) !important;\n}\n\n/* Only used when both theme pseudo-elements are occupied and #chat has no image of its own. */\n#chat.tle-chat-fade-active.tle-chat-fade-background-fallback {\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, no-repeat) !important;\n  background-attachment: fixed !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n}\n/* Glass-safe fade: mask the background replica, never the chat or its descendants. */\n.tle-chat-fade-edge-overlay {\n  position: fixed !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  border: 0 !important;\n  pointer-events: none !important;\n  user-select: none !important;\n  z-index: 1 !important;\n  -webkit-mask-repeat: no-repeat !important;\n  mask-repeat: no-repeat !important;\n  -webkit-mask-mode: alpha;\n  mask-mode: alpha;\n}\n";
   let chatFadeEnabled = Boolean(options.enabled);
   let chatFadeBottomPaddingEnabled = options.bottomPaddingEnabled !== false;
   const state = {
@@ -17,7 +17,7 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     },
     chatFade: {
       active: false, chat: null, paddingChat: null, bg1: null, pseudo: null,
-      renderMode: null, backgroundSource: null,
+      renderMode: null, backgroundSource: null, edgeOverlay: null,
       wallpaperObserver: null, wallpaperParentObserver: null, wallpaperThemeObserver: null,
       wallpaperParent: null, themeSurface: null, resizeObserver: null, resizeChat: null,
       wallpaperRaf: 0,
@@ -42,6 +42,7 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   // Optional Fade Engine. No mask, mirror DOM, or wallpaper observer is created
   // unless the user explicitly enables this feature in the TLE settings panel.
   const CHAT_FADE_CLASS = 'tle-chat-fade-active';
+  const GLASS_SAFE_CLASS = 'tle-chat-fade-glass-safe';
   const CHAT_FADE_BOTTOM_PADDING_CLASS = 'tle-chat-fade-bottom-padding';
 
   function setChatFadeStatus(message) {
@@ -191,11 +192,14 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   function clearChatFadeVisual(preserveWallpaperVariablesFor = null) {
+    state.chatFade.edgeOverlay?.remove();
+    state.chatFade.edgeOverlay = null;
     const chats = new Set([state.chatFade.chat, getChatFadeChat()]);
     for (const chat of chats) {
       if (!chat) continue;
       chat.classList.remove(
         CHAT_FADE_CLASS,
+        GLASS_SAFE_CLASS,
         CHAT_FADE_PSEUDO_BEFORE_CLASS,
         CHAT_FADE_PSEUDO_AFTER_CLASS,
         CHAT_FADE_FIXED_CLASS,
@@ -226,9 +230,9 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       const style = HOST_WIN.getComputedStyle(current);
       const backdrop = style.backdropFilter || style.webkitBackdropFilter || 'none';
       if (
-        style.transform !== 'none'
-        || style.perspective !== 'none'
-        || style.filter !== 'none'
+        (style.transform || 'none') !== 'none'
+        || (style.perspective || 'none') !== 'none'
+        || (style.filter || 'none') !== 'none'
         || backdrop !== 'none'
         || /paint|layout|strict|content/.test(style.contain || '')
         || /\b(transform|perspective|filter)\b/.test(style.willChange || '')
@@ -483,6 +487,103 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     }
   }
 
+  function hasChatThemeGlass(chat, chatCss) {
+    const hasBlur = css => {
+      const value = String(css?.backdropFilter || css?.webkitBackdropFilter || '').trim();
+      return value && value !== 'none' && !/^blur\(0(?:px)?\)$/.test(value);
+    };
+    if (hasBlur(chatCss)) return true;
+    // Native ST themes can apply blur even before any message has been mounted.
+    const blurStrength = Number.parseFloat(chatCss.getPropertyValue?.('--SmartThemeBlurStrength'));
+    if (blurStrength > 0) return true;
+    let inspected = 0;
+    for (let el = chat.lastElementChild, i = 0; el && i < 12 && inspected < 2; el = el.previousElementSibling, i++) {
+      if (!el.classList?.contains('mes')) continue;
+      inspected++;
+      for (const target of [el, el.querySelector('.mes_block'), el.querySelector('.mes_text'), el.querySelector('.mesAvatarWrapper')]) {
+        if (target && hasBlur(HOST_WIN.getComputedStyle(target))) return true;
+      }
+    }
+    return false;
+  }
+
+  function applyGlassSafeFade(chat, bg1, source, sourceStyle, sourceRect, sourceImg, mode) {
+    // A mask on #chat makes it a Backdrop Root. Nested message/avatar blur can
+    // then no longer sample the original page. Mask only an independent paint
+    // layer at the edges instead; do not insert children in the chat surface.
+    const chatRect = chat.getBoundingClientRect();
+    const parent = chat.parentElement;
+    const fallback = () => {
+      clearChatFadeVisual();
+      state.chatFade.chat = chat;
+      state.chatFade.renderMode = 'glass-safe-preserve';
+      setChatFadeStatus('渐隐侠：当前主题毛玻璃已保留；背景无法安全镜像，暂不应用渐隐遮罩。');
+      return false;
+    };
+    if (!parent || !sourceRect || !(sourceRect.width > 0 && sourceRect.height > 0)
+      || !(chatRect.width > 0 && chatRect.height > 0)
+      || (sourceStyle.filter && sourceStyle.filter !== 'none')
+      || (sourceStyle.opacity && Number(sourceStyle.opacity) !== 1)
+      || (sourceStyle.mixBlendMode && sourceStyle.mixBlendMode !== 'normal')
+      || chatFadeHasFixedContainingBlock(parent)) return fallback();
+    const left = chatRect.left - sourceRect.left;
+    const top = chatRect.top - sourceRect.top;
+    // If the selected background does not cover the viewport, don't create a
+    // visibly mismatched or partially clipped replica.
+    if (left < -1 || top < -1 || chatRect.right > sourceRect.right + 1 || chatRect.bottom > sourceRect.bottom + 1) return fallback();
+
+    if (state.chatFade.chat !== chat || state.chatFade.renderMode !== 'glass-safe-overlay') clearChatFadeVisual();
+    let overlay = state.chatFade.edgeOverlay;
+    if (!overlay || overlay.parentElement !== parent) {
+      overlay?.remove();
+      overlay = HOST_DOC.createElement('div');
+      overlay.className = 'tle-chat-fade-edge-overlay';
+      overlay.setAttribute('aria-hidden', 'true');
+      parent.appendChild(overlay);
+      state.chatFade.edgeOverlay = overlay;
+    }
+    let image = sourceStyle.backgroundImage || 'none';
+    let size = sourceStyle.backgroundSize || 'auto';
+    let position = sourceStyle.backgroundPosition || '0 0';
+    let repeat = sourceStyle.backgroundRepeat || 'repeat';
+    let attachment = sourceStyle.backgroundAttachment || 'scroll';
+    if (image === 'none' && sourceImg) {
+      const url = String(sourceImg.currentSrc || sourceImg.src || '');
+      if (!url) return fallback();
+      image = 'url(' + JSON.stringify(url) + ')';
+      const imgStyle = HOST_WIN.getComputedStyle(sourceImg);
+      const fit = imgStyle.objectFit || 'cover';
+      size = fit === 'fill' ? '100% 100%' : (fit === 'none' ? 'auto' : (fit === 'scale-down' ? 'contain' : fit));
+      position = imgStyle.objectPosition || '50% 50%';
+      repeat = 'no-repeat';
+      attachment = 'scroll';
+    }
+    const edge = 'clamp(28px, 8vh, 76px)';
+    const gradient = 'linear-gradient(to bottom, #000 0, transparent ' + edge + ', transparent calc(100% - ' + edge + '), #000 100%)';
+    const values = {
+      left: sourceRect.left + 'px', top: sourceRect.top + 'px', width: sourceRect.width + 'px', height: sourceRect.height + 'px',
+      'background-image': image, 'background-size': size, 'background-position': position, 'background-repeat': repeat,
+      'background-attachment': attachment, 'background-color': sourceStyle.backgroundColor || 'transparent',
+      'background-origin': sourceStyle.backgroundOrigin || 'padding-box', 'background-clip': sourceStyle.backgroundClip || 'border-box',
+      'background-blend-mode': sourceStyle.backgroundBlendMode || 'normal',
+      'mask-image': gradient, '-webkit-mask-image': gradient,
+      'mask-size': chatRect.width + 'px ' + chatRect.height + 'px', '-webkit-mask-size': chatRect.width + 'px ' + chatRect.height + 'px',
+      'mask-position': left + 'px ' + top + 'px', '-webkit-mask-position': left + 'px ' + top + 'px',
+    };
+    for (const [property, value] of Object.entries(values)) {
+      if (overlay.style.getPropertyValue(property) !== value) overlay.style.setProperty(property, value, 'important');
+    }
+    if (!chat.classList.contains(GLASS_SAFE_CLASS)) chat.classList.add(GLASS_SAFE_CLASS);
+    if (!chat.classList.contains(CHAT_FADE_CLASS)) chat.classList.add(CHAT_FADE_CLASS);
+    state.chatFade.chat = chat;
+    state.chatFade.bg1 = bg1 || null;
+    state.chatFade.active = true;
+    state.chatFade.backgroundSource = mode;
+    state.chatFade.renderMode = 'glass-safe-overlay';
+    setChatFadeStatus('渐隐侠已启用：主题毛玻璃兼容模式，仅在上下边缘绘制独立渐隐层，保留消息与头像的原始毛玻璃。');
+    return true;
+  }
+
   function createChatFadeMirror() {
     if (!chatFadeEnabled || state.destroyed) return false;
     syncChatFadeBottomPadding();
@@ -540,6 +641,22 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       setChatFadeStatus('渐隐侠暂不可用：当前浏览器不支持 CSS Mask。未改变聊天显示。');
       return false;
     }
+
+    if (hasChatThemeGlass(chat, chatCss)) {
+      let source = backgroundMode === 'page' ? pageBackground.element : bg1;
+      const sourceStyle = backgroundMode === 'page' ? pageBackground.style : bgCss;
+      let sourceRect = backgroundMode === 'wallpaper' ? bgRect : source.getBoundingClientRect();
+      // Fixed document backgrounds are positioned against the viewport, not
+      // the document's potentially scrolling content box.
+      if (backgroundMode === 'page' && (source === HOST_DOC.documentElement || String(sourceStyle.backgroundAttachment).split(',').every(v => v.trim() === 'fixed'))) {
+        const width = HOST_DOC.documentElement.clientWidth || HOST_WIN.innerWidth;
+        const height = HOST_DOC.documentElement.clientHeight || HOST_WIN.innerHeight;
+        if (width > 0 && height > 0) sourceRect = { left: 0, top: 0, right: width, bottom: height, width, height };
+      }
+      return applyGlassSafeFade(chat, bg1, source, sourceStyle, sourceRect, backgroundMode === 'wallpaper' && !hasBgImage ? sourceImg : null, backgroundMode);
+    }
+
+    if (state.chatFade.renderMode === 'glass-safe-overlay' || state.chatFade.renderMode === 'glass-safe-preserve') clearChatFadeVisual();
 
     // An active CSS-only mask follows the live chat box automatically.
     // Theme notifications still re-evaluate the actual computed backgrounds,
@@ -697,7 +814,10 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     // messages inside the same active chat does not change their ownership.
     // Theme/resize signals and an actual chat-root replacement still refresh.
     if (state.chatFade.active && state.chatFade.backgroundSource === 'page'
-      && state.chatFade.chat === chat && chat?.classList.contains(CHAT_FADE_CLASS)) return;
+      && state.chatFade.chat === chat && chat?.classList.contains(CHAT_FADE_CLASS)) {
+      const themeGlass = hasChatThemeGlass(chat, HOST_WIN.getComputedStyle(chat));
+      if (themeGlass === chat.classList.contains(GLASS_SAFE_CLASS)) return;
+    }
     scheduleChatFadeRefresh();
   }
 

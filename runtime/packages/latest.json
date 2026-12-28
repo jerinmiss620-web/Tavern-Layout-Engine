@@ -4,7 +4,7 @@
   "api_version": 3,
   "version": "0.3.537",
   "channel": "stable",
-  "revision": 35,
+  "revision": 36,
   "packages": [
     {
       "id": "host.workspaces",
@@ -225,7 +225,7 @@
     {
       "id": "chat.fade",
       "name": "渐隐侠",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -234,11 +234,11 @@
         "service:chat-context"
       ],
       "global_name": "TLEPackages.chatFade",
-      "source_path": "runtime/packages/chat.fade/v1.0.4/chat.fade.js",
-      "source_commit": "6bc4834c5219bd9c7b03cce01f172ebbba903a98",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6bc4834c5219bd9c7b03cce01f172ebbba903a98/runtime/packages/chat.fade/v1.0.4/chat.fade.js",
-      "sha256": "12662438de3ede03d964450c4df25f06ad8cacd768053f764714345cac1d6309",
-      "size_bytes": 42879,
+      "source_path": "runtime/packages/chat.fade/v1.0.5/chat.fade.js",
+      "source_commit": "33fc6fda951c942eec62a867b5dc6680028006d8",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/33fc6fda951c942eec62a867b5dc6680028006d8/runtime/packages/chat.fade/v1.0.5/chat.fade.js",
+      "sha256": "14db16356fafed048a155a1efbd132791ea9fe144994e5e4001078aaf1da5199",
+      "size_bytes": 51568,
       "order": 55
     },
     {

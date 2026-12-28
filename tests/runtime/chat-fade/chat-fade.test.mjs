@@ -373,3 +373,35 @@ test('Chat Fade ignores transient message-only visual guard sheets at scroll bou
     h.dom.window.close();
   }
 });
+
+test('glass theme fades through an independent edge replica, never masking the chat or changing its message glass', async () => {
+  const h = createHarness();
+  const { core, doc, win } = h;
+  const chat = doc.getElementById('chat');
+  doc.body.style.backgroundImage = '';
+  doc.documentElement.style.backgroundImage = 'linear-gradient(red, blue)';
+  doc.documentElement.style.backgroundAttachment = 'fixed';
+  chat.style.setProperty('--SmartThemeBlurStrength', '5px');
+  const body = doc.createElement('div');
+  body.className = 'mes_text';
+  body.style.setProperty('backdrop-filter', 'blur(5px)');
+  chat.querySelector('.mes').appendChild(body);
+  const children = chat.children.length;
+  core.register(chatFade);
+  await core.start('chat.fade');
+  dispatchChange(win, h.enabledInput, true);
+  assert.ok(chat.classList.contains('tle-chat-fade-glass-safe'));
+  const layer = doc.querySelector('.tle-chat-fade-edge-overlay');
+  assert.ok(layer);
+  assert.equal(layer.parentNode, chat.parentNode);
+  assert.equal(chat.children.length, children);
+  assert.match(layer.style.getPropertyValue('mask-image'), /linear-gradient/);
+  assert.match(doc.getElementById('tle-chat-fade-engine-style').textContent, /#chat\.tle-chat-fade-active:not\(\.tle-chat-fade-glass-safe\)/);
+  assert.equal(body.style.getPropertyValue('backdrop-filter'), 'blur(5px)');
+  await settleObservers(); h.flushFrames();
+  assert.equal(doc.querySelectorAll('.tle-chat-fade-edge-overlay').length, 1);
+  dispatchChange(win, h.enabledInput, false);
+  assert.equal(doc.querySelector('.tle-chat-fade-edge-overlay'), null);
+  assert.equal(chat.classList.contains('tle-chat-fade-glass-safe'), false);
+  await core.stop('chat.fade'); h.dom.window.close();
+});
