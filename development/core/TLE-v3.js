@@ -14512,7 +14512,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     "/* Nav text color is limited to text nodes; icon trees are not recolored. */",
     'body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-drawer-label, body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-v3-nav-owned-drawer, #tle-nav-entry > :is(span,strong,small), body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder :is(.tle-workspace-greeting,.tle-workspace-subtitle,.tle-v3-info-title,.tle-v3-info-value,.tle-v3-info-copy,.tle-v3-info-arrow,.tle-v3-info-empty) { color:var(--tle-nav-text-color,#fff) !important; }',
     "/* Structural repair is opt-in and only restores #chat and #form_sheld under #sheld. */",
-    'body[data-tle-compat-structure-repair="true"] #sheld#sheld#sheld #chat#chat { position:relative !important; inset:auto !important; flex:1 1 auto !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow-y:auto !important; }',
+    'body[data-tle-compat-structure-repair="true"] #sheld#sheld#sheld #chat#chat { position:relative !important; inset:auto !important; flex:1 1 0px !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow-y:auto !important; }',
     'body[data-tle-compat-structure-repair="true"] #sheld#sheld#sheld #form_sheld#form_sheld { position:relative !important; inset:auto !important; flex:0 0 auto !important; }',
     "/* Solid surface repair is scoped to TLE rail and Engine Hub only. */",
     'body[data-tle-compat-panel-bg="true"] #top-settings-holder#top-settings-holder#top-settings-holder, body[data-tle-compat-panel-bg="true"] #tle-control-panel#tle-control-panel#tle-control-panel { background-color:var(--SmartThemeBlurTintColor,#282027) !important; background-color:rgb(from var(--SmartThemeBlurTintColor,#282027) r g b / 1) !important; }',
@@ -21977,7 +21977,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.538";
+  var version = "0.3.539";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

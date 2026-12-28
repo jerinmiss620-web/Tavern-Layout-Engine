@@ -183,7 +183,7 @@ test('Information Station restores its built-in providers, visibility and native
       'body[data-tle-compat-layer-repair]',
       'data-tle-compat-nav-repair',
       'data-tle-compat-nav-text',
-      'body[data-tle-compat-structure-repair]',
+      'body[data-tle-compat-structure-repair="true"]',
       'body[data-tle-compat-panel-bg]',
     ]) assert.ok(navigationStyle.includes(selector), 'Stable navigation compatibility selector missing: ' + selector);
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?max-height:\s*none;[\s\S]*?margin:\s*2px 0 0;[\s\S]*?padding:\s*2px 0 0;/,

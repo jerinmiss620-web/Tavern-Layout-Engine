@@ -63,7 +63,12 @@ function createHarness({ enabled, bottomPadding } = {}) {
   const nativeGetComputedStyle = win.getComputedStyle.bind(win);
   let pseudoReads = 0;
   let themeOwnsBefore = false;
+  let computedStyleOverride = null;
   win.getComputedStyle = (element, pseudo) => {
+    if (computedStyleOverride) {
+      const overridden = computedStyleOverride(element, pseudo, nativeGetComputedStyle);
+      if (overridden !== undefined) return overridden;
+    }
     if (pseudo) {
       pseudoReads++;
       return { content: pseudo === '::before' && themeOwnsBefore ? '"theme decoration"' : 'none' };
@@ -114,6 +119,7 @@ function createHarness({ enabled, bottomPadding } = {}) {
     dom, win, doc, core, chatContext, subscriptions, rootObservers, rafs, flushFrames,
     get pseudoReads() { return pseudoReads; },
     set themeOwnsBefore(value) { themeOwnsBefore = Boolean(value); },
+    set computedStyleOverride(value) { computedStyleOverride = value; },
     get activeResizeObservers() { return activeResizeObservers; },
     get activeMutationObservers() { return activeMutationObservers; },
     get enabledInput() { return doc.querySelector('[data-tle-setting="chat-fade-enabled"]'); },
@@ -394,10 +400,8 @@ test('glass mode fades only real edge surfaces, retains layered paints and clean
   };
   const a = makeMessage(0, 100), b = makeMessage(250, 350), c = makeMessage(580, 680);
   chat.replaceChildren(a.node, b.node, c.node);
-  const originalComputed = win.getComputedStyle;
-  win.getComputedStyle = (node, pseudo) => {
-    if (!pseudo && node.matches?.('.mes_text, .mesAvatarWrapper')) return {backdropFilter:'blur(5px)',maskImage:'none'};
-    return originalComputed(node, pseudo);
+  h.computedStyleOverride = (node, pseudo) => {
+    if (!pseudo && node.matches?.('.mes_text, .mesAvatarWrapper')) return { backdropFilter: 'blur(5px)', maskImage: 'none' };
   };
   core.register(chatFade);
   await core.start('chat.fade');
@@ -470,5 +474,44 @@ test('wallpaper-backed glass theme keeps its original full-message fade and nati
     assert.equal(chat.style.getPropertyValue('container-name'), 'mes-container');
     assert.equal(doc.getElementById('tle-chat-fade-engine-style'), null);
     assert.equal(h.activeMutationObservers, 0);
+  } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
+});
+
+test('non-glass themes with SmartThemeBlurStrength > 0 stay on page mask and sticky pseudo suppresses horizontal overflow', async () => {
+  const h = createHarness({ enabled: true });
+  const { core, doc, win } = h;
+  const chat = doc.getElementById('chat');
+  doc.body.style.backgroundImage = 'linear-gradient(#eee, #ccc)';
+  chat.style.setProperty('--SmartThemeBlurStrength', '10px');
+  chat.innerHTML = '<div class="mes"><div class="mesAvatarWrapper"></div><div class="mes_block"><div class="mes_text">plain</div></div></div>';
+  h.computedStyleOverride = (node, pseudo) => {
+    if (!pseudo && node.matches?.('#chat, .mes, .mes_block, .mes_text, .mesAvatarWrapper')) {
+      return {
+        backdropFilter: 'none',
+        webkitBackdropFilter: 'none',
+        display: 'block',
+        visibility: 'visible',
+        backgroundColor: 'transparent',
+        backgroundImage: 'none',
+        getPropertyValue: key => key === '--SmartThemeBlurStrength' ? '10px' : '',
+      };
+    }
+  };
+  core.register(chatFade);
+  try {
+    await core.start('chat.fade'); await settleObservers(); h.flushFrames();
+    assert.equal(chat.classList.contains('tle-chat-fade-glass-safe'), false,
+      'mounted messages with backdrop-filter: none must not enter glass-edge-surfaces');
+    assert.ok(chat.classList.contains('tle-chat-fade-active'));
+    const styleText = doc.getElementById('tle-chat-fade-engine-style')?.textContent || '';
+    assert.match(styleText, /#chat\.tle-chat-fade-active\.tle-chat-fade-pseudo-before,\s*#chat\.tle-chat-fade-active\.tle-chat-fade-pseudo-after\s*\{\s*overflow-x: hidden !important;/);
+
+    // Before any messages mount, preserve fallback detection from --SmartThemeBlurStrength.
+    chat.innerHTML = '';
+    dispatchChange(win, h.enabledInput, false);
+    dispatchChange(win, h.enabledInput, true);
+    h.flushFrames();
+    assert.ok(chat.classList.contains('tle-chat-fade-glass-safe'),
+      'empty chat still falls back to --SmartThemeBlurStrength > 0');
   } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
 });
