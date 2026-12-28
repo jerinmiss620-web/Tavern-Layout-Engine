@@ -56,6 +56,8 @@ test('chat structure repair is session-only and automatically closes when the ho
   service.start();
   assert.equal(service.setSetting('structureRepair', true), true);
   assert.equal(window.document.body.getAttribute('data-tle-compat-structure-repair'), 'true');
+  assert.match(window.document.getElementById('tle-v3-host-compatibility-style').textContent,
+    /body\[data-tle-compat-structure-repair="true"\] #sheld#sheld#sheld #chat#chat\s*\{[^}]*flex:1 1 0px !important;/);
   assert.equal(window.localStorage.getItem('tle.compatibility.structureRepair'), null);
 
   const themeSelect = window.document.getElementById('themes');
