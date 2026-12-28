@@ -42,7 +42,7 @@ async function exerciseHost(kind) {
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
     '<main id="chat"><div class="mes">message</div></main>' +
-    '<section id="form_sheld"><input type="checkbox" data-tle-setting="scroll-bottom-enabled"></section>' +
+    '<section id="form_sheld"><input type="checkbox" data-tle-setting="scroll-bottom-enabled"><button id="mes_stop" hidden>Stop</button></section>' +
     '</body></html>',
     { url: 'https://scroll-bottom-' + kind + '.test/', pretendToBeVisual: true },
   );
@@ -83,6 +83,9 @@ async function exerciseHost(kind) {
     clientHeight: { configurable: true, writable: true, value: 500 },
   });
   chat.scrollTop = 200;
+  const nativeStop = doc.getElementById('mes_stop');
+  // jsdom has no layout boxes; simulate the native stop button being rendered.
+  nativeStop.getClientRects = () => nativeStop.hidden ? [] : [{ width: 32, height: 32 }];
 
   const eventSource = createEventSource();
   const eventTypes = Object.freeze(Object.fromEntries(EVENT_KEYS.map(key => [key, key])));
@@ -130,7 +133,12 @@ async function exerciseHost(kind) {
 
   eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
   flushFrames();
-  assert.equal(button.dataset.mode, 'generating', kind + ': generation start must update the indicator');
+  assert.equal(button.dataset.mode, 'return', kind + ': intent alone may be a slash command');
+  nativeStop.hidden = false;
+  await Promise.resolve(); // deliver the native stop-button MutationObserver
+  flushFrames();
+  assert.equal(button.dataset.mode, 'generating', kind + ': verified native generation must update the indicator');
+  nativeStop.hidden = true;
   eventSource.emit('GENERATION_ENDED');
   flushFrames();
   assert.equal(button.dataset.mode, 'return', kind + ': generation end must restore the return control');
