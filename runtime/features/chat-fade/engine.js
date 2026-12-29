@@ -447,9 +447,30 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       node.id === 'sheld' || Boolean(node.querySelector?.('#sheld'))
     );
 
+    // Quick UI locks body scrolling. A real size change is covered by the
+    // existing ResizeObserver. Compare class tokens, never discard a whole
+    // mutation batch: a picker can apply a new theme as it closes.
+    const scrollLock = 'tle-quick-modal-open';
+    const withoutLock = value => value.split(/[\t\n\f\r ]+/)
+      .filter(token => token && token !== scrollLock).join(' ');
     const themeObserver = new HOST_WIN.MutationObserver(records => {
       const relevant = records.some(record => {
-        if (record.type === 'attributes' && themeAncestors.has(record.target)) return true;
+        if (record.type === 'attributes' && themeAncestors.has(record.target)) {
+          if (hasResizeObserver && record.target === HOST_DOC.body && record.attributeName === 'class') {
+            const previous = record.oldValue || '';
+            const current = record.target.getAttribute('class') || '';
+            if ((previous.includes(scrollLock) || current.includes(scrollLock))
+                && withoutLock(previous) === withoutLock(current)) return false;
+          }
+          return true;
+        }
+
+        // Quick UI installs this scoped sheet lazily on first open. Keep
+        // observing subsequent edits, removals and unrelated stylesheets.
+        if (hasResizeObserver && record.target === HOST_DOC.head && record.type === 'childList'
+            && record.addedNodes.length === 1 && !record.removedNodes.length
+            && record.addedNodes[0].tagName === 'STYLE' && record.addedNodes[0].id === 'tle-v3-quick-ui-style'
+            && HOST_DOC.body?.classList.contains(scrollLock)) return false;
 
         const target = record.target?.nodeType === 1
           ? record.target
@@ -470,6 +491,7 @@ export function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
         attributes: true,
         attributeFilter: ['class', 'style', 'data-theme', 'data-theme-name', 'data-theme-mode'],
       };
+      if (hasResizeObserver && ancestor === HOST_DOC.body) options.attributeOldValue = true;
       if (ancestor === HOST_DOC.body || ancestor === parent || ancestor === customParent) options.childList = true;
       if (ancestor === hostSurface) options.childList = true;
       themeObserver.observe(ancestor, options);
