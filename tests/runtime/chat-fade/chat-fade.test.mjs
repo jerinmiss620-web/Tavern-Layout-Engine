@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { createQuickUIService } from '../../../runtime/core/quick-ui.js';
 import { createCoreRuntime } from '../../../runtime/core/index.js';
 import { createHostService } from '../../../runtime/core/host-service.js';
 import { createChatContextService } from '../../../runtime/core/chat-context.js';
 import { definition as chatFade } from '../../../runtime/features/chat-fade/entry.js';
 
-function createHarness({ enabled, bottomPadding } = {}) {
+function createHarness({ enabled, bottomPadding, hasResizeObserver = true } = {}) {
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body style="background-image:linear-gradient(135deg, #e8f4fc, #c2d9e8)">' +
     '<div id="sheld"></div><div id="bg1" style="display:block;visibility:visible;opacity:1"></div>' +
@@ -38,14 +39,15 @@ function createHarness({ enabled, bottomPadding } = {}) {
   };
 
   let activeResizeObservers = 0;
+  let notifyResize;
   class ResizeObserverStub {
-    constructor(callback) { this.callback = callback; this.active = true; activeResizeObservers++; }
+    constructor(callback) { this.callback = callback; this.active = true; activeResizeObservers++; notifyResize = callback; }
     observe() {}
     disconnect() {
       if (this.active) { this.active = false; activeResizeObservers--; }
     }
   }
-  Object.defineProperty(win, 'ResizeObserver', { configurable: true, value: ResizeObserverStub });
+  Object.defineProperty(win, 'ResizeObserver', { configurable: true, value: hasResizeObserver ? ResizeObserverStub : undefined });
   Object.defineProperty(win, 'CSS', {
     configurable: true,
     value: { supports: (property, value) => property === 'mask-image' && value.includes('linear-gradient') },
@@ -120,6 +122,7 @@ function createHarness({ enabled, bottomPadding } = {}) {
     get pseudoReads() { return pseudoReads; },
     set themeOwnsBefore(value) { themeOwnsBefore = Boolean(value); },
     set computedStyleOverride(value) { computedStyleOverride = value; },
+    resize() { notifyResize(); },
     get activeResizeObservers() { return activeResizeObservers; },
     get activeMutationObservers() { return activeMutationObservers; },
     get enabledInput() { return doc.querySelector('[data-tle-setting="chat-fade-enabled"]'); },
@@ -304,6 +307,84 @@ test('Chat Fade skips wallpaper geometry for an empty or hidden layer and restor
   }
 });
 
+
+test('Quick UI open, replacement and close leave the wallpaper mirror intact without masking real theme changes', async () => {
+  const h = createHarness({ enabled: true });
+  const { core, doc, win } = h;
+  const ui = createQuickUIService({ hostWindow: win, hostDocument: doc });
+  const view = ui.createModuleView({ id: 'information-station', signal: new win.AbortController().signal });
+  const chat = doc.getElementById('chat');
+  const bg = doc.getElementById('bg1');
+  doc.body.style.backgroundImage = 'none';
+  doc.body.className = 'theme-a compact';
+  bg.style.backgroundImage = 'url("https://chat-fade.test/paper.png")';
+  const flush = async () => { await settleObservers(); h.flushFrames(); await settleObservers(); };
+  let writes = 0;
+  const observer = new win.MutationObserver(rows => { writes += rows.length; });
+  core.register(chatFade);
+  try {
+    await core.start('chat.fade');
+    await flush();
+    assert.ok(chat.classList.contains('tle-chat-fade-pseudo-before'));
+    const before = h.pseudoReads;
+    observer.observe(chat, { attributes: true, attributeFilter: ['class', 'style'] });
+    for (let i = 0; i < 3; i++) {
+      view.makePanel('A', null, 'picker');
+      await flush();
+      view.makePanel('B', null, 'picker');
+      await flush();
+      doc.querySelector('.tle-quick-close').click();
+      await flush();
+    }
+    assert.equal(h.pseudoReads, before, 'no pseudo-element probes even on first open');
+    assert.equal(writes, 0, 'never remove or reapply the mask for the scroll lock');
+
+    view.makePanel('resized', null, 'picker');
+    h.resize();
+    await flush();
+    assert.ok(h.pseudoReads > before, 'real resize still resynchronizes the mirror while locked');
+    view.closePanel();
+    await flush();
+
+    view.makePanel('C', null, 'picker');
+    doc.body.classList.replace('theme-a', 'theme-b');
+    h.themeOwnsBefore = true;
+    await flush();
+    assert.ok(chat.classList.contains('tle-chat-fade-pseudo-after'), 'theme class in the same batch still wins');
+    view.closePanel();
+    bg.style.backgroundImage = 'url("https://chat-fade.test/second.png")';
+    await flush();
+    assert.match(chat.style.getPropertyValue('--tle-chat-fade-wallpaper-image'), /second[.]png/);
+    h.themeOwnsBefore = false;
+    doc.getElementById('tle-v3-quick-ui-style').textContent += ' #chat::before { content: none; }';
+    await flush();
+    assert.ok(chat.classList.contains('tle-chat-fade-pseudo-before'), 'later edits to the sheet are still observed');
+    doc.body.classList.add('tle-quick-modal-open-custom');
+    h.themeOwnsBefore = true;
+    await flush();
+    assert.ok(chat.classList.contains('tle-chat-fade-pseudo-after'), 'similarly named classes are not exempt');
+  } finally {
+    observer.disconnect(); ui.destroy(); await core.destroy(); h.chatContext.destroy(); h.dom.window.close();
+  }
+});
+
+test('Quick UI retains full wallpaper refresh on hosts without ResizeObserver', async () => {
+  const h = createHarness({ enabled: true, hasResizeObserver: false });
+  const { doc, core } = h;
+  doc.body.style.backgroundImage = 'none';
+  doc.getElementById('bg1').style.backgroundImage = 'url("https://chat-fade.test/paper.png")';
+  core.register(chatFade);
+  try {
+    await core.start('chat.fade');
+    await settleObservers(); h.flushFrames();
+    const before = h.pseudoReads;
+    doc.body.classList.add('tle-quick-modal-open');
+    await settleObservers(); h.flushFrames();
+    assert.ok(h.pseudoReads > before);
+  } finally {
+    await core.destroy(); h.chatContext.destroy(); h.dom.window.close();
+  }
+});
 
 test('Chat Fade ignores transient message-only visual guard sheets at scroll boundaries, but refreshes theme sheets', async () => {
   const h = createHarness({ enabled: true });
