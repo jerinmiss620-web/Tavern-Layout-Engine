@@ -17,10 +17,11 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   // SVG 图标（纯矢量，不依赖外部图标库版本）
   const ICONS = {
     grab: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.2"/><circle cx="10.5" cy="3.5" r="1.2"/><circle cx="5.5" cy="8" r="1.2"/><circle cx="10.5" cy="8" r="1.2"/><circle cx="5.5" cy="12.5" r="1.2"/><circle cx="10.5" cy="12.5" r="1.2"/></svg>',
-    settings: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-    refresh: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+    jump: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-    search: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     clear: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M16 3H8v2h1v5l-2 2v2h4v7l1 1 1-1v-7h4v-2l-2-2V5h1V3z"/></svg>',
   };
@@ -113,6 +114,14 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   const styleEl=parentDoc.createElement('style');styleEl.id=STYLE_ID;
   styleEl.textContent=`
     #tle-quick-picker[data-tle-quick-panel="helper-script-menu"]>.tle-quick-picker-surface{width:min(760px,calc(100vw - 32px));height:min(760px,82dvh);max-height:calc(100dvh - 32px);min-height:280px}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-heading{gap:6px}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-title{margin-inline-end:auto}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-heading-actions{gap:6px}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-heading-actions>button{display:grid;flex:0 0 34px;place-items:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;margin:0;border:0;border-radius:9px;color:inherit;background:rgb(127 127 127 / 12%);line-height:1;box-shadow:none;cursor:pointer}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-heading-actions>button:hover{background:rgb(127 127 127 / 22%)}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-heading-actions>button.is-active{color:var(--SmartThemeQuoteColor,inherit);background:color-mix(in srgb,var(--SmartThemeQuoteColor,currentColor) 18%,transparent);outline:1px solid color-mix(in srgb,var(--SmartThemeQuoteColor,currentColor) 55%,transparent);outline-offset:-1px}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-heading-actions>button>svg{display:block;width:15px;height:15px;flex:none}
+    #tle-quick-picker[data-tle-quick-panel="helper-script-menu"] .tle-quick-heading-actions>button:focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:-2px}
     #${ROOT_ID}{display:flex;flex:1 1 auto;flex-direction:column;gap:8px;width:100%;min-width:0;min-height:0;color:var(--SmartThemeBodyColor,inherit);font:inherit}
     #${ROOT_ID} *,#${ROOT_ID} *::before,#${ROOT_ID} *::after{box-sizing:border-box}
     #${ROOT_ID} .thq-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:0 0 auto}
@@ -202,10 +211,10 @@ export function createHelperScriptMenu({ host, panel, signal, onJump }) {
   panel.body.appendChild(rootEl);
   const headerActions=panel.headingActions;headerActions.hidden=false;
   headerActions.innerHTML=`
-    <button type="button" class="menu_button thq-btn-jump" title="跳转到酒馆助手原生脚本折叠内容">跳转</button>
-    <button type="button" class="menu_button menu_button_icon thq-icon-btn thq-btn-settings" title="自定义默认打开页" aria-label="自定义默认打开页">${ICONS.settings}</button>
-    <button type="button" class="menu_button menu_button_icon thq-icon-btn thq-btn-search" title="搜索脚本" aria-label="搜索脚本">${ICONS.search}</button>
-    <button type="button" class="menu_button menu_button_icon thq-icon-btn thq-btn-refresh" title="刷新列表" aria-label="刷新列表">${ICONS.refresh}</button>
+    <button type="button" class="thq-icon-btn thq-btn-jump" title="直达扩展程序 → 酒馆助手脚本" aria-label="直达扩展程序 → 酒馆助手脚本">${ICONS.jump}</button>
+    <button type="button" class="thq-icon-btn thq-btn-settings" title="自定义默认打开页" aria-label="自定义默认打开页">${ICONS.settings}</button>
+    <button type="button" class="thq-icon-btn thq-btn-search" title="搜索脚本" aria-label="搜索脚本">${ICONS.search}</button>
+    <button type="button" class="thq-icon-btn thq-btn-refresh" title="刷新列表" aria-label="刷新列表">${ICONS.refresh}</button>
   `;
   const jumpBtnEl=headerActions.querySelector('.thq-btn-jump'),refreshBtnEl=headerActions.querySelector('.thq-btn-refresh');
   const searchBtnEl=headerActions.querySelector('.thq-btn-search'),settingsBtnEl=headerActions.querySelector('.thq-btn-settings');

@@ -1407,6 +1407,39 @@ export function createChatToolsUI(options = {}) {
   let externalRoots = new Set();
   let hitShadowRoots = new WeakSet();
   let shellRoots = new WeakSet();
+  let pendingShadowChecks = new Set();
+  let pendingShadowTimer = 0;
+  const isTransientHostNode = root => {
+    if (!root || root.nodeType !== 1) return false;
+    const id = String(root.id || '');
+    if (/^(?:autoComplete|autocomplete|select2-|tippy-|ui-id-|toast-|extensionsMenu|qr--)/i.test(id)) return true;
+    const cls = typeof root.className === 'string' ? root.className : '';
+    return Boolean(cls && /(?:^|\s)(?:autoComplete\w*|autocomplete\w*|select2-(?:container|dropdown)|ui-(?:menu|autocomplete|tooltip|dialog)|tippy-box|toast-container|ctx-menu|extensions_menu)(?:\s|$)/i.test(cls));
+  };
+  function flushPendingShadowChecks() {
+    pendingShadowTimer = 0;
+    if (!externalObserver) {
+      pendingShadowChecks.clear();
+      return;
+    }
+    const batch = Array.from(pendingShadowChecks);
+    pendingShadowChecks.clear();
+    for (const root of batch) {
+      if (!root?.isConnected || root.parentElement !== hostDocument.body || !root.shadowRoot) continue;
+      if (hitShadowRoots.has(root.shadowRoot) || shellRoots.has(root.shadowRoot)) continue;
+      let isFixed = root.style?.position === 'fixed';
+      if (!isFixed) {
+        try { isFixed = hostWindow.getComputedStyle(root).position === 'fixed'; } catch {}
+      }
+      if (isFixed) observeShadowShell(root.shadowRoot);
+    }
+  }
+  function queueShadowCheck(root) {
+    if (!root?.shadowRoot) return;
+    pendingShadowChecks.add(root);
+    if (pendingShadowTimer) return;
+    pendingShadowTimer = hostWindow.setTimeout?.(flushPendingShadowChecks, 80) || 0;
+  }
   const externalMutationOptions = {
     childList: true, subtree: true, attributes: true,
     attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden'],
@@ -1435,7 +1468,7 @@ export function createChatToolsUI(options = {}) {
     // Direct body-level app roots can toggle visibility without being inserted
     // again. Observe their own state, not the chat/message subtree.
     for (const root of hostDocument.body.children) {
-      if (root.matches('#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]') || isTleOwnedOverlayElement(root)) continue;
+      if (root.matches('#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]') || isTleOwnedOverlayElement(root) || isTransientHostNode(root)) continue;
       nextRoots.add(root);
     }
     if (nextRoots.size === externalRoots.size && [...nextRoots].every(root => externalRoots.has(root))) return;
@@ -1447,8 +1480,10 @@ export function createChatToolsUI(options = {}) {
     for (const root of externalRoots) {
       externalObserver.observe(root, externalMutationOptions);
       if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
-      else if (root.shadowRoot && hostWindow.getComputedStyle(root).position === 'fixed') {
-        observeShadowShell(root.shadowRoot);
+      else if (root.shadowRoot) {
+        // Avoid synchronous getComputedStyle inside MutationObserver microtasks.
+        if (root.style?.position === 'fixed') observeShadowShell(root.shadowRoot);
+        else queueShadowCheck(root);
       }
     }
   }
@@ -1699,6 +1734,9 @@ export function createChatToolsUI(options = {}) {
     detectedExternalSurface = null;
     externalObserver?.disconnect();
     externalObserver = null;
+    if (pendingShadowTimer) hostWindow.clearTimeout?.(pendingShadowTimer);
+    pendingShadowTimer = 0;
+    pendingShadowChecks.clear();
     if (surfaceFrame) hostWindow.cancelAnimationFrame?.(surfaceFrame);
     if (surfaceTimer) hostWindow.clearTimeout(surfaceTimer);
     surfaceFrame = 0;

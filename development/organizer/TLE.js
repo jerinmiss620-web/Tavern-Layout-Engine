@@ -9918,6 +9918,42 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
     let externalRoots = /* @__PURE__ */ new Set();
     let hitShadowRoots = /* @__PURE__ */ new WeakSet();
     let shellRoots = /* @__PURE__ */ new WeakSet();
+    let pendingShadowChecks = /* @__PURE__ */ new Set();
+    let pendingShadowTimer = 0;
+    const isTransientHostNode = (root) => {
+      if (!root || root.nodeType !== 1) return false;
+      const id = String(root.id || "");
+      if (/^(?:autoComplete|autocomplete|select2-|tippy-|ui-id-|toast-|extensionsMenu|qr--)/i.test(id)) return true;
+      const cls = typeof root.className === "string" ? root.className : "";
+      return Boolean(cls && /(?:^|\s)(?:autoComplete\w*|autocomplete\w*|select2-(?:container|dropdown)|ui-(?:menu|autocomplete|tooltip|dialog)|tippy-box|toast-container|ctx-menu|extensions_menu)(?:\s|$)/i.test(cls));
+    };
+    function flushPendingShadowChecks() {
+      pendingShadowTimer = 0;
+      if (!externalObserver) {
+        pendingShadowChecks.clear();
+        return;
+      }
+      const batch = Array.from(pendingShadowChecks);
+      pendingShadowChecks.clear();
+      for (const root of batch) {
+        if (!root?.isConnected || root.parentElement !== hostDocument2.body || !root.shadowRoot) continue;
+        if (hitShadowRoots.has(root.shadowRoot) || shellRoots.has(root.shadowRoot)) continue;
+        let isFixed = root.style?.position === "fixed";
+        if (!isFixed) {
+          try {
+            isFixed = hostWindow2.getComputedStyle(root).position === "fixed";
+          } catch {
+          }
+        }
+        if (isFixed) observeShadowShell(root.shadowRoot);
+      }
+    }
+    function queueShadowCheck(root) {
+      if (!root?.shadowRoot) return;
+      pendingShadowChecks.add(root);
+      if (pendingShadowTimer) return;
+      pendingShadowTimer = hostWindow2.setTimeout?.(flushPendingShadowChecks, 80) || 0;
+    }
     const externalMutationOptions = {
       childList: true,
       subtree: true,
@@ -9945,7 +9981,7 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       if (!externalObserver) return;
       const nextRoots = /* @__PURE__ */ new Set();
       for (const root of hostDocument2.body.children) {
-        if (root.matches("#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]") || isTleOwnedOverlayElement(root)) continue;
+        if (root.matches("#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]") || isTleOwnedOverlayElement(root) || isTransientHostNode(root)) continue;
         nextRoots.add(root);
       }
       if (nextRoots.size === externalRoots.size && [...nextRoots].every((root) => externalRoots.has(root))) return;
@@ -9957,8 +9993,9 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       for (const root of externalRoots) {
         externalObserver.observe(root, externalMutationOptions);
         if (previousShadowRoots.has(root.shadowRoot)) observeHitShadowRoot(root.shadowRoot);
-        else if (root.shadowRoot && hostWindow2.getComputedStyle(root).position === "fixed") {
-          observeShadowShell(root.shadowRoot);
+        else if (root.shadowRoot) {
+          if (root.style?.position === "fixed") observeShadowShell(root.shadowRoot);
+          else queueShadowCheck(root);
         }
       }
     }
@@ -10203,6 +10240,9 @@ body[data-tle-external-surface] #${BUTTON_ID}[data-tle-chat-tools-visibility-rea
       detectedExternalSurface = null;
       externalObserver?.disconnect();
       externalObserver = null;
+      if (pendingShadowTimer) hostWindow2.clearTimeout?.(pendingShadowTimer);
+      pendingShadowTimer = 0;
+      pendingShadowChecks.clear();
       if (surfaceFrame) hostWindow2.cancelAnimationFrame?.(surfaceFrame);
       if (surfaceTimer) hostWindow2.clearTimeout(surfaceTimer);
       surfaceFrame = 0;
@@ -21977,7 +22017,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.539";
+  var version = "0.3.540";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

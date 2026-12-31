@@ -2,9 +2,9 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "api_version": 3,
-  "version": "0.3.539",
+  "version": "0.3.540",
   "channel": "stable",
-  "revision": 40,
+  "revision": 41,
   "packages": [
     {
       "id": "host.workspaces",
@@ -166,7 +166,7 @@
     {
       "id": "session.shortcuts",
       "name": "自定义快捷入口",
-      "version": "1.0.12",
+      "version": "1.0.13",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -176,11 +176,11 @@
         "service:quick-ui"
       ],
       "global_name": "TLEPackages.sessionShortcuts",
-      "source_path": "runtime/packages/session.shortcuts/v1.0.12/session.shortcuts.js",
-      "source_commit": "6bc4834c5219bd9c7b03cce01f172ebbba903a98",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6bc4834c5219bd9c7b03cce01f172ebbba903a98/runtime/packages/session.shortcuts/v1.0.12/session.shortcuts.js",
-      "sha256": "7b92088d827dbcf8f91bec359d87c002dbd901b62d97b297034541718ddd153f",
-      "size_bytes": 127637,
+      "source_path": "runtime/packages/session.shortcuts/v1.0.13/session.shortcuts.js",
+      "source_commit": "cb671993c2e1ae65901845de48d50edb4901ed09",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cb671993c2e1ae65901845de48d50edb4901ed09/runtime/packages/session.shortcuts/v1.0.13/session.shortcuts.js",
+      "sha256": "2c54148d204bc104eaaeda48c48e89a098478cd916fc294e8954487677b4e6d0",
+      "size_bytes": 129421,
       "order": 45
     },
     {
@@ -225,7 +225,7 @@
     {
       "id": "chat.fade",
       "name": "渐隐侠",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -234,11 +234,11 @@
         "service:chat-context"
       ],
       "global_name": "TLEPackages.chatFade",
-      "source_path": "runtime/packages/chat.fade/v1.0.9/chat.fade.js",
-      "source_commit": "2d0ca56e07805c342423c7cbf6a4e6b7a036f78d",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2d0ca56e07805c342423c7cbf6a4e6b7a036f78d/runtime/packages/chat.fade/v1.0.9/chat.fade.js",
-      "sha256": "9e5afa7abddc76f31987b1de24423d55e6c55ce5ba12a6463d63a41658ce8c18",
-      "size_bytes": 53911,
+      "source_path": "runtime/packages/chat.fade/v1.0.10/chat.fade.js",
+      "source_commit": "cb671993c2e1ae65901845de48d50edb4901ed09",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cb671993c2e1ae65901845de48d50edb4901ed09/runtime/packages/chat.fade/v1.0.10/chat.fade.js",
+      "sha256": "85cf5cd88834f3633e01bf8a8493cc539706510858c1b6ff13842469d2dc7e0b",
+      "size_bytes": 54930,
       "order": 55
     },
     {
