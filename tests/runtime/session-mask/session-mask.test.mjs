@@ -236,7 +236,7 @@ function createHarness() {
 test('Session Mask is an independent Core API v3 package with reversible display-only transformations', { timeout: 15000 }, async () => {
   assert.equal(sessionMask.id, 'session.mask');
   assert.equal(sessionMask.apiVersion, 3);
-  assert.equal(sessionMask.version, '1.0.3');
+  assert.equal(sessionMask.version, '1.0.4');
   assert.equal(sessionMask.dependencies, undefined);
   const harness = createHarness();
   let ui = null;

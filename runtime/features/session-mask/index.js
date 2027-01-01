@@ -7,11 +7,12 @@ const STYLE_ID = 'tle-session-mask-style';
 const STYLE_TEXT = `
 #tle-welcome-mask[open] {
   display:flex; flex-direction:column; gap:8px; box-sizing:border-box; text-align:start;
-  width:min(460px,calc(100vw - 16px)); height:min(80dvh,700px); overflow:hidden;
+  width:min(460px,calc(100vw - 16px)); height:min(80dvh,700px); min-height:0; min-width:0; overflow:hidden;
   color:var(--SmartThemeBodyColor,inherit); background:rgb(from var(--SmartThemeBlurTintColor,#282027) r g b / 1);
   box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
 }
-#tle-welcome-mask::backdrop { background:rgb(0 0 0 / 40%); }
+#tle-welcome-mask::backdrop { background:rgb(0 0 0 / 40%); backdrop-filter:none; -webkit-backdrop-filter:none; }
+#tle-welcome-mask > section { position:relative; min-height:0; min-width:0; }
 #tle-welcome-mask [hidden] { display:none !important; }
 [data-chat-tools-page="session.mask"] { flex: 1 1 auto; overflow-y: auto; }
 [data-chat-tools-page="session.mask"] > .tle-mask-hero-description { display:block; margin-top:8px; font-size:.82em; line-height:1.45; opacity:.78; }
