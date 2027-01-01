@@ -80,7 +80,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     origin = null;
     if (dy <= Math.abs(dx) || event.defaultPrevented) return;
     const chat = touchChat;
-    if (!chat || !state.generating || !chat.isConnected) return;
+    if (!chat || (!state.generating && chat !== mobileChat) || !chat.isConnected) return;
     // Preserve third-party accessors and nested reading panes.
     if (shield || Object.hasOwn(chat, 'scrollTop') || !Object.isExtensible(chat)) return;
     for (let node = event.target; node && node !== chat; node = node.parentElement) {
@@ -114,6 +114,112 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       chat?.addEventListener(type, handler, { passive: true, capture: true });
     }
     touchChat = chat;
+  }
+  // TT's data-generating flag belongs to the host, independently of the
+  // optional button. Only this single attribute is observed between replies.
+  let mobileChat = null, generationObserver = null, rootObserver = null;
+  let tailObserver = null, contentObserver = null, waiting = null;
+  let held = null, measureFrame = 0;
+  function restorePlaceholder() {
+    if (measureFrame) cancelFrame(measureFrame);
+    measureFrame = 0;
+    contentObserver?.disconnect();
+    contentObserver = null;
+    waiting = null;
+    if (!held) return;
+    const { row, applied, value, priority } = held;
+    held = null;
+    if (row.style.getPropertyValue('min-block-size') !== applied ||
+        row.style.getPropertyPriority('min-block-size') !== 'important') return;
+    if (value) row.style.setProperty('min-block-size', value, priority);
+    else row.style.removeProperty('min-block-size');
+  }
+  function stopWaiting() {
+    tailObserver?.disconnect();
+    tailObserver = null;
+    restorePlaceholder();
+  }
+  function hasReply(row, text) {
+    if (!text || !text.isConnected || !row.contains(text)) return true;
+    if (text.firstChild?.textContent?.length > 64) return true;
+    if (row.querySelector('.mes_reasoning_details[data-has-content="true"], .edit_textarea, .reasoning_edit_textarea')) return true;
+    if (row.querySelector('.mes_reasoning')?.textContent.trim()) return true;
+    if (text.querySelector('img, video, iframe, pre, textarea, svg, audio')) return true;
+    return !/^[.\u2026\s]*$/.test(text.textContent);
+  }
+  function trackPlaceholder() {
+    // TT keeps the tail mounted, occasionally followed by a spacer.
+    let row = mobileChat?.lastElementChild;
+    while (row && !row.classList.contains('mes')) row = row.previousElementSibling;
+    if (!row?.matches('.last_mes[is_user="false"]:not([is_system="true"])')) row = null;
+    if (row === waiting) return;
+    restorePlaceholder();
+    if (!row) return;
+    const text = row.querySelector('.mes_text');
+    if (hasReply(row, text)) return;
+    waiting = row;
+    // Keep the tallest measured placeholder until the first real content.
+    // A minimum never clips a taller reply. Do not write scrollTop here.
+    const measure = () => {
+      measureFrame = 0;
+      if (!row.isConnected || hasReply(row, text)) { stopWaiting(); return; }
+      const style = HOST_WIN.getComputedStyle(row);
+      const px = key => Number.parseFloat(style[key]) || 0;
+      const edges = style.boxSizing === 'border-box' ? 0 :
+        px('paddingTop') + px('paddingBottom') + px('borderTopWidth') + px('borderBottomWidth');
+      const height = row.offsetHeight - edges;
+      if (!(height > 0) || height <= (held?.height || 0)) return;
+      if (held && (row.style.getPropertyValue('min-block-size') !== held.applied ||
+          row.style.getPropertyPriority('min-block-size') !== 'important')) return;
+      held ||= { row, value: row.style.getPropertyValue('min-block-size'),
+        priority: row.style.getPropertyPriority('min-block-size') };
+      held.height = height;
+      row.style.setProperty('min-block-size', height + 'px', 'important');
+      held.applied = row.style.getPropertyValue('min-block-size');
+    };
+    function check() {
+      if (hasReply(row, text)) { stopWaiting(); return; }
+      if (!measureFrame) measureFrame = requestFrame(measure);
+    }
+    contentObserver = new HOST_WIN.MutationObserver(check);
+    const changes = { childList: true, characterData: true, subtree: true };
+    contentObserver.observe(text, changes);
+    const reasoning = row.querySelector('.mes_reasoning_details');
+    if (reasoning) contentObserver.observe(reasoning, { ...changes, attributes: true, attributeFilter: ['data-has-content'] });
+    measureFrame = requestFrame(measure);
+  }
+  function setMobileChat(chat) {
+    if (chat === mobileChat) return;
+    stopWaiting();
+    mobileChat = chat;
+    bindPan(chat);
+    if (!chat) return;
+    // The assistant row is inserted after the waiting period starts.
+    // Never subscribe to token changes across the chat tree.
+    tailObserver = new HOST_WIN.MutationObserver(trackPlaceholder);
+    tailObserver.observe(chat, { childList: true });
+    trackPlaceholder();
+  }
+  function syncMobileStream() {
+    const active = !state.destroyed && HOST_DOC.body.dataset.generating === 'true';
+    const chat = active ? HOST_DOC.getElementById('chat') : null;
+    if (!active) {
+      rootObserver?.disconnect();
+      rootObserver = null;
+    } else if (!rootObserver) {
+      const shell = chat?.parentElement || HOST_DOC.getElementById('sheld');
+      if (shell) {
+        rootObserver = new HOST_WIN.MutationObserver(syncMobileStream);
+        rootObserver.observe(shell, { childList: true });
+      }
+    }
+    setMobileChat(chat);
+  }
+  function startMobileStream() {
+    if (!options.mobileTT || !HOST_DOC.body || !HOST_WIN.MutationObserver) return;
+    generationObserver = new HOST_WIN.MutationObserver(syncMobileStream);
+    generationObserver.observe(HOST_DOC.body, { attributes: true, attributeFilter: ['data-generating'] });
+    syncMobileStream();
   }
   function isNativeGenerationVisible() {
     if (typeof options.isGenerating === 'function') {
@@ -221,7 +327,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const generating = Boolean(state.generating && hasMessages);
     // Match the host's <5px follow zone while a reply is growing.
     const away = hasMessages && (generating ? distance >= 5 : distance > THRESHOLD);
-    bindPan(generating ? chat : null);
+    bindPan(mobileChat || (generating ? chat : null));
     const visible = hasMessages && (away || generating);
     const mode = generating ? 'generating' : 'return';
     if (button.dataset.mode !== mode) {
@@ -258,7 +364,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (state.destroyed || !state.enabled) return;
     const chat = HOST_DOC.getElementById('chat'), form = HOST_DOC.getElementById('form_sheld');
     bindNativeStopButton();
-    if (state.chat !== chat || !form) bindPan(null);
+    if (state.chat !== chat || !form) bindPan(mobileChat);
     if (state.chat !== chat) {
       if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
       clearScrollTimer();
@@ -318,12 +424,18 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       refreshGeneration();
     });
     const finish = () => {
+      setMobileChat(null);
       bindPan(null);
       state.generationIntent = false; state.generationDirty = false;
       state.generating = false; queueUpdate();
     };
     add('GENERATION_ENDED', finish); add('GENERATION_STOPPED', finish);
-    const resetChat = () => { bindPan(null); refreshGeneration(); };
+    const resetChat = () => {
+      releasePan();
+      stopWaiting();
+      bindPan(mobileChat);
+      refreshGeneration();
+    };
     add('CHAT_CHANGED', resetChat); add('CHAT_LOADED', resetChat);
     const refreshMessages = () => queueUpdate();
     for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED',
@@ -331,7 +443,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     state.eventSource = source; state.eventListeners = listeners; state.generating = isNativeGenerationVisible();
   }
   function clearRuntime() {
-    bindPan(null);
+    bindPan(mobileChat);
     if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
     if (state.frame) cancelFrame(state.frame);
     clearScrollTimer();
@@ -359,12 +471,19 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (state.destroyed) return false;
     if (state.started) return refresh();
     state.started = true;
+    startMobileStream();
     if (state.enabled) { ensureStyle(); syncElements(); bindEvents(); }
     return true;
   }
   function destroy() {
     if (state.destroyed) return false;
-    state.destroyed = true; clearRuntime(); removeStyle(); return true;
+    state.destroyed = true;
+    generationObserver?.disconnect();
+    generationObserver = null;
+    rootObserver?.disconnect();
+    rootObserver = null;
+    setMobileChat(null);
+    clearRuntime(); removeStyle(); return true;
   }
   function getStatus() {
     return Object.freeze({

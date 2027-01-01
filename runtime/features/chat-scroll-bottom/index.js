@@ -93,8 +93,11 @@ export function createChatScrollBottomModule(context) {
   let observedParents = [];
   let panelObserver = null;
 
+  const info = host.getInfo?.();
+  const mobileTT = info?.id === 'tt' && (info.hostKind === 'mobile' ||
+    (info.hostKind === 'unknown' && moduleWindow.matchMedia?.('(pointer: coarse)')?.matches));
   const engine = createTLEChatScrollBottomEngine(moduleWindow, HOST_DOC, {
-    enabled: readEnabled(host),
+    enabled: readEnabled(host), mobileTT,
     isGenerating: () => chatContext.isGenerating(),
   });
 
@@ -229,7 +232,7 @@ export function createChatScrollBottomModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.5',
+      version: '1.0.6',
       setEnabled,
       refresh() {
         if (disposed) return false;
