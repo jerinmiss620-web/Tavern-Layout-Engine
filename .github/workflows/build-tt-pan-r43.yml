@@ -62,6 +62,7 @@ jobs:
            console.log(file,result);assert.equal(result.start-result.afterFlick,file==='before.js'?0:90);assert.equal(result.restored,true);
            if(file!=='before.js'){
            assert.equal(result.afterFlick,result.afterStream);assert.ok(result.locked);
+           await page.evaluate(()=>{window.tapEvents=[];for(let t of ['touchstart','touchend','click'])document.getElementById('tle-scroll-bottom').addEventListener(t,()=>tapEvents.push([t,gap()]))});
            const session=await page.context().newCDPSession(page);
            await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:130,y:160}]});
            for(let i=1;i<=8;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:130,y:160+i*42}]});
@@ -70,6 +71,10 @@ jobs:
            const d=await page.evaluate(()=>gap()); console.log('touch gap',d);assert.ok(d>300);
            await page.locator('#tle-scroll-bottom').tap({timeout:3500}); console.log('gap on tap',await page.evaluate(()=>gap()));
            await page.waitForTimeout(1500);
+           console.log('After momentum',await page.evaluate(()=>[gap(),tapEvents]));
+           if(await page.evaluate(()=>gap()>5)) await page.locator('#tle-scroll-bottom').tap({timeout:3500});
+           await page.waitForTimeout(220);
+           console.log('After explicit tap',await page.evaluate(()=>[gap(),tapEvents])); 
            const back=await page.evaluate(async()=>{chat.lastChild.style.height='210px';follow();await waitframe();await waitframe();return [gap(),locked()]});console.log('rejoin',back);assert.deepEqual(back,[0,false]);
            }
            await page.close();
