@@ -232,7 +232,7 @@ export function createChatScrollBottomModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.6',
+      version: '1.0.7',
       setEnabled,
       refresh() {
         if (disposed) return false;

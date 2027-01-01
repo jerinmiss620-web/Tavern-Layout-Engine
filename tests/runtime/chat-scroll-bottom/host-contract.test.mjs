@@ -242,3 +242,78 @@ test('TT waiting row keeps its measured height only until actual output, even wh
     assert.equal(row.style.minBlockSize, '12px');
   } finally { engine.destroy(); win.close(); }
 });
+
+test('TT mobile leaves composer alone before output, preserves touch return and resumes on reasoning or text', async () => {
+  const { createTLEChatScrollBottomEngine } = await import('../../../runtime/features/chat-scroll-bottom/engine.js');
+  const dom = new JSDOM('<body><div id="sheld"><div id="chat"><div class="mes last_mes" is_user="true">user</div></div><div id="form_sheld"></div></div></body>', { pretendToBeVisual: true });
+  const win = dom.window, doc = win.document, chat = doc.getElementById('chat');
+  const frame = async () => { await Promise.resolve(); await new Promise(resolve => win.requestAnimationFrame(resolve)); };
+  let reads = 0;
+  Object.defineProperties(chat, {
+    scrollHeight: { get: () => { reads++; return 1200; } }, clientHeight: { value: 500 },
+  });
+  chat.scrollTop = 700;
+  chat.scrollTo = ({ top }) => { chat.scrollTop = Math.min(700, top); };
+  const engine = createTLEChatScrollBottomEngine(win, doc, { enabled: true, mobileTT: true, isGenerating: () => true });
+  const button = () => doc.getElementById('tle-scroll-bottom');
+  const touch = (type, y) => chat.dispatchEvent(Object.assign(new win.Event(type), {
+    touches: y ? [{ identifier: 1, clientX: 60, clientY: y }] : [],
+  }));
+  try {
+    engine.start();
+    const initial = button();
+    assert.ok(initial);
+    doc.body.dataset.generating = 'true';
+    await frame();
+    assert.equal(button(), null);
+    chat.firstElementChild.classList.remove('last_mes');
+    chat.insertAdjacentHTML('beforeend', '<div class="mes last_mes" is_user="false"><details class="mes_reasoning_details"><div class="mes_reasoning"></div></details><div class="mes_text">...</div></div>');
+    await frame();
+    const row = chat.lastElementChild, text = row.querySelector('.mes_text');
+    const before = reads;
+    for (const value of ['', '...', '…']) {
+      text.textContent = value;
+      chat.dispatchEvent(new win.Event('scroll'));
+      engine.refresh();
+      await frame();
+      assert.equal(button(), null);
+    }
+    assert.equal(reads, before, 'no button geometry reads on host scrolls during the wait');
+    touch('touchstart', 80); touch('touchmove', 150);
+    chat.scrollTop = 630; chat.scrollTop = 1200;
+    touch('touchend');
+    await frame();
+    assert.equal(chat.scrollTop, 630);
+    assert.equal(button(), initial);
+    assert.equal(button().dataset.mode, 'return');
+    assert.equal(button().disabled, false);
+    button().click();
+    await frame();
+    assert.equal(chat.scrollTop, 700);
+    assert.equal(button(), null);
+    row.querySelector('.mes_reasoning').textContent = '推理';
+    await frame();
+    assert.equal(button(), initial);
+    assert.equal(button().dataset.mode, 'generating');
+    delete doc.body.dataset.generating;
+    await frame();
+    row.querySelector('.mes_reasoning').textContent = '';
+    doc.body.dataset.generating = 'true';
+    await frame();
+    engine.setEnabled(false); engine.setEnabled(true);
+    await frame();
+    assert.equal(button(), null);
+    text.textContent = '正文';
+    await frame();
+    assert.equal(button().dataset.mode, 'generating');
+    delete doc.body.dataset.generating;
+    await frame();
+    text.textContent = '';
+    doc.body.dataset.generating = 'true';
+    await frame();
+    assert.equal(button(), null);
+    delete doc.body.dataset.generating;
+    await frame();
+    assert.equal(doc.querySelectorAll('#tle-scroll-bottom').length, 1);
+  } finally { engine.destroy(); win.close(); }
+});
