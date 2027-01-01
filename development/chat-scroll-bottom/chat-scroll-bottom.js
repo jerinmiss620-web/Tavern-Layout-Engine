@@ -95,6 +95,10 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       if (shield?.set === set && this === chat && top === chat.scrollHeight) return;
       native.set.call(this, top);
     }
+    if (deferDots && state.enabled) {
+      manualReturn = true;
+      queueUpdate();
+    }
     if (Reflect.defineProperty(chat, 'scrollTop', { configurable: true, get: native.get, set })) {
       shield = { chat, set };
     }
@@ -120,6 +124,22 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   let mobileChat = null, generationObserver = null, rootObserver = null;
   let tailObserver = null, contentObserver = null, waiting = null;
   let held = null, measureFrame = 0;
+  // A waiting TT reply needs the same quiet composer as when the feature
+  // is off. Keep the control detached until content arrives. A real pan
+  // can still request a static return arrow, independently of the dots.
+  let deferDots = false, manualReturn = false;
+  function deferIndicator(next) {
+    if (next === deferDots) return;
+    deferDots = next;
+    manualReturn = false;
+    if (next) {
+      clearScrollTimer();
+      clearPostFrameTimer();
+      state.button?.remove();
+    } else {
+      queueUpdate();
+    }
+  }
   function restorePlaceholder() {
     if (measureFrame) cancelFrame(measureFrame);
     measureFrame = 0;
@@ -138,6 +158,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     tailObserver?.disconnect();
     tailObserver = null;
     restorePlaceholder();
+    deferIndicator(false);
   }
   function hasReply(row, text) {
     if (!text || !text.isConnected || !row.contains(text)) return true;
@@ -156,7 +177,8 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     restorePlaceholder();
     if (!row) return;
     const text = row.querySelector('.mes_text');
-    if (hasReply(row, text)) return;
+    if (hasReply(row, text)) { deferIndicator(false); return; }
+    deferIndicator(true);
     waiting = row;
     // Keep the tallest measured placeholder until the first real content.
     // A minimum never clips a taller reply. Do not write scrollTop here.
@@ -194,6 +216,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     mobileChat = chat;
     bindPan(chat);
     if (!chat) return;
+    deferIndicator(true);
     // The assistant row is inserted after the waiting period starts.
     // Never subscribe to token changes across the chat tree.
     tailObserver = new HOST_WIN.MutationObserver(trackPlaceholder);
@@ -298,6 +321,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     });
   }
   function queueScrollUpdate() {
+    if (deferDots && !manualReturn) return;
     if (state.destroyed || !state.enabled || state.frame || state.scrollTimer || state.postFrameTimer) return;
     const now = HOST_WIN.performance?.now?.() ?? Date.now();
     const remaining = SCROLL_SAMPLE_MS - (now - state.lastScrollSample);
@@ -313,7 +337,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
   function updateButton() {
     const chat = state.chat, button = state.button;
-    if (!chat?.isConnected || !button?.isConnected) return;
+    if (!chat?.isConnected || !button || !state.form?.isConnected) return;
     // Coalesce lifecycle and native stop-button changes into one read,
     // before geometry and writes.
     if (state.generationDirty) {
@@ -322,11 +346,19 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       if (state.generating && !confirmed) state.generationIntent = false;
       state.generating = confirmed;
     }
+    if (deferDots && !manualReturn) return;
     const hasMessages = Boolean(chat.querySelector('.mes'));
     const distance = hasMessages ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop) : 0;
-    const generating = Boolean(state.generating && hasMessages);
+    if (deferDots && distance < 5) {
+      if (button.isConnected) {
+        button.remove();
+        manualReturn = false;
+      }
+      return;
+    }
+    const generating = Boolean(!deferDots && state.generating && hasMessages);
     // Match the host's <5px follow zone while a reply is growing.
-    const away = hasMessages && (generating ? distance >= 5 : distance > THRESHOLD);
+    const away = hasMessages && ((generating || deferDots) ? distance >= 5 : distance > THRESHOLD);
     bindPan(mobileChat || (generating ? chat : null));
     const visible = hasMessages && (away || generating);
     const mode = generating ? 'generating' : 'return';
@@ -347,15 +379,21 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (button.getAttribute('aria-hidden') !== ariaHidden) button.setAttribute('aria-hidden', ariaHidden);
     if (button.getAttribute('aria-label') !== ariaLabel) button.setAttribute('aria-label', ariaLabel);
     if (button.title !== title) button.title = title;
+    // Set mode and accessibility before attaching, avoiding a stale frame.
+    if (button.parentElement !== state.form) state.form.appendChild(button);
   }
   function onButtonClick(event) {
     event.preventDefault(); event.stopPropagation();
     const chat = state.chat;
     if (!chat?.isConnected || !state.button || state.button.disabled) return;
     releasePan();
+    if (deferDots) {
+      manualReturn = false;
+      state.button.remove();
+    }
     const reduced = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const top = chat.scrollHeight;
-    const behavior = state.generating ? 'instant' : (reduced ? 'auto' : 'smooth');
+    const behavior = (deferDots || state.generating) ? 'instant' : (reduced ? 'auto' : 'smooth');
     try { chat.scrollTo({ top, behavior }); }
     catch { chat.scrollTop = top; }
     queueUpdate();
@@ -383,8 +421,10 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       button.id = 'tle-scroll-bottom'; button.type = 'button'; button.className = 'tle-scroll-bottom';
       button.dataset.visible = 'false'; button.setAttribute('aria-label', '回到底部');
       button.setAttribute('aria-hidden', 'true'); button.title = '回到底部';
-      button.addEventListener('click', onButtonClick); form.appendChild(button); state.button = button;
-    } else if (state.button.parentElement !== form) {
+      button.addEventListener('click', onButtonClick);
+      state.button = button;
+    }
+    if (!deferDots && state.button.parentElement !== form) {
       // Keep the same control and its click handler when Tavern replaces the native composer.
       form.appendChild(state.button);
     }
