@@ -1,59 +1,84 @@
-name: Assemble TT touch fix r43
+name: Check r43 streaming touch
 on:
   push:
     branches: [build/tt-pan-r43]
     paths: ['.github/workflows/build-tt-pan-r43.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  assemble:
-    if: github.repository == 'jerinmiss620-web/Tavern-Layout-Engine'
+  verify-touch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9dd0e79bd399c1c488bfed7a131ad06553de03f1
+          ref: 98b75701fd0ac5180e3c9209044cf0a9506342b8
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Stage and sign the immutable bundle on the fix branch
+      - name: Simulate touch and interleaved token updates with 1800 rows
         run: |
-          set -eu
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          node scripts/test-runtime-scope.mjs chat.scroll-bottom
-          node scripts/promote-stable-v2-free.mjs stage-feed
-          git diff --exit-code runtime/packages/latest.json
-          npm run build:stable-v2 -- --staged-free-rehearsal
-          node scripts/promote-stable-v2-free.mjs stage-bundle
-          git add distribution/stable
-          git commit -m "build(stable): pin immutable 0.3.540 r43 bundle"
-          node scripts/build-stable-v2.mjs --free
-          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
-          node scripts/promote-stable-v2-free.mjs stage-release
-          test -f loader/runtime/v2.0.31/CHANGELOG.md
-          cat > loader/runtime/v2.0.31/CHANGELOG.md <<'NOTES'
-          # Stable Loader v2.0.31 · 回底侠 1.0.5
-
-          本次签名整包为 Core 0.3.540 r43，仅更新回底侠。
-
-          - 手机端 AI 逐字回复期间，往回翻阅历史消息时，防止已排队的自动回底打断触摸滚动。
-          - 离开底部后，点「···」立即回到最新消息。停留在底部时仍沿用酒馆的自动跟随设置。
-          - 保留 Bootstrap 1.0.6，无需重新导入。
-          NOTES
-          git add distribution/stable loader/runtime loader/stable-v2/free-history.json
-          git commit -m "release(stable): sign 0.3.540 r43 with Loader 2.0.31"
-          node scripts/promote-stable-v2-free.mjs write-manifest "$(git rev-parse HEAD)"
-          git add loader/latest.json release-plan.json
-          git commit -m "release(stable): promote Loader 2.0.31 · 回底侠 1.0.5"
-      - name: Verify signed package, migration and published browser behavior
-        run: |
-          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
-          node tests/tle-update-chain.test.mjs
-          node scripts/release.mjs verify
-      - name: Save verified candidate on the fix branch only
-        run: git push origin HEAD:refs/heads/fix/tt-stream-touch-scroll-105
+          git show 65ca9173cb86a259867f960b40b8a65b027e56f8:runtime/features/chat-scroll-bottom/engine.js > before.js
+          cat > replay.cjs <<'EOF'
+          const {chromium}=require('playwright-core'), fs=require('node:fs'),assert=require('node:assert/strict');
+          (async()=>{
+           const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
+           try {
+           for (let file of ['before.js','runtime/features/chat-scroll-bottom/engine.js']){
+           const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+           page.on('pageerror',e=>console.log(e.message));
+           await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}#chat{height:710px;overflow-y:auto;overflow-anchor:none}.mes{min-height:100px}#form_sheld{height:100px;position:relative}</style><main id="chat">'+('<div class="mes">历史消息</div>'.repeat(1800))+'</main><div id=form_sheld><button id=mes_stop>停止</button></div>');
+           await page.addScriptTag({content:`
+           let pause=false;
+           chat.addEventListener('scroll',()=>{pause=chat.scrollHeight-chat.clientHeight-chat.scrollTop>=5},{passive:true});
+           window.follow=()=>{if(!pause)requestAnimationFrame(()=>{chat.scrollTop=chat.scrollHeight;window.attempts++})};
+           window.locked=()=>pause;`});
+           await page.addScriptTag({content:fs.readFileSync(file,'utf8').replace('export function','function')});
+           await page.evaluate(()=>{
+           window.attempts=0; window.handlers={};
+           window.SillyTavern={getContext:()=>({eventSource:{on:(k,f)=>handlers[k]=f},eventTypes:new Proxy({},{get:(_,k)=>k})})};
+           window.engine=createTLEChatScrollBottomEngine(window,document,{enabled:true});engine.start();chat.scrollTop=chat.scrollHeight;
+           window.waitframe=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+           window.gap=()=>chat.scrollHeight-chat.clientHeight-chat.scrollTop;
+           window.pan=(name,y)=>{const t=new Touch({identifier:8,target:chat.lastChild,clientX:140,clientY:y});chat.lastChild.dispatchEvent(new TouchEvent('touch'+name,{bubbles:true,touches:name==='end'?[]:[t]}))};
+           });
+           await page.waitForTimeout(100);
+           const result=await page.evaluate(async()=>{
+           // TT queues a callback. The compositor moves the viewport in this frame,
+           // before the main thread has handled the resulting scroll event.
+           const start=chat.scrollTop;
+           pan('start',120);
+           await new Promise(done=>{requestAnimationFrame(()=>{pan('move',210);chat.scrollTop-=90;});follow();requestAnimationFrame(()=>done())});
+           pan('end',210);
+           await waitframe();await waitframe();await waitframe();
+           const afterFlick=chat.scrollTop;
+           for(let i=0;i<12;i++){chat.lastChild.style.height=(104+4*i)+'px';follow();await waitframe()}
+           return {start,afterFlick,afterStream:chat.scrollTop,attempts,locked:locked(),restored:!Object.hasOwn(chat,'scrollTop')};
+           });
+           console.log(file,result);assert.equal(result.start-result.afterFlick,file==='before.js'?0:90);assert.equal(result.restored,true);
+           if(file!=='before.js'){
+           assert.equal(result.afterFlick,result.afterStream);assert.ok(result.locked);
+           const session=await page.context().newCDPSession(page);
+           await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:130,y:160}]});
+           for(let i=1;i<=8;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:130,y:160+i*42}]});
+           await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+           await page.waitForTimeout(370);
+           const d=await page.evaluate(()=>gap()); console.log('touch gap',d);assert.ok(d>300);
+           await page.evaluate(()=>document.querySelector('#tle-scroll-bottom').click());
+           await page.waitForTimeout(1500);
+           const back=await page.evaluate(async()=>{chat.lastChild.style.height='210px';follow();await waitframe();await waitframe();return [gap(),locked()]});console.log('rejoin',back);assert.deepEqual(back,[0,false]);
+           }
+           await page.close();
+           }
+           }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          EOF
+          CHROME_BIN="$(command -v google-chrome)" node replay.cjs
+      - name: Verify signed distribution on candidate routes
+        env:
+          TLE_MANIFEST_REF: fix/tt-stream-touch-scroll-105
+        run: node scripts/check-stable-v2-delivery.mjs
