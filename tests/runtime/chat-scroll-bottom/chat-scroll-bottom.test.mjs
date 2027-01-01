@@ -378,3 +378,58 @@ test('Scroll Bottom does not confuse a slash command with AI generation in the C
     assert.equal(h.activeMutationObservers, 0);
   } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
 });
+
+test('TT streaming: a history pan beats a pending full-height write, then hands scrolling back', async () => {
+  const h = createHarness();
+  const { win, doc, core } = h;
+  const chat = doc.getElementById('chat');
+  const mes = chat.querySelector('.mes');
+  function touch(type, x, y) {
+    const event = new win.Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'touches', {
+      value: y == null ? [] : [{ identifier: 7, clientX: x, clientY: y }],
+    });
+    assert.ok(mes.dispatchEvent(event), 'the pan must remain native');
+  }
+  function pan(x = 50, y = 180) {
+    touch('touchstart', 50, 100);
+    touch('touchmove', x, y);
+  }
+  const restored = () => assert.equal(Object.hasOwn(chat, 'scrollTop'), false);
+  core.register(scrollBottom);
+  try {
+    await core.start('chat.scroll-bottom');
+    h.flushFrames();
+    pan(); restored();
+    chat.scrollTop = 700;
+    h.generating = true;
+    h.emit('GENERATION_STARTED', 'normal', {}, false);
+    h.flushFrames();
+    pan(160, 105); restored();
+    pan(50, 50); restored();
+    pan(51, 102); restored();
+    pan();
+    chat.scrollTop = 620;
+    touch('touchend');
+    // Simulate a TT callback queued before the native scroll event.
+    chat.scrollTop = chat.scrollHeight;
+    assert.equal(chat.scrollTop, 620);
+    h.emit('MESSAGE_UPDATED');
+    h.flushFrames();
+    restored();
+    const button = doc.getElementById('tle-scroll-bottom');
+    assert.equal(button.disabled, false, 'even a short pan can resume streaming');
+    pan();
+    button.click();
+    assert.deepEqual(h.scrollCall, { top: 1200, behavior: 'instant' });
+    restored();
+    pan(); touch('touchcancel'); h.flushFrames(); restored();
+    pan(); h.emit('CHAT_CHANGED'); restored(); h.flushFrames();
+    pan(); h.emit('GENERATION_STOPPED'); restored();
+    h.emit('GENERATION_STARTED', 'normal', {}, false); h.flushFrames();
+    pan();
+    assert.ok(Object.hasOwn(chat, 'scrollTop'));
+    dispatchChange(win, h.setting, false);
+    restored();
+  } finally { await core.destroy(); h.chatContext.destroy(); h.dom.window.close(); }
+});
