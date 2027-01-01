@@ -68,7 +68,7 @@ jobs:
            await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
            await page.waitForTimeout(370);
            const d=await page.evaluate(()=>gap()); console.log('touch gap',d);assert.ok(d>300);
-           await page.evaluate(()=>document.querySelector('#tle-scroll-bottom').click());
+           await page.locator('#tle-scroll-bottom').tap({timeout:3500}); console.log('gap on tap',await page.evaluate(()=>gap()));
            await page.waitForTimeout(1500);
            const back=await page.evaluate(async()=>{chat.lastChild.style.height='210px';follow();await waitframe();await waitframe();return [gap(),locked()]});console.log('rejoin',back);assert.deepEqual(back,[0,false]);
            }
@@ -79,6 +79,7 @@ jobs:
           EOF
           CHROME_BIN="$(command -v google-chrome)" node replay.cjs
       - name: Verify signed distribution on candidate routes
+        if: always()
         env:
-          TLE_MANIFEST_REF: fix/tt-stream-touch-scroll-105
+          TLE_MANIFEST_REF: 98b75701fd0ac5180e3c9209044cf0a9506342b8
         run: node scripts/check-stable-v2-delivery.mjs
