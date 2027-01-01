@@ -151,7 +151,25 @@ async function exerciseHost(kind) {
     kind + ': a blocked legacy preference write must not prevent disabling the module');
   assert.equal(doc.getElementById('tle-scroll-bottom'), null);
   assert.equal(eventSource.count(), 0);
-  assert.equal(activeObservers, 0);
+  assert.equal(activeObservers, kind === 'tt' ? 1 : 0,
+    'only the TT generating attribute observer survives hiding the button');
+  if (kind === 'tt') {
+    const touch = (type, y) => chat.dispatchEvent(Object.assign(new win.Event(type), {
+      touches: [{ identifier: 1, clientX: 60, clientY: y }],
+    }));
+    doc.body.dataset.generating = 'true';
+    await Promise.resolve();
+    touch('touchstart', 100); touch('touchmove', 180);
+    chat.scrollTop = 610;
+    chat.scrollTop = chat.scrollHeight;
+    assert.equal(chat.scrollTop, 610, 'hidden UI must not lose the TT gesture guard');
+    assert.equal(doc.getElementById('tle-scroll-bottom'), null);
+    assert.equal(doc.getElementById('tle-chat-scroll-bottom-style'), null);
+    delete doc.body.dataset.generating;
+    await Promise.resolve();
+    assert.equal(Object.hasOwn(chat, 'scrollTop'), false);
+    assert.equal(activeObservers, 1);
+  }
   win.localStorage.setItem = originalSetItem;
 
   setting.checked = true;
@@ -175,4 +193,52 @@ async function exerciseHost(kind) {
 test('Scroll Bottom uses the real Core Host Adapter event contract on ST and TT mobile', async () => {
   await exerciseHost('st');
   await exerciseHost('tt');
+});
+
+test('TT waiting row keeps its measured height only until actual output, even when started disabled', async () => {
+  const { createTLEChatScrollBottomEngine } = await import('../../../runtime/features/chat-scroll-bottom/engine.js');
+  const dom = new JSDOM('<body data-generating="true"><div id="sheld"><div id="chat"></div></div></body>', { pretendToBeVisual: true });
+  const win = dom.window, doc = win.document;
+  const frame = () => new Promise(resolve => win.requestAnimationFrame(resolve));
+  const engine = createTLEChatScrollBottomEngine(win, doc, { enabled: false, mobileTT: true });
+  engine.start();
+  const row = doc.createElement('div');
+  row.className = 'mes last_mes';
+  row.setAttribute('is_user', 'false');
+  row.style.cssText = 'box-sizing:border-box; min-block-size:12px';
+  row.innerHTML = '<details class="mes_reasoning_details"><div class="mes_reasoning"></div></details><div class="mes_text">...</div>';
+  const text = row.querySelector('.mes_text');
+  Object.defineProperty(row, 'offsetHeight', { get: () => text.textContent ? 82 : 60 });
+  const chat = doc.getElementById('chat');
+  const settle = async () => { await Promise.resolve(); await frame(); };
+  try {
+    chat.append(row);
+    await settle();
+    assert.equal(row.style.minBlockSize, '82px');
+    text.textContent = '';
+    await settle();
+    assert.equal(row.style.minBlockSize, '82px');
+    row.querySelector('details').dataset.hasContent = 'true';
+    await settle();
+    assert.equal(row.style.minBlockSize, '12px');
+    assert.equal(row.style.getPropertyPriority('min-block-size'), '');
+    delete doc.body.dataset.generating;
+    await settle();
+    delete row.querySelector('details').dataset.hasContent;
+    doc.body.dataset.generating = 'true';
+    await settle();
+    assert.equal(row.style.minBlockSize, '60px');
+    text.textContent = '正文';
+    await settle();
+    assert.equal(row.style.minBlockSize, '12px');
+    delete doc.body.dataset.generating;
+    await settle();
+    text.textContent = '…';
+    doc.body.dataset.generating = 'true';
+    await settle();
+    assert.equal(row.style.minBlockSize, '82px');
+    chat.replaceWith(doc.createElement('main'));
+    await settle();
+    assert.equal(row.style.minBlockSize, '12px');
+  } finally { engine.destroy(); win.close(); }
 });
