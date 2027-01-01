@@ -11,8 +11,10 @@ const {chromium,webkit}=require('playwright-core'), fs=require('node:fs'),assert
    const result=await page.evaluate(async mode=>{
     const chat=document.getElementById('chat');
     const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-    const engine=createTLEChatScrollBottomEngine(window,document,{enabled:mode!=='off',mobileTT:true,isGenerating:()=>true});
-    chat.scrollTop=chat.scrollHeight;engine.start();document.body.dataset.generating='true';
+    const events=new Map();
+    window.SillyTavern={getContext:()=>({eventSource:{on:(k,fn)=>events.set(k,fn),off:k=>events.delete(k)},eventTypes:{GENERATION_STARTED:'start',GENERATION_ENDED:'end'}})};
+    const engine=createTLEChatScrollBottomEngine(window,document,{enabled:mode!=='off',mobileTT:true,isGenerating:()=>document.body.dataset.generating==='true'});
+    chat.scrollTop=chat.scrollHeight;engine.start();events.get('start')?.('normal',{},false);document.body.dataset.generating='true';
     await frame();
     const user=chat.lastElementChild;
     if (user.style.minBlockSize) throw new Error('user height changed');
@@ -32,7 +34,7 @@ const {chromium,webkit}=require('playwright-core'), fs=require('node:fs'),assert
     
     for(let i=0;i<8;i++){
      text.innerHTML=i%2?'':'<p>...</p>';await frame();
-     chat.scrollTop=chat.scrollHeight-(i%2 ? 7 : 0);
+     chat.scrollTop=chat.scrollHeight-chat.clientHeight-(i%2 ? 7 : 0);
      engine.refresh();await frame();
      chat.scrollTop=chat.scrollHeight;
      positions.push(top());dots.push(!!button());forms.push(form.offsetHeight);
@@ -54,7 +56,7 @@ const {chromium,webkit}=require('playwright-core'), fs=require('node:fs'),assert
     const kept=start-chat.scrollTop;
     for(let i=0;i<15;i++){text.insertAdjacentHTML('beforeend','正文<br>');if(!paused)requestAnimationFrame(()=>chat.scrollTop=chat.scrollHeight);await frame()}
     const out={positions,dots,forms,writes:mutations.length,kept,after:start-chat.scrollTop,restored,button:!!document.querySelector('#tle-scroll-bottom'),clean:!Object.hasOwn(chat,'scrollTop')};
-    delete document.body.dataset.generating;await frame();engine.destroy();return out;
+    delete document.body.dataset.generating;events.get('end')?.();await frame();engine.destroy();return out;
    },mode);
    console.log(mode,JSON.stringify(result));assert.deepEqual(errors,[]);
    assert.equal(result.restored,true);assert.equal(result.clean,true);assert.equal(result.button,mode!=='off');

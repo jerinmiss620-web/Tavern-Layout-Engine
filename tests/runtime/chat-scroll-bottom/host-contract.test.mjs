@@ -254,7 +254,11 @@ test('TT mobile leaves composer alone before output, preserves touch return and 
   });
   chat.scrollTop = 700;
   chat.scrollTo = ({ top }) => { chat.scrollTop = Math.min(700, top); };
-  const engine = createTLEChatScrollBottomEngine(win, doc, { enabled: true, mobileTT: true, isGenerating: () => true });
+  const eventSource = createEventSource();
+  const eventTypes = Object.fromEntries(EVENT_KEYS.map(key => [key, key]));
+  win.SillyTavern = { getContext: () => ({ eventSource, eventTypes }) };
+  const engine = createTLEChatScrollBottomEngine(win, doc, { enabled: true, mobileTT: true,
+    isGenerating: () => doc.body.dataset.generating === 'true' });
   const button = () => doc.getElementById('tle-scroll-bottom');
   const touch = (type, y) => chat.dispatchEvent(Object.assign(new win.Event(type), {
     touches: y ? [{ identifier: 1, clientX: 60, clientY: y }] : [],
@@ -263,6 +267,7 @@ test('TT mobile leaves composer alone before output, preserves touch return and 
     engine.start();
     const initial = button();
     assert.ok(initial);
+    eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
     doc.body.dataset.generating = 'true';
     await frame();
     assert.equal(button(), null);
@@ -296,8 +301,10 @@ test('TT mobile leaves composer alone before output, preserves touch return and 
     assert.equal(button(), initial);
     assert.equal(button().dataset.mode, 'generating');
     delete doc.body.dataset.generating;
+    eventSource.emit('GENERATION_ENDED');
     await frame();
     row.querySelector('.mes_reasoning').textContent = '';
+    eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
     doc.body.dataset.generating = 'true';
     await frame();
     engine.setEnabled(false); engine.setEnabled(true);
@@ -307,12 +314,15 @@ test('TT mobile leaves composer alone before output, preserves touch return and 
     await frame();
     assert.equal(button().dataset.mode, 'generating');
     delete doc.body.dataset.generating;
+    eventSource.emit('GENERATION_ENDED');
     await frame();
     text.textContent = '';
+    eventSource.emit('GENERATION_STARTED', 'normal', {}, false);
     doc.body.dataset.generating = 'true';
     await frame();
     assert.equal(button(), null);
     delete doc.body.dataset.generating;
+    eventSource.emit('GENERATION_ENDED');
     await frame();
     assert.equal(doc.querySelectorAll('#tle-scroll-bottom').length, 1);
   } finally { engine.destroy(); win.close(); }

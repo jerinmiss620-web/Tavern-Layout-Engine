@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: git checkout --detach 5c3365d106734febbfc84059fc54ba58e1ab5896
+      - run: git checkout --detach 763950e17840f70d4ab0b7c00c27d1403f101135
       - run: npm ci
       - name: Verify independent package and assemble immutable artifact
         run: |
