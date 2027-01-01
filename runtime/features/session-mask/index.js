@@ -4,7 +4,17 @@ const PAGE_ID = 'session.mask';
 const PLAN_STORAGE_KEY = 'tle.maskHero.plans.v1';
 const ENABLED_STORAGE_KEY = 'tle.maskHero.enabled';
 const STYLE_ID = 'tle-session-mask-style';
-const STYLE_TEXT = `[data-chat-tools-page="session.mask"] { flex: 1 1 auto; overflow-y: auto; }
+const STYLE_TEXT = `
+#tle-welcome-mask[open] {
+  display:flex; flex-direction:column; gap:8px; box-sizing:border-box; text-align:start;
+  width:min(460px,calc(100vw - 16px)); height:min(80dvh,700px); min-height:0; min-width:0; overflow:hidden;
+  color:var(--SmartThemeBodyColor,inherit); background:rgb(from var(--SmartThemeBlurTintColor,#282027) r g b / 1);
+  box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+#tle-welcome-mask::backdrop { background:rgb(0 0 0 / 40%); backdrop-filter:none; -webkit-backdrop-filter:none; }
+#tle-welcome-mask > section { position:relative; min-height:0; min-width:0; }
+#tle-welcome-mask [hidden] { display:none !important; }
+[data-chat-tools-page="session.mask"] { flex: 1 1 auto; overflow-y: auto; }
 [data-chat-tools-page="session.mask"] > .tle-mask-hero-description { display:block; margin-top:8px; font-size:.82em; line-height:1.45; opacity:.78; }
 [data-chat-tools-page="session.mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:4px; min-width:0; }
 [data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar,
@@ -66,7 +76,7 @@ export function createSessionMaskModule(context) {
 
   const maskHeroRuntime = {
     plans: maskHeroLoadPlans(), draft: maskHeroCreateEmptyDraft(), selectedPlanId: '',
-    status: '伪装侠默认关闭。', scopeExpanded: false,
+    status: '选择或编辑方案后，点击「应用」即可预览。', scopeExpanded: false,
     assetHistory: [], assetHistoryUrls: new Map(), assetHistoryRequest: 0,
   };
   const runtime = {
@@ -76,13 +86,143 @@ export function createSessionMaskModule(context) {
     assetHistory: [], assetHistoryUrls: new Map(), assetHistoryRequest: 0,
     listeners: [], applyGeneration: 0, appliedConfig: null, appliedChatKey: '',
   };
-  const state = { destroyed: false, chatTools: { panel: null, maskHero: runtime } };
+  const state = { destroyed: false, chatTools: { maskHero: runtime } };
   let maskHeroEnabled = (() => { try { return host.getLegacyStorageItem(ENABLED_STORAGE_KEY) === 'true'; } catch { return false; } })();
   let pageRoot = null;
-  let pageContainer = null;
   let unregisterPage = null;
   let destroyed = false;
-  const getActiveChatActionContext = () => chatContext.getActive();
+  // Welcome is a display target only. Never expose it as a chat to other features.
+  const identity = () => typeof chatContext.getIdentity === 'function'
+    ? chatContext.getIdentity() : chatContext.getActive();
+  let welcome = null;
+  let welcomeObserver = null;
+  let unsubscribeWelcome = null;
+  let editor = null;
+  let dialog = null;
+
+  function getActiveChatActionContext() {
+    const chat = identity();
+    if (chat) return chat;
+    return welcome?.isConnected && HOST_DOC.getElementById('chat')?.contains(welcome)
+      ? { chatKey: 'welcome', welcome } : null;
+  }
+
+  function closeWelcomeEditor() {
+    if (!dialog) return;
+    const current = dialog;
+    dialog = null;
+    if (editor && pageRoot) pageRoot.append(editor);
+    if (current.open) current.close();
+    current.remove();
+    welcomeButton.setAttribute('aria-expanded', 'false');
+  }
+
+  function openWelcomeEditor() {
+    if (!maskHeroEnabled || destroyed || !editor || dialog || !welcome ||
+        getActiveChatActionContext()?.welcome !== welcome) return;
+    const modal = maskHeroCreateNode('dialog', 'popup');
+    modal.id = 'tle-welcome-mask';
+    modal.setAttribute('aria-label', '欢迎页伪装侠');
+    const heading = maskHeroCreateNode('header', 'flex-container alignItemsCenter justifySpaceBetween');
+    const close = maskHeroCreateNode('button', 'menu_button menu_button_icon');
+    close.type = 'button';
+    close.setAttribute('aria-label', '关闭伪装侠');
+    close.append(maskHeroCreateNode('i', 'fa-solid fa-xmark'));
+    close.addEventListener('click', closeWelcomeEditor);
+    heading.append(maskHeroCreateNode('strong', '', '伪装侠'), close);
+    const page = maskHeroCreateNode('section');
+    page.dataset.chatToolsPage = PAGE_ID;
+    page.append(maskHeroCreateNode('small', 'tle-mask-hero-description',
+      '仅处理欢迎助手第 0 楼。用 Char 设置名称和头像，正文规则作用于问候语。记录预览不变，进入聊天后自动卸除。'));
+    modal.append(heading, page);
+    modal.addEventListener('close', () => { if (dialog === modal) closeWelcomeEditor(); });
+    modal.addEventListener('click', event => {
+      if (event.target !== modal) return;
+      const rect = modal.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) closeWelcomeEditor();
+    });
+    HOST_DOC.body.append(modal);
+    dialog = modal;
+    // Move only the shared editor. The session registry retains its own section.
+    page.append(editor);
+    welcomeButton.setAttribute('aria-expanded', 'true');
+    try { modal.showModal(); }
+    catch (error) { closeWelcomeEditor(); throw error; }
+  }
+
+  const welcomeButton = maskHeroCreateNode('button', 'mes_button');
+  welcomeButton.type = 'button';
+  welcomeButton.dataset.tleWelcomeMask = '';
+  welcomeButton.title = '打开伪装侠';
+  welcomeButton.setAttribute('aria-label', welcomeButton.title);
+  welcomeButton.setAttribute('aria-haspopup', 'dialog');
+  welcomeButton.setAttribute('aria-expanded', 'false');
+  welcomeButton.append(maskHeroCreateNode('i', 'fa-solid fa-mask fa-fw fa-lg'));
+  welcomeButton.addEventListener('click', openWelcomeEditor, { signal });
+
+  function setWelcome(panel) {
+    if (welcome !== panel) {
+      closeWelcomeEditor();
+      welcomeButton.remove();
+      if (runtime.appliedChatKey === 'welcome') {
+        maskHeroClearEffects();
+        maskHeroSetStatus('已离开原欢迎页，伪装效果已卸除。');
+      }
+      welcome = panel;
+    }
+    const header = panel?.querySelector('.welcomeHeaderTitle') || panel?.querySelector('.welcomeHeader');
+    if (header && welcomeButton.parentNode !== header) header.append(welcomeButton);
+  }
+
+  function syncWelcome() {
+    welcomeObserver?.disconnect();
+    welcomeObserver = null;
+    const chat = maskHeroEnabled && !destroyed && !identity() && HOST_DOC.getElementById('chat');
+    if (!chat) { setWelcome(null); return; }
+    // ST and TT may append the welcome panel after CHAT_CHANGED. Watch only
+    // the empty/home screen, never the active chat or the whole document.
+    let panel = null;
+    for (const child of chat.children) {
+      if (child.matches('.mes')) continue;
+      panel = child.matches('.welcomePanel') ? child :
+        [...child.querySelectorAll('.welcomePanel')].find(node => !node.closest('.mes'));
+      if (panel) break;
+    }
+    setWelcome(panel || null);
+    welcomeObserver = new HOST_WIN.MutationObserver(records => {
+      if (welcome && chat.contains(welcome) && welcome.contains(welcomeButton)) {
+        if (runtime.appliedChatKey === 'welcome' && !chat.contains(runtime.orderedMessages[0])) {
+          maskHeroClearEffects();
+          maskHeroSetStatus('欢迎助手已更换，请重新应用方案。');
+        }
+        return;
+      }
+      if (!welcome && !records.some(record => [...record.addedNodes].some(node =>
+        node.nodeType === 1 && !node.matches('.mes') &&
+        (node.matches('.welcomePanel') || node.querySelector('.welcomePanel'))))) return;
+      syncWelcome();
+    });
+    if (!panel) {
+      welcomeObserver.observe(chat, { childList: true, subtree: true });
+    } else {
+      // TT may wrap the panel. Watch its ancestors, not the gallery cards.
+      for (let node = panel; node && node !== chat.parentNode; node = node.parentNode) {
+        welcomeObserver.observe(node, { childList: true });
+      }
+    }
+  }
+
+  function watchWelcome() {
+    if (!maskHeroEnabled || destroyed) {
+      unsubscribeWelcome?.();
+      unsubscribeWelcome = null;
+    } else if (!unsubscribeWelcome) {
+      unsubscribeWelcome = chatContext.subscribeLifecycle(syncWelcome);
+    }
+    syncWelcome();
+  }
+
   const notify = (kind, message) => {
     try { host.notify(kind, String(message || ''), '伪装侠'); }
     catch (error) { try { HOST_WIN.console?.error?.('[TLE 伪装侠]', error); } catch {} }
@@ -327,12 +467,12 @@ export function createSessionMaskModule(context) {
 
   function maskHeroSetStatus(message) {
     maskHeroRuntime.status = String(message || '');
-    const status = state.chatTools.panel?.querySelector('[data-mask-hero-status]');
+    const status = editor?.querySelector('[data-mask-hero-status]');
     if (status) status.textContent = maskHeroRuntime.status;
   }
 
   function maskHeroReadDraftFromUI() {
-    const root = state.chatTools.panel?.querySelector('[data-mask-hero-root]');
+    const root = editor;
     if (!root) return maskHeroRuntime.draft;
     const current = maskHeroRuntime.draft || maskHeroCreateEmptyDraft();
     const draft = {
@@ -366,8 +506,7 @@ export function createSessionMaskModule(context) {
   }
 
   function maskHeroRenderPage() {
-    const page = state.chatTools.panel?.querySelector('[data-chat-tools-page="session.mask"]');
-    const root = page?.querySelector('[data-mask-hero-root]');
+    const root = editor;
     if (!root) return;
     if (!maskHeroEnabled) {
       root.replaceChildren(maskHeroCreateNode('p', 'tle-mask-hero-note', '请先在 TLE 引擎面板中启用伪装侠。'));
@@ -602,7 +741,7 @@ export function createSessionMaskModule(context) {
     avatarSection.append(historyHeading, historyNote, history);
 
     const note = maskHeroCreateNode('p', 'tle-mask-hero-note',
-      '仅处理当前聊天的消息显示节点。原始聊天文件、角色卡和消息数据不会被写入；局部替换逐个文本节点执行，不跨富文本标签拼接；替换结果不会再次参与后续规则。头像文件保存在本机 IndexedDB。');
+      '仅更改当前页面的消息显示。原始聊天文件、角色卡和消息数据不会被写入；局部替换逐个文本节点执行，不跨富文本标签拼接；替换结果不会再次参与后续规则。头像文件保存在本机 IndexedDB。');
     root.replaceChildren(toolbar, actions, scopeSection, status, nameSection, bodySection, floorSection, textSection, avatarSection, note);
     void maskHeroRenderAssetHistory();
   }
@@ -645,7 +784,7 @@ export function createSessionMaskModule(context) {
   }
 
   async function maskHeroRenderAssetHistory() {
-    const container = state.chatTools.panel?.querySelector('[data-mask-avatar-history]');
+    const container = editor?.querySelector('[data-mask-avatar-history]');
     if (!container) return;
     const requestId = ++maskHeroRuntime.assetHistoryRequest;
     try {
@@ -777,8 +916,15 @@ export function createSessionMaskModule(context) {
     }
   }
 
+  function isWelcomeAssistant(message) {
+    return message.matches('.mes[mesid="0"]') &&
+      !message.matches('.is_user, [is_user="true"], [data-is-user="true"], .is_system, [is_system="true"]') &&
+      !message.closest('.welcomePanel') && !message.parentElement?.closest('.mes');
+  }
+
   function maskHeroMessageKind(message) {
     if (!message) return '';
+    if (runtime.appliedChatKey === 'welcome') return isWelcomeAssistant(message) ? 'char' : '';
     if (message.classList.contains('is_system') || message.getAttribute('is_system') === 'true') return '';
     if (message.classList.contains('is_user') || message.getAttribute('is_user') === 'true' || message.dataset.isUser === 'true') return 'user';
     return 'char';
@@ -1068,7 +1214,8 @@ export function createSessionMaskModule(context) {
 
   function maskHeroRebuildMessageOrder(chat) {
     const runtime = state.chatTools.maskHero;
-    const messages = [...chat.querySelectorAll('.mes')].filter(message => maskHeroMessageKind(message));
+    const selector = runtime.appliedChatKey === 'welcome' ? '.mes[mesid="0"]' : '.mes';
+    const messages = [...chat.querySelectorAll(selector)].filter(message => maskHeroMessageKind(message));
     runtime.orderedChat = chat;
     runtime.orderedMessages = messages;
     runtime.messageIndexes = new Map(messages.map((message, index) => [message, index]));
@@ -1154,6 +1301,7 @@ export function createSessionMaskModule(context) {
       if (!runtime.appliedConfig) return;
       const type = event?.type || '';
       if (!['chat-changed', 'chat-loaded', 'chat-root-changed'].includes(type)) return;
+      if (runtime.appliedChatKey === 'welcome' && getActiveChatActionContext()?.welcome) return;
       const chatKey = event?.chatKey || '';
       if (!chatKey || chatKey !== runtime.appliedChatKey) {
         maskHeroClearEffects();
@@ -1221,7 +1369,8 @@ export function createSessionMaskModule(context) {
     runtime.observer = new HOST_WIN.MutationObserver(
       performanceSampler?.wrapObserver('session.mask.chat', onMaskChatMutations) || onMaskChatMutations
     );
-    runtime.observer.observe(chat, {
+    const observed = runtime.appliedChatKey === 'welcome' ? runtime.orderedMessages[0] : chat;
+    if (observed) runtime.observer.observe(observed, {
       subtree: true, childList: true, characterData: true, attributes: true,
       attributeFilter: ['src', 'srcset'],
     });
@@ -1272,11 +1421,20 @@ export function createSessionMaskModule(context) {
     maskHeroValidateDraft(draft);
     const context = getActiveChatActionContext();
     const chat = HOST_DOC.getElementById('chat');
-    if (!context || !chat) throw new Error('请先进入一个角色或群聊，再应用打码方案。');
+    if (!context || !chat || Boolean(dialog) !== Boolean(context.welcome)) {
+      throw new Error('页面已切换，请重新打开伪装侠。');
+    }
+    if (context.welcome) {
+      const assistant = [...chat.querySelectorAll('.mes[mesid="0"]')].find(isWelcomeAssistant);
+      if (!assistant) throw new Error('欢迎助手尚未显示，请稍后再试。');
+      if (!maskHeroIsWithinScope(draft.globalScope, assistant, 0, 1)) {
+        throw new Error('欢迎助手是第 0 楼，请将应用范围设为包含第 0 楼。');
+      }
+    }
     maskHeroClearEffects();
     const applyGeneration = state.chatTools.maskHero.applyGeneration;
     try {
-      for (const type of ['user', 'char']) {
+      for (const type of context.welcome ? ['char'] : ['user', 'char']) {
         const assetId = draft.avatarAssets?.[type];
         if (!assetId) continue;
         const asset = await maskHeroGetAsset(assetId);
@@ -1289,7 +1447,7 @@ export function createSessionMaskModule(context) {
       }
       const latestContext = getActiveChatActionContext();
       if (!maskHeroEnabled || state.chatTools.maskHero.applyGeneration !== applyGeneration ||
-          !latestContext || latestContext.chatKey !== context.chatKey) {
+          !latestContext || latestContext.chatKey !== context.chatKey || latestContext.welcome !== context.welcome) {
         throw new Error('伪装侠状态或当前聊天已改变，已取消旧的应用操作。');
       }
       state.chatTools.maskHero.appliedConfig = {
@@ -1302,9 +1460,10 @@ export function createSessionMaskModule(context) {
       state.chatTools.maskHero.appliedChatKey = context.chatKey || '';
       maskHeroProcessChat();
       maskHeroObserveChat();
-      maskHeroSetStatus('已应用到当前聊天。原始聊天数据未修改；切换聊天会自动卸除。');
+      maskHeroSetStatus(context.welcome ? '已应用到欢迎助手，进入聊天后自动卸除。'
+        : '已应用到当前聊天。原始聊天数据未修改；切换聊天会自动卸除。');
     } catch (error) {
-      maskHeroClearEffects();
+      if (runtime.applyGeneration === applyGeneration) maskHeroClearEffects();
       throw error;
     }
   }
@@ -1377,7 +1536,6 @@ export function createSessionMaskModule(context) {
   function mountPage(container) {
     // The registry owns this page section and its data-chat-tools-page identity.
     // Render directly into it: a nested "mask" page would be hidden by setActive("session.mask").
-    pageContainer = container;
     const page = container;
     page.classList.add('tle-chat-tools-page');
     page.dataset.chatToolsPage = PAGE_ID;
@@ -1385,6 +1543,7 @@ export function createSessionMaskModule(context) {
     const root = HOST_DOC.createElement('div');
     root.className = 'tle-mask-hero-root';
     root.dataset.maskHeroRoot = '';
+    editor = root;
     page.replaceChildren(description, root);
     let style = HOST_DOC.getElementById(STYLE_ID);
     if (style) style.remove();
@@ -1393,18 +1552,14 @@ export function createSessionMaskModule(context) {
     style.textContent = STYLE_TEXT;
     (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
     pageRoot = page;
-    // Shared controls and render helpers query from the whole Session panel,
-    // while pageRoot remains the registry-owned page section.
-    const sessionPanel = container.parentElement || container;
-    state.chatTools.panel = sessionPanel;
     const onClick = event => {
       const actionButton = event.target?.closest?.('[data-mask-hero-action]');
-      if (!actionButton || !page.contains(actionButton)) return;
+      if (!actionButton || !root.contains(actionButton)) return;
       event.preventDefault(); event.stopPropagation();
       const action = actionButton.dataset.maskHeroAction;
       const index = Number(actionButton.dataset.index);
       if (action === 'toggle-scope') {
-        const scope = page.querySelector('[data-mask-scope-panel]');
+        const scope = root.querySelector('[data-mask-scope-panel]');
         const expanded = Boolean(scope?.hidden);
         maskHeroRuntime.scopeExpanded = expanded;
         if (scope) scope.hidden = !expanded;
@@ -1412,7 +1567,7 @@ export function createSessionMaskModule(context) {
         return;
       }
       if (action === 'apply') void maskHeroApplyDraft().catch(error => maskHeroSetStatus(error?.message || '应用打码方案失败。'));
-      else if (action === 'restore') { maskHeroClearEffects(); maskHeroSetStatus('当前聊天的打码效果已卸除；原始显示已恢复。'); }
+      else if (action === 'restore') { maskHeroClearEffects(); maskHeroSetStatus('已卸除伪装，原始显示已恢复。'); }
       else if (action === 'save') void maskHeroSavePlan().catch(error => maskHeroSetStatus(error?.message || '保存方案失败。'));
       else if (action === 'delete') void maskHeroDeleteSelectedPlan().catch(error => maskHeroSetStatus(error?.message || '删除方案失败。'));
       else if (action === 'add-floor') maskHeroAddRule('floor');
@@ -1421,7 +1576,7 @@ export function createSessionMaskModule(context) {
       else if (action === 'remove-text') maskHeroRemoveRule('text', index);
       else if (action === 'upload-avatar') {
         const type = actionButton.dataset.avatarType;
-        if (['user', 'char'].includes(type)) page.querySelector('[data-mask-avatar-type="' + type + '"]')?.click();
+        if (['user', 'char'].includes(type)) root.querySelector('[data-mask-avatar-type="' + type + '"]')?.click();
       } else if (action === 'use-avatar') {
         void maskHeroUseRecentAsset(actionButton.dataset.assetId, actionButton.dataset.avatarType)
           .catch(error => maskHeroSetStatus(error?.message || '复用历史头像失败。'));
@@ -1445,23 +1600,23 @@ export function createSessionMaskModule(context) {
       const scopeMode = target?.closest?.('[data-mask-global-scope-field="mode"]');
       if (scopeMode) {
         maskHeroReadDraftFromUI();
-        const countWrap = page.querySelector('[data-mask-global-scope-count-wrap]');
-        const rangeWrap = page.querySelector('[data-mask-global-scope-range-wrap]');
+        const countWrap = root.querySelector('[data-mask-global-scope-count-wrap]');
+        const rangeWrap = root.querySelector('[data-mask-global-scope-range-wrap]');
         if (countWrap) countWrap.hidden = scopeMode.value !== 'latest';
         if (rangeWrap) rangeWrap.hidden = scopeMode.value !== 'range';
       }
     };
-    page.addEventListener('click', onClick);
-    page.addEventListener('change', onChange);
+    root.addEventListener('click', onClick);
+    root.addEventListener('change', onChange);
     maskHeroSyncTabVisibility();
     maskHeroRenderPage();
     return () => {
-      page.removeEventListener('click', onClick);
-      page.removeEventListener('change', onChange);
+      root.removeEventListener('click', onClick);
+      root.removeEventListener('change', onChange);
+      closeWelcomeEditor();
+      editor = null;
       style?.remove();
       if (pageRoot === page) pageRoot = null;
-      if (pageContainer === container) pageContainer = null;
-      if (state.chatTools.panel === sessionPanel) state.chatTools.panel = null;
     };
   }
 
@@ -1470,11 +1625,12 @@ export function createSessionMaskModule(context) {
     maskHeroEnabled = Boolean(enabled);
     try { host.setLegacyStorageItem(ENABLED_STORAGE_KEY, String(maskHeroEnabled)); } catch {}
     maskHeroSyncTabVisibility();
+    watchWelcome();
     if (!maskHeroEnabled) {
       maskHeroClearEffects();
       maskHeroRuntime.status = '伪装侠已关闭；已保存方案保留。';
     } else {
-      maskHeroRuntime.status = '伪装侠已启用。选择或编辑方案后，点击「应用」才会处理当前聊天。';
+      maskHeroRuntime.status = '选择或编辑方案后，点击「应用」即可预览。';
       maskHeroRenderPage();
     }
     return maskHeroEnabled;
@@ -1484,14 +1640,13 @@ export function createSessionMaskModule(context) {
     if (destroyed) return;
     destroyed = true;
     state.destroyed = true;
+    watchWelcome();
     maskHeroClearEffects();
     maskHeroClearAssetHistoryPreviews();
     unregisterPage?.();
     unregisterPage = null;
     pageRoot?.remove();
     pageRoot = null;
-    pageContainer = null;
-    state.chatTools.panel = null;
   }
 
   unregisterPage = registry.register({
@@ -1499,6 +1654,7 @@ export function createSessionMaskModule(context) {
     mount: mountPage,
     onActivate() { maskHeroRenderPage(); },
   });
+  watchWelcome();
   const unmaskBeforeNativeEdit = event => {
     if (!runtime.appliedConfig) return;
     if (event.target?.closest?.('#chat .mes_edit, #chat .mes_edit_button, #chat [data-mes-edit]')) {

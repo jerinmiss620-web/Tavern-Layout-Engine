@@ -78,6 +78,12 @@ function createHarness() {
     { url: 'https://st.test/', pretendToBeVisual: true }
   );
   const win = dom.window;
+  // JSDOM does not implement the native dialog top layer.
+  win.HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  win.HTMLDialogElement.prototype.close ??= function () {
+    this.open = false;
+    this.dispatchEvent(new win.Event('close'));
+  };
   Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
   let urlSequence = 0;
   const objectUrls = new Map();
@@ -230,7 +236,7 @@ function createHarness() {
 test('Session Mask is an independent Core API v3 package with reversible display-only transformations', { timeout: 15000 }, async () => {
   assert.equal(sessionMask.id, 'session.mask');
   assert.equal(sessionMask.apiVersion, 3);
-  assert.equal(sessionMask.version, '1.0.2');
+  assert.equal(sessionMask.version, '1.0.4');
   assert.equal(sessionMask.dependencies, undefined);
   const harness = createHarness();
   let ui = null;
@@ -363,4 +369,102 @@ test('Session Mask keeps existing avatar assets in the same legacy database and 
     if (!controller.signal.aborted) controller.abort();
     await harness.destroy(null);
   }
+});
+
+test('Welcome mounts only the mask editor, masks the assistant and restores on chat entry', async () => {
+  const h = createHarness();
+  const { win, adapter } = h;
+  const doc = win.document;
+  const chat = doc.getElementById('chat');
+  const readIdentity = adapter.getChatIdentity;
+  adapter.getChatIdentity = () => null;
+  chat.replaceChildren();
+  let ui;
+  try {
+    const mounted = await h.start();
+    ui = mounted.ui;
+    const trigger = () => doc.querySelector('[data-tle-welcome-mask]');
+    assert.equal(trigger(), null, 'an empty chat is not a welcome screen');
+    const welcome = doc.createElement('div');
+    welcome.className = 'welcomePanel';
+    welcome.innerHTML = '<div class="welcomeHeaderTitle">记录预览</div><div class="welcomeRecent">secret</div>';
+    const wrapper = doc.createElement('div');
+    wrapper.append(welcome);
+    const assistant = makeMessage(win, 0, 'char', 'Hello secret');
+    assistant.message.setAttribute('type', 'assistant_message');
+    const system = makeMessage(win, 1, 'system', 'system secret');
+    const preview = makeMessage(win, 0, 'char', 'preview secret');
+    welcome.lastElementChild.append(preview.message);
+    h.emit('CHAT_CHANGED');
+    chat.append(wrapper, assistant.message, system.message);
+    assert.ok(await waitFor(trigger), 'TT can append the welcome shell after the lifecycle event');
+    h.emit('CHAT_LOADED');
+    assert.equal(doc.querySelectorAll('[data-tle-welcome-mask]').length, 1);
+    assert.equal(trigger().parentElement, welcome.firstElementChild);
+    trigger().click();
+    const modal = doc.querySelector('#tle-welcome-mask[open]');
+    assert.ok(modal);
+    assert.equal(modal.querySelector('nav, [data-chat-quick-actions], [data-chat-tools-tab]'), null);
+    assert.equal(doc.querySelectorAll('[data-mask-hero-root]').length, 1);
+    const select = modal.querySelector('[data-mask-plan-select]');
+    select.value = 'partial';
+    select.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const apply = () => modal.querySelector('[data-mask-hero-action="apply"]').click();
+    apply();
+    assert.equal(assistant.name.textContent, '匿名角色');
+    assert.equal(assistant.body.textContent, 'Hello [已替换]');
+    assert.equal(system.body.textContent, 'system secret');
+    assert.equal(preview.body.textContent, 'preview secret');
+    assert.equal(h.api.getStatus().applied, true);
+    h.emit('CHAT_LOADED');
+    assert.equal(h.api.getStatus().applied, true, 'same welcome screen remains masked');
+    modal.querySelector('[data-mask-hero-action="restore"]').click();
+    assert.equal(assistant.body.textContent, 'Hello secret');
+    apply();
+    adapter.getChatIdentity = readIdentity;
+    h.emit('CHAT_CHANGED');
+    assert.equal(assistant.name.textContent, 'Original 0');
+    assert.equal(assistant.body.textContent, 'Hello secret');
+    assert.equal(h.api.getStatus().applied, false);
+    assert.equal(trigger(), null);
+    assert.equal(modal.isConnected, false);
+    assert.equal(h.activeObservers, 0);
+    chat.replaceChildren(h.first.message, h.second.message);
+    mounted.page.querySelector('[data-mask-hero-action="apply"]').click();
+    assert.equal(h.second.name.textContent, '匿名角色');
+    assert.equal(h.chatReadCounts.snapshotReads, 0);
+  } finally { await h.destroy(ui); }
+});
+
+test('Welcome trigger ignores message HTML and cleans up on replacement, disable and stop', async () => {
+  const h = createHarness();
+  const doc = h.win.document;
+  const chat = doc.getElementById('chat');
+  h.adapter.getChatIdentity = () => null;
+  const shell = '<div class="welcomePanel"><div class="welcomeHeaderTitle">Recent chats</div></div>';
+  h.first.body.innerHTML = shell;
+  let ui;
+  try {
+    ({ ui } = await h.start());
+    const trigger = () => doc.querySelector('[data-tle-welcome-mask]');
+    assert.equal(trigger(), null);
+    chat.innerHTML = shell;
+    assert.ok(await waitFor(trigger));
+    trigger().click();
+    const dialog = doc.getElementById('tle-welcome-mask');
+    dialog.querySelector('[data-mask-hero-action="apply"]').click();
+    assert.equal(h.api.getStatus().applied, false);
+    chat.innerHTML = shell;
+    assert.ok(await waitFor(() => !dialog.isConnected && trigger()));
+    h.api.setEnabled(false);
+    assert.equal(trigger(), null);
+    assert.equal(h.activeObservers, 0);
+    h.api.setEnabled(true);
+    trigger().click();
+    await h.core.stop('session.mask');
+    assert.equal(trigger(), null);
+    assert.equal(doc.getElementById('tle-welcome-mask'), null);
+    assert.equal(h.activeObservers, 0);
+    assert.equal(h.eventListeners.size, 0);
+  } finally { await h.destroy(ui); }
 });
