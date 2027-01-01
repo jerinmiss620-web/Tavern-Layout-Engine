@@ -1,0 +1,109 @@
+name: TT stream r45 validation
+on:
+  push:
+    branches: [build/tt-stream-r45]
+    paths: ['.github/workflows/tt-stream-r45.yml', 'r45.cjs']
+permissions:
+  contents: read
+jobs:
+  touch:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: matrix.engine == 'webkit'
+        run: node_modules/.bin/playwright-core install --with-deps webkit
+      - name: Replay 1800 messages, touch, placeholder and first reasoning
+        run: |
+          git show b8ec3b4c0525c46eb1089a20d9fcbfddd1606cbc:runtime/features/chat-scroll-bottom/engine.js > before.js
+          if [ "${{ matrix.engine }}" = webkit ]; then export WEBKIT=1; fi
+          CHROME_BIN="$(command -v google-chrome)" node r45.cjs
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: git checkout --detach 5c3365d106734febbfc84059fc54ba58e1ab5896
+      - run: npm ci
+      - name: Verify independent package and assemble immutable artifact
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/test-runtime-scope.mjs chat.scroll-bottom
+          node --input-type=module <<'NODE'
+          import {buildRuntimeArtifacts} from './scripts/build-runtime-feed.mjs';
+          import fs from 'node:fs';
+          const [p]=await buildRuntimeArtifacts({packageId:'chat.scroll-bottom',write:true});
+          fs.writeFileSync('/tmp/pin.json',JSON.stringify({path:p.path,size_bytes:p.size_bytes,sha256:p.sha256,version:p.version}));
+          NODE
+          git add runtime/packages/chat.scroll-bottom/v1.0.7
+          git commit -m 'build: pin verified chat.scroll-bottom 1.0.7'
+          PIN=$(git rev-parse HEAD) node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const p=read('/tmp/pin.json'),path='runtime/packages/latest.json',feed=read(path);
+          assert.equal(feed.revision,44);assert.equal(p.version,'1.0.7');
+          feed.revision=45;
+          Object.assign(feed.packages.find(x=>x.id==='chat.scroll-bottom'),{version:p.version,source_path:p.path,sha256:p.sha256,size_bytes:p.size_bytes,source_commit:process.env.PIN,source_url:'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'+process.env.PIN+'/'+p.path});
+          fs.writeFileSync(path,JSON.stringify(feed,null,2)+'\n');
+          const h='channels/stable-update-history.json',history=read(h);
+          history.releases.unshift({id:'chat.scroll-bottom@1.0.7',title:'TT 手机端回底侠等待出字时的跳动修复',version:'1.0.7',published_at:new Date().toISOString(),items:['TT 手机端开启回底侠后，等待回复时先不显示动态「···」，等思维链或正文出现后再显示，避免空白楼层反复跳动。','等待期间手动上翻仍可点击静态箭头回底。保留关闭回底侠时的上翻保护。','正式版整包 r45，Core 0.3.540，Loader 2.0.33。已安装 Bootstrap 1.0.6 的用户无需重新导入。']});
+          fs.writeFileSync(h,JSON.stringify(history,null,2)+'\n');
+          NODE
+          node scripts/promote-stable-v2-free.mjs stage-feed
+          git add runtime/packages/latest.json channels/stable-update-history.json
+          git commit -m 'chore(stable): stage chat.scroll-bottom 1.0.7 and update notes for r45'
+      - name: Assemble verified stable candidate
+        run: |
+          node scripts/build-stable-v2.mjs --staged-free-rehearsal
+          node scripts/promote-stable-v2-free.mjs stage-bundle
+          git add distribution/stable
+          git commit -m "build: pin immutable 0.3.540 r45 bundle"
+          node scripts/build-stable-v2.mjs --free
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --free
+          node scripts/promote-stable-v2-free.mjs stage-release
+          test -f loader/runtime/v2.0.33/CHANGELOG.md
+          cat > loader/runtime/v2.0.33/CHANGELOG.md <<'NOTES'
+          # Stable Loader v2.0.33 · TT 手机端等待回复时的回底按钮
+
+          Core 0.3.540 r45，仅更新回底侠 1.0.7。Bootstrap 1.0.6 无需重新导入。
+
+          - TT 手机端等到思维链或正文出现后再显示动态「···」，避免 AI 空白楼层等待时跳动。
+          - 等待时上翻仍有静态回底箭头，保留关闭回底侠时的上翻保护。
+          NOTES
+          git add distribution/stable loader/runtime loader/stable-v2/free-history.json
+          git commit -m "release(stable): sign 0.3.540 r45 with Loader 2.0.33"
+          node scripts/promote-stable-v2-free.mjs write-manifest "$(git rev-parse HEAD)"
+          git add loader/latest.json release-plan.json
+          git commit -m "release(stable): promote Loader 2.0.33 · TT 等待出字期间暂缓显示回底动效"
+      - name: Verify signed bundle, upgrade, rollback and save on isolated branch
+        run: |
+          CHROME_BIN="$(command -v google-chrome)" node tests/stable-v2-browser.mjs --published
+          node tests/tle-update-chain.test.mjs
+          node scripts/release.mjs verify
+          git push origin HEAD:refs/heads/fix/tt-waiting-row-r45
+      - name: Verify public delivery and full regression
+        run: |
+          TLE_MANIFEST_REF="$(git rev-parse HEAD)" node scripts/check-stable-v2-delivery.mjs
+          npm test
