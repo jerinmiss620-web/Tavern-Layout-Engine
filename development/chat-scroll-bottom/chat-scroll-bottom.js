@@ -50,6 +50,71 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     lastScrollSample: -Infinity, eventSource: null, eventListeners: [],
   };
 
+  // TT 2.5.1 queues scrollTop = scrollHeight before its scroll listener
+  // can see the first upward pan. Let that listener take over naturally.
+  // Only shield this chat during the gesture and the last queued frame.
+  let touchChat = null, origin = null, shield = null, releaseFrame = 0;
+  function releasePan() {
+    if (releaseFrame) cancelFrame(releaseFrame);
+    releaseFrame = 0;
+    origin = null;
+    if (!shield) return;
+    const { chat, set } = shield;
+    shield = null;
+    if (Object.getOwnPropertyDescriptor(chat, 'scrollTop')?.set === set) {
+      Reflect.deleteProperty(chat, 'scrollTop');
+    }
+  }
+  function startPan(event) {
+    releasePan();
+    if (event.touches.length !== 1 || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const { identifier, clientX, clientY } = event.touches[0];
+    origin = { identifier, clientX, clientY };
+  }
+  function movePan(event) {
+    if (!origin) return;
+    const point = event.touches[0];
+    if (event.touches.length !== 1 || point.identifier !== origin.identifier) { origin = null; return; }
+    const dx = point.clientX - origin.clientX, dy = point.clientY - origin.clientY;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+    origin = null;
+    if (dy <= Math.abs(dx) || event.defaultPrevented) return;
+    const chat = touchChat;
+    if (!chat || !state.generating || !chat.isConnected) return;
+    // Preserve third-party accessors and nested reading panes.
+    if (shield || Object.hasOwn(chat, 'scrollTop') || !Object.isExtensible(chat)) return;
+    for (let node = event.target; node && node !== chat; node = node.parentElement) {
+      if (node.scrollTop > 0 && /^(auto|scroll|overlay)$/.test(HOST_WIN.getComputedStyle(node).overflowY)) return;
+    }
+    const proto = HOST_DOC.defaultView?.Element?.prototype;
+    const native = proto && Object.getOwnPropertyDescriptor(proto, 'scrollTop');
+    if (!native?.get || !native.set || chat.scrollHeight <= chat.clientHeight) return;
+    // TT uses the full height, beyond the legal range. Real offsets,
+    // ChatSurface corrections and browser-driven panning stay untouched.
+    function set(top) {
+      if (shield?.set === set && this === chat && top === chat.scrollHeight) return;
+      native.set.call(this, top);
+    }
+    if (Reflect.defineProperty(chat, 'scrollTop', { configurable: true, get: native.get, set })) {
+      shield = { chat, set };
+    }
+  }
+  function endPan() {
+    origin = null;
+    if (!shield || releaseFrame) return;
+    // A quick flick may end before WebKit dispatches its first scroll.
+    releaseFrame = requestFrame(() => { releaseFrame = requestFrame(releasePan); });
+  }
+  const panEvents = [['touchstart', startPan], ['touchmove', movePan], ['touchend', endPan], ['touchcancel', endPan]];
+  function bindPan(chat) {
+    if (touchChat === chat) return;
+    releasePan();
+    for (const [type, handler] of panEvents) {
+      touchChat?.removeEventListener(type, handler, true);
+      chat?.addEventListener(type, handler, { passive: true, capture: true });
+    }
+    touchChat = chat;
+  }
   function isNativeGenerationVisible() {
     if (typeof options.isGenerating === 'function') {
       try { return Boolean(options.isGenerating()); } catch { return false; }
@@ -153,8 +218,10 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     }
     const hasMessages = Boolean(chat.querySelector('.mes'));
     const distance = hasMessages ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop) : 0;
-    const away = hasMessages && distance > THRESHOLD;
     const generating = Boolean(state.generating && hasMessages);
+    // Match the host's <5px follow zone while a reply is growing.
+    const away = hasMessages && (generating ? distance >= 5 : distance > THRESHOLD);
+    bindPan(generating ? chat : null);
     const visible = hasMessages && (away || generating);
     const mode = generating ? 'generating' : 'return';
     if (button.dataset.mode !== mode) {
@@ -179,9 +246,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     event.preventDefault(); event.stopPropagation();
     const chat = state.chat;
     if (!chat?.isConnected || !state.button || state.button.disabled) return;
+    releasePan();
     const reduced = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const top = chat.scrollHeight;
-    try { chat.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' }); }
+    const behavior = state.generating ? 'instant' : (reduced ? 'auto' : 'smooth');
+    try { chat.scrollTo({ top, behavior }); }
     catch { chat.scrollTop = top; }
     queueUpdate();
   }
@@ -189,6 +258,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (state.destroyed || !state.enabled) return;
     const chat = HOST_DOC.getElementById('chat'), form = HOST_DOC.getElementById('form_sheld');
     bindNativeStopButton();
+    if (state.chat !== chat || !form) bindPan(null);
     if (state.chat !== chat) {
       if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
       clearScrollTimer();
@@ -248,17 +318,20 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       refreshGeneration();
     });
     const finish = () => {
+      bindPan(null);
       state.generationIntent = false; state.generationDirty = false;
       state.generating = false; queueUpdate();
     };
     add('GENERATION_ENDED', finish); add('GENERATION_STOPPED', finish);
-    add('CHAT_CHANGED', refreshGeneration); add('CHAT_LOADED', refreshGeneration);
+    const resetChat = () => { bindPan(null); refreshGeneration(); };
+    add('CHAT_CHANGED', resetChat); add('CHAT_LOADED', resetChat);
     const refreshMessages = () => queueUpdate();
     for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED',
       'MORE_MESSAGES_LOADED','USER_MESSAGE_RENDERED','CHARACTER_MESSAGE_RENDERED']) add(key, refreshMessages);
     state.eventSource = source; state.eventListeners = listeners; state.generating = isNativeGenerationVisible();
   }
   function clearRuntime() {
+    bindPan(null);
     if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
     if (state.frame) cancelFrame(state.frame);
     clearScrollTimer();
