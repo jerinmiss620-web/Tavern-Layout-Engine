@@ -4,7 +4,7 @@
   "api_version": 3,
   "version": "0.3.540",
   "channel": "stable",
-  "revision": 42,
+  "revision": 41,
   "packages": [
     {
       "id": "host.workspaces",
@@ -186,7 +186,7 @@
     {
       "id": "session.mask",
       "name": "伪装侠",
-      "version": "1.0.4",
+      "version": "1.0.2",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -196,11 +196,11 @@
         "service:chat-context"
       ],
       "global_name": "TLEPackages.sessionMask",
-      "source_path": "runtime/packages/session.mask/v1.0.4/session.mask.js",
-      "source_commit": "38eee9fdc46db5460668c4ffe6d2af7aab311de1",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/38eee9fdc46db5460668c4ffe6d2af7aab311de1/runtime/packages/session.mask/v1.0.4/session.mask.js",
-      "sha256": "79c7fce8c2d1c1bd282052277d1ab7b306fc78b8328389b7235ff49e4508580f",
-      "size_bytes": 91616,
+      "source_path": "runtime/packages/session.mask/v1.0.2/session.mask.js",
+      "source_commit": "6bc4834c5219bd9c7b03cce01f172ebbba903a98",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6bc4834c5219bd9c7b03cce01f172ebbba903a98/runtime/packages/session.mask/v1.0.2/session.mask.js",
+      "sha256": "3fb4c513eded3168b33494dfb82f69984c36333d520eb320c3773ec24042439d",
+      "size_bytes": 84159,
       "order": 46
     },
     {
