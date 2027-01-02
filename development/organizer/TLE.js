@@ -5042,6 +5042,44 @@
       if (!source || source.split("/").some((part) => !part || part === "." || part === "..") || /[\u0000-\u001f\u007f]/u.test(source)) return "";
       return source;
     }
+    async function moveThemeReferences(pairs, preview, signal) {
+      const moves = new Map(pairs);
+      if (!moves.size || moves.size !== pairs.length || new Set(moves.values()).size !== moves.size || pairs.some(([from, to]) => !from || !to || typeof from !== "string" || typeof to !== "string" || moves.has(to) || ["__proto__", "constructor", "prototype"].includes(to))) throw fail4("\u4E3B\u9898\u6539\u540D\u5217\u8868\u65E0\u6548\u3002");
+      const groupKey = (name) => JSON.stringify(["themes", name]);
+      const groups = readGroups();
+      const assignments = groups.assignments.theme;
+      const storage = hostWindow2.localStorage;
+      const key = "tle.companion.v1";
+      const raw = storage.getItem(key);
+      const companion = raw && JSON.parse(raw);
+      if (companion && (companion.schema !== 1 || !Array.isArray(companion.plans))) throw fail4("\u914D\u5957\u4FA0\u65B9\u6848\u683C\u5F0F\u5F02\u5E38\u3002");
+      let changed = false;
+      for (const plan of companion?.plans || []) {
+        const field = plan?.fields?.theme;
+        if (field && moves.has(field.value)) {
+          field.label = field.value = moves.get(field.value);
+          changed = true;
+        } else if (field && pairs.some(([, to]) => to === field.value)) throw fail4("\u65B0\u540D\u79F0\u5DF2\u6709\u914D\u5957\u4FA0\u65B9\u6848\u5F15\u7528\u3002");
+      }
+      const bindings = hostAdapter.getGlobalVariables?.()?.squirrel_theme_bg_bindings || {};
+      const walls = [];
+      let regroup = false;
+      for (const [from, to] of pairs) {
+        if (Object.hasOwn(bindings, to) || assignments[groupKey(to)]) throw fail4("\u65B0\u540D\u79F0\u5DF2\u6709\u58C1\u7EB8\u6216\u5206\u7EC4\u7ED1\u5B9A\uFF1A" + to);
+        if (Object.hasOwn(bindings, from)) walls.push([from, to, bindings[from]]);
+        const id = assignments[groupKey(from)];
+        if (id) {
+          assignments[groupKey(to)] = id;
+          delete assignments[groupKey(from)];
+          regroup = true;
+        }
+      }
+      if (walls.length && !hostAdapter.moveThemeWallpapers) throw fail4("\u9152\u9986\u52A9\u624B\u65E0\u6CD5\u66F4\u65B0\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u3002");
+      if (preview || signal.aborted) return;
+      if (regroup) saveGroups(groups);
+      if (changed) storage.setItem(key, JSON.stringify(companion));
+      if (walls.length) await hostAdapter.moveThemeWallpapers(walls);
+    }
     function readThemeWallpaperBindings() {
       requireHost();
       if (typeof hostAdapter.getGlobalVariables !== "function") {
@@ -5669,6 +5707,12 @@
             if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6 Theme Manager Lite \u5206\u7EC4\u6765\u6E90\u3002");
             return readThemeManagerSource();
           },
+          ...ownerId === "organizer" ? {
+            moveThemeReferences(pairs, preview = false) {
+              assertActive();
+              return moveThemeReferences(pairs, preview, signal);
+            }
+          } : {},
           readThemeWallpaperBindings() {
             assertActive();
             if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002");
@@ -7272,7 +7316,7 @@
       } catch {
       }
       try {
-        snapshot = hostAdapter.getChatSnapshot?.() || null;
+        snapshot = hostAdapter.getChatIdentity ? hostAdapter.getChatIdentity() : hostAdapter.getChatSnapshot?.();
       } catch {
       }
       let currentChatId = String(snapshot?.currentChatId || "");
@@ -7319,6 +7363,71 @@
       const characterId = Array.isArray(current.characters) ? current.characters.findIndex((character) => character?.avatar === avatar) : -1;
       if (characterId < 0) throw fail6("\u627E\u4E0D\u5230\u5BF9\u5E94\u89D2\u8272\u3002");
       return { avatar, chatName, characterId, current };
+    }
+    async function readBackgroundOriginal(entry, signal) {
+      const name = String(entry?.value || "");
+      if (!name || /[/\\\x00-\x1f]/.test(name) || name === "." || name === ".." || entry.key !== JSON.stringify(["background", name])) throw fail6("\u80CC\u666F\u6587\u4EF6\u540D\u65E0\u6548\u3002");
+      const native = await importHostModule("/scripts/backgrounds.js", signal);
+      const page = new URL(hostWindow2.location.href);
+      const url = new URL(native.getBackgroundPath(name), page);
+      if (!["http:", "https:", "tauri:"].includes(page.protocol) || url.protocol !== page.protocol || url.host !== page.host || url.username || url.password || url.search || url.hash || !/^\/backgrounds\/[^/]+$/.test(url.pathname) || decodeURIComponent(url.pathname.slice("/backgrounds/".length)) !== name) {
+        throw fail6("\u65E0\u6CD5\u6838\u5B9E\u80CC\u666F\u539F\u56FE\u5730\u5740\u3002");
+      }
+      const response = await hostWindow2.fetch(url.href, { credentials: "same-origin", redirect: "error", signal });
+      if (!response.ok) throw fail6("\u8BFB\u53D6\u80CC\u666F\u539F\u56FE\u5931\u8D25\uFF1A" + name);
+      const blob = await response.blob();
+      assertSignal3(signal);
+      if (!blob.size || blob.type && !/^(image\/|video\/|application\/octet-stream)/i.test(blob.type)) {
+        throw fail6("\u80CC\u666F\u539F\u6587\u4EF6\u4E3A\u7A7A\u6216\u683C\u5F0F\u5F02\u5E38\uFF1A" + name);
+      }
+      return blob;
+    }
+    let openingChat = false;
+    async function openCharacterChatImpl(entry, signal) {
+      if (openingChat) throw fail6("\u6B63\u5728\u5207\u6362\u804A\u5929\u3002");
+      openingChat = true;
+      try {
+        const { avatar, chatName } = chatFileIdentity(entry);
+        const activeAvatar = () => {
+          const ctx = context();
+          return (ctx.groupId == null || ctx.groupId === "") && ctx.characterId != null ? ctx.characters?.[ctx.characterId]?.avatar : null;
+        };
+        const source = () => JSON.stringify([context().groupId, activeAvatar(), hostAdapter.getChatIdentity?.()?.currentChatId ?? context().chatId]);
+        const before = source();
+        const script = await importHostModule("/script.js", signal);
+        const ready = () => {
+          assertSignal3(signal);
+          if (script.isGenerating?.() || hostAdapter.isGenerating?.() || script.isChatSaving) {
+            throw fail6("\u8BF7\u7B49\u5F53\u524D\u804A\u5929\u751F\u6210\u3001\u4FDD\u5B58\u5B8C\u6210\u540E\u518D\u6253\u5F00\u3002");
+          }
+        };
+        ready();
+        if (typeof script.getCurrentChatId !== "function" || typeof script.openCharacterChat !== "function") {
+          throw fail6("\u5F53\u524D\u9152\u9986\u4E0D\u652F\u6301\u6253\u5F00\u804A\u5929\u3002");
+        }
+        const matches = () => activeAvatar() === avatar && script.getCurrentChatId() === chatName;
+        if (matches()) return;
+        const fresh = await listCharacterChatsImpl(avatar, signal);
+        ready();
+        if (before !== source()) throw fail6("\u5F53\u524D\u804A\u5929\u5DF2\u53D8\u5316\uFF0C\u5DF2\u53D6\u6D88\u5207\u6362\u3002");
+        if (!fresh.some((item) => item.chatName === chatName)) throw fail6("\u804A\u5929\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u76EE\u5F55\u3002");
+        if (activeAvatar() !== avatar) {
+          const { characterId } = chatFileIdentity(entry);
+          await script.selectCharacterById(characterId);
+          assertSignal3(signal);
+          if (activeAvatar() !== avatar) throw fail6("\u9152\u9986\u672A\u5207\u6362\u5230\u76EE\u6807\u89D2\u8272\uFF0C\u5DF2\u505C\u6B62\u6253\u5F00\u804A\u5929\u3002");
+          script.setActiveCharacter?.(avatar);
+          script.saveSettingsDebounced?.();
+        }
+        if (!matches()) {
+          ready();
+          await script.openCharacterChat(chatName);
+        }
+        assertSignal3(signal);
+        if (!matches()) throw fail6("\u9152\u9986\u672A\u80FD\u6253\u5F00\u6307\u5B9A\u804A\u5929\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+      } finally {
+        openingChat = false;
+      }
     }
     async function readCharacterChatImpl(entry, signal) {
       const { avatar, chatName } = chatFileIdentity(entry);
@@ -7563,6 +7672,14 @@
         return Promise.resolve().then(() => operation(lease.signal)).finally(lease.dispose);
       }
       return Object.freeze({
+        ...ownerId === "organizer" ? {
+          readBackgroundOriginal(entry, options2 = {}) {
+            return run((inner) => readBackgroundOriginal(entry, inner), options2.signal);
+          },
+          openCharacterChat(entry, options2 = {}) {
+            return run((inner) => openCharacterChatImpl(entry, inner), options2.signal);
+          }
+        } : {},
         listBackgrounds(options2 = {}) {
           return run(listBackgroundsImpl, options2?.signal);
         },
@@ -19726,6 +19843,27 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         return headers;
       },
+      async moveThemeWallpapers(moves) {
+        const runtime = typeof window === "object" ? window : null;
+        const owner = [hostWindow2, hostWindow2.TavernHelper, runtime, runtime?.TavernHelper].find((candidate) => typeof candidate?.getVariables === "function");
+        if (typeof owner?.updateVariablesWith !== "function") throw new Error("\u65E0\u6CD5\u5199\u5165\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u3002");
+        await owner.updateVariablesWith((vars) => {
+          const bindings = { ...vars.squirrel_theme_bg_bindings };
+          for (const [from, to, expected] of moves) {
+            if (Object.hasOwn(bindings, to) || bindings[from] !== expected || typeof expected !== "string") {
+              throw new Error("\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+            }
+            bindings[to] = expected;
+            delete bindings[from];
+          }
+          vars.squirrel_theme_bg_bindings = bindings;
+          return vars;
+        }, { type: "global" });
+        const result = adapter.getGlobalVariables().squirrel_theme_bg_bindings;
+        if (moves.some(([from, to, value]) => result?.[to] !== value || Object.hasOwn(result, from))) {
+          throw new Error("\u65E0\u6CD5\u786E\u8BA4\u58C1\u7EB8\u7ED1\u5B9A\u5DF2\u8FC1\u79FB\u3002");
+        }
+      },
       getGlobalVariables() {
         const runtimeWindow2 = typeof window === "object" ? window : null;
         const owner = [hostWindow2, hostWindow2.TavernHelper, runtimeWindow2, runtimeWindow2?.TavernHelper].find((candidate) => typeof candidate?.getVariables === "function");
@@ -22017,7 +22155,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var injectedScriptWindow = typeof tleScriptWindow === "object" && tleScriptWindow ? tleScriptWindow : null;
   var injectedHostWindow = typeof tleHostWindow === "object" && tleHostWindow ? tleHostWindow : null;
   var { scriptWindow, hostWindow, hostDocument } = resolveCoreHostContext(runtimeWindow, injectedScriptWindow, injectedHostWindow);
-  var version = "0.3.540";
+  var version = "0.3.541";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

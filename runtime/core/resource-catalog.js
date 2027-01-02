@@ -1180,6 +1180,48 @@ export function createResourceCatalogService(options = {}) {
     return source;
   }
 
+  // The organizer receives no direct access to companion plans or global variables.
+  async function moveThemeReferences(pairs, preview, signal) {
+    const moves = new Map(pairs);
+    if (!moves.size || moves.size !== pairs.length || new Set(moves.values()).size !== moves.size ||
+        pairs.some(([from, to]) => !from || !to || typeof from !== 'string' || typeof to !== 'string' ||
+          moves.has(to) || ['__proto__', 'constructor', 'prototype'].includes(to))) throw fail('主题改名列表无效。');
+    const groupKey = name => JSON.stringify(['themes', name]);
+    const groups = readGroups();
+    const assignments = groups.assignments.theme;
+    const storage = hostWindow.localStorage;
+    const key = 'tle.companion.v1';
+    const raw = storage.getItem(key);
+    const companion = raw && JSON.parse(raw);
+    if (companion && (companion.schema !== 1 || !Array.isArray(companion.plans))) throw fail('配套侠方案格式异常。');
+    let changed = false;
+    for (const plan of companion?.plans || []) {
+      const field = plan?.fields?.theme;
+      if (field && moves.has(field.value)) {
+        field.label = field.value = moves.get(field.value);
+        changed = true;
+      } else if (field && pairs.some(([, to]) => to === field.value)) throw fail('新名称已有配套侠方案引用。');
+    }
+    const bindings = hostAdapter.getGlobalVariables?.()?.squirrel_theme_bg_bindings || {};
+    const walls = [];
+    let regroup = false;
+    for (const [from, to] of pairs) {
+      if (Object.hasOwn(bindings, to) || assignments[groupKey(to)]) throw fail('新名称已有壁纸或分组绑定：' + to);
+      if (Object.hasOwn(bindings, from)) walls.push([from, to, bindings[from]]);
+      const id = assignments[groupKey(from)];
+      if (id) {
+        assignments[groupKey(to)] = id;
+        delete assignments[groupKey(from)];
+        regroup = true;
+      }
+    }
+    if (walls.length && !hostAdapter.moveThemeWallpapers) throw fail('酒馆助手无法更新主题壁纸绑定。');
+    if (preview || signal.aborted) return;
+    if (regroup) saveGroups(groups);
+    if (changed) storage.setItem(key, JSON.stringify(companion));
+    if (walls.length) await hostAdapter.moveThemeWallpapers(walls);
+  }
+
   function readThemeWallpaperBindings() {
     requireHost();
     if (typeof hostAdapter.getGlobalVariables !== 'function') {
@@ -1784,6 +1826,12 @@ export function createResourceCatalogService(options = {}) {
           if (ownerId !== 'organizer') throw fail('只有 Organizer 模块可以读取 Theme Manager Lite 分组来源。');
           return readThemeManagerSource();
         },
+        ...(ownerId === 'organizer' ? {
+          moveThemeReferences(pairs, preview = false) {
+            assertActive();
+            return moveThemeReferences(pairs, preview, signal);
+          },
+        } : {}),
         readThemeWallpaperBindings() {
           assertActive();
           if (ownerId !== 'organizer') throw fail('只有 Organizer 模块可以读取主题壁纸绑定数据。');

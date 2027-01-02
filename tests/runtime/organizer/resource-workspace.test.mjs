@@ -592,6 +592,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'tle-content-heading',
       'tle-worldbook-filter-bar',
       'tle-quick-toolbar',
+      'theme-rename',
       'move-targets',
       'tle-quick-delete-confirm',
       'tle-quick-import-confirm',
@@ -618,6 +619,17 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.match(panel.querySelector('[data-role="status"]').textContent, /已选 [1-9]/);
     assert.equal(panel.querySelector('.tle-quick-list').classList.contains('has-selection'), false);
     assert.equal(selectionActions.parentElement, panel.querySelector('.tle-quick-toolbar'));
+    const renameThemesButton = selectionActions.querySelector('[data-action="rename-themes"]');
+    assert.equal(renameThemesButton.hidden, false);
+    renameThemesButton.click();
+    const prefix = panel.querySelector('[data-role="theme-prefix"]');
+    prefix.value = '【夜】';
+    prefix.dispatchEvent(new win.Event('input', { bubbles: true }));
+    const editableNames = [...panel.querySelectorAll('[data-role="theme-names"] input')];
+    assert.ok(editableNames.length && editableNames.every(input => input.value === '【夜】' + input.defaultValue));
+    assert.ok(editableNames.every(input => input.defaultValue !== 'Default'));
+    panel.querySelector('[data-action="cancel-theme-names"]').click();
+    assert.equal(panel.querySelector('[data-role="theme-rename"]').hidden, true);
     selectionActions.querySelector('[data-action="toggle-move-targets"]').click();
     assert.equal(panel.querySelector('[data-role="move-targets"]').hidden, false);
     selectionActions.querySelector('[data-action="delete"]').click();
@@ -1158,6 +1170,7 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     const activeBackgroundRow = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('active.jpg'));
     assert.ok(activeBackgroundRow);
+    assert.ok(activeBackgroundRow.querySelector('[data-action="export-background"]'));
     assert.equal(activeBackgroundRow.querySelector('[data-action="rename-background"]'), null,
       'the active global background cannot be renamed');
     skyAltForRename.querySelector('[data-action="rename-background"]').click();
@@ -1367,10 +1380,12 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.ok(oldRow.querySelector('.tle-quick-chat-excerpt').textContent.includes('last preview old'));
     assert.equal(currentRow.querySelector('[data-action="rename-chat"]'), null);
     assert.ok(oldRow.querySelector('[data-action="rename-chat"]'));
+    assert.ok(oldRow.querySelector('[data-action="open-chat"]'));
     oldRow.querySelector('[data-action="preview-chat"]').click();
     const chatPreview = panel.querySelector('[data-role="chat-preview"]');
     for (let i = 0; i < 20 && !chatPreview.querySelector('article'); i++) await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(chatPreview.hidden, false);
+    assert.equal(chatPreview.querySelector('[data-action="open-chat"]').hidden, false);
     assert.equal(chatPreview.querySelectorAll('article').length, 10);
     assert.match(chatPreview.textContent, /#10/);
     assert.match(chatPreview.textContent, /<script>literal<\/script>/);

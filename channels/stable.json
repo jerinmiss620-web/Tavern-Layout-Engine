@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.540",
+  "latest_version": "0.3.541",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.540",
-    "source_path": "releases/v0.3.540/TLE.js",
-    "source_commit": "21a43865464bf5fa5a473f258ea2dc8f83a4fb0a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/21a43865464bf5fa5a473f258ea2dc8f83a4fb0a/releases/v0.3.540/TLE.js",
-    "changelog_path": "releases/v0.3.540/CHANGELOG.md",
-    "sha256": "69706035d93e716194669e621422b9493e0af27272806974eaa08cb7a6b57ad6",
-    "size_bytes": 1078982
+    "version": "0.3.541",
+    "source_path": "releases/v0.3.541/TLE.js",
+    "source_commit": "3d16f831eb2236c12c9d0b68f519f191b5e35fee",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3d16f831eb2236c12c9d0b68f519f191b5e35fee/releases/v0.3.541/TLE.js",
+    "changelog_path": "releases/v0.3.541/CHANGELOG.md",
+    "sha256": "7dd78fe90a4a0d09049ef6ab8133d13192fbaaa6b7f8c29fca154a76551c5d77",
+    "size_bytes": 1087460
   },
-  "notes": "Core API v3 0.3.540 · TT ABI 1/2 base-host compatibility · Stable Loader signed candidate pending real-device acceptance."
+  "notes": "Core API v3 0.3.541 · 整理侠背景原图导出、跨角色打开指定聊天及批量主题改名。"
 }

@@ -1,3 +1,5 @@
+import { planNames, renameThemes } from './theme-rename.js';
+import { exportOriginals } from './background-export.js';
 import { createOrganizerContentPage } from './content/page.js';
 import { resolveOrganizerContentScopeState } from './content/workspace-scope.js';
 import {
@@ -68,7 +70,14 @@ export function createOrganizerResourceView(options = {}) {
 
   const style = doc.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = ORGANIZER_RESOURCE_STYLE;
+  style.textContent = ORGANIZER_RESOURCE_STYLE + `
+    #tle-organizer-panel [data-role="theme-rename"] { min-height: 0; overflow: auto; }
+    #tle-organizer-panel [data-role="theme-names"] { max-height: 30vh; overflow: auto; overflow-wrap: anywhere; }
+    #tle-organizer-panel [data-role="theme-names"] input { min-width: 10em; }
+    #tle-organizer-panel [data-role="theme-names"] small:first-child { flex: 1 1 9em; }
+    #tle-organizer-panel .tle-quick-background-actions { flex-wrap: wrap; }
+    #tle-organizer-panel .tle-quick-background-actions .tle-quick-group-tag { max-width: calc(100% - 76px); }
+  `;
   (doc.head || doc.documentElement).appendChild(style);
 
   const element = doc.createElement('section');
@@ -196,9 +205,20 @@ export function createOrganizerResourceView(options = {}) {
             </div>
           </div>
           <div class="flex-container alignItemsCenter" data-role="selection-actions" role="group" aria-label="所选资源操作" hidden>
+            <button type="button" class="menu_button menu_button_icon" data-action="rename-themes" title="批量添加前缀或重命名" aria-label="批量添加前缀或重命名" hidden><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>重命名</span></button>
+            <button type="button" class="menu_button menu_button_icon" data-action="export-backgrounds" title="导出所选背景原图" aria-label="导出所选背景原图" hidden><i class="fa-solid fa-download" aria-hidden="true"></i><span>导出</span></button>
             <button type="button" class="menu_button menu_button_icon" data-action="toggle-move-targets" title="移动到分组" aria-label="移动到分组" aria-controls="tle-organizer-move-targets" aria-expanded="false" disabled><i class="fa-solid fa-folder-open" aria-hidden="true"></i><span>移动</span></button>
             <button type="button" class="menu_button menu_button_icon" data-action="delete" title="删除选中资源" aria-label="删除选中资源" aria-expanded="false" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>删除</span></button>
           </div>
+        </div>
+        <div data-role="theme-rename" hidden>
+          <div class="flex-container alignItemsCenter flexWrap">
+            <input type="text" class="text_pole flex1" data-role="theme-prefix" placeholder="统一前缀（可留空）" aria-label="统一主题前缀">
+            <button type="button" class="menu_button" data-action="apply-theme-names">确认改名</button>
+            <button type="button" class="menu_button" data-action="cancel-theme-names">取消</button>
+          </div>
+          <small>可逐项修改新名称。确认后会替换旧文件，请刷新酒馆后再使用新主题。</small>
+          <div data-role="theme-names"></div>
         </div>
         <div id="tle-organizer-move-targets" data-role="move-targets" role="group" aria-label="移动资源" hidden>
           <select class="text_pole" data-role="move-destination" aria-label="选择目标分组"></select>
@@ -244,6 +264,7 @@ export function createOrganizerResourceView(options = {}) {
   <div class="flex-container alignItemsCenter">
     <button type="button" class="menu_button menu_button_icon" data-action="close-chat-preview" title="返回资源列表"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> 返回</button>
     <strong data-role="chat-preview-title" class="flex1"></strong>
+    <button type="button" class="menu_button menu_button_icon" data-action="open-chat" title="打开聊天" hidden><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> 打开</button>
     <button type="button" class="menu_button menu_button_icon" data-action="rename-preview-chat" title="重命名"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
     <button type="button" class="menu_button menu_button_icon" data-action="delete-preview-chat" title="删除"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
   </div>
@@ -296,6 +317,12 @@ export function createOrganizerResourceView(options = {}) {
   let moveResult = '';
   let deleteSnapshot = null;
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
+  const renameThemesButton = element.querySelector('[data-action="rename-themes"]');
+  const nameEditor = element.querySelector('[data-role="theme-rename"]');
+  const prefixInput = nameEditor.querySelector('[data-role="theme-prefix"]');
+  const nameRows = nameEditor.querySelector('[data-role="theme-names"]');
+  const applyNames = nameEditor.querySelector('[data-action="apply-theme-names"]');
+  const exportButton = element.querySelector('[data-action="export-backgrounds"]');
   const deleteButton = element.querySelector('[data-action="delete"]');
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
@@ -404,7 +431,7 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function switchPage(page) {
-    if (!['resources', 'content'].includes(page) || contentBusy || signal.aborted) return false;
+    if (!['resources', 'content'].includes(page) || busy || contentBusy || signal.aborted) return false;
     closeChatPreview();
     closeThemeScripts();
     editingChat = null;
@@ -820,6 +847,7 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function resetResourceOperation() {
+    closeNameEditor();
     moveTargetsOpen = false;
     moveResult = '';
     renderMoveTargets();
@@ -1087,6 +1115,9 @@ export function createOrganizerResourceView(options = {}) {
         if (themeBackgrounds?.length) addBadge('背景', '绑定背景：' + themeBackgrounds.join('、'));
         if (linkedThemes?.length) addBadge('主题', '绑定主题：' + linkedThemes.join('、'));
       }
+      if (isBackgrounds && !editingBackground && resourceManagement.readBackgroundOriginal) {
+        (backgroundActions || row).append(chatAction('export-background', '导出背景原图', 'fa-download', item.key));
+      }
       if (category === 'backgrounds' && !editingBackground &&
           !item.active && !item.disabled && typeof resourceManagement.renameBackground === 'function') {
         const renameButton = doc.createElement('button');
@@ -1105,6 +1136,9 @@ export function createOrganizerResourceView(options = {}) {
       if (category === 'chats') {
         const actions = doc.createElement('div');
         actions.className = 'tle-quick-chat-actions';
+        if (resourceManagement.openCharacterChat && !editingChat) {
+          actions.append(chatAction('open-chat', '打开聊天', 'fa-arrow-up-right-from-square', item.key));
+        }
         if (typeof resourceManagement.readCharacterChat === 'function') actions.append(chatAction('preview-chat', '查看聊天正文', 'fa-eye', item.key));
         if (!disabled && !editingChat && typeof resourceManagement.renameCharacterChat === 'function') actions.append(chatAction('rename-chat', '重命名聊天文件', 'fa-pen-to-square', item.key));
         row.appendChild(actions);
@@ -1151,6 +1185,11 @@ export function createOrganizerResourceView(options = {}) {
         String(item.value || '').toLocaleLowerCase() === 'gui' ||
         String(item.label || '').toLocaleLowerCase() === 'gui'
       );
+    renameThemesButton.hidden = category !== 'themes' || !selected.size || !themeScripts?.renameThemes || !resourceCatalog.moveThemeReferences;
+    renameThemesButton.disabled = busy;
+    if (!selected.size || category !== 'themes') closeNameEditor();
+    exportButton.hidden = !isBackgrounds || !selected.size || !resourceManagement.readBackgroundOriginal;
+    exportButton.disabled = busy;
     deleteButton.hidden = !deleteSupported || !selected.size;
     deleteButton.disabled = busy || !selected.size || !deleteSupported || reservedOnly;
     deleteButton.title = reservedOnly ? 'GUI 预设是酒馆原生保留项，不能删除。' : '删除选中资源';
@@ -1554,6 +1593,122 @@ export function createOrganizerResourceView(options = {}) {
     previewMessages.scrollTop = 0;
   }
 
+  function closeNameEditor() {
+    nameEditor.hidden = true;
+    if (nameRows.childElementCount) nameRows.replaceChildren();
+  }
+
+  function beginNameEditor() {
+    if (category !== 'themes' || !selected.size) return;
+    resetResourceOperation();
+    prefixInput.value = '';
+    for (const item of resources.filter(row => selected.has(row.key))) {
+      const row = doc.createElement('label');
+      row.className = 'flex-container alignItemsCenter flexWrap';
+      const original = doc.createElement('small');
+      original.textContent = item.value;
+      const input = doc.createElement('input');
+      input.className = 'text_pole flex1';
+      input.value = input.defaultValue = item.value;
+      input.setAttribute('aria-label', item.value + ' 的新名称');
+      row.append(original, input, doc.createElement('small'));
+      nameRows.append(row);
+    }
+    nameEditor.hidden = false;
+    previewNames();
+    prefixInput.focus();
+  }
+
+  function previewNames() {
+    const inputs = [...nameRows.querySelectorAll('input')];
+    const plan = planNames(inputs.map(input => [input.defaultValue, input.value.trim()]),
+      resources.map(item => item.value), host.getActiveTheme());
+    const pairs = [];
+    plan.forEach(({ from, to, reason }, i) => {
+      inputs[i].nextElementSibling.textContent = reason ? '跳过 · ' + reason : '';
+      if (!reason) pairs.push([from, to]);
+    });
+    applyNames.disabled = !pairs.length || busy;
+    applyNames.textContent = '确认改名（' + pairs.length + '）';
+    return pairs;
+  }
+
+  nameEditor.addEventListener('input', event => {
+    if (event.target === prefixInput) {
+      const prefix = prefixInput.value;
+      for (const input of nameRows.querySelectorAll('input')) {
+        const base = input.dataset.base ?? input.defaultValue;
+        input.value = base.startsWith(prefix) ? base : prefix + base;
+      }
+    } else {
+      const value = event.target.value;
+      const prefix = prefixInput.value;
+      event.target.dataset.base = value.startsWith(prefix) ? value.slice(prefix.length) : value;
+    }
+    previewNames();
+  }, { signal });
+
+  async function commitNames() {
+    if (category !== 'themes' || nameEditor.hidden || busy) return;
+    const pairs = previewNames();
+    if (!pairs.length) return;
+    closeNameEditor();
+    busy = true;
+    render();
+    let message;
+    try {
+      const result = await renameThemes(host, resourceCatalog, themeScripts, pairs, signal, setStatus);
+      message = '已改名 ' + result.count + ' 项。' +
+        (result.kept.length ? '以下旧文件仍保留：' + result.kept.join('、') + '。' : '') +
+        '请刷新酒馆以加载新主题。';
+    } catch (error) {
+      message = '改名中止：' + error.message + ' 请刷新酒馆核对新旧文件和绑定。';
+    } finally {
+      busy = false;
+    }
+    if (signal.aborted) return;
+    await refresh();
+    setStatus(message);
+  }
+
+  async function runResourceAction(action, key) {
+    if (busy || signal.aborted) return;
+    const entries = resources.filter(item => key ? item.key === key : selected.has(item.key));
+    if (!entries.length) return;
+    const opening = action === 'open-chat';
+    if (category !== (opening ? 'chats' : 'backgrounds')) return;
+    if (opening && (!key || entries.length !== 1)) return;
+    resetResourceOperation();
+    busy = true;
+    // Reading original images must not rebuild the thumbnail grid twice per export.
+    resourcePage.inert = true;
+    chatPreview.inert = true;
+    try {
+      if (opening) {
+        const target = entries[0];
+        setStatus('正在打开 ' + target.chatName);
+        await resourceManagement.openCharacterChat(target, { signal });
+        if (signal.aborted) return;
+        selected.clear();
+        resources = resources.map(item => ({ ...item, isCurrent: item.key === key }));
+        setStatus('');
+        closeHandler();
+      } else {
+        await exportOriginals(host, resourceManagement, entries, signal, setStatus);
+      }
+    } catch (error) {
+      if (signal.aborted) return;
+      const message = (opening ? '打开失败：' : '导出失败：') + (error?.message || error);
+      setStatus(message);
+      if (opening && previewState) previewMeta.textContent = message;
+    } finally {
+      busy = false;
+      resourcePage.inert = false;
+      chatPreview.inert = false;
+      if (opening && !signal.aborted) renderResources();
+    }
+  }
+
   async function openChatPreview(key) {
     if (category !== 'chats' || busy || signal.aborted) return;
     const item = resources.find(candidate => candidate.key === key);
@@ -1565,6 +1720,9 @@ export function createOrganizerResourceView(options = {}) {
     previewState = state;
     previewTitle.textContent = item.chatName;
     previewMeta.textContent = [item.characterName, item.messageCount + ' 条消息', item.fileSize].filter(Boolean).join(' · ');
+    const openButton = chatPreview.querySelector('[data-action="open-chat"]');
+    openButton.hidden = !resourceManagement.openCharacterChat;
+    openButton.dataset.resourceKey = key;
     chatPreview.querySelector('[data-action="rename-preview-chat"]').hidden = item.isCurrent || item.disabled || typeof resourceManagement.renameCharacterChat !== 'function';
     chatPreview.querySelector('[data-action="delete-preview-chat"]').hidden = item.isCurrent || item.disabled;
     resourcePage.hidden = true;
@@ -2317,6 +2475,7 @@ export function createOrganizerResourceView(options = {}) {
     else if (action === 'toggle-theme-scripts') void commitThemeScripts(true);
     else if (action === 'save-theme-scripts') void commitThemeScripts(false);
     else if (action === 'close-chat-preview') closeChatPreview();
+    else if (['open-chat', 'export-background', 'export-backgrounds'].includes(action)) void runResourceAction(action, button.dataset.resourceKey);
     else if (action === 'preview-chat') void openChatPreview(button.dataset.resourceKey);
     else if (action === 'chat-preview-range' && previewState) {
       previewState.range = button.dataset.range;
@@ -2354,10 +2513,14 @@ export function createOrganizerResourceView(options = {}) {
         renderResources();
       }
     }
+    else if (action === 'rename-themes') beginNameEditor();
+    else if (action === 'apply-theme-names') void commitNames();
+    else if (action === 'cancel-theme-names') closeNameEditor();
     else if (action === 'rename-background') void beginRenameBackground(button.dataset.resourceKey);
     else if (action === 'confirm-background-rename') void confirmBackgroundRename();
     else if (action === 'cancel-background-rename') cancelBackgroundRename();
     else if (action === 'delete') {
+      closeNameEditor();
       if (deleteConfirm.hidden) beginDeleteSelected();
       else cancelDeleteSelected();
     }
@@ -2371,6 +2534,7 @@ export function createOrganizerResourceView(options = {}) {
       selected.clear();
       render();
     } else if (action === 'toggle-move-targets') {
+      closeNameEditor();
       if (moduleId() && selected.size) {
         cancelDeleteSelected();
         settleTransferConfirm(false);

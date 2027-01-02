@@ -182,6 +182,21 @@ export function createThemeScriptCoordinator({ readTrees, updateTrees, load, sav
         return reconcileInternal();
       });
     },
+    renameThemes(pairs, preview = false) {
+      return enqueue(async () => {
+        const state = await readState();
+        const moves = new Map(pairs);
+        const destinations = new Set(moves.values());
+        if (state.bindings.some(row => destinations.has(row.theme))) throw new Error('新名称已有脚本绑定。');
+        let changed = false;
+        for (const row of state.bindings) {
+          if (!moves.has(row.theme)) continue;
+          row.theme = moves.get(row.theme);
+          changed = true;
+        }
+        if (!preview && changed) await persist(state);
+      });
+    },
     removeThemes(themes) {
       return enqueue(async () => {
         const state = await readState();

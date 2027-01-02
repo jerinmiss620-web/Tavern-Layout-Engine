@@ -719,7 +719,7 @@ export function createResourceManagementService(options = {}) {
     let role = null;
     let snapshot = null;
     try { role = hostAdapter.getCurrentRole?.() || null; } catch {}
-    try { snapshot = hostAdapter.getChatSnapshot?.() || null; } catch {}
+    try { snapshot = hostAdapter.getChatIdentity ? hostAdapter.getChatIdentity() : hostAdapter.getChatSnapshot?.(); } catch {}
     let currentChatId = String(snapshot?.currentChatId || '');
     if (!currentChatId && typeof scriptModule?.getCurrentChatId === 'function') {
       try { currentChatId = String(scriptModule.getCurrentChatId() || ''); } catch {}
@@ -761,6 +761,75 @@ export function createResourceManagementService(options = {}) {
       ? current.characters.findIndex(character => character?.avatar === avatar) : -1;
     if (characterId < 0) throw fail('找不到对应角色。');
     return { avatar, chatName, characterId, current };
+  }
+
+  async function readBackgroundOriginal(entry, signal) {
+    const name = String(entry?.value || '');
+    if (!name || /[/\\\x00-\x1f]/.test(name) || name === '.' || name === '..' ||
+        entry.key !== JSON.stringify(['background', name])) throw fail('背景文件名无效。');
+    const native = await importHostModule('/scripts/backgrounds.js', signal);
+    const page = new URL(hostWindow.location.href);
+    const url = new URL(native.getBackgroundPath(name), page);
+    if (!['http:', 'https:', 'tauri:'].includes(page.protocol) ||
+        url.protocol !== page.protocol || url.host !== page.host || url.username || url.password ||
+        url.search || url.hash || !/^\/backgrounds\/[^/]+$/.test(url.pathname) ||
+        decodeURIComponent(url.pathname.slice('/backgrounds/'.length)) !== name) {
+      throw fail('无法核实背景原图地址。');
+    }
+    const response = await hostWindow.fetch(url.href, { credentials: 'same-origin', redirect: 'error', signal });
+    if (!response.ok) throw fail('读取背景原图失败：' + name);
+    const blob = await response.blob();
+    assertSignal(signal);
+    if (!blob.size || (blob.type && !/^(image\/|video\/|application\/octet-stream)/i.test(blob.type))) {
+      throw fail('背景原文件为空或格式异常：' + name);
+    }
+    return blob;
+  }
+
+  let openingChat = false;
+  async function openCharacterChatImpl(entry, signal) {
+    if (openingChat) throw fail('正在切换聊天。');
+    openingChat = true;
+    try {
+      const { avatar, chatName } = chatFileIdentity(entry);
+      const activeAvatar = () => {
+        const ctx = context();
+        return (ctx.groupId == null || ctx.groupId === '') && ctx.characterId != null ? ctx.characters?.[ctx.characterId]?.avatar : null;
+      };
+      const source = () => JSON.stringify([context().groupId, activeAvatar(), hostAdapter.getChatIdentity?.()?.currentChatId ?? context().chatId]);
+      const before = source();
+      const script = await importHostModule('/script.js', signal);
+      const ready = () => {
+        assertSignal(signal);
+        if (script.isGenerating?.() || hostAdapter.isGenerating?.() || script.isChatSaving) {
+          throw fail('请等当前聊天生成、保存完成后再打开。');
+        }
+      };
+      ready();
+      if (typeof script.getCurrentChatId !== 'function' || typeof script.openCharacterChat !== 'function') {
+        throw fail('当前酒馆不支持打开聊天。');
+      }
+      const matches = () => activeAvatar() === avatar && script.getCurrentChatId() === chatName;
+      if (matches()) return;
+      const fresh = await listCharacterChatsImpl(avatar, signal);
+      ready();
+      if (before !== source()) throw fail('当前聊天已变化，已取消切换。');
+      if (!fresh.some(item => item.chatName === chatName)) throw fail('聊天文件已不存在，请刷新目录。');
+      if (activeAvatar() !== avatar) {
+        const { characterId } = chatFileIdentity(entry);
+        await script.selectCharacterById(characterId);
+        assertSignal(signal);
+        if (activeAvatar() !== avatar) throw fail('酒馆未切换到目标角色，已停止打开聊天。');
+        script.setActiveCharacter?.(avatar);
+        script.saveSettingsDebounced?.();
+      }
+      if (!matches()) {
+        ready();
+        await script.openCharacterChat(chatName);
+      }
+      assertSignal(signal);
+      if (!matches()) throw fail('酒馆未能打开指定聊天，请刷新后重试。');
+    } finally { openingChat = false; }
   }
 
   async function readCharacterChatImpl(entry, signal) {
@@ -990,6 +1059,14 @@ export function createResourceManagementService(options = {}) {
       return Promise.resolve().then(() => operation(lease.signal)).finally(lease.dispose);
     }
     return Object.freeze({
+      ...(ownerId === 'organizer' ? {
+        readBackgroundOriginal(entry, options = {}) {
+          return run(inner => readBackgroundOriginal(entry, inner), options.signal);
+        },
+        openCharacterChat(entry, options = {}) {
+          return run(inner => openCharacterChatImpl(entry, inner), options.signal);
+        },
+      } : {}),
       listBackgrounds(options = {}) { return run(listBackgroundsImpl, options?.signal); },
       renameBackground(entry, newFilename, options = {}) {
         return run(innerSignal => renameBackgroundImpl(entry, newFilename, innerSignal), options?.signal);

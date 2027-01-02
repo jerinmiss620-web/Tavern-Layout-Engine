@@ -133,6 +133,28 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       return headers;
     },
+    async moveThemeWallpapers(moves) {
+      const runtime = typeof window === 'object' ? window : null;
+      const owner = [hostWindow, hostWindow.TavernHelper, runtime, runtime?.TavernHelper]
+        .find(candidate => typeof candidate?.getVariables === 'function');
+      if (typeof owner?.updateVariablesWith !== 'function') throw new Error('无法写入主题壁纸绑定。');
+      await owner.updateVariablesWith(vars => {
+        const bindings = { ...vars.squirrel_theme_bg_bindings };
+        for (const [from, to, expected] of moves) {
+          if (Object.hasOwn(bindings, to) || bindings[from] !== expected || typeof expected !== 'string') {
+            throw new Error('主题壁纸绑定已变化，请刷新后重试。');
+          }
+          bindings[to] = expected;
+          delete bindings[from];
+        }
+        vars.squirrel_theme_bg_bindings = bindings;
+        return vars;
+      }, { type: 'global' });
+      const result = adapter.getGlobalVariables().squirrel_theme_bg_bindings;
+      if (moves.some(([from, to, value]) => result?.[to] !== value || Object.hasOwn(result, from))) {
+        throw new Error('无法确认壁纸绑定已迁移。');
+      }
+    },
     getGlobalVariables() {
       const runtimeWindow = typeof window === 'object' ? window : null;
       const owner = [hostWindow, hostWindow.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper]
