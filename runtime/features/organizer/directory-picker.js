@@ -5,11 +5,11 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
   const media = win.matchMedia?.('(max-width: 700px)');
   const compact = () => media?.matches ?? win.innerWidth <= 700;
   const workspace = sidebar.closest('.tle-organizer-workspace');
-  const trigger = doc.createElement('button');
-  trigger.type = 'button';
-  trigger.className = 'menu_button menu_button_icon tle-directory-trigger';
+  const trigger = doc.createElement('div');
+  trigger.className = 'tle-directory-trigger';
+  trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-haspopup', 'listbox');
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-controls', 'tle-directory-popup');
   trigger.innerHTML = '<span class="tle-quick-filter-label"></span><small class="tle-quick-filter-count"></small><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
   title.after(trigger);
   const popup = doc.createElement('div');
@@ -19,14 +19,13 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
   popup.innerHTML = `
     <div class="flex-container alignItemsCenter flexnowrap">
       <input type="search" class="text_pole flex1" autocomplete="off" spellcheck="false" enterkeyhint="search">
-      <button type="button" class="menu_button menu_button_icon" aria-label="收起目录"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+      <button type="button" aria-label="收起目录"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
     </div>
-    <div class="tle-quick-filter-bar" data-role="directory-results" role="group"></div>`;
+    <div class="tle-quick-filter-bar" id="tle-directory-list" data-role="directory-results" role="listbox"></div>`;
   const input = popup.querySelector('input');
   const list = popup.querySelector('[data-role="directory-results"]');
   const more = doc.createElement('button');
   more.type = 'button';
-  more.className = 'menu_button';
   more.textContent = '显示更多';
   let rows = [], results = [], rendered = 0, listeners;
   const batch = 40;
@@ -35,9 +34,9 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
     more.remove();
     const fragment = doc.createDocumentFragment();
     const end = Math.min(results.length, rendered + batch);
-    while (rendered < end) fragment.append(createRow(results[rendered++]));
-    if (rendered < results.length) fragment.append(more);
+    while (rendered < end) fragment.append(createRow(results[rendered++], true));
     list.append(fragment);
+    if (rendered < results.length) list.append(more);
   }
   function filter(keepPosition = false) {
     const query = input.value.trim().toLocaleLowerCase();
@@ -45,6 +44,7 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
     const count = keepPosition ? rendered : 0;
     results = query ? rows.filter(row => row.search.includes(query)) : rows;
     rendered = 0;
+    more.remove();
     list.replaceChildren();
     if (results.length) {
       do { appendPage(); } while (rendered < count && rendered < results.length);
@@ -70,15 +70,18 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
     popup.remove();
     popup.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-controls');
     input.value = '';
     results = [];
     list.replaceChildren();
+    more.remove();
   }
   function open() {
-    if (!compact() || trigger.disabled || signal.aborted) return;
+    if (!compact() || loading || !rows.length || signal.aborted) return;
     workspace.append(popup);
     popup.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-controls', list.id);
     filter();
     position();
     listeners = new win.AbortController();
@@ -89,7 +92,6 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
     win.visualViewport?.addEventListener('resize', position, opts);
     win.visualViewport?.addEventListener('scroll', position, opts);
     win.addEventListener('resize', position, opts);
-    input.focus({ preventScroll: true });
   }
   function layout() {
     close();
@@ -97,24 +99,44 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
     trigger.hidden = !mobile;
     sidebar.hidden = mobile;
     sidebar.replaceChildren();
-    if (!mobile) sidebar.append(...rows.map(createRow));
+    if (!mobile) sidebar.append(...rows.map(row => createRow(row)));
   }
   trigger.addEventListener('click', () => popup.hidden ? open() : close(), { signal });
   popup.querySelector('button').addEventListener('click', close, { signal });
-  popup.addEventListener('keydown', e => {
-    if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
+  function onKey(event) {
+    if (event.isComposing || event.keyCode === 229) return;
+    const { key, target } = event;
+    const option = target.closest('[role="option"]');
+    if (key === 'Escape' && !popup.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
       close();
-      trigger.focus();
-    } else if (e.target === input && ['Enter', 'ArrowDown'].includes(e.key)) {
-      e.preventDefault();
-      const first = list.querySelector('button[data-action]');
-      if (e.key === 'Enter' && input.value.trim()) first?.click();
-      else first?.focus();
+      trigger.focus({ preventScroll: true });
+      return;
     }
-  }, { signal });
+    if (target !== trigger && target !== input && !option) return;
+    if (key === 'Enter' || (key === ' ' && target !== input)) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (target === trigger) trigger.click();
+      else if (option) option.click();
+      else if (input.value.trim()) list.querySelector('[role="option"]')?.click();
+    } else if (key === 'ArrowDown' || key === 'ArrowUp') {
+      event.preventDefault();
+      if (popup.hidden) open();
+      if (popup.hidden) return;
+      const down = key === 'ArrowDown';
+      const row = option?.parentElement;
+      if (down && row?.nextElementSibling === more) appendPage();
+      const next = row ? (down ? row.nextElementSibling : row.previousElementSibling) : list.firstElementChild;
+      next?.querySelector('[role="option"]')?.focus();
+    } else if (key === 'Tab' && target === trigger && !popup.hidden && !event.shiftKey) {
+      event.preventDefault();
+      input.focus();
+    }
+  }
+  trigger.addEventListener('keydown', onKey, { signal });
+  popup.addEventListener('keydown', onKey, { signal });
   input.addEventListener('input', () => filter(), { signal });
   more.addEventListener('click', appendPage, { signal });
   list.addEventListener('scroll', () => {
@@ -131,7 +153,8 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
     lastChats = chats;
     loading = busy;
     rows = next;
-    trigger.disabled = busy || !rows.length;
+    trigger.setAttribute('aria-disabled', String(busy || !rows.length));
+    trigger.tabIndex = busy || !rows.length ? -1 : 0;
     if (!compact()) { layout(); return; }
     if (busy || !sidebar.hidden) layout();
     const names = new Set(), duplicates = new Set();
