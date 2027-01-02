@@ -742,21 +742,28 @@ export function createOrganizerResourceView(options = {}) {
     }
   }
 
-  function createRow({ id, label, meta, selectedState, group, detail }) {
+  function createRow({ id, label, meta, selectedState, group, detail }, mobile = false) {
     const row = doc.createElement('div');
     row.className = 'tle-quick-filter-item';
     row.dataset.groupId = id;
-    const choose = doc.createElement('button');
-    choose.type = 'button';
-    choose.className = 'menu_button menu_button_icon tle-quick-filter';
+    const choose = doc.createElement(mobile ? 'div' : 'button');
+    if (mobile) {
+      choose.className = 'tle-directory-option';
+      choose.setAttribute('role', 'option');
+      choose.setAttribute('aria-selected', String(selectedState));
+      choose.tabIndex = -1;
+    } else {
+      choose.type = 'button';
+      choose.className = 'menu_button menu_button_icon tle-quick-filter';
+      choose.setAttribute('aria-pressed', String(selectedState));
+      choose.classList.toggle('active', selectedState);
+    }
     choose.dataset.action = category === 'chats' ? 'select-character'
       : nativeTagMode() ? 'select-native-tag'
         : worldBindingMode() ? 'select-character-world-filter' : 'select-group';
     if (category === 'chats') choose.dataset.characterId = id;
     else if (worldBindingMode()) choose.dataset.filter = id;
     else choose.dataset.groupId = id;
-    choose.setAttribute('aria-pressed', String(selectedState));
-    choose.classList.toggle('active', selectedState);
     const accessibleMeta = category === 'chats'
       ? (/^\d+个$/.test(meta) ? meta + '聊天文件' : meta)
       : (meta ? meta + ' 项' : '');
@@ -775,7 +782,7 @@ export function createOrganizerResourceView(options = {}) {
     labelNode.className = 'tle-quick-filter-label';
     labelNode.textContent = label;
     labelNode.title = label;
-    if (detail && groupsRoot.hidden) {
+    if (detail && mobile) {
       const file = doc.createElement('small');
       file.textContent = detail;
       labelNode.appendChild(file);
@@ -2475,7 +2482,7 @@ export function createOrganizerResourceView(options = {}) {
   }, { once: true });
 
   element.addEventListener('click', event => {
-    const button = event.target.closest?.('button[data-action],button[data-category],button[data-page]');
+    const button = event.target.closest?.('button[data-action],button[data-category],button[data-page],.tle-directory-option[data-action]');
     if (!button || !element.contains(button)) return;
     if (button.dataset.page) { switchPage(button.dataset.page); return; }
     if (button.dataset.category) {
