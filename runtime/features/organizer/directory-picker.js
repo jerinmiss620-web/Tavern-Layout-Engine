@@ -10,7 +10,15 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
   trigger.setAttribute('role', 'combobox');
   trigger.setAttribute('aria-haspopup', 'listbox');
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.innerHTML = '<span class="tle-quick-filter-label"></span><small class="tle-quick-filter-count"></small><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
+  // Let the host theme paint a real select. Its wrapper owns interaction so
+  // WebKit cannot open a second, native picker alongside the searchable list.
+  const select = doc.createElement('select');
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+  select.setAttribute('inert', '');
+  const current = doc.createElement('option');
+  select.append(current);
+  trigger.append(select);
   title.after(trigger);
   const popup = doc.createElement('div');
   popup.id = 'tle-directory-popup';
@@ -168,8 +176,9 @@ export function createDirectoryPicker({ element, sidebar, title, createRow, sign
       if (avatar && duplicates.has(row.label)) row.detail = avatar;
     }
     const active = rows.find(row => row.selectedState) || rows[0];
-    trigger.querySelector('span').textContent = active?.label || '请选择';
-    trigger.querySelector('small').textContent = active?.meta || '';
+    current.value = active?.id ?? '';
+    current.textContent = [active?.label || '请选择', active?.meta].filter(v => v != null && v !== '').join('  ·  ');
+    select.disabled = busy || !rows.length;
     trigger.setAttribute('aria-label', title.textContent + '，' + [active?.label, active?.detail, active?.meta].filter(Boolean).join('，'));
     input.placeholder = chats ? '搜索角色名或卡片文件名' : '搜索分组';
     input.setAttribute('aria-label', input.placeholder);

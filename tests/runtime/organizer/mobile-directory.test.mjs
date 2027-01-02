@@ -26,6 +26,11 @@ test('mobile directory searches all entries, preserves group selection and switc
   win.document.body.append(panel);
   const get = selector => panel.querySelector(selector);
   const trigger = get('.tle-directory-trigger');
+  const nativeSelect = get('.tle-directory-trigger > select');
+  assert.ok(nativeSelect instanceof win.HTMLSelectElement);
+  assert.ok(nativeSelect.hasAttribute('inert'));
+  assert.equal(nativeSelect.tabIndex, -1);
+  assert.equal(nativeSelect.options.length, 1);
   const side = get('[data-role="groups"]');
   const search = text => {
     const input = get('.tle-directory-popup input[type="search"]');
@@ -62,7 +67,8 @@ test('mobile directory searches all entries, preserves group selection and switc
   search('分组491');
   assert.ok(get('[data-group-select-id="g491"]').checked);
   get('[data-role="directory-results"] [role="option"][data-group-id="g491"]').click();
-  assert.match(trigger.textContent, /分组491/);
+  assert.equal(nativeSelect.value, 'g491');
+  assert.match(nativeSelect.selectedOptions[0].textContent, /分组491/);
   assert.equal(get('.tle-directory-popup'), null);
   get('[data-category="chats"]').click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
@@ -96,7 +102,9 @@ test('mobile directory searches all entries, preserves group selection and switc
   key(trigger, 'ArrowDown');
   assert.equal(win.document.activeElement, result);
   key(result, 'Enter');
-  assert.match(trigger.textContent, /角色313/);
+  assert.equal(nativeSelect.value, 'card313.png');
+  assert.equal(nativeSelect.options.length, 1);
+  assert.match(nativeSelect.selectedOptions[0].textContent, /角色313/);
   key(trigger, 'Enter');
   key(trigger, 'Escape');
   assert.equal(get('.tle-directory-popup'), null);
