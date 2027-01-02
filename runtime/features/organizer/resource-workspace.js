@@ -1,3 +1,4 @@
+import { createDirectoryPicker } from './directory-picker.js';
 import { planNames, renameThemes } from './theme-rename.js';
 import { exportOriginals } from './background-export.js';
 import { createOrganizerContentPage } from './content/page.js';
@@ -432,6 +433,7 @@ export function createOrganizerResourceView(options = {}) {
 
   function switchPage(page) {
     if (!['resources', 'content'].includes(page) || busy || contentBusy || signal.aborted) return false;
+    directory.close();
     closeChatPreview();
     closeThemeScripts();
     editingChat = null;
@@ -471,6 +473,7 @@ export function createOrganizerResourceView(options = {}) {
 
   function resetCategoryState(nextCategory) {
     resetResourceOperation();
+    directory.close();
     closeChatPreview();
     closeThemeScripts();
     editingChat = null;
@@ -592,10 +595,19 @@ export function createOrganizerResourceView(options = {}) {
     }
   }
 
+  const directory = createDirectoryPicker({ element, sidebar: groupsRoot, title: groupTitle, createRow, signal });
+
   function renderGroupList() {
+    const rows = [];
+    collectGroupRows((id, label, meta, selectedState, group = null) => {
+      rows.push({ id, label, meta, selectedState, group });
+    });
+    directory.update(rows, category === 'chats', busy);
+  }
+
+  function collectGroupRows(makeRow) {
     const module = moduleId();
     groupTitle.textContent = category === 'chats' ? '角色' : '分组目录';
-    groupsRoot.replaceChildren();
     characterDirectoryControls.hidden = category !== 'character';
     for (const button of characterDirectoryControls.querySelectorAll('[data-action="character-directory"]')) {
       const active = button.dataset.source === characterDirectory;
@@ -613,64 +625,6 @@ export function createOrganizerResourceView(options = {}) {
     tagEditor.hidden = tagTools.hidden || !nativeTagEdit;
     tagName.hidden = nativeTagEdit?.action === 'delete';
     tagConfirmText.hidden = nativeTagEdit?.action !== 'delete';
-    const makeRow = (id, label, meta, selectedState, group = null) => {
-      const row = doc.createElement('div');
-      row.className = 'tle-quick-filter-item';
-      row.dataset.groupId = id;
-      const choose = doc.createElement('button');
-      choose.type = 'button';
-      choose.className = 'menu_button menu_button_icon tle-quick-filter';
-      choose.dataset.action = category === 'chats' ? 'select-character'
-        : nativeTagMode() ? 'select-native-tag'
-          : worldBindingMode() ? 'select-character-world-filter' : 'select-group';
-      if (category === 'chats') choose.dataset.characterId = id;
-      else if (worldBindingMode()) choose.dataset.filter = id;
-      else choose.dataset.groupId = id;
-      choose.setAttribute('aria-pressed', String(selectedState));
-      choose.classList.toggle('active', selectedState);
-      const accessibleMeta = category === 'chats'
-        ? (/^\d+个$/.test(meta) ? meta + '聊天文件' : meta)
-        : (meta ? meta + ' 项' : '');
-      choose.setAttribute('aria-label', label + (accessibleMeta ? '，' + accessibleMeta : ''));
-      choose.title = worldBindingMode()
-        ? ({ all: '查看全部角色', bound: '查看已绑定世界书的角色', unbound: '查看未绑定世界书的角色', unknown: '查看绑定状态待核对的角色' }[id] || label)
-        : group
-          ? (managingGroups
-            ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
-            : '查看「' + group.name + '」；点击「管理分组」可重命名或批量删除。')
-          : id === 'ungrouped'
-            ? '查看尚未归组的项目；系统目录不可重命名或删除。'
-            : '查看全部项目；系统目录不可重命名或删除。';
-      if (isThemeBindingGroupFilter(id)) choose.title = '查看已绑定的背景，绑定关系只读。';
-      const labelNode = doc.createElement('span');
-      labelNode.className = 'tle-quick-filter-label';
-      labelNode.textContent = label;
-      labelNode.title = label;
-      choose.appendChild(labelNode);
-      if (meta) {
-        const countNode = doc.createElement('small');
-        countNode.className = 'tle-quick-filter-count';
-        countNode.textContent = meta;
-        choose.appendChild(countNode);
-      }
-      row.appendChild(choose);
-
-      if (group) {
-        const selectLabel = doc.createElement('label');
-        selectLabel.className = 'tle-quick-filter-select';
-        selectLabel.hidden = !managingGroups;
-        const checkbox = doc.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.dataset.groupSelectId = group.id;
-        checkbox.checked = selectedGroupIds.has(group.id);
-        checkbox.disabled = busy;
-        checkbox.setAttribute('aria-label', '选择分组「' + group.name + '」用于批量删除');
-        selectLabel.appendChild(checkbox);
-        row.appendChild(selectLabel);
-      }
-      groupsRoot.appendChild(row);
-    };
-
     if (category === 'chats') {
       groupTools.hidden = true;
       groupEditor.hidden = true;
@@ -740,9 +694,12 @@ export function createOrganizerResourceView(options = {}) {
           groupFilter === 'theme-wallpaper-bound' ? '已绑定背景' :
           groupFilter === 'theme-bound' ? '已绑定主题' :
             selectedTheme || '虚拟分组');
-    const activeGroupResourceCount = activeGroup
-      ? resources.filter(item => resourceCatalog.assignmentFor(groups, module, item.key) === activeGroup.id).length
-      : 0;
+    const counts = new Map();
+    for (const item of resources) {
+      const id = resourceCatalog.assignmentFor(groups, module, item.key) || '';
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    const activeGroupResourceCount = counts.get(activeGroup?.id) || 0;
     selectedGroupCount.textContent = activeGroup
       ? activeGroupResourceCount + ' 项资源 · 已勾选 ' + selectedGroupIds.size + ' 个分组'
       : (isThemeVirtual ? '只读虚拟分组 · 已勾选 ' : '系统目录视图 · 已勾选 ') +
@@ -763,10 +720,8 @@ export function createOrganizerResourceView(options = {}) {
     addGroupButton.setAttribute('aria-expanded', String(!groupCreateRow.hidden));
     syncManageGroupsButton();
 
-    const assignedCount = groupId => resources.filter(item =>
-      resourceCatalog.assignmentFor(groups, module, item.key) === groupId).length;
-    const ungroupedCount = resources.filter(item =>
-      !resourceCatalog.assignmentFor(groups, module, item.key)).length;
+    const assignedCount = groupId => counts.get(groupId) || 0;
+    const ungroupedCount = assignedCount('');
     makeRow('all', '全部项目', String(resources.length), groupFilter === 'all');
     makeRow('ungrouped', '未分组', String(ungroupedCount), groupFilter === 'ungrouped');
     if (category === 'themes') {
@@ -785,6 +740,69 @@ export function createOrganizerResourceView(options = {}) {
       makeRow(group.id, (group.icon ? group.icon + ' ' : '') + group.name,
         String(assignedCount(group.id)), groupFilter === group.id, group);
     }
+  }
+
+  function createRow({ id, label, meta, selectedState, group, detail }) {
+    const row = doc.createElement('div');
+    row.className = 'tle-quick-filter-item';
+    row.dataset.groupId = id;
+    const choose = doc.createElement('button');
+    choose.type = 'button';
+    choose.className = 'menu_button menu_button_icon tle-quick-filter';
+    choose.dataset.action = category === 'chats' ? 'select-character'
+      : nativeTagMode() ? 'select-native-tag'
+        : worldBindingMode() ? 'select-character-world-filter' : 'select-group';
+    if (category === 'chats') choose.dataset.characterId = id;
+    else if (worldBindingMode()) choose.dataset.filter = id;
+    else choose.dataset.groupId = id;
+    choose.setAttribute('aria-pressed', String(selectedState));
+    choose.classList.toggle('active', selectedState);
+    const accessibleMeta = category === 'chats'
+      ? (/^\d+个$/.test(meta) ? meta + '聊天文件' : meta)
+      : (meta ? meta + ' 项' : '');
+    choose.setAttribute('aria-label', label + (accessibleMeta ? '，' + accessibleMeta : ''));
+    choose.title = worldBindingMode()
+      ? ({ all: '查看全部角色', bound: '查看已绑定世界书的角色', unbound: '查看未绑定世界书的角色', unknown: '查看绑定状态待核对的角色' }[id] || label)
+      : group
+        ? (managingGroups
+          ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
+          : '查看「' + group.name + '」；点击「管理分组」可重命名或批量删除。')
+        : id === 'ungrouped'
+          ? '查看尚未归组的项目；系统目录不可重命名或删除。'
+          : '查看全部项目；系统目录不可重命名或删除。';
+    if (isThemeBindingGroupFilter(id)) choose.title = '查看已绑定的背景，绑定关系只读。';
+    const labelNode = doc.createElement('span');
+    labelNode.className = 'tle-quick-filter-label';
+    labelNode.textContent = label;
+    labelNode.title = label;
+    if (detail && groupsRoot.hidden) {
+      const file = doc.createElement('small');
+      file.textContent = detail;
+      labelNode.appendChild(file);
+      choose.setAttribute('aria-label', label + '，' + detail + '，' + accessibleMeta);
+    }
+    choose.appendChild(labelNode);
+    if (meta) {
+      const countNode = doc.createElement('small');
+      countNode.className = 'tle-quick-filter-count';
+      countNode.textContent = meta;
+      choose.appendChild(countNode);
+    }
+    row.appendChild(choose);
+    if (group) {
+      const selectLabel = doc.createElement('label');
+      selectLabel.className = 'tle-quick-filter-select';
+      selectLabel.hidden = !managingGroups;
+      const checkbox = doc.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.groupSelectId = group.id;
+      checkbox.checked = selectedGroupIds.has(group.id);
+      checkbox.disabled = busy;
+      checkbox.setAttribute('aria-label', '选择分组「' + group.name + '」用于批量删除');
+      selectLabel.appendChild(checkbox);
+      row.appendChild(selectLabel);
+    }
+    return row;
   }
 
   function renderMoveTargets() {
@@ -2469,6 +2487,7 @@ export function createOrganizerResourceView(options = {}) {
     }
     if (busy) return;
     const action = button.dataset.action;
+    directory.close();
     if (action === 'edit-theme-scripts') void openThemeScripts(button.dataset.resourceKey);
     else if (action === 'close-theme-scripts') { closeThemeScripts(); render(); }
     else if (action === 'refresh-theme-scripts' && themeEditor && !themeEditor.loading) void openThemeScripts(themeEditor.item.key);
@@ -2667,6 +2686,7 @@ export function createOrganizerResourceView(options = {}) {
   return Object.freeze({
     element,
     refresh,
+    closeDirectory: directory.close,
     closeChatPreview,
     closeThemeScripts,
     setCloseHandler(handler) { closeHandler = typeof handler === 'function' ? handler : () => {}; },
@@ -2674,6 +2694,7 @@ export function createOrganizerResourceView(options = {}) {
       if (disposed) return false;
       disposed = true;
       try {
+        directory.close();
         closeChatPreview();
         closeThemeScripts();
         contentPage?.dispose();

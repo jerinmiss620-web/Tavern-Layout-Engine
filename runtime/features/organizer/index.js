@@ -286,7 +286,7 @@ export function createOrganizerModule(context) {
   let workspace;
   try {
     workspace = createOrganizerWorkspace({
-      hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element, onClose: () => { view.closeChatPreview(); view.closeThemeScripts(); },
+      hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element, onClose: () => { view.closeDirectory(); view.closeChatPreview(); view.closeThemeScripts(); },
     });
   } catch (error) {
     view.dispose();
