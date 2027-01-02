@@ -317,8 +317,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
       'all directory labels shrink and truncate on one line');
     assert.match(organizerStyle, /\.tle-quick-filter-count\s*\{[^}]*flex:\s*0 0 auto;[^}]*white-space:\s*nowrap;/,
       'directory counts cannot shrink or wrap');
-    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar > \.tle-quick-filter-item\s*\{[^}]*max-width:\s*min\(72vw, 280px\);/,
-      'mobile directory chips have a bounded width even for very long names');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar > \.tle-quick-filter-item\s*\{[^}]*max-width:\s*100%;/,
+      'directory results stay inside the mobile panel');
     assert.doesNotMatch(organizerStyle, /#tle-global-search-panel|\.tle-search-highlight|\.tle-search-location/,
       'Organizer does not duplicate Navigation-owned global-search and focus-marker styles');
     assert.doesNotMatch(organizerStyle, /grouphead grouphead/,
@@ -456,8 +456,8 @@ test('Organizer responsive category bar and two-pane resource workspace preserve
     assert.equal(panel.querySelector('[data-category="themes"]').getAttribute('aria-label'), 'UI 主题');
     assert.match(organizerStyle, /@media \(max-width: 1000px\)[\s\S]*?\.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*display:\s*grid;[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
       'compact categories use a single horizontal CSS Grid row with horizontal scrolling');
-    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-filter-bar\s*\{[^}]*display:\s*grid;[^}]*grid-auto-flow:\s*column;[^}]*overflow-x:\s*auto;/,
-      'mobile groups use a single horizontal CSS Grid row with horizontal scrolling');
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-directory-popup \.tle-quick-filter-bar\s*\{[^}]*flex-direction:\s*column;[^}]*overflow-y:\s*auto;/,
+      'mobile groups scroll vertically inside the searchable dropdown');
     assert.match(organizerStyle, /\.tle-quick-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-areas:\s*"actions search selection";/,
       'resource toolbar uses one compact grid row at every width');
     assert.match(organizerStyle, /\.tle-quick-toolbar > \.tle-organizer-resource-search-row\s*\{[^}]*grid-area:\s*search;/,
