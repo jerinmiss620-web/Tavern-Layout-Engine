@@ -4,7 +4,7 @@
   "api_version": 3,
   "version": "0.3.541",
   "channel": "stable",
-  "revision": 47,
+  "revision": 48,
   "packages": [
     {
       "id": "host.workspaces",
@@ -78,7 +78,7 @@
     {
       "id": "organizer",
       "name": "整理侠",
-      "version": "1.0.74",
+      "version": "1.0.75",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -91,11 +91,11 @@
         "service:resource-catalog"
       ],
       "global_name": "TLEPackages.organizer",
-      "source_path": "runtime/packages/organizer/v1.0.74/organizer.js",
-      "source_commit": "d63bc961e39d283ca7b166df3187109146b3d033",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d63bc961e39d283ca7b166df3187109146b3d033/runtime/packages/organizer/v1.0.74/organizer.js",
-      "sha256": "0e8b001e8a09bafdd92ab46e0245954627b13efa3e0f19c7d86d911a0385e9c5",
-      "size_bytes": 399199,
+      "source_path": "runtime/packages/organizer/v1.0.75/organizer.js",
+      "source_commit": "71a5358334072d276ca8c50f1218947d3aad2ec5",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/71a5358334072d276ca8c50f1218947d3aad2ec5/runtime/packages/organizer/v1.0.75/organizer.js",
+      "sha256": "ad68a76c5f0354e543ca9223b0475764280d18abfc3158b06a3ed5892278d72c",
+      "size_bytes": 402113,
       "order": 30
     },
     {
